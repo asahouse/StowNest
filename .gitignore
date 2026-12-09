@@ -1,0 +1,49 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# Environment & Secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+local.properties
+
+# Node / Mobile Frontend
+node_modules/
+dist/
+apps/mobile/node_modules/
+apps/mobile/dist/
+apps/mobile/.vite/
+apps/mobile/android/
+apps/mobile/ios/
+*.tsbuildinfo
+*.apk
+*.aab
+
+# Java / Maven Backend
+target/
+apps/server/**/target/
+apps/server/target/
+*.log
+logs/
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# Docker / Local volumes & monitoring agent binaries
+.docker/
+.monitoring/
+pgdata/
+minio-data/
