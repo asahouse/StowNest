@@ -1,0 +1,167 @@
+{
+  "uid": "stownest-overview",
+  "title": "StowNest（屋企 3D 收纳）全栈可观测性总览",
+  "tags": ["stownest", "java", "threejs", "postgres", "redis"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "一、业务、AI 与多家庭安全指标",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "AI 识物总调用",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "targets": [{ "expr": "sum(stownest_ai_scan_total) or vector(0)", "refId": "A" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "多家庭越权拦截 (403)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "targets": [{ "expr": "sum(stownest_rbac_denied_total) or vector(0)", "refId": "A" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "物品变更总量（入库/拿取/放回）",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "targets": [{ "expr": "sum(stownest_item_mutations_total) or vector(0)", "refId": "A" }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "SSE 活跃订阅连接",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "targets": [{ "expr": "stownest_sse_connections or vector(0)", "refId": "A" }]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "RustFS S3 存储状态 (1=UP)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "targets": [{ "expr": "stownest_s3_up", "refId": "A" }]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "S3 健康探测延迟 (ms)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "targets": [{ "expr": "stownest_s3_latency_ms", "refId": "A" }]
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "二、前端 Vue 3 & Three.js 3D 渲染指标",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "collapsed": false
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Three.js 单帧渲染耗时 (ms)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 6 },
+      "targets": [{ "expr": "stownest_frontend_frame_ms", "legendFormat": "frameMs", "refId": "A" }]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "3D Draw Calls 与几何体数量",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 6 },
+      "targets": [
+        { "expr": "stownest_frontend_draw_calls", "legendFormat": "drawCalls", "refId": "A" },
+        { "expr": "stownest_frontend_geometries", "legendFormat": "geometries", "refId": "B" }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "前端异常上报次数",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 6 },
+      "targets": [{ "expr": "sum(stownest_frontend_errors_total) or vector(0)", "refId": "A" }]
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "三、Java 25 / Spring Boot 4 / JVM & HTTP 层",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 12 },
+      "collapsed": false
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "HTTP 请求 QPS (按 URI)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 13 },
+      "targets": [{ "expr": "sum by (uri) (rate(http_server_requests_seconds_count[1m]))", "legendFormat": "{{uri}}", "refId": "A" }]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "JVM 堆内存使用 (MB)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 13 },
+      "targets": [
+        { "expr": "sum(jvm_memory_used_bytes{area=\"heap\"}) / 1024 / 1024", "legendFormat": "Heap Used MB", "refId": "A" },
+        { "expr": "sum(jvm_memory_max_bytes{area=\"heap\"}) / 1024 / 1024", "legendFormat": "Heap Max MB", "refId": "B" }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "HikariCP 数据库连接池",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 13 },
+      "targets": [
+        { "expr": "hikaricp_connections_active", "legendFormat": "active", "refId": "A" },
+        { "expr": "hikaricp_connections_idle", "legendFormat": "idle", "refId": "B" }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "row",
+      "title": "四、PostgreSQL 17 (pgvector) & Redis 7 底层基础设施",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 20 },
+      "collapsed": false
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "PostgreSQL 活跃连接 & 事务速率",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 21 },
+      "targets": [
+        { "expr": "pg_stat_activity_count{datname=\"stownest\"}", "legendFormat": "active sessions", "refId": "A" },
+        { "expr": "rate(pg_stat_database_xact_commit{datname=\"stownest\"}[1m])", "legendFormat": "xact commit/s", "refId": "B" }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Redis 内存占用 (MB) & 每秒命令数",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 21 },
+      "targets": [
+        { "expr": "redis_memory_used_bytes / 1024 / 1024", "legendFormat": "Memory MB", "refId": "A" },
+        { "expr": "rate(redis_commands_processed_total[1m])", "legendFormat": "Commands/s", "refId": "B" }
+      ]
+    }
+  ]
+}

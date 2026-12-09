@@ -1,0 +1,144 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: stownest-postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-stownest}
+      POSTGRES_USER: ${POSTGRES_USER:-stownest}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stownest_dev_pwd}
+    volumes:
+      - stownest_pgdata:/var/lib/postgresql/data
+      - ./monitoring/postgres/init-skywalking-db.sql:/docker-entrypoint-initdb.d/01-skywalking.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stownest} -d ${POSTGRES_DB:-stownest}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: stownest-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - stownest_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  s3:
+    image: rustfs/rustfs:latest
+    container_name: stownest-s3
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${MINIO_ROOT_USER:-stownest_minio}
+      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-stownest_minio_pwd}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+    volumes:
+      - stownest_s3data:/data
+
+  # ======================== 可观测性与监控可视化栈 ========================
+  skywalking-oap:
+    image: apache/skywalking-oap-server:10.3.0
+    container_name: stownest-skywalking-oap
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "11800:11800"
+      - "12800:12800"
+    environment:
+      SW_STORAGE: postgresql
+      SW_JDBC_URL: "jdbc:postgresql://postgres:5432/skywalking"
+      SW_DATA_SOURCE_USER: "${POSTGRES_USER:-stownest}"
+      SW_DATA_SOURCE_PASSWORD: "${POSTGRES_PASSWORD:-stownest_dev_pwd}"
+      JAVA_OPTS: "-Xms512m -Xmx1024m"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/12800'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  skywalking-ui:
+    image: apache/skywalking-ui:10.3.0
+    container_name: stownest-skywalking-ui
+    restart: unless-stopped
+    depends_on:
+      skywalking-oap:
+        condition: service_healthy
+    ports:
+      - "8088:8080"
+    environment:
+      SW_OAP_ADDRESS: http://skywalking-oap:12800
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: stownest-postgres-exporter
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "9187:9187"
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:-stownest}:${POSTGRES_PASSWORD:-stownest_dev_pwd}@postgres:5432/${POSTGRES_DB:-stownest}?sslmode=disable"
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    container_name: stownest-redis-exporter
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "9121:9121"
+    environment:
+      REDIS_ADDR: "redis://redis:6379"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: stownest-prometheus
+    restart: unless-stopped
+    ports:
+      - "9091:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - stownest_prometheus:/prometheus
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: stownest-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/var/lib/grafana/dashboards/stownest-overview.json"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - stownest_grafana:/var/lib/grafana
+
+volumes:
+  stownest_pgdata:
+  stownest_redis:
+  stownest_s3data:
+  stownest_prometheus:
+  stownest_grafana:
