@@ -1,0 +1,132 @@
+package com.stownest.api.controller;
+
+import com.stownest.api.observability.StowNestMetrics;
+import com.stownest.api.sse.HouseholdEventBroker;
+import com.stownest.auth.annotation.RequireHouseholdRole;
+import com.stownest.common.api.ApiResponse;
+import com.stownest.common.context.HouseholdContext;
+import com.stownest.common.security.HouseholdRole;
+import com.stownest.domain.dto.SpaceDtos.ItemDto;
+import com.stownest.domain.service.ItemDomainService;
+import com.stownest.domain.service.ItemDomainService.MutationResult;
+import com.stownest.domain.service.ItemDomainService.SearchHitDto;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import org.apache.skywalking.apm.toolkit.trace.Trace;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+@Tag(name = "Items", description = "物品管理、关键词+向量混合寻物与拿取状态")
+@RestController
+@RequestMapping("/api/v1/households/{householdId}/items")
+public class ItemController {
+
+    private final ItemDomainService itemDomainService;
+    private final HouseholdEventBroker eventBroker;
+    private final StowNestMetrics metrics;
+
+    public ItemController(
+            ItemDomainService itemDomainService,
+            HouseholdEventBroker eventBroker,
+            StowNestMetrics metrics
+    ) {
+        this.itemDomainService = itemDomainService;
+        this.eventBroker = eventBroker;
+        this.metrics = metrics;
+    }
+
+    public record CreateItemRequest(
+            @NotNull Long compartmentId,
+            @NotBlank String name,
+            String category,
+            Integer expireDays,
+            LocalDate expireAt,
+            boolean seasonal
+    ) {}
+
+    @Operation(summary = "查询屋企物品清单（支持 filter=all|expiry|seasonal|taken）")
+    @RequireHouseholdRole(HouseholdRole.VIEWER)
+    @GetMapping
+    public ApiResponse<List<ItemDto>> list(
+            @PathVariable Long householdId,
+            @RequestParam(defaultValue = "all") String filter) {
+        return ApiResponse.ok(itemDomainService.listItems(householdId, filter));
+    }
+
+    @Operation(summary = "关键词模糊 + pgvector 语义混合寻物")
+    @RequireHouseholdRole(HouseholdRole.VIEWER)
+    @Trace(operationName = "HybridItemSearch")
+    @org.apache.skywalking.apm.toolkit.trace.Tag(key = "householdId", value = "arg[0]")
+    @GetMapping("/search")
+    public ApiResponse<List<SearchHitDto>> search(
+            @PathVariable Long householdId,
+            @RequestParam String q) {
+        return ApiResponse.ok(itemDomainService.searchItems(householdId, q));
+    }
+
+    @Operation(summary = "入库新物品（MEMBER 及以上角色）")
+    @RequireHouseholdRole(HouseholdRole.MEMBER)
+    @PostMapping
+    public ApiResponse<MutationResult> create(
+            @PathVariable Long householdId,
+            @Valid @RequestBody CreateItemRequest req) {
+        MutationResult res = itemDomainService.createItem(
+                householdId,
+                HouseholdContext.requireUserId(),
+                req.compartmentId(),
+                req.name(),
+                req.category(),
+                req.expireDays(),
+                req.expireAt(),
+                req.seasonal()
+        );
+        metrics.recordItemMutation("add");
+        broadcastItemChange(householdId, res);
+        return ApiResponse.ok(res);
+    }
+
+    @Operation(summary = "标记「我拿走了」")
+    @RequireHouseholdRole(HouseholdRole.MEMBER)
+    @PostMapping("/{itemId}/take")
+    public ApiResponse<MutationResult> take(
+            @PathVariable Long householdId,
+            @PathVariable Long itemId) {
+        MutationResult res = itemDomainService.takeItem(householdId, itemId, HouseholdContext.requireUserId());
+        metrics.recordItemMutation("take");
+        broadcastItemChange(householdId, res);
+        return ApiResponse.ok(res);
+    }
+
+    @Operation(summary = "标记「已放回原位」")
+    @RequireHouseholdRole(HouseholdRole.MEMBER)
+    @PostMapping("/{itemId}/return")
+    public ApiResponse<MutationResult> returnItem(
+            @PathVariable Long householdId,
+            @PathVariable Long itemId) {
+        MutationResult res = itemDomainService.returnItem(householdId, itemId, HouseholdContext.requireUserId());
+        metrics.recordItemMutation("return");
+        broadcastItemChange(householdId, res);
+        return ApiResponse.ok(res);
+    }
+
+    private void broadcastItemChange(Long householdId, MutationResult res) {
+        eventBroker.broadcast(householdId, "item-changed", Map.of(
+                "householdId", householdId,
+                "snapshotVersion", res.snapshotVersion(),
+                "actorName", res.actorName(),
+                "summary", res.summary()
+        ));
+    }
+}
