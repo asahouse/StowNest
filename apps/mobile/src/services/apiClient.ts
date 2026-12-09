@@ -1,0 +1,266 @@
+import type {
+  ActivityLog,
+  HouseholdMember,
+  HouseholdRole,
+  HouseholdSnapshot,
+  Room,
+  StorageItem
+} from '@/types/spatial';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
+const TOKEN_KEY = 'stownest_token';
+
+export interface ApiResponse<T> {
+  code: string;
+  message: string;
+  data: T;
+  timestamp: string;
+}
+
+export interface HouseholdSummaryDto {
+  householdId: number;
+  name: string;
+  role: HouseholdRole;
+  snapshotVersion: number;
+}
+
+export interface AuthResponseDto {
+  token: string;
+  userId: number;
+  username: string;
+  nickname: string;
+  avatarBg: string;
+  deviceType: string;
+  defaultHouseholdId: number | null;
+  households: HouseholdSummaryDto[];
+}
+
+export interface ServerSnapshotDto {
+  householdId: number;
+  name: string;
+  myRole: HouseholdRole;
+  snapshotVersion: number;
+  members: HouseholdMember[];
+  rooms: Room[];
+  items: StorageItem[];
+  logs: ActivityLog[];
+}
+
+export interface ScannedItemCandidateDto {
+  name: string;
+  category: string;
+  icon: string;
+  quantity: number;
+  suggestedExpireDays: number | null;
+  seasonal: boolean;
+  confidence: number;
+  bbox: number[];
+}
+
+export interface PhotoScanResultDto {
+  provider: string;
+  candidates: ScannedItemCandidateDto[];
+}
+
+export interface ItemMutationResultDto {
+  item: StorageItem;
+  snapshotVersion: number;
+  actorName: string;
+  summary: string;
+}
+
+export interface SearchHitDto {
+  id: string;
+  compartmentId: string;
+  name: string;
+  category: string;
+  expireAt: string | null;
+  seasonal: boolean;
+  roomName: string;
+  furnitureName: string;
+}
+
+class ApiClient {
+  private token: string | null =
+    typeof window !== 'undefined' ? window.localStorage.getItem(TOKEN_KEY) : null;
+
+  getToken(): string | null {
+    return this.token;
+  }
+
+  setToken(token: string | null): void {
+    this.token = token;
+    if (typeof window !== 'undefined') {
+      if (token) window.localStorage.setItem(TOKEN_KEY, token);
+      else window.localStorage.removeItem(TOKEN_KEY);
+    }
+  }
+
+  async request<T>(
+    path: string,
+    options: RequestInit & { householdId?: number } = {}
+  ): Promise<T> {
+    const headers = new Headers(options.headers);
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    if (this.token) {
+      headers.set('Authorization', `Bearer ${this.token}`);
+    }
+    if (options.householdId !== undefined) {
+      headers.set('X-Household-Id', String(options.householdId));
+    }
+
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers
+    });
+    const body = (await res.json().catch(() => null)) as ApiResponse<T> | null;
+    if (!res.ok || !body || body.code !== 'OK') {
+      throw new Error(body?.message || `HTTP ${res.status}`);
+    }
+    return body.data;
+  }
+
+  health(): Promise<{ service: string; status: string }> {
+    return this.request('/health');
+  }
+
+  async login(username: string, password: string, deviceType = 'WEB'): Promise<AuthResponseDto> {
+    const data = await this.request<AuthResponseDto>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password, deviceType })
+    });
+    this.setToken(data.token);
+    return data;
+  }
+
+  me(): Promise<AuthResponseDto> {
+    return this.request('/auth/me');
+  }
+
+  listHouseholds(): Promise<HouseholdSummaryDto[]> {
+    return this.request('/households');
+  }
+
+  async getSnapshot(householdId: number): Promise<HouseholdSnapshot> {
+    return this.request<ServerSnapshotDto>(`/households/${householdId}/snapshot`, {
+      householdId
+    });
+  }
+
+  createItem(
+    householdId: number,
+    payload: {
+      compartmentId: number;
+      name: string;
+      category: string;
+      expireDays: number | null;
+      seasonal: boolean;
+    }
+  ): Promise<ItemMutationResultDto> {
+    return this.request(`/households/${householdId}/items`, {
+      method: 'POST',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  takeItem(householdId: number, itemId: string): Promise<ItemMutationResultDto> {
+    return this.request(`/households/${householdId}/items/${itemId}/take`, {
+      method: 'POST',
+      householdId
+    });
+  }
+
+  returnItem(householdId: number, itemId: string): Promise<ItemMutationResultDto> {
+    return this.request(`/households/${householdId}/items/${itemId}/return`, {
+      method: 'POST',
+      householdId
+    });
+  }
+
+  searchItems(householdId: number, q: string): Promise<SearchHitDto[]> {
+    return this.request(`/households/${householdId}/items/search?q=${encodeURIComponent(q)}`, {
+      householdId
+    });
+  }
+
+  photoScan(
+    householdId: number,
+    payload: { compartmentId: number; imageUrl?: string; hintText?: string }
+  ): Promise<PhotoScanResultDto> {
+    return this.request(`/households/${householdId}/ai/photo-scan`, {
+      method: 'POST',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  createInvite(
+    householdId: number,
+    defaultRole: HouseholdRole = 'MEMBER'
+  ): Promise<{ householdId: number; inviteCode: string; defaultRole: string }> {
+    return this.request(`/households/${householdId}/invites`, {
+      method: 'POST',
+      householdId,
+      body: JSON.stringify({ defaultRole })
+    });
+  }
+
+  /** 使用 fetch ReadableStream 订阅按 householdId 隔离的 SSE 流，避免将 Token 放进 URL 查询串 */
+  subscribeHouseholdEvents(
+    householdId: number,
+    onEvent: (eventName: string, data: Record<string, unknown>) => void
+  ): () => void {
+    const controller = new AbortController();
+    const headers = new Headers();
+    if (this.token) {
+      headers.set('Authorization', `Bearer ${this.token}`);
+    }
+    headers.set('X-Household-Id', String(householdId));
+
+    void (async () => {
+      try {
+        const resp = await fetch(`${API_BASE_URL}/households/${householdId}/events`, {
+          headers,
+          signal: controller.signal
+        });
+        if (!resp.ok || !resp.body) return;
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let currentEvent = 'message';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() ?? '';
+          for (const line of lines) {
+            if (line.startsWith('event:')) {
+              currentEvent = line.slice(6).trim();
+            } else if (line.startsWith('data:')) {
+              const raw = line.slice(5).trim();
+              if (raw) {
+                try {
+                  onEvent(currentEvent, JSON.parse(raw) as Record<string, unknown>);
+                } catch {
+                  // ignore non-json frames
+                }
+              }
+              currentEvent = 'message';
+            }
+          }
+        }
+      } catch {
+        // aborted or disconnected
+      }
+    })();
+
+    return () => controller.abort();
+  }
+}
+
+export const apiClient = new ApiClient();
