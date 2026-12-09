@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>屋企 3D 收纳 — 日式极简暖木建筑风交互原型</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-studio: #F3F1EC;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EAE6DE;
+      --ink-primary: #2B2825;
+      --ink-secondary: #756F67;
+      --ink-muted: #A49E95;
+      --wood-light: #E2CCA9;
+      --wood-mid: #CFAF82;
+      --terracotta: #D46B43;
+      --terracotta-soft: #FBF0EB;
+      --amber: #D99B26;
+      --amber-soft: #FDF5E6;
+      --hairline: #E6E1D8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-studio);
+      color: var(--ink-primary);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    .studio-grid {
+      background-color: var(--bg-studio);
+      background-image: radial-gradient(#D9D4C9 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(230, 225, 216, 0.92);
+      box-shadow: 0 6px 24px rgba(43, 40, 37, 0.06);
+    }
+
+    .sheet-card {
+      background: #FFFFFF;
+      border: 1px solid var(--hairline);
+      box-shadow: 0 12px 36px rgba(43, 40, 37, 0.08);
+    }
+
+    /* Splash Screen Animation */
+    #splash-screen {
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #splash-screen.splash-hidden {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    @keyframes floatCube {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .cube-float {
+      animation: floatCube 3.2s ease-in-out infinite;
+    }
+
+    @keyframes progressLoad {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    .splash-progress-fill {
+      animation: progressLoad 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Collapsible Search Transition */
+    #search-bar-shell {
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Left-Edge Vertical Tactile Resistance Slider */
+    .vertical-text {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.08em;
+      line-height: 1.1;
+    }
+
+    .vertical-scrubber-track {
+      position: relative;
+      width: 40px;
+      height: 236px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(230, 225, 216, 0.95);
+      box-shadow: 0 10px 28px rgba(43, 40, 37, 0.08);
+      touch-action: none;
+      user-select: none;
+      cursor: ns-resize;
+    }
+
+    .scrubber-thumb {
+      position: absolute;
+      left: 4px;
+      width: 30px;
+      height: 52px;
+      border-radius: 9999px;
+      background: #2B2825;
+      box-shadow: 0 4px 12px rgba(43, 40, 37, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      pointer-events: none;
+      transition: top 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    }
+
+    .scrubber-thumb.dragging {
+      transition: none;
+      background: #D46B43;
+      box-shadow: 0 6px 18px rgba(212, 107, 67, 0.38);
+    }
+
+    .scrubber-grip-line {
+      width: 12px;
+      height: 1.5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .pin-callout {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      z-index: 15;
+    }
+
+    .pin-callout:hover {
+      transform: translate(-50%, -106%);
+    }
+
+    .pin-stem {
+      width: 1.5px;
+      height: 22px;
+      background: linear-gradient(to bottom, #D46B43, rgba(212, 107, 67, 0.25));
+      margin: 0 auto;
+    }
+
+    .pin-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #D46B43;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(212, 107, 67, 0.22);
+      margin: -3px auto 0;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #DCD6CB;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(217, 155, 38, 0.45); }
+      70% { box-shadow: 0 0 0 8px rgba(217, 155, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(217, 155, 38, 0); }
+    }
+    .amber-pulse {
+      animation: pulseRing 2s infinite;
+    }
+
+    #viewport-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #viewport-canvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="flex flex-col md:flex-row h-full w-full overflow-hidden">
+
+  <!-- ======================================================================= -->
+  <!-- APP LAUNCH / SPLASH SCREEN                                              -->
+  <!-- ======================================================================= -->
+  <div id="splash-screen" class="fixed inset-0 z-[60] studio-grid flex flex-col items-center justify-center px-6">
+    <div class="flex flex-col items-center text-center max-w-xs">
+      <!-- Isometric Warm-Wood Architectural Cube Emblem -->
+      <div class="cube-float mb-6 relative">
+        <svg width="92" height="92" viewBox="0 0 92 92" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M46 10L78 28.5V65.5L46 84L14 65.5V28.5L46 10Z" fill="#FAF7F2" stroke="#D1C9BC" stroke-width="1.5"/>
+          <path d="M46 10L78 28.5L46 47L14 28.5L46 10Z" fill="#EFEAE0"/>
+          <path d="M46 47L78 28.5V65.5L46 84V47Z" fill="#DFC49D"/>
+          <path d="M14 28.5L46 47V84L14 65.5V28.5Z" fill="#EFE8DC"/>
+          <!-- Pulled-out terracotta drawer accent -->
+          <path d="M46 54L68 41.5V53.5L46 66V54Z" fill="#D46B43"/>
+          <path d="M35 47.5L46 54V66L35 59.5V47.5Z" fill="#B95631"/>
+          <path d="M46 41L68 41.5L46 54L35 47.5L46 41Z" fill="#E68A66"/>
+          <line x1="54" y1="53" x2="60" y2="49.5" stroke="#FFF7F2" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <h1 class="text-2xl font-semibold tracking-wider text-[#2B2825]">屋企 3D</h1>
+      <p class="text-xs text-[#756F67] mt-2 tracking-wide">日式暖木空间收纳 · 把家的每一格装进掌心</p>
+
+      <!-- Minimal Progress Line -->
+      <div class="w-40 h-1 bg-[#E5DFD5] rounded-full overflow-hidden mt-7">
+        <div id="splash-progress-bar" class="h-full bg-[#D46B43] rounded-full splash-progress-fill"></div>
+      </div>
+
+      <button
+        id="enter-app-btn"
+        class="mt-6 px-6 py-2.5 rounded-full bg-[#2B2825] hover:bg-[#D46B43] text-white text-xs font-medium tracking-wide shadow-md transition flex items-center gap-2"
+      >
+        <span>进入我的屋企</span>
+        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </button>
+      <span class="text-[10px] text-[#A49E95] mt-3">主卧 · 客厅 · 厨房 · 已同步 3 位家庭成员</span>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LEFT / MAIN 3D ARCHITECTURAL VIEWPORT                                   -->
+  <!-- ======================================================================= -->
+  <div class="relative flex-1 h-[54vh] md:h-full studio-grid overflow-hidden flex flex-col">
+
+    <!-- Top Floating Bar: Brand + Back-to-Overview Button + Collapsible Search + Lens -->
+    <div class="relative z-20 px-4 pt-3.5 md:px-6 md:pt-5 pointer-events-none flex flex-col gap-2.5 w-full">
+      <div class="flex items-center justify-between gap-2 pointer-events-auto">
+        <!-- Left cluster: Brand + Replay Splash + Focus Back Button -->
+        <div class="flex items-center gap-2">
+          <button id="replay-splash-btn" class="flex items-center gap-2 px-3 py-2 rounded-2xl glass-pill hover:bg-white transition shrink-0" title="重播启动页">
+            <div class="w-6 h-6 rounded-lg bg-[#D46B43] flex items-center justify-center text-white">
+              <i data-lucide="box" class="w-3.5 h-3.5"></i>
+            </div>
+            <span class="text-xs font-semibold tracking-wide text-[#2B2825]">屋企 3D</span>
+          </button>
+
+          <!-- Back to Room Overview Button (Visible when zoomed into furniture) -->
+          <button
+            id="back-overview-btn"
+            class="hidden items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#2B2825] hover:bg-[#D46B43] text-white text-xs font-medium shadow-lg transition"
+          >
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            <span>返回区间大视野</span>
+          </button>
+        </div>
+
+        <!-- Right cluster: Compact Exclamation Alert Trigger + Collapsible Search Trigger -->
+        <div class="relative flex items-center gap-2">
+          <!-- Compact Exclamation Alert Button (Click to open reminder/lens popover) -->
+          <button
+            id="alert-popover-btn"
+            class="relative glass-pill hover:bg-white w-9 h-9 rounded-full flex items-center justify-center text-[#2B2825] transition shrink-0"
+            title="空间提醒（过期预警与换季）"
+          >
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            <span id="alert-badge-dot" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#D99B26] border-2 border-white amber-pulse"></span>
+          </button>
+
+          <!-- Floating Reminder / Lens Popover (Hidden until exclamation icon is clicked) -->
+          <div id="alert-popover" class="hidden absolute right-11 top-[calc(100%+8px)] w-56 sheet-card rounded-2xl p-2.5 z-40">
+            <div class="flex items-center justify-between px-1.5 pb-2 mb-1.5 border-b border-[#F2EFE8]">
+              <span class="text-[11px] font-semibold text-[#2B2825]">空间状态提醒</span>
+              <span id="alert-summary-count" class="text-[10px] text-[#756F67]"></span>
+            </div>
+            <div id="lens-pills" class="flex flex-col gap-1">
+              <button data-lens="normal" class="lens-pill w-full px-2.5 py-2 rounded-xl text-xs font-medium transition flex items-center justify-between">
+                <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#2B2825]"></span>常规视图</span>
+                <span class="text-[10px] opacity-70">全屋暖木</span>
+              </button>
+              <button data-lens="expiry" class="lens-pill w-full px-2.5 py-2 rounded-xl text-xs font-medium transition flex items-center justify-between">
+                <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#D99B26]"></span>过期预警</span>
+                <span id="popover-exp-count" class="text-[10px] text-[#B27912] font-semibold"></span>
+              </button>
+              <button data-lens="seasonal" class="lens-pill w-full px-2.5 py-2 rounded-xl text-xs font-medium transition flex items-center justify-between">
+                <span class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-[#D46B43]"></span>换季整理</span>
+                <span id="popover-seas-count" class="text-[10px] text-[#D46B43] font-semibold"></span>
+              </button>
+            </div>
+            <div class="mt-2 pt-2 border-t border-[#F2EFE8] px-1.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-[#756F67]">
+              <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-[#D46B43] shrink-0 mt-0.5"></i>
+              <span id="popover-hint-text">点击家具放大查看存储 · 左侧竖条滑动切区间</span>
+            </div>
+          </div>
+
+          <!-- Idle Search Icon Button (Hidden when search bar is expanded) -->
+          <button
+            id="open-search-btn"
+            class="glass-pill hover:bg-white w-9 h-9 rounded-full flex items-center justify-center text-[#2B2825] transition shrink-0"
+            title="搜索全屋物品"
+          >
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Search Bar (Hidden until activated!) -->
+      <div id="search-bar-shell" class="hidden pointer-events-auto relative max-w-md w-full ml-auto">
+        <div class="flex items-center glass-pill rounded-2xl px-3.5 py-2.5 gap-2.5 ring-2 ring-[#D46B43]/30">
+          <i data-lucide="search" class="w-4 h-4 text-[#D46B43] shrink-0"></i>
+          <input
+            id="global-search-input"
+            type="text"
+            placeholder="搜物品或房间，如“感冒药”“护照”“羽绒服”..."
+            class="w-full bg-transparent text-sm text-[#2B2825] placeholder-[#A49E95] focus:outline-none"
+            autocomplete="off"
+          />
+          <button id="close-search-btn" class="text-[#756F67] hover:text-[#2B2825] p-0.5 rounded-full hover:bg-[#F3F1EC] transition" title="收起搜索栏">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Search Results Dropdown -->
+        <div id="search-dropdown" class="hidden absolute left-0 right-0 top-[calc(100%+8px)] sheet-card rounded-2xl p-2 max-h-64 overflow-y-auto custom-scroll z-40">
+          <div id="search-results-list" class="flex flex-col gap-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEFT-EDGE VERTICAL TACTILE RESISTANCE ROOM SCRUBBER -->
+    <div class="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 z-20 flex items-center gap-1 pointer-events-auto">
+      <div id="room-scrubber" class="vertical-scrubber-track flex flex-col items-center justify-between py-4" title="上下拖动或点击切换房间区间">
+        <!-- Fine architectural resistance ruler ticks -->
+        <div class="absolute inset-x-0 top-5 bottom-5 flex flex-col justify-between items-center pointer-events-none opacity-45">
+          <span class="w-2.5 h-[1px] bg-[#8E877D]"></span>
+          <span class="w-1.5 h-[1px] bg-[#B7B0A4]"></span>
+          <span class="w-1.5 h-[1px] bg-[#B7B0A4]"></span>
+          <span class="w-2.5 h-[1px] bg-[#8E877D]"></span>
+          <span class="w-1.5 h-[1px] bg-[#B7B0A4]"></span>
+          <span class="w-1.5 h-[1px] bg-[#B7B0A4]"></span>
+          <span class="w-2.5 h-[1px] bg-[#8E877D]"></span>
+        </div>
+
+        <!-- Sliding Resistance Thumb -->
+        <div id="scrubber-thumb" class="scrubber-thumb" style="top: 6px;">
+          <span class="scrubber-grip-line"></span>
+          <span class="scrubber-grip-line"></span>
+          <span class="scrubber-grip-line"></span>
+        </div>
+      </div>
+
+      <!-- Vertical Room Stop Labels (Always Upright Vertical, Snug Next to Scrubber) -->
+      <div id="scrubber-labels" class="flex flex-col justify-between items-center h-[232px] py-1 select-none">
+        <button data-room-stop="0" data-room="bedroom" class="room-stop-label vertical-text px-1.5 py-2 rounded-xl text-[11px] font-semibold transition flex items-center justify-center">
+          <span>主卧</span>
+        </button>
+        <button data-room-stop="1" data-room="living" class="room-stop-label vertical-text px-1.5 py-2 rounded-xl text-[11px] font-medium transition flex items-center justify-center">
+          <span>客厅</span>
+        </button>
+        <button data-room-stop="2" data-room="kitchen" class="room-stop-label vertical-text px-1.5 py-2 rounded-xl text-[11px] font-medium transition flex items-center justify-center">
+          <span>厨房</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Three.js Canvas Container -->
+    <div id="three-stage" class="absolute inset-0 z-10">
+      <canvas id="viewport-canvas"></canvas>
+      <div id="pin-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+    </div>
+
+    <!-- Bottom Viewport Helpers -->
+    <div class="relative mt-auto z-20 px-4 pb-3 md:px-6 md:pb-5 flex items-end justify-end pointer-events-none">
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button id="toggle-xray-btn" class="glass-pill hover:bg-white px-3 py-2 rounded-xl text-xs font-medium text-[#2B2825] flex items-center gap-1.5 transition" title="切换轻透视模式">
+          <i data-lucide="scan-eye" class="w-3.5 h-3.5 text-[#756F67]"></i>
+          <span class="hidden sm:inline">轻透视</span>
+        </button>
+        <button id="reset-cam-btn" class="glass-pill hover:bg-white p-2 rounded-xl text-[#756F67] hover:text-[#2B2825] transition" title="重置建筑视角">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- RIGHT PANEL (DESKTOP) / BOTTOM SHEET (MOBILE)                           -->
+  <!-- ======================================================================= -->
+  <aside class="relative z-30 w-full md:w-[390px] lg:w-[420px] h-[46vh] md:h-full bg-white border-t md:border-t-0 md:border-l border-[#E6E1D8] flex flex-col shadow-[0_-8px_30px_rgba(43,40,37,0.06)] md:shadow-none">
+
+    <div id="panel-scroll" class="flex-1 overflow-y-auto custom-scroll px-5 pt-4 pb-20">
+      <div id="panel-content"></div>
+    </div>
+
+    <!-- Floating Quick Scan Button -->
+    <button
+      id="fab-scan-btn"
+      class="absolute right-5 bottom-[74px] z-30 bg-[#D46B43] hover:bg-[#BE5B35] active:scale-95 text-white px-4 py-2.5 rounded-full shadow-lg shadow-[#D46B43]/30 flex items-center gap-2 text-xs font-medium transition"
+    >
+      <i data-lucide="camera" class="w-4 h-4"></i>
+      <span>AI 拍照入库</span>
+    </button>
+
+    <!-- Bottom 5-Tab Minimalist Navigation -->
+    <nav class="shrink-0 h-16 bg-white/95 backdrop-blur border-t border-[#EAE5DC] px-2 flex items-center justify-around">
+      <button data-tab="space" class="nav-tab flex flex-col items-center justify-center gap-1 w-14 py-1 text-[#D46B43] transition">
+        <i data-lucide="box" class="w-5 h-5 stroke-[1.75]"></i>
+        <span class="text-[10px] font-medium">3D 空间</span>
+      </button>
+      <button data-tab="search" class="nav-tab flex flex-col items-center justify-center gap-1 w-14 py-1 text-[#A49E95] hover:text-[#2B2825] transition">
+        <i data-lucide="search" class="w-5 h-5 stroke-[1.75]"></i>
+        <span class="text-[10px] font-medium">搜物</span>
+      </button>
+      <button data-tab="add" class="nav-tab flex items-center justify-center w-11 h-11 rounded-2xl bg-[#F3F1EC] hover:bg-[#EAE5DC] text-[#2B2825] transition" title="快速入库">
+        <i data-lucide="plus" class="w-5 h-5 stroke-[2]"></i>
+      </button>
+      <button data-tab="inventory" class="nav-tab flex flex-col items-center justify-center gap-1 w-14 py-1 text-[#A49E95] hover:text-[#2B2825] transition">
+        <i data-lucide="list-checks" class="w-5 h-5 stroke-[1.75]"></i>
+        <span class="text-[10px] font-medium">清单</span>
+      </button>
+      <button data-tab="family" class="nav-tab flex flex-col items-center justify-center gap-1 w-14 py-1 text-[#A49E95] hover:text-[#2B2825] transition">
+        <i data-lucide="users" class="w-5 h-5 stroke-[1.75]"></i>
+        <span class="text-[10px] font-medium">家与我</span>
+      </button>
+    </nav>
+  </aside>
+
+  <!-- AI PHOTO SCAN / QUICK ADD MODAL -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 bg-[#2B2825]/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-[#E6E1D8] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-4 border-b border-[#F0ECE4] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-xl bg-[#FBF0EB] text-[#D46B43] flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 class="text-sm font-semibold text-[#2B2825]">AI 拍照识物入库</h3>
+            <p id="modal-target-label" class="text-[11px] text-[#756F67]">目标位置：主卧 · 药箱抽屉</p>
+          </div>
+        </div>
+        <button id="close-modal-btn" class="p-1.5 rounded-full hover:bg-[#F3F1EC] text-[#756F67]">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scroll flex flex-col gap-4">
+        <div>
+          <div class="text-xs font-medium text-[#756F67] mb-2">模拟拍一张抽屉照（点选 AI 自动识别结果）</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" class="ai-preset text-left p-2.5 rounded-xl border border-[#EAE5DC] hover:border-[#D46B43] hover:bg-[#FBF0EB]/50 transition" data-name="日式退烧贴 (6片)" data-cat="药品" data-exp="28" data-seasonal="false">
+              <div class="text-xs font-medium text-[#2B2825]">🩹 日式退烧贴</div>
+              <div class="text-[10px] text-[#D99B26] mt-0.5">AI 识别有效期 · 28天</div>
+            </button>
+            <button type="button" class="ai-preset text-left p-2.5 rounded-xl border border-[#EAE5DC] hover:border-[#D46B43] hover:bg-[#FBF0EB]/50 transition" data-name="羊绒围巾 (燕麦色)" data-cat="衣物" data-exp="" data-seasonal="true">
+              <div class="text-xs font-medium text-[#2B2825]">🧣 羊绒围巾</div>
+              <div class="text-[10px] text-[#D46B43] mt-0.5">AI 标记 · 换季衣物</div>
+            </button>
+          </div>
+        </div>
+
+        <form id="add-item-form" class="flex flex-col gap-3">
+          <div>
+            <label class="block text-xs font-medium text-[#756F67] mb-1">物品名称</label>
+            <input id="input-item-name" type="text" required placeholder="例如：护手霜、备用数据线..." class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-sm focus:outline-none focus:border-[#D46B43]" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-[#756F67] mb-1">放入柜体</label>
+              <select id="input-cabinet-select" class="w-full px-3 py-2.5 rounded-xl border border-[#E6E1D8] text-xs bg-white focus:outline-none focus:border-[#D46B43]"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#756F67] mb-1">距过期天数（可选）</label>
+              <input id="input-exp-days" type="number" min="1" max="1000" placeholder="如 15" class="w-full px-3 py-2.5 rounded-xl border border-[#E6E1D8] text-xs focus:outline-none focus:border-[#D46B43]" />
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs text-[#2B2825] cursor-pointer select-none pt-1">
+            <input id="input-seasonal" type="checkbox" class="rounded accent-[#D46B43] w-4 h-4" />
+            <span>标记为「换季物品」（换季滤镜下自动高亮）</span>
+          </label>
+
+          <button type="submit" class="mt-2 w-full bg-[#D46B43] hover:bg-[#BE5B35] text-white py-3 rounded-2xl text-sm font-medium transition shadow-md shadow-[#D46B43]/20">
+            确认入库并聚焦到 3D 柜体
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] bg-[#2B2825] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-[-8px]"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA MODEL
+    // =========================================================================
+    const ROOM_ORDER = ['bedroom', 'living', 'kitchen'];
+
+    const FAMILY_MEMBERS = [
+      { id: 'me', name: '我', initials: '我', bg: '#D46B43' },
+      { id: 'mom', name: '妈妈', initials: '妈', bg: '#8FA38B' },
+      { id: 'dad', name: '爸爸', initials: '爸', bg: '#6C849C' }
+    ];
+
+    const ROOMS = {
+      bedroom: {
+        id: 'bedroom',
+        name: '主卧',
+        area: '14.5 m²',
+        size: { w: 5.4, d: 4.8 },
+        cabinets: [
+          {
+            id: 'bed_wardrobe_b',
+            roomId: 'bedroom',
+            name: '衣柜 B · 换季顶柜',
+            shortName: '衣柜 B',
+            subtitle: '高处收纳格 · 冬季用品',
+            type: 'wardrobe_tall',
+            pos: [1.35, 1.15, -1.75],
+            size: [1.55, 2.3, 0.72],
+            slideDir: [0, 0, 0.42],
+            members: ['me', 'mom']
+          },
+          {
+            id: 'bed_medicine_drawer',
+            roomId: 'bedroom',
+            name: '衣柜 A · 药箱与日用抽屉',
+            shortName: '药箱抽屉',
+            subtitle: '中层抽屉 · 家庭共享',
+            type: 'drawer_unit',
+            pos: [-0.3, 0.65, -1.75],
+            size: [1.45, 1.3, 0.72],
+            slideDir: [0, 0, 0.52],
+            members: ['me', 'mom', 'dad']
+          },
+          {
+            id: 'bed_under_box',
+            roomId: 'bedroom',
+            name: '床底储物抽屉',
+            shortName: '床底箱',
+            subtitle: '低频床品与换季',
+            type: 'bed_storage',
+            pos: [-1.15, 0.28, 0.65],
+            size: [1.95, 0.56, 2.15],
+            slideDir: [0.42, 0, 0],
+            members: ['me']
+          },
+          {
+            id: 'bed_desk_drawer',
+            roomId: 'bedroom',
+            name: '原木书桌抽屉',
+            shortName: '书桌抽屉',
+            subtitle: '证件与数码配件',
+            type: 'desk',
+            pos: [1.6, 0.42, 0.95],
+            size: [1.25, 0.84, 0.72],
+            slideDir: [0, 0, 0.38],
+            members: ['me', 'dad']
+          }
+        ]
+      },
+      living: {
+        id: 'living',
+        name: '客厅',
+        area: '22.0 m²',
+        size: { w: 6.0, d: 5.0 },
+        cabinets: [
+          {
+            id: 'liv_entry_cab',
+            roomId: 'living',
+            name: '玄关柜 · 出门随手抽屉',
+            shortName: '玄关柜',
+            subtitle: '钥匙、雨具与清洁',
+            type: 'wardrobe_tall',
+            pos: [-1.9, 1.05, -1.8],
+            size: [1.3, 2.1, 0.65],
+            slideDir: [0, 0, 0.45],
+            members: ['me', 'mom', 'dad']
+          },
+          {
+            id: 'liv_sideboard',
+            roomId: 'living',
+            name: '餐边囤货柜',
+            shortName: '餐边柜',
+            subtitle: '咖啡、零食与纸品囤货',
+            type: 'drawer_unit',
+            pos: [0.85, 0.58, -1.8],
+            size: [2.1, 1.16, 0.68],
+            slideDir: [0, 0, 0.48],
+            members: ['me', 'mom']
+          },
+          {
+            id: 'liv_tv_console',
+            roomId: 'living',
+            name: '客厅电视矮柜',
+            shortName: '电视柜',
+            subtitle: '游戏机、电池与工具箱',
+            type: 'low_console',
+            pos: [0.3, 0.34, 1.35],
+            size: [2.4, 0.68, 0.65],
+            slideDir: [0, 0, -0.4],
+            members: ['me', 'dad']
+          }
+        ]
+      },
+      kitchen: {
+        id: 'kitchen',
+        name: '厨房',
+        area: '7.8 m²',
+        size: { w: 4.8, d: 4.4 },
+        cabinets: [
+          {
+            id: 'kit_wall_cab',
+            roomId: 'kitchen',
+            name: '厨房吊柜 · 干货烘焙区',
+            shortName: '干货吊柜',
+            subtitle: '面粉、菌菇与意面',
+            type: 'wall_cabinet',
+            pos: [-0.35, 1.75, -1.55],
+            size: [2.3, 0.88, 0.55],
+            slideDir: [0, 0, 0.38],
+            members: ['mom', 'me']
+          },
+          {
+            id: 'kit_base_drawer',
+            roomId: 'kitchen',
+            name: '地柜 · 调味与保鲜抽屉',
+            shortName: '调味抽屉',
+            subtitle: '常用酱油、油品与保鲜膜',
+            type: 'drawer_unit',
+            pos: [-0.35, 0.48, -1.45],
+            size: [2.3, 0.96, 0.72],
+            slideDir: [0, 0, 0.46],
+            members: ['mom', 'dad', 'me']
+          },
+          {
+            id: 'kit_pantry_tower',
+            roomId: 'kitchen',
+            name: '高身食品囤货柜',
+            shortName: '高身囤货柜',
+            subtitle: '饮品与大包装粮油',
+            type: 'wardrobe_tall',
+            pos: [1.45, 1.1, -1.45],
+            size: [0.95, 2.2, 0.72],
+            slideDir: [0, 0, 0.44],
+            members: ['mom', 'me']
+          }
+        ]
+      }
+    };
+
+    let items = [
+      { id: 'i1', cabinetId: 'bed_medicine_drawer', name: '布洛芬缓释胶囊', category: '药品', icon: 'pill', expDays: 14, seasonal: false, takenBy: null, updatedBy: '妈妈' },
+      { id: 'i2', cabinetId: 'bed_medicine_drawer', name: '每日复合维生素', category: '保健', icon: 'heart-pulse', expDays: 24, seasonal: false, takenBy: null, updatedBy: '我' },
+      { id: 'i3', cabinetId: 'bed_medicine_drawer', name: '防水透气创可贴', category: '日用', icon: 'bandage', expDays: 180, seasonal: false, takenBy: null, updatedBy: '妈妈' },
+      { id: 'i4', cabinetId: 'bed_wardrobe_b', name: '长款防风羽绒服', category: '冬装', icon: 'shirt', expDays: null, seasonal: true, takenBy: null, updatedBy: '我' },
+      { id: 'i5', cabinetId: 'bed_wardrobe_b', name: '澳洲羊毛冬被', category: '床品', icon: 'layers', expDays: null, seasonal: true, takenBy: null, updatedBy: '妈妈' },
+      { id: 'i6', cabinetId: 'bed_wardrobe_b', name: '真空压缩收纳袋 (4个)', category: '收纳', icon: 'package', expDays: null, seasonal: true, takenBy: null, updatedBy: '我' },
+      { id: 'i7', cabinetId: 'bed_under_box', name: '冬季羊绒围巾与手套', category: '配饰', icon: 'snowflake', expDays: null, seasonal: true, takenBy: null, updatedBy: '我' },
+      { id: 'i8', cabinetId: 'bed_under_box', name: '备用纯棉四件套', category: '床品', icon: 'bed-double', expDays: null, seasonal: false, takenBy: null, updatedBy: '妈妈' },
+      { id: 'i9', cabinetId: 'bed_desk_drawer', name: '护照与港澳通行证', category: '证件', icon: 'book-open', expDays: null, seasonal: false, takenBy: null, updatedBy: '我' },
+      { id: 'i10', cabinetId: 'bed_desk_drawer', name: '家用剪刀与封箱胶带', category: '工具', icon: 'scissors', expDays: null, seasonal: false, takenBy: '爸爸', updatedBy: '爸爸' },
+      { id: 'i11', cabinetId: 'liv_entry_cab', name: '备用家门钥匙', category: '钥匙', icon: 'key-round', expDays: null, seasonal: false, takenBy: null, updatedBy: '爸爸' },
+      { id: 'i12', cabinetId: 'liv_entry_cab', name: '便携酒精消毒湿巾', category: '清洁', icon: 'sparkles', expDays: 18, seasonal: false, takenBy: null, updatedBy: '妈妈' },
+      { id: 'i13', cabinetId: 'liv_sideboard', name: '浅烘挂耳咖啡礼盒', category: '饮品', icon: 'coffee', expDays: 9, seasonal: false, takenBy: null, updatedBy: '我' },
+      { id: 'i14', cabinetId: 'liv_sideboard', name: '原味抽纸整箱 (18包)', category: '囤货', icon: 'package-open', expDays: null, seasonal: false, takenBy: null, updatedBy: '妈妈' },
+      { id: 'i15', cabinetId: 'liv_tv_console', name: '五号/七号碱性电池', category: '数码', icon: 'battery-charging', expDays: 320, seasonal: false, takenBy: null, updatedBy: '爸爸' },
+      { id: 'i16', cabinetId: 'liv_tv_console', name: '家用精密螺丝刀套装', category: '工具', icon: 'wrench', expDays: null, seasonal: false, takenBy: null, updatedBy: '爸爸' },
+      { id: 'i17', cabinetId: 'kit_wall_cab', name: '烘焙低筋面粉 (500g)', category: '烘焙', icon: 'wheat', expDays: 12, seasonal: false, takenBy: null, updatedBy: '妈妈' },
+      { id: 'i18', cabinetId: 'kit_wall_cab', name: '花菇干货礼盒', category: '干货', icon: 'soup', expDays: 20, seasonal: false, takenBy: null, updatedBy: '妈妈' },
+      { id: 'i19', cabinetId: 'kit_base_drawer', name: '特级初榨橄榄油', category: '调味', icon: 'droplet', expDays: 65, seasonal: false, takenBy: null, updatedBy: '妈妈' },
+      { id: 'i20', cabinetId: 'kit_pantry_tower', name: '无糖乌龙茶 (整箱)', category: '饮品', icon: 'cup-soda', expDays: 26, seasonal: false, takenBy: null, updatedBy: '我' }
+    ];
+
+    let familyLogs = [
+      { time: '18 分钟前', member: '爸爸', action: '拿走了「家用剪刀与封箱胶带」', room: '主卧 · 书桌抽屉' },
+      { time: '2 小时前', member: '妈妈', action: '更新了「布洛芬缓释胶囊」保质期', room: '主卧 · 药箱抽屉' },
+      { time: '昨天', member: '我', action: '收纳了「长款防风羽绒服」并标记换季', room: '主卧 · 衣柜 B' }
+    ];
+
+    // App State
+    const state = {
+      roomId: 'bedroom',
+      selectedCabinetId: null, // null = Room Overview Mode; cabinetId = Furniture Focus Mode!
+      focusedMode: false,
+      searchOpen: false,
+      lens: 'normal', // 'normal' | 'expiry' | 'seasonal'
+      xray: false,
+      activeTab: 'space', // 'space' | 'search' | 'inventory' | 'family'
+      inventoryFilter: 'all'
+    };
+
+    // =========================================================================
+    // 2. HELPERS
+    // =========================================================================
+    function getAllCabinets() {
+      return Object.values(ROOMS).flatMap(r => r.cabinets);
+    }
+
+    function getCabinetById(id) {
+      return getAllCabinets().find(c => c.id === id);
+    }
+
+    function getItemsInCabinet(cabinetId) {
+      return items.filter(it => it.cabinetId === cabinetId);
+    }
+
+    function getItemsInRoom(roomId) {
+      const cabIds = new Set(ROOMS[roomId].cabinets.map(c => c.id));
+      return items.filter(it => cabIds.has(it.cabinetId));
+    }
+
+    function cabinetHasExpiring(cabinetId) {
+      return getItemsInCabinet(cabinetId).some(it => it.expDays !== null && it.expDays <= 30);
+    }
+
+    function cabinetHasSeasonal(cabinetId) {
+      return getItemsInCabinet(cabinetId).some(it => it.seasonal);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-[-8px]');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-[-8px]');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 3. SPLASH SCREEN CONTROLLER
+    // =========================================================================
+    const splashEl = document.getElementById('splash-screen');
+    let splashAutoTimer = null;
+
+    function dismissSplash() {
+      clearTimeout(splashAutoTimer);
+      splashEl.classList.add('splash-hidden');
+    }
+
+    function showSplash(autoDismiss = false) {
+      clearTimeout(splashAutoTimer);
+      const bar = document.getElementById('splash-progress-bar');
+      bar.classList.remove('splash-progress-fill');
+      void bar.offsetWidth;
+      bar.classList.add('splash-progress-fill');
+      splashEl.classList.remove('splash-hidden');
+      if (autoDismiss) {
+        splashAutoTimer = setTimeout(dismissSplash, 2300);
+      }
+    }
+
+    document.getElementById('enter-app-btn').addEventListener('click', dismissSplash);
+    document.getElementById('replay-splash-btn').addEventListener('click', () => showSplash(false));
+
+    // =========================================================================
+    // 4. THREE.JS JAPANDI 3D ENGINE (WITH SMOOTH FURNITURE ZOOM & OVERVIEW)
+    // =========================================================================
+    const canvas = document.getElementById('viewport-canvas');
+    const stage = document.getElementById('three-stage');
+    const pinLayer = document.getElementById('pin-layer');
+
+    let renderer, scene, camera, roomGroup;
+    let cabinetMeshes = [];
+
+    // Smooth camera orbit, zoom & lookAt interpolation
+    let targetYaw = Math.PI / 4;
+    let currentYaw = Math.PI / 4;
+    let targetPitch = 0.62;
+    let currentPitch = 0.62;
+    let targetZoom = 1.0;
+    let currentZoom = 1.0;
+    const overviewLookAt = new THREE.Vector3(0, 0.55, 0);
+    const targetLookAt = overviewLookAt.clone();
+    const currentLookAt = overviewLookAt.clone();
+
+    let isDragging = false;
+    let pointerDownPos = { x: 0, y: 0 };
+    let lastPointer = { x: 0, y: 0 };
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function initThree() {
+      scene = new THREE.Scene();
+      scene.background = null;
+
+      const w = stage.clientWidth || 600;
+      const h = stage.clientHeight || 500;
+      const aspect = w / h;
+      const frustum = w < 520 ? 8.8 : 7.8;
+
+      camera = new THREE.OrthographicCamera(
+        -frustum * aspect / 2,
+        frustum * aspect / 2,
+        frustum / 2,
+        -frustum / 2,
+        0.1,
+        50
+      );
+      updateCameraOrbit();
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const ambient = new THREE.AmbientLight(0xFFF8EE, 0.50);
+      scene.add(ambient);
+
+      const sun = new THREE.DirectionalLight(0xFFF4E0, 0.62);
+      sun.position.set(7, 12, 8);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 1024;
+      sun.shadow.mapSize.height = 1024;
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = 28;
+      const d = 6;
+      sun.shadow.camera.left = -d;
+      sun.shadow.camera.right = d;
+      sun.shadow.camera.top = d;
+      sun.shadow.camera.bottom = -d;
+      sun.shadow.bias = -0.001;
+      scene.add(sun);
+
+      const fill = new THREE.DirectionalLight(0xDDD6C8, 0.22);
+      fill.position.set(-6, 5, -4);
+      scene.add(fill);
+
+      roomGroup = new THREE.Group();
+      scene.add(roomGroup);
+
+      buildRoomScene(state.roomId);
+      animate();
+    }
+
+    function updateCameraOrbit() {
+      const dist = 12;
+      camera.position.x = currentLookAt.x + dist * Math.sin(currentYaw) * Math.cos(currentPitch);
+      camera.position.y = currentLookAt.y + dist * Math.sin(currentPitch);
+      camera.position.z = currentLookAt.z + dist * Math.cos(currentYaw) * Math.cos(currentPitch);
+      camera.zoom = currentZoom;
+      camera.updateProjectionMatrix();
+      camera.lookAt(currentLookAt);
+    }
+
+    function buildRoomScene(roomId) {
+      while (roomGroup.children.length > 0) {
+        roomGroup.remove(roomGroup.children[0]);
+      }
+      cabinetMeshes = [];
+
+      const room = ROOMS[roomId];
+      const rw = room.size.w;
+      const rd = room.size.d;
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xF0ECE4, roughness: 0.92, metalness: 0.0 });
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0xE3DDD2, roughness: 0.90, metalness: 0.0 });
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xBDB4A5, transparent: true, opacity: 0.85 });
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.16, rd), floorMat);
+      floor.position.set(0, -0.08, 0);
+      floor.receiveShadow = true;
+      roomGroup.add(floor);
+
+      const backWallH = 2.65;
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(rw, backWallH, 0.16), wallMat);
+      backWall.position.set(0, backWallH / 2, -rd / 2 - 0.08);
+      backWall.receiveShadow = true;
+      backWall.castShadow = true;
+      roomGroup.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.16, backWallH, rd + 0.16), wallMat);
+      leftWall.position.set(-rw / 2 - 0.08, backWallH / 2, -0.08);
+      leftWall.receiveShadow = true;
+      leftWall.castShadow = true;
+      roomGroup.add(leftWall);
+
+      const rimFront = new THREE.Mesh(new THREE.BoxGeometry(rw + 0.16, 0.24, 0.12), wallMat);
+      rimFront.position.set(0, 0.12, rd / 2 + 0.06);
+      roomGroup.add(rimFront);
+
+      const dimOffset = 0.45;
+      const dimPts = [
+        new THREE.Vector3(-rw / 2, 0.01, rd / 2 + dimOffset),
+        new THREE.Vector3(rw / 2, 0.01, rd / 2 + dimOffset),
+        new THREE.Vector3(rw / 2 + dimOffset, 0.01, -rd / 2),
+        new THREE.Vector3(rw / 2 + dimOffset, 0.01, rd / 2)
+      ];
+      roomGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([dimPts[0], dimPts[1]]), lineMat));
+      roomGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([dimPts[2], dimPts[3]]), lineMat));
+
+      const rug = new THREE.Mesh(
+        new THREE.BoxGeometry(rw * 0.48, 0.02, rd * 0.36),
+        new THREE.MeshStandardMaterial({ color: 0xD8CFC1, roughness: 0.96 })
+      );
+      rug.position.set(0.2, 0.01, 0.6);
+      rug.receiveShadow = true;
+      roomGroup.add(rug);
+
+      room.cabinets.forEach(cab => {
+        const group = new THREE.Group();
+        group.position.set(cab.pos[0], cab.pos[1], cab.pos[2]);
+
+        const shellMat = new THREE.MeshStandardMaterial({
+          color: 0xF4F0E8,
+          roughness: 0.85,
+          transparent: true,
+          opacity: 1
+        });
+        const woodMat = new THREE.MeshStandardMaterial({
+          color: 0xD4B284,
+          roughness: 0.72,
+          transparent: true,
+          opacity: 1
+        });
+        const drawerMat = new THREE.MeshStandardMaterial({
+          color: 0xCFAF82,
+          roughness: 0.68
+        });
+        const handleMat = new THREE.MeshStandardMaterial({
+          color: 0x9C7C55,
+          roughness: 0.55
+        });
+
+        const [sx, sy, sz] = cab.size;
+
+        const shell = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), shellMat);
+        shell.castShadow = true;
+        shell.receiveShadow = true;
+        shell.userData = { cabinetId: cab.id };
+        group.add(shell);
+
+        const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(sx + 0.005, sy + 0.005, sz + 0.005));
+        const edgeLine = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xB8AFA0, transparent: true, opacity: 0.75 }));
+        group.add(edgeLine);
+
+        if (cab.type === 'bed_storage') {
+          const mattress = new THREE.Mesh(
+            new THREE.BoxGeometry(sx * 0.94, 0.22, sz * 0.94),
+            new THREE.MeshStandardMaterial({ color: 0xE8E1D5, roughness: 0.92 })
+          );
+          mattress.position.set(0, sy / 2 + 0.11, 0);
+          mattress.castShadow = true;
+          mattress.userData = { cabinetId: cab.id };
+          group.add(mattress);
+
+          const pillow = new THREE.Mesh(
+            new THREE.BoxGeometry(sx * 0.65, 0.12, 0.42),
+            new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.95 })
+          );
+          pillow.position.set(0, sy / 2 + 0.26, -sz * 0.28);
+          pillow.userData = { cabinetId: cab.id };
+          group.add(pillow);
+        } else {
+          const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(sx * 0.92, sy * 0.9, 0.05), woodMat);
+          frontDoor.position.set(0, 0, sz / 2 + 0.01);
+          frontDoor.castShadow = true;
+          frontDoor.userData = { cabinetId: cab.id };
+          group.add(frontDoor);
+        }
+
+        const drawerGroup = new THREE.Group();
+        const dw = cab.type === 'bed_storage' ? sx * 0.52 : sx * 0.84;
+        const dh = cab.type === 'wardrobe_tall' ? sy * 0.3 : Math.min(sy * 0.42, 0.42);
+        const dd = sz * 0.84;
+
+        const drawerBox = new THREE.Mesh(new THREE.BoxGeometry(dw, dh, dd), drawerMat);
+        drawerBox.castShadow = true;
+        drawerBox.userData = { cabinetId: cab.id };
+        drawerGroup.add(drawerBox);
+
+        const miniColors = [0xFAF7F2, 0xE8DCC8, 0xF3E6D3];
+        for (let m = 0; m < 3; m++) {
+          const mini = new THREE.Mesh(
+            new THREE.BoxGeometry(dw * 0.24, dh * 0.65, dd * 0.55),
+            new THREE.MeshStandardMaterial({ color: miniColors[m], roughness: 0.85 })
+          );
+          mini.position.set((m - 1) * (dw * 0.28), dh * 0.22, 0);
+          mini.userData = { cabinetId: cab.id };
+          drawerGroup.add(mini);
+        }
+
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.28, 0.045, 0.06), handleMat);
+        handle.position.set(0, 0, dd / 2 + 0.03);
+        drawerGroup.add(handle);
+
+        const drawerY = cab.type === 'wardrobe_tall' ? sy * 0.2 : 0;
+        drawerGroup.position.set(0, drawerY, 0.02);
+        group.add(drawerGroup);
+
+        roomGroup.add(group);
+
+        cabinetMeshes.push({
+          id: cab.id,
+          group,
+          drawerGroup,
+          drawerBasePos: new THREE.Vector3(0, drawerY, 0.02),
+          slideDir: new THREE.Vector3(...cab.slideDir),
+          shellMat,
+          woodMat,
+          drawerMat,
+          focusTarget: new THREE.Vector3(cab.pos[0], cab.pos[1] * 0.85 + 0.15, cab.pos[2]),
+          pinAnchor: new THREE.Vector3(cab.pos[0], cab.pos[1] + sy / 2 + 0.15, cab.pos[2]),
+          slideProgress: 0
+        });
+      });
+
+      update3DMaterials();
+    }
+
+    function update3DMaterials() {
+      cabinetMeshes.forEach(cm => {
+        const isSelected = state.focusedMode && cm.id === state.selectedCabinetId;
+        const hasExp = cabinetHasExpiring(cm.id);
+        const hasSeas = cabinetHasSeasonal(cm.id);
+
+        let shellColor = 0xF4F0E8;
+        let woodColor = 0xD4B284;
+        let drawerColor = 0xCFAF82;
+        let opacity = state.xray ? 0.36 : 1.0;
+
+        if (state.lens === 'expiry') {
+          if (hasExp) {
+            woodColor = 0xE6C386;
+            drawerColor = 0xD99B26;
+          } else {
+            shellColor = 0xF2EFEA;
+            woodColor = 0xE6E2DA;
+            drawerColor = 0xDED9CF;
+          }
+        } else if (state.lens === 'seasonal') {
+          if (hasSeas) {
+            woodColor = 0xE3B298;
+            drawerColor = 0xD46B43;
+          } else {
+            shellColor = 0xF2EFEA;
+            woodColor = 0xE6E2DA;
+            drawerColor = 0xDED9CF;
+          }
+        } else if (state.focusedMode && !isSelected) {
+          // Gently soften unfocused furniture when zoomed into one piece
+          woodColor = 0xE1D8C8;
+          drawerColor = 0xDCD2C2;
+        }
+
+        if (isSelected) {
+          drawerColor = state.lens === 'expiry' && hasExp ? 0xD99B26 : 0xD46B43;
+        }
+
+        cm.shellMat.color.setHex(shellColor);
+        cm.woodMat.color.setHex(woodColor);
+        cm.drawerMat.color.setHex(drawerColor);
+
+        cm.shellMat.opacity = isSelected && state.xray ? 0.28 : opacity;
+        cm.woodMat.opacity = state.xray ? 0.32 : 1.0;
+      });
+    }
+
+    function updatePins() {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (!w || !h) return;
+
+      const visibleCabs = cabinetMeshes.filter(cm => {
+        if (state.focusedMode) return cm.id === state.selectedCabinetId;
+        if (state.lens === 'expiry' && cabinetHasExpiring(cm.id)) return true;
+        if (state.lens === 'seasonal' && cabinetHasSeasonal(cm.id)) return true;
+        return true; // In room overview, show subtle pins for cabinets in room
+      });
+
+      pinLayer.innerHTML = '';
+      visibleCabs.forEach(cm => {
+        const cab = getCabinetById(cm.id);
+        const cabItems = getItemsInCabinet(cm.id);
+        const v = cm.pinAnchor.clone();
+        v.project(camera);
+
+        const x = (v.x * 0.5 + 0.5) * w;
+        const y = (-(v.y * 0.5) + 0.5) * h;
+
+        if (x < 56 || x > w - 24 || y < 60 || y > h - 30) return;
+
+        const isSelected = state.focusedMode && cm.id === state.selectedCabinetId;
+        const expCount = cabItems.filter(i => i.expDays !== null && i.expDays <= 30).length;
+        const dotColor = state.lens === 'expiry' && expCount > 0 ? '#D99B26' : '#D46B43';
+
+        const pinEl = document.createElement('div');
+        pinEl.className = 'pin-callout';
+        pinEl.style.left = `${x}px`;
+        pinEl.style.top = `${y}px`;
+        pinEl.innerHTML = `
+          <div class="px-2.5 py-1 rounded-xl bg-white/95 backdrop-blur border ${isSelected ? 'border-[#D46B43]/60 shadow-lg' : 'border-[#E6E1D8] shadow-sm'} flex items-center gap-1.5 whitespace-nowrap">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0 ${state.lens === 'expiry' && expCount > 0 ? 'amber-pulse' : ''}" style="background:${dotColor}"></span>
+            <div class="leading-tight">
+              <div class="text-[11px] font-semibold text-[#2B2825]">${cab.shortName}</div>
+              <div class="text-[9.5px] text-[#756F67]">${cabItems.length} 件${expCount > 0 ? ` · ${expCount} 临期` : ''}</div>
+            </div>
+          </div>
+          <div class="pin-stem" style="height:16px; background:linear-gradient(to bottom, ${dotColor}, transparent)"></div>
+          <div class="pin-dot" style="background:${dotColor}"></div>
+        `;
+        pinEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          focusFurniture(cm.id);
+        });
+        pinLayer.appendChild(pinEl);
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      currentYaw += (targetYaw - currentYaw) * 0.1;
+      currentPitch += (targetPitch - currentPitch) * 0.1;
+      currentZoom += (targetZoom - currentZoom) * 0.11;
+      currentLookAt.lerp(targetLookAt, 0.11);
+      updateCameraOrbit();
+
+      cabinetMeshes.forEach(cm => {
+        const shouldOpen =
+          (state.focusedMode && cm.id === state.selectedCabinetId) ||
+          (state.lens === 'expiry' && cabinetHasExpiring(cm.id)) ||
+          (state.lens === 'seasonal' && cabinetHasSeasonal(cm.id));
+        const target = shouldOpen ? 1 : 0;
+        cm.slideProgress += (target - cm.slideProgress) * 0.14;
+
+        cm.drawerGroup.position.set(
+          cm.drawerBasePos.x + cm.slideDir.x * cm.slideProgress,
+          cm.drawerBasePos.y + cm.slideDir.y * cm.slideProgress,
+          cm.drawerBasePos.z + cm.slideDir.z * cm.slideProgress
+        );
+      });
+
+      renderer.render(scene, camera);
+      updatePins();
+    }
+
+    function handleResize() {
+      if (!renderer || !camera) return;
+      const w = stage.clientWidth || 600;
+      const h = stage.clientHeight || 500;
+      const aspect = w / h;
+      const frustum = w < 520 ? 8.8 : 7.8;
+      camera.left = -frustum * aspect / 2;
+      camera.right = frustum * aspect / 2;
+      camera.top = frustum / 2;
+      camera.bottom = -frustum / 2;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      lastPointer = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastPointer.x;
+      const dy = e.clientY - lastPointer.y;
+      lastPointer = { x: e.clientX, y: e.clientY };
+      targetYaw -= dx * 0.008;
+      targetPitch = Math.max(0.35, Math.min(1.05, targetPitch + dy * 0.006));
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist < 6) {
+        const rect = canvas.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(roomGroup.children, true);
+        const hit = hits.find(h => h.object.userData && h.object.userData.cabinetId);
+        if (hit) {
+          focusFurniture(hit.object.userData.cabinetId);
+        }
+      }
+    });
+
+    window.addEventListener('resize', handleResize);
+
+    // =========================================================================
+    // 5. LEFT-EDGE VERTICAL RESISTANCE ROOM SCRUBBER
+    // =========================================================================
+    const scrubberTrack = document.getElementById('room-scrubber');
+    const scrubberThumb = document.getElementById('scrubber-thumb');
+    const SCRUBBER_MIN_TOP = 6;
+    const SCRUBBER_MAX_TOP = 176; // track height 236 - thumb 52 - 8
+    const STOP_POSITIONS = [6, 91, 176]; // 3 room detents
+
+    let scrubberDragging = false;
+
+    function applyResistanceCurve(rawY) {
+      // Magnetic detent resistance near each room stop so it feels like a tactile stepped slider
+      const clamped = Math.max(SCRUBBER_MIN_TOP, Math.min(SCRUBBER_MAX_TOP, rawY));
+      let nearest = STOP_POSITIONS[0];
+      let minDist = Infinity;
+      STOP_POSITIONS.forEach(sp => {
+        const d = Math.abs(clamped - sp);
+        if (d < minDist) {
+          minDist = d;
+          nearest = sp;
+        }
+      });
+      // Pull slightly toward nearest stop (tactile resistance feel)
+      const delta = clamped - nearest;
+      const resisted = nearest + delta * 0.58;
+      return Math.max(SCRUBBER_MIN_TOP, Math.min(SCRUBBER_MAX_TOP, resisted));
+    }
+
+    function updateScrubberVisual(roomIndex, customTop = null) {
+      const topVal = customTop !== null ? customTop : STOP_POSITIONS[roomIndex];
+      scrubberThumb.style.top = `${topVal}px`;
+
+      document.querySelectorAll('.room-stop-label').forEach((btn, idx) => {
+        const roomId = ROOM_ORDER[idx];
+        const roomName = ROOMS[roomId].name;
+        const active = idx === roomIndex;
+        const labelSpan = btn.querySelector('span');
+
+        if (active && state.focusedMode) {
+          btn.className = 'room-stop-label vertical-text px-1.5 py-2.5 rounded-xl text-[11px] font-semibold transition flex items-center justify-center bg-[#1C1B19] text-white shadow-md';
+          labelSpan.textContent = `返回${roomName}`;
+        } else if (active) {
+          btn.className = 'room-stop-label vertical-text px-1.5 py-2 rounded-xl text-[11px] font-semibold transition flex items-center justify-center glass-pill text-[#2B2825]';
+          labelSpan.textContent = roomName;
+        } else {
+          btn.className = 'room-stop-label vertical-text px-1.5 py-2 rounded-xl text-[11px] font-medium transition flex items-center justify-center text-[#8C857B] hover:text-[#2B2825]';
+          labelSpan.textContent = roomName;
+        }
+      });
+    }
+
+    function handleScrubberMove(clientY) {
+      const rect = scrubberTrack.getBoundingClientRect();
+      const rawTop = clientY - rect.top - 26;
+      const resistedTop = applyResistanceCurve(rawTop);
+      scrubberThumb.style.top = `${resistedTop}px`;
+
+      // Determine nearest room stop
+      let bestIdx = 0;
+      let minDist = Infinity;
+      STOP_POSITIONS.forEach((sp, idx) => {
+        const d = Math.abs(rawTop - sp);
+        if (d < minDist) {
+          minDist = d;
+          bestIdx = idx;
+        }
+      });
+
+      const targetRoomId = ROOM_ORDER[bestIdx];
+      if (state.roomId !== targetRoomId) {
+        switchRoom(targetRoomId, true);
+      }
+      updateScrubberVisual(bestIdx, resistedTop);
+    }
+
+    scrubberTrack.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      scrubberDragging = true;
+      scrubberThumb.classList.add('dragging');
+      scrubberTrack.setPointerCapture(e.pointerId);
+      handleScrubberMove(e.clientY);
+    });
+
+    scrubberTrack.addEventListener('pointermove', (e) => {
+      if (!scrubberDragging) return;
+      e.stopPropagation();
+      handleScrubberMove(e.clientY);
+    });
+
+    scrubberTrack.addEventListener('pointerup', (e) => {
+      if (!scrubberDragging) return;
+      e.stopPropagation();
+      scrubberDragging = false;
+      scrubberThumb.classList.remove('dragging');
+      const idx = ROOM_ORDER.indexOf(state.roomId);
+      updateScrubberVisual(idx);
+    });
+
+    document.querySelectorAll('.room-stop-label').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.focusedMode && btn.dataset.room === state.roomId) {
+          returnToRoomOverview();
+        } else {
+          switchRoom(btn.dataset.room);
+        }
+      });
+    });
+
+    // =========================================================================
+    // 6. COLLAPSIBLE SEARCH BAR CONTROLLER
+    // =========================================================================
+    const openSearchBtn = document.getElementById('open-search-btn');
+    const closeSearchBtn = document.getElementById('close-search-btn');
+    const searchBarShell = document.getElementById('search-bar-shell');
+    const searchInput = document.getElementById('global-search-input');
+    const searchDropdown = document.getElementById('search-dropdown');
+    const searchResultsList = document.getElementById('search-results-list');
+
+    const alertPopoverBtn = document.getElementById('alert-popover-btn');
+    const alertPopover = document.getElementById('alert-popover');
+    let alertPopoverOpen = false;
+
+    function setAlertPopoverOpen(open) {
+      alertPopoverOpen = open;
+      alertPopover.classList.toggle('hidden', !open);
+    }
+
+    alertPopoverBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setSearchOpen(false);
+      setAlertPopoverOpen(!alertPopoverOpen);
+    });
+
+    function setSearchOpen(open) {
+      state.searchOpen = open;
+      if (open) {
+        setAlertPopoverOpen(false);
+        openSearchBtn.classList.add('hidden');
+        searchBarShell.classList.remove('hidden');
+        updateSearchDropdown(searchInput.value);
+        setTimeout(() => searchInput.focus(), 40);
+      } else {
+        searchBarShell.classList.add('hidden');
+        searchDropdown.classList.add('hidden');
+        openSearchBtn.classList.remove('hidden');
+        searchInput.value = '';
+      }
+    }
+
+    openSearchBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setSearchOpen(true);
+    });
+
+    closeSearchBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setSearchOpen(false);
+    });
+
+    function updateSearchDropdown(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        const quickItems = items.slice(0, 5);
+        searchDropdown.classList.remove('hidden');
+        searchResultsList.innerHTML = `<div class="px-3 pt-1.5 pb-1 text-[10px] font-medium text-[#A49E95]">常找物品（直接输入关键词过滤）</div>` + quickItems.map(it => {
+          const cab = getCabinetById(it.cabinetId);
+          const room = ROOMS[cab.roomId];
+          return `
+            <button data-search-pick="${it.id}" class="w-full px-3 py-2 rounded-xl hover:bg-[#FBF0EB]/60 flex items-center justify-between text-left transition">
+              <div>
+                <div class="text-xs font-medium text-[#2B2825]">${it.name}</div>
+                <div class="text-[11px] text-[#756F67] mt-0.5">${room.name} · ${cab.shortName}</div>
+              </div>
+              <span class="text-[10px] font-medium text-[#D46B43] shrink-0">定位 →</span>
+            </button>
+          `;
+        }).join('');
+        searchResultsList.querySelectorAll('[data-search-pick]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            locateItemIn3D(btn.dataset.searchPick);
+            setSearchOpen(false);
+          });
+        });
+        return;
+      }
+
+      const matched = items.filter(it => {
+        const cab = getCabinetById(it.cabinetId);
+        const room = ROOMS[cab.roomId];
+        return (
+          it.name.toLowerCase().includes(q) ||
+          it.category.toLowerCase().includes(q) ||
+          cab.name.toLowerCase().includes(q) ||
+          room.name.toLowerCase().includes(q)
+        );
+      });
+
+      searchDropdown.classList.remove('hidden');
+      if (matched.length === 0) {
+        searchResultsList.innerHTML = `<div class="p-3 text-xs text-[#A49E95] text-center">没有找到“${query}”，试试搜“药”“咖啡”“羽绒服”</div>`;
+        return;
+      }
+
+      searchResultsList.innerHTML = matched.map(it => {
+        const cab = getCabinetById(it.cabinetId);
+        const room = ROOMS[cab.roomId];
+        return `
+          <button data-search-pick="${it.id}" class="w-full px-3 py-2.5 rounded-xl hover:bg-[#FBF0EB]/60 flex items-center justify-between text-left transition">
+            <div>
+              <div class="text-xs font-medium text-[#2B2825]">${it.name}</div>
+              <div class="text-[11px] text-[#756F67] mt-0.5">${room.name} · ${cab.name}</div>
+            </div>
+            <span class="text-[10px] font-medium text-[#D46B43] shrink-0">放大定位 →</span>
+          </button>
+        `;
+      }).join('');
+
+      searchResultsList.querySelectorAll('[data-search-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          locateItemIn3D(btn.dataset.searchPick);
+          setSearchOpen(false);
+        });
+      });
+    }
+
+    searchInput.addEventListener('input', (e) => updateSearchDropdown(e.target.value));
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setSearchOpen(false);
+    });
+    document.addEventListener('click', (e) => {
+      if (alertPopoverOpen && !alertPopover.contains(e.target) && !alertPopoverBtn.contains(e.target)) {
+        setAlertPopoverOpen(false);
+      }
+      const clickedSearchTab = e.target.closest && e.target.closest('[data-tab="search"]');
+      if (state.searchOpen && !searchBarShell.contains(e.target) && !openSearchBtn.contains(e.target) && !clickedSearchTab) {
+        if (!searchInput.value.trim()) {
+          setSearchOpen(false);
+        } else {
+          searchDropdown.classList.add('hidden');
+        }
+      }
+    });
+
+    // =========================================================================
+    // 7. UI RENDERING & STATE ACTIONS
+    // =========================================================================
+    function renderControls() {
+      const idx = ROOM_ORDER.indexOf(state.roomId);
+      if (!scrubberDragging) updateScrubberVisual(idx);
+
+      // Back to Room Overview button visibility
+      const backBtn = document.getElementById('back-overview-btn');
+      if (state.focusedMode) {
+        backBtn.classList.remove('hidden');
+        backBtn.classList.add('flex');
+      } else {
+        backBtn.classList.add('hidden');
+        backBtn.classList.remove('flex');
+      }
+
+      // Hint text inside exclamation popover
+      const hintEl = document.getElementById('popover-hint-text');
+      if (hintEl) {
+        hintEl.textContent = state.focusedMode
+          ? '已聚焦单件家具 · 点左侧黑色标签可切回区间大视野'
+          : '点击家具放大查看存储 · 左侧竖条滑动切区间';
+      }
+
+      // Compact Exclamation Alert Popover counts & active styling
+      const expTotal = items.filter(i => i.expDays !== null && i.expDays <= 30).length;
+      const seasTotal = items.filter(i => i.seasonal).length;
+      document.getElementById('popover-exp-count').textContent = `${expTotal} 件临期`;
+      document.getElementById('popover-seas-count').textContent = `${seasTotal} 件换季`;
+      document.getElementById('alert-summary-count').textContent = state.lens === 'normal' ? '点击筛选' : (state.lens === 'expiry' ? '已开启过期预警' : '已开启换季');
+
+      alertPopoverBtn.classList.toggle('ring-2', state.lens !== 'normal');
+      alertPopoverBtn.classList.toggle('ring-[#D99B26]', state.lens === 'expiry');
+      alertPopoverBtn.classList.toggle('text-[#B27912]', state.lens === 'expiry');
+      alertPopoverBtn.classList.toggle('ring-[#D46B43]', state.lens === 'seasonal');
+      alertPopoverBtn.classList.toggle('text-[#D46B43]', state.lens === 'seasonal');
+
+      document.querySelectorAll('.lens-pill').forEach(btn => {
+        const active = btn.dataset.lens === state.lens;
+        let activeStyle = 'bg-[#F3F1EC] text-[#2B2825] font-semibold';
+        if (btn.dataset.lens === 'expiry') activeStyle = 'bg-[#FDF5E6] text-[#9C6B14] font-semibold ring-1 ring-[#D99B26]/35';
+        if (btn.dataset.lens === 'seasonal') activeStyle = 'bg-[#FBF0EB] text-[#B8542E] font-semibold ring-1 ring-[#D46B43]/35';
+        btn.className = `lens-pill w-full px-2.5 py-2 rounded-xl text-xs transition flex items-center justify-between ${
+          active ? activeStyle : 'text-[#756F67] hover:bg-[#FAF8F4]'
+        }`;
+      });
+
+      const xrayBtn = document.getElementById('toggle-xray-btn');
+      xrayBtn.classList.toggle('ring-2', state.xray);
+      xrayBtn.classList.toggle('ring-[#D46B43]', state.xray);
+      xrayBtn.classList.toggle('text-[#D46B43]', state.xray);
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (btn.dataset.tab === 'add') return;
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-tab flex flex-col items-center justify-center gap-1 w-14 py-1 transition ${
+          active ? 'text-[#D46B43]' : 'text-[#A49E95] hover:text-[#2B2825]'
+        }`;
+      });
+
+      document.getElementById('fab-scan-btn').style.display = state.activeTab === 'space' ? 'flex' : 'none';
+    }
+
+    function renderPanel() {
+      const container = document.getElementById('panel-content');
+      if (state.activeTab === 'space') {
+        if (state.focusedMode && state.selectedCabinetId) {
+          renderCabinetSheet(container);
+        } else {
+          renderRoomOverviewSheet(container);
+        }
+      } else if (state.activeTab === 'search') {
+        renderQuickSearchPanel(container);
+      } else if (state.activeTab === 'inventory') {
+        renderInventoryPanel(container);
+      } else if (state.activeTab === 'family') {
+        renderFamilyPanel(container);
+      }
+      lucide.createIcons();
+    }
+
+    function renderRoomOverviewSheet(container) {
+      const room = ROOMS[state.roomId];
+      const roomItems = getItemsInRoom(room.id);
+      const expCount = roomItems.filter(i => i.expDays !== null && i.expDays <= 30).length;
+      const seasCount = roomItems.filter(i => i.seasonal).length;
+
+      container.innerHTML = `
+        <div class="pb-4 border-b border-[#EAE5DC]">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-medium text-[#D46B43] tracking-wide">区间大视野</span>
+              <h2 class="text-lg font-semibold text-[#2B2825] mt-0.5">${room.name}空间概览</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-[#F3F1EC] text-xs font-medium text-[#756F67]">${room.area}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mt-3.5">
+            <div class="p-2.5 rounded-xl bg-[#F8F6F1]">
+              <div class="text-base font-semibold text-[#2B2825]">${roomItems.length}</div>
+              <div class="text-[10px] text-[#756F67]">已收纳物品</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#FDF5E6]">
+              <div class="text-base font-semibold text-[#9C6B14]">${expCount}</div>
+              <div class="text-[10px] text-[#9C6B14]/80">30天内临期</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[#FBF0EB]">
+              <div class="text-base font-semibold text-[#B8542E]">${seasCount}</div>
+              <div class="text-[10px] text-[#B8542E]/80">换季物品</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="text-xs font-medium text-[#756F67] mb-2.5">点击下方家具或 3D 模型，放大查看内部存储</div>
+          <div class="flex flex-col gap-2">
+            ${room.cabinets.map(cab => {
+              const cItems = getItemsInCabinet(cab.id);
+              const cExp = cItems.filter(i => i.expDays !== null && i.expDays <= 30).length;
+              return `
+                <button data-focus-cab="${cab.id}" class="w-full p-3.5 rounded-2xl border border-[#EAE5DC] hover:border-[#D46B43] hover:bg-[#FBF0EB]/35 flex items-center justify-between text-left transition group">
+                  <div>
+                    <div class="text-sm font-medium text-[#2B2825] group-hover:text-[#D46B43] transition">${cab.name}</div>
+                    <div class="text-[11px] text-[#8D867C] mt-0.5">${cab.subtitle} · 共 ${cItems.length} 件</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${cExp > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-[#FDF5E6] text-[#B27912]">${cExp} 临期</span>` : ''}
+                    <i data-lucide="zoom-in" class="w-4 h-4 text-[#A49E95] group-hover:text-[#D46B43] transition"></i>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('[data-focus-cab]').forEach(btn => {
+        btn.addEventListener('click', () => focusFurniture(btn.dataset.focusCab));
+      });
+    }
+
+    function renderCabinetSheet(container) {
+      const cab = getCabinetById(state.selectedCabinetId);
+      const room = ROOMS[cab.roomId];
+      const cabItems = getItemsInCabinet(cab.id);
+
+      const memberAvatars = cab.members.map(mid => {
+        const m = FAMILY_MEMBERS.find(x => x.id === mid);
+        return `<span title="${m.name}共享" class="w-6 h-6 rounded-full text-[10px] font-semibold text-white flex items-center justify-center border-2 border-white -ml-1.5 first:ml-0" style="background:${m.bg}">${m.initials}</span>`;
+      }).join('');
+
+      const rowsHtml = cabItems.length === 0
+        ? `<div class="py-10 text-center text-xs text-[#A49E95]">这个抽屉还是空的，点右下角「AI 拍照入库」吧</div>`
+        : cabItems.map(it => {
+            const isExp = it.expDays !== null && it.expDays <= 30;
+            const expBadge = it.expDays !== null
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium ${isExp ? 'bg-[#FDF5E6] text-[#B27912]' : 'bg-[#F3F1EC] text-[#756F67]'}">余 ${it.expDays} 天</span>`
+              : '';
+            const seasonalBadge = it.seasonal
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FBF0EB] text-[#D46B43]">换季</span>`
+              : '';
+            const takenClass = it.takenBy ? 'opacity-60' : '';
+
+            return `
+              <div class="group py-3.5 border-b border-[#F2EFE8] last:border-b-0 flex items-center gap-3 ${takenClass}">
+                <div class="w-10 h-10 rounded-xl bg-[#F6F3EC] text-[#8C7355] flex items-center justify-center shrink-0">
+                  <i data-lucide="${it.icon || 'package'}" class="w-4 h-4"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-medium text-[#2B2825] truncate ${it.takenBy ? 'line-through' : ''}">${it.name}</span>
+                  </div>
+                  <div class="text-[11px] text-[#8D867C] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                    <span>${it.category}</span>
+                    <span>·</span>
+                    <span>${it.takenBy ? `${it.takenBy} 拿走了` : `${it.updatedBy} 录入`}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${expBadge}
+                  ${seasonalBadge}
+                  <button data-toggle-take="${it.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition ${
+                    it.takenBy
+                      ? 'border-[#D46B43] text-[#D46B43] bg-[#FBF0EB]'
+                      : 'border-[#E6E1D8] text-[#756F67] hover:border-[#2B2825] hover:text-[#2B2825]'
+                  }">
+                    ${it.takenBy ? '放回' : '拿走'}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <button id="panel-back-overview" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F3F1EC] hover:bg-[#EAE5DC] text-xs font-medium text-[#2B2825] transition">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>返回${room.name}大视野</span>
+          </button>
+          <span class="text-[11px] text-[#A49E95]">特写模式</span>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-[#EAE5DC]">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#D46B43]"></span>
+              <h2 class="text-base font-semibold text-[#2B2825]">${cab.name}</h2>
+            </div>
+            <p class="text-xs text-[#756F67] mt-1">${room.name} (${room.area}) · ${cab.subtitle}</p>
+          </div>
+          <div class="flex items-center shrink-0 pt-0.5">${memberAvatars}</div>
+        </div>
+
+        <div class="mt-1">${rowsHtml}</div>
+      `;
+
+      document.getElementById('panel-back-overview').addEventListener('click', returnToRoomOverview);
+      container.querySelectorAll('[data-toggle-take]').forEach(btn => {
+        btn.addEventListener('click', () => toggleTakeItem(btn.dataset.toggleTake));
+      });
+    }
+
+    function renderQuickSearchPanel(container) {
+      const expiring = items.filter(i => i.expDays !== null && i.expDays <= 30);
+      const seasonal = items.filter(i => i.seasonal);
+      const taken = items.filter(i => i.takenBy);
+
+      container.innerHTML = `
+        <h2 class="text-base font-semibold text-[#2B2825] mb-1">极速寻物捷径</h2>
+        <p class="text-xs text-[#756F67] mb-4">点任意条目，3D 镜头自动切至对应房间并放大聚焦家具</p>
+
+        <div class="grid grid-cols-3 gap-2 mb-5">
+          <button data-jump-lens="expiry" class="p-3 rounded-2xl bg-[#FDF5E6] text-left hover:ring-1 hover:ring-[#D99B26] transition">
+            <div class="text-lg font-semibold text-[#9C6B14]">${expiring.length}</div>
+            <div class="text-[11px] text-[#9C6B14]/80 mt-0.5">临期预警</div>
+          </button>
+          <button data-jump-lens="seasonal" class="p-3 rounded-2xl bg-[#FBF0EB] text-left hover:ring-1 hover:ring-[#D46B43] transition">
+            <div class="text-lg font-semibold text-[#B8542E]">${seasonal.length}</div>
+            <div class="text-[11px] text-[#B8542E]/80 mt-0.5">换季待理</div>
+          </button>
+          <button data-jump-inv="taken" class="p-3 rounded-2xl bg-[#F3F1EC] text-left hover:ring-1 hover:ring-[#2B2825]/30 transition">
+            <div class="text-lg font-semibold text-[#2B2825]">${taken.length}</div>
+            <div class="text-[11px] text-[#756F67] mt-0.5">家人借出中</div>
+          </button>
+        </div>
+
+        <div class="text-xs font-medium text-[#756F67] mb-2">高频常找物品（点击直达 3D 特写）</div>
+        <div class="flex flex-col gap-1.5">
+          ${['护照与港澳通行证', '布洛芬缓释胶囊', '浅烘挂耳咖啡礼盒', '烘焙低筋面粉 (500g)', '长款防风羽绒服'].map(name => {
+            const it = items.find(x => x.name === name);
+            if (!it) return '';
+            const cab = getCabinetById(it.cabinetId);
+            const room = ROOMS[cab.roomId];
+            return `
+              <button data-locate-item="${it.id}" class="w-full p-3 rounded-xl border border-[#EFEBE3] hover:border-[#D46B43] hover:bg-[#FBF0EB]/35 flex items-center justify-between text-left transition">
+                <div>
+                  <div class="text-xs font-medium text-[#2B2825]">${it.name}</div>
+                  <div class="text-[11px] text-[#8D867C] mt-0.5">${room.name} · ${cab.shortName}</div>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-[#D46B43]"></i>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      container.querySelectorAll('[data-jump-lens]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setLens(btn.dataset.jumpLens);
+          state.activeTab = 'space';
+          renderControls();
+          renderPanel();
+        });
+      });
+
+      container.querySelectorAll('[data-jump-inv]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.inventoryFilter = btn.dataset.jumpInv;
+          state.activeTab = 'inventory';
+          renderControls();
+          renderPanel();
+        });
+      });
+
+      container.querySelectorAll('[data-locate-item]').forEach(btn => {
+        btn.addEventListener('click', () => locateItemIn3D(btn.dataset.locateItem));
+      });
+    }
+
+    function renderInventoryPanel(container) {
+      let filtered = [...items];
+      if (state.inventoryFilter === 'expiry') {
+        filtered = filtered.filter(i => i.expDays !== null && i.expDays <= 30).sort((a, b) => a.expDays - b.expDays);
+      } else if (state.inventoryFilter === 'seasonal') {
+        filtered = filtered.filter(i => i.seasonal);
+      } else if (state.inventoryFilter === 'taken') {
+        filtered = filtered.filter(i => i.takenBy);
+      }
+
+      const filterBtns = [
+        { k: 'all', l: `全部 (${items.length})` },
+        { k: 'expiry', l: '临期优先' },
+        { k: 'seasonal', l: '换季' },
+        { k: 'taken', l: '借出中' }
+      ].map(f => `
+        <button data-inv-filter="${f.k}" class="px-3 py-1.5 rounded-full text-[11px] font-medium transition ${
+          state.inventoryFilter === f.k ? 'bg-[#2B2825] text-white' : 'bg-[#F3F1EC] text-[#756F67] hover:text-[#2B2825]'
+        }">${f.l}</button>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-semibold text-[#2B2825]">全屋物品清单</h2>
+          <span class="text-[11px] text-[#756F67]">共 ${filtered.length} 件</span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap mb-4">${filterBtns}</div>
+        <div class="flex flex-col divide-y divide-[#F2EFE8]">
+          ${filtered.map(it => {
+            const cab = getCabinetById(it.cabinetId);
+            const room = ROOMS[cab.roomId];
+            return `
+              <div data-locate-item="${it.id}" class="py-3 flex items-center justify-between gap-2 cursor-pointer hover:bg-[#FAF8F4] -mx-2 px-2 rounded-xl transition">
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-[#2B2825] truncate">${it.name}</div>
+                  <div class="text-[11px] text-[#8D867C] mt-0.5">${room.name} · ${cab.shortName}${it.takenBy ? ` · ${it.takenBy}使用中` : ''}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${it.expDays !== null && it.expDays <= 30 ? `<span class="px-2 py-0.5 rounded-full text-[10px] bg-[#FDF5E6] text-[#B27912]">余 ${it.expDays} 天</span>` : ''}
+                  <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-[#A49E95]"></i>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      container.querySelectorAll('[data-inv-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.inventoryFilter = btn.dataset.invFilter;
+          renderPanel();
+        });
+      });
+
+      container.querySelectorAll('[data-locate-item]').forEach(el => {
+        el.addEventListener('click', () => locateItemIn3D(el.dataset.locateItem));
+      });
+    }
+
+    function renderFamilyPanel(container) {
+      container.innerHTML = `
+        <h2 class="text-base font-semibold text-[#2B2825] mb-1">屋企共享成员</h2>
+        <p class="text-xs text-[#756F67] mb-4">家人无需建 3D 模型，扫码即可同步搜物与拿取状态</p>
+
+        <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] mb-5">
+          ${FAMILY_MEMBERS.map(m => `
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-10 h-10 rounded-full text-xs font-semibold text-white flex items-center justify-center shadow-sm" style="background:${m.bg}">${m.initials}</div>
+              <span class="text-[11px] text-[#2B2825] font-medium">${m.name}</span>
+            </div>
+          `).join('')}
+          <button id="invite-family-btn" class="ml-auto px-3 py-2 rounded-xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-xs font-medium text-[#2B2825] flex items-center gap-1.5 transition">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5 text-[#D46B43]"></i>
+            <span>邀请家人</span>
+          </button>
+        </div>
+
+        <div class="text-xs font-medium text-[#756F67] mb-2.5">最近物品拿取与入库动态</div>
+        <div class="flex flex-col gap-2.5">
+          ${familyLogs.map(log => `
+            <div class="p-3 rounded-xl border border-[#F0ECE4] bg-white">
+              <div class="flex items-center justify-between text-[11px] text-[#8D867C]">
+                <span class="font-medium text-[#2B2825]">${log.member}</span>
+                <span>${log.time}</span>
+              </div>
+              <div class="text-xs text-[#2B2825] mt-1">${log.action}</div>
+              <div class="text-[10px] text-[#A49E95] mt-1">${log.room}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      document.getElementById('invite-family-btn').addEventListener('click', () => {
+        showToast('已复制「屋企共享邀请链接」，发给家人即可加入');
+      });
+    }
+
+    // =========================================================================
+    // 8. CORE INTERACTION TRANSITIONS (ZOOM FOCUS / OVERVIEW / ROOM SWITCH)
+    // =========================================================================
+    function switchRoom(roomId, fromScrubber = false) {
+      if (state.roomId === roomId) return;
+      state.roomId = roomId;
+      state.focusedMode = false;
+      state.selectedCabinetId = null;
+      targetZoom = 1.0;
+      targetLookAt.copy(overviewLookAt);
+      buildRoomScene(roomId);
+      renderControls();
+      renderPanel();
+      if (!fromScrubber) {
+        showToast(`已切换至「${ROOMS[roomId].name}」大视野`);
+      }
+    }
+
+    function focusFurniture(cabinetId) {
+      const cab = getCabinetById(cabinetId);
+      if (!cab) return;
+      if (state.roomId !== cab.roomId) {
+        state.roomId = cab.roomId;
+        buildRoomScene(cab.roomId);
+      }
+      state.selectedCabinetId = cabinetId;
+      state.focusedMode = true;
+      state.activeTab = 'space';
+
+      const cm = cabinetMeshes.find(m => m.id === cabinetId);
+      if (cm) {
+        targetLookAt.copy(cm.focusTarget);
+        targetZoom = 1.85;
+      }
+
+      update3DMaterials();
+      renderControls();
+      renderPanel();
+    }
+
+    function returnToRoomOverview() {
+      state.focusedMode = false;
+      state.selectedCabinetId = null;
+      targetZoom = 1.0;
+      targetLookAt.copy(overviewLookAt);
+      targetYaw = Math.PI / 4;
+      targetPitch = 0.62;
+      update3DMaterials();
+      renderControls();
+      renderPanel();
+    }
+
+    function setLens(lens) {
+      state.lens = lens;
+      update3DMaterials();
+      renderControls();
+      if (lens === 'expiry') {
+        showToast('过期预警模式：仅亮起 30 天内临期物品所在柜格');
+      } else if (lens === 'seasonal') {
+        const hasSeas = ROOMS[state.roomId].cabinets.some(c => cabinetHasSeasonal(c.id));
+        if (!hasSeas) {
+          showToast('当前区间暂无换季物品，可向上滑动左侧竖条切回「主卧」');
+        }
+      }
+      renderPanel();
+    }
+
+    function locateItemIn3D(itemId) {
+      const it = items.find(x => x.id === itemId);
+      if (!it) return;
+      const cab = getCabinetById(it.cabinetId);
+      const room = ROOMS[cab.roomId];
+      focusFurniture(cab.id);
+      showToast(`已放大定位：${room.name} · ${cab.shortName}「${it.name}」`);
+    }
+
+    function toggleTakeItem(itemId) {
+      const it = items.find(x => x.id === itemId);
+      if (!it) return;
+      const cab = getCabinetById(it.cabinetId);
+      const room = ROOMS[cab.roomId];
+      if (it.takenBy) {
+        it.takenBy = null;
+        familyLogs.unshift({ time: '刚刚', member: '我', action: `放回了「${it.name}」`, room: `${room.name} · ${cab.shortName}` });
+        showToast(`已将「${it.name}」标记为放回原位`);
+      } else {
+        it.takenBy = '我';
+        familyLogs.unshift({ time: '刚刚', member: '我', action: `拿走了「${it.name}」`, room: `${room.name} · ${cab.shortName}` });
+        showToast(`已标记「${it.name}」为使用中，家人同步可见`);
+      }
+      renderPanel();
+    }
+
+    // Modal Logic
+    const addModal = document.getElementById('add-modal');
+    const cabinetSelect = document.getElementById('input-cabinet-select');
+
+    function openAddModal() {
+      const defaultCabId = state.selectedCabinetId || ROOMS[state.roomId].cabinets[0].id;
+      cabinetSelect.innerHTML = getAllCabinets().map(c => {
+        const r = ROOMS[c.roomId];
+        return `<option value="${c.id}" ${c.id === defaultCabId ? 'selected' : ''}>${r.name} · ${c.shortName}</option>`;
+      }).join('');
+      const currentCab = getCabinetById(defaultCabId);
+      document.getElementById('modal-target-label').textContent = `目标位置：${ROOMS[currentCab.roomId].name} · ${currentCab.shortName}`;
+      addModal.classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      addModal.classList.add('hidden');
+    }
+
+    document.getElementById('fab-scan-btn').addEventListener('click', openAddModal);
+    document.getElementById('close-modal-btn').addEventListener('click', closeAddModal);
+    addModal.addEventListener('click', (e) => {
+      if (e.target === addModal) closeAddModal();
+    });
+
+    document.querySelectorAll('.ai-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('input-item-name').value = btn.dataset.name;
+        document.getElementById('input-exp-days').value = btn.dataset.exp;
+        document.getElementById('input-seasonal').checked = btn.dataset.seasonal === 'true';
+        showToast('已填入 AI 识别结果，确认即可入库');
+      });
+    });
+
+    document.getElementById('add-item-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('input-item-name').value.trim();
+      if (!name) return;
+      const cabId = cabinetSelect.value;
+      const expRaw = document.getElementById('input-exp-days').value.trim();
+      const expDays = expRaw ? parseInt(expRaw, 10) : null;
+      const seasonal = document.getElementById('input-seasonal').checked;
+
+      items.unshift({
+        id: 'i_' + Date.now(),
+        cabinetId: cabId,
+        name,
+        category: seasonal ? '换季' : '日用',
+        icon: expDays ? 'sparkles' : 'package',
+        expDays,
+        seasonal,
+        takenBy: null,
+        updatedBy: '我'
+      });
+
+      const cab = getCabinetById(cabId);
+      const room = ROOMS[cab.roomId];
+      familyLogs.unshift({
+        time: '刚刚',
+        member: '我',
+        action: `AI 拍照入库了「${name}」`,
+        room: `${room.name} · ${cab.shortName}`
+      });
+
+      document.getElementById('add-item-form').reset();
+      closeAddModal();
+      focusFurniture(cabId);
+      showToast(`已入库「${name}」并聚焦至 ${room.name} · ${cab.shortName}`);
+    });
+
+    // Global Control Bindings
+    document.getElementById('back-overview-btn').addEventListener('click', returnToRoomOverview);
+    document.querySelectorAll('.lens-pill').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setLens(btn.dataset.lens);
+        setAlertPopoverOpen(false);
+      });
+    });
+    document.getElementById('toggle-xray-btn').addEventListener('click', () => {
+      state.xray = !state.xray;
+      update3DMaterials();
+      renderControls();
+      showToast(state.xray ? '已开启轻透视模式，可查看柜内轮廓' : '已切换回暖木实体质感');
+    });
+    document.getElementById('reset-cam-btn').addEventListener('click', () => {
+      if (state.focusedMode) {
+        targetYaw = Math.PI / 4;
+        targetPitch = 0.62;
+      } else {
+        returnToRoomOverview();
+      }
+    });
+
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const tab = btn.dataset.tab;
+        if (tab === 'add') {
+          openAddModal();
+          return;
+        }
+        state.activeTab = tab;
+        renderControls();
+        renderPanel();
+        if (tab === 'search') {
+          setSearchOpen(true);
+        }
+      });
+    });
+
+    // Boot
+    window.addEventListener('load', () => {
+      lucide.createIcons();
+      initThree();
+      renderControls();
+      renderPanel();
+      showSplash(true);
+    });
+  </script>
+</body>
+</html>
