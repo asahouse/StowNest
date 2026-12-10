@@ -1,0 +1,25 @@
+设备与工具链（层 2 实测）
+=========================
+$ adb version
+Android Debug Bridge version 1.0.41 / Version 37.0.3-16887417
+
+$ adb -s emulator-5554 shell getprop ro.product.name      -> sdk_gphone64_x86_64
+$ adb -s emulator-5554 shell getprop ro.build.version.sdk -> 37
+$ adb -s emulator-5554 shell getprop ro.build.type        -> user
+$ adb -s emulator-5554 shell getprop ro.debuggable        -> 0
+$ adb -s emulator-5554 shell wm size                     -> Physical size: 1080x2400
+$ adb -s emulator-5554 shell wm density                  -> Physical density: 420
+$ adb -s emulator-5554 shell getprop persist.sys.timezone -> America/Los_Angeles
+
+$ curl http://127.0.0.1:9222/json/version
+{
+  "Android-Package": "com.stownest.app",
+  "Browser": "Chrome/145.0.7632.218",
+  "Protocol-Version": "1.3",
+  "User-Agent": "Mozilla/5.0 (Linux; Android 17; sdk_gphone64_x86_64 ...; wv) ... Mobile Safari/537.36"
+}
+
+启动命令
+--------
+emulator.exe -avd Medium_Phone_API_37.0 -no-snapshot-save -gpu swiftshader_indirect -no-boot-anim -no-audio
+adb -s emulator-5554 forward tcp:9222 localabstract:webview_devtools_remote_<pid>
