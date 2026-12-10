@@ -78,6 +78,10 @@ export const useSpaceStore = defineStore('space', () => {
   const addModalOpen = ref<boolean>(false);
   const splashVisible = ref<boolean>(true);
   const toastMessage = ref<string>('');
+  /** 会话/屋企选择版本号：登录收尾与显式切换之间的竞态裁决（见 applyAuthSession 注释） */
+  let householdEpoch = 0;
+  /** 家庭管理 BottomSheet 开关（成员/邀请码/退出/转让/解散） */
+  const householdManageOpen = ref<boolean>(false);
   const lastAiScanError = ref<AiScanErrorState | null>(null);
   let toastTimer: number | null = null;
   let unsubscribeSse: (() => void) | null = null;
@@ -199,8 +203,15 @@ export const useSpaceStore = defineStore('space', () => {
     return '网络异常，请检查连接后重试';
   }
 
-  /** 把一次成功登录/注册/me 的会话结果写入 store（包含 house hold 快照与默认屋企选择） */
+  /**
+   * 把一次成功登录/注册/me 的会话结果写入 store（包含 household 快照与默认屋企选择）。
+   *
+   * <p>登录期间要逐个拉取快照，属于多轮 await；若用户在此期间已经手动切换了屋企
+   * （`switchHousehold` 会自增 `householdEpoch`），登录收尾不得再把 activeHouseholdId
+   * 覆盖回 `defaultHouseholdId`，否则「切账号后立刻切屋企」会跳回默认屋企（PKG-02 E2E 实测）。
+   */
   async function applyAuthSession(authData: AuthResponseDto): Promise<void> {
+    const epoch = ++householdEpoch;
     currentUser.value = {
       userId: authData.userId,
       username: authData.username,
@@ -213,8 +224,14 @@ export const useSpaceStore = defineStore('space', () => {
       loaded.push(await apiClient.getSnapshot(hh.householdId));
     }
     if (loaded.length > 0) {
+      const switchedDuringLogin = householdEpoch !== epoch;
+      const fallbackId = authData.defaultHouseholdId ?? loaded[0].householdId;
       households.value = loaded;
-      activeHouseholdId.value = authData.defaultHouseholdId ?? loaded[0].householdId;
+      const keepCurrent =
+        switchedDuringLogin && loaded.some((h) => h.householdId === activeHouseholdId.value);
+      if (!keepCurrent) {
+        activeHouseholdId.value = fallbackId;
+      }
       const target = loaded.find((h) => h.householdId === activeHouseholdId.value) ?? loaded[0];
       activeRoomId.value = target.rooms[0]?.id ?? activeRoomId.value;
     }
@@ -255,9 +272,19 @@ export const useSpaceStore = defineStore('space', () => {
     activeTab.value = 'space';
     searchOpen.value = false;
     alertPopoverOpen.value = false;
+    householdManageOpen.value = false;
     inventoryFilter.value = 'all';
     lastAiScanError.value = null;
   }
+
+  /**
+   * 体验账号（demo/mom/dad）共用口令。
+   *
+   * 只存在于开发态：`import.meta.env.DEV` 在 Vite 生产构建里被替换成常量 `false`，
+   * 整个三元表达式随之被常量折叠/摇树成 `''`，生产 bundle 里不留明文口令（QA-N3）。
+   * 对应 UI 入口（BottomSheetPanel 的「切换体验成员」）同样由 `import.meta.env.DEV` 门控。
+   */
+  const DEMO_ACCOUNT_PASSWORD = import.meta.env.DEV ? 'stownest123' : '';
 
   /** 登出：调用后端 → 清 token → 断 SSE → 清 store → 回到 AuthPanel */
   async function logout(): Promise<void> {
@@ -271,7 +298,8 @@ export const useSpaceStore = defineStore('space', () => {
     apiClient.setToken(null);
     detachSse();
     resetSessionState();
-    backendMode.value = 'mock';
+    // 已连接但已登出：与 requireLogin() 保持一致，不能标记成 mock（QA-N2）
+    backendMode.value = 'online';
     bootstrapError.value = '';
     authState.value = 'unauthenticated';
   }
@@ -366,8 +394,13 @@ export const useSpaceStore = defineStore('space', () => {
       showToast('当前处于离线预览模式，连接服务后可切换真实账号');
       return;
     }
+    // 生产构建下 DEMO_ACCOUNT_PASSWORD 已被折叠为空串，这里显式短路，避免用空口令发起登录。
+    if (!DEMO_ACCOUNT_PASSWORD) {
+      showToast('体验账号切换仅在开发态可用');
+      return;
+    }
     try {
-      await login({ account: username, password: 'stownest123' });
+      await login({ account: username, password: DEMO_ACCOUNT_PASSWORD });
       const authNickname = currentUser.value.nickname;
       focusedMode.value = false;
       selectedFurnitureId.value = null;
@@ -420,6 +453,8 @@ export const useSpaceStore = defineStore('space', () => {
   async function switchHousehold(householdId: number): Promise<void> {
     const target = households.value.find((h) => h.householdId === householdId);
     if (!target || target.householdId === activeHouseholdId.value) return;
+    // 显式切换优先于「登录收尾时写默认屋企」，避免并发登录把用户拨回默认屋企
+    householdEpoch += 1;
     activeHouseholdId.value = householdId;
     focusedMode.value = false;
     selectedFurnitureId.value = null;
@@ -727,6 +762,7 @@ export const useSpaceStore = defineStore('space', () => {
     searchOpen,
     alertPopoverOpen,
     addModalOpen,
+    householdManageOpen,
     splashVisible,
     toastMessage,
     lastAiScanError,
@@ -756,6 +792,7 @@ export const useSpaceStore = defineStore('space', () => {
     toggleTakeItem,
     addItem,
     scanPhotoWithAi,
-    createInviteCode
+    createInviteCode,
+    refreshActiveSnapshot
   };
 });

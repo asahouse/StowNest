@@ -194,7 +194,11 @@ public class SpaceDomainService {
 
         List<ActivityLogEntity> logEntities = activityLogMapper.selectList(
                 new LambdaQueryWrapper<ActivityLogEntity>()
+                        // V7：household_id 已可空（解散后置空）。显式排除空归属行，避免任何人误以为
+                        // "household_id = ?" 会带到已解散屋企的审计行；解散行也不得进入成员活动流。
+                        .isNotNull(ActivityLogEntity::getHouseholdId)
                         .eq(ActivityLogEntity::getHouseholdId, householdId)
+                        .ne(ActivityLogEntity::getActionType, HouseholdDomainService.AUDIT_HOUSEHOLD_DISSOLVE)
                         .orderByDesc(ActivityLogEntity::getCreatedAt)
                         .last("LIMIT 30")
         );

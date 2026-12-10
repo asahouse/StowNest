@@ -1,3 +1,5 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { BottomSheetPage } from '../pages/BottomSheetPage';
 import { SpaceShellPage } from '../pages/SpaceShellPage';
@@ -7,8 +9,61 @@ import { SpaceShellPage } from '../pages/SpaceShellPage';
  * - 覆盖两档审签分辨率：390x844 (android-golden) 与 1440x900 (desktop-preview)；
  * - 统一采用 animations: 'disabled' 冻结 CSS 呼吸/进度动画 + 500ms Dirty-Flag 停帧等待；
  * - 覆盖 5 张核心 Golden Screenshots + 4 张补充状态规范截图。
+ *
+ * 基线平台 = win32（18 张 `*-win32.png` 冻结图，见 tests/e2e/README.md）。
+ * CI：本剧本只在 `ci-e2e-security.yml` 的 `e2e-visual-golden` job（windows-latest）执行，
+ * ubuntu 的 `e2e` job 以 `--grep-invert "Lane D Visual QA"` 排除本文件，
+ * 避免用 Linux 渲染结果去比对 win32 冻结基线（那是纯粹的平台差异假红）。
  */
 const GOLDEN_VIEWPORTS = new Set(['android-golden', 'desktop-preview']);
+/** Golden 视口清单即本项目矩阵中的 2 档冻结视口（与 playwright.config.ts 的 project 名一致） */
+const GOLDEN_PROJECT_ORDER = ['android-golden', 'desktop-preview'] as const;
+/** 每个 Golden 视口 9 张截图（5 张核心 + 4 张补充状态） */
+const GOLDEN_SCREENSHOTS_PER_PROJECT = 9;
+/** 冻结基线总数：9 张 × 2 档视口 = 18 张 `*-win32.png` */
+const GOLDEN_SCREENSHOTS_TOTAL = GOLDEN_SCREENSHOTS_PER_PROJECT * GOLDEN_PROJECT_ORDER.length;
+/**
+ * 防假绿计数落盘：Playwright 的 worker 进程按 project 划分（同一 project 内复用），
+ * 因此单进程内的计数器无法直接得到 18，需跨 project 汇总。
+ */
+const GOLDEN_COUNT_FILE = resolve(process.cwd(), 'test-results', 'golden-snapshot-counts.json');
+
+let capturedSnapshots = 0;
+
+function readCounts(): Record<string, number> {
+  if (!existsSync(GOLDEN_COUNT_FILE)) return {};
+  try {
+    return JSON.parse(readFileSync(GOLDEN_COUNT_FILE, 'utf8')) as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+function writeCounts(counts: Record<string, number>): void {
+  mkdirSync(dirname(GOLDEN_COUNT_FILE), { recursive: true });
+  writeFileSync(GOLDEN_COUNT_FILE, JSON.stringify(counts, null, 2));
+}
+
+/**
+ * 统一封装截图断言：保留原有的 animations/maxDiffPixelRatio 冻结参数（不放宽），
+ * 并在每次真正执行 `toHaveScreenshot` 之后 ++，作为「截图确实执行了」的硬证据。
+ * 基线缺失时 Playwright 自身会写 actual 并失败，本封装不会吞掉任何失败。
+ */
+async function expectGolden(page: Page, name: string): Promise<void> {
+  await expect(page).toHaveScreenshot(name, {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.015
+  });
+  capturedSnapshots += 1;
+  console.log(`[golden] captured ${name} (${capturedSnapshots}/${GOLDEN_SCREENSHOTS_PER_PROJECT} this project)`);
+}
+
+// 平台门控（PR #1 方案 A）：基线仅在 win32 冻结，本地 Linux/macOS 跳过并打印明确原因；
+// CI 一律不命中此分支（CI 的 Golden 只在 windows-latest 的 e2e-visual-golden job 执行）。
+test.skip(
+  process.platform !== 'win32' && !process.env.CI,
+  'golden 基线为 win32 冻结；Linux/macOS 请在 CI 的 windows-latest job 查看'
+);
 
 async function setupMockedOnlineSnapshot(
   page: Page,
@@ -58,6 +113,45 @@ async function setupMockedOnlineSnapshot(
 }
 
 test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
+  test.beforeAll(({}, workerInfo) => {
+    capturedSnapshots = 0;
+    // 计数文件由首个 Golden project 的 worker 清理（worker 进程按 project 划分，顺序由 config 决定）
+    if (workerInfo.project.name === GOLDEN_PROJECT_ORDER[0]) {
+      rmSync(GOLDEN_COUNT_FILE, { force: true });
+    }
+    console.log(
+      `[golden] beforeAll project=${workerInfo.project.name} platform=${process.platform} CI=${process.env.CI ?? 'false'} capturedSoFar=${capturedSnapshots} expectedTotal=${GOLDEN_SCREENSHOTS_TOTAL}`
+    );
+  });
+
+  test.afterAll(({}, workerInfo) => {
+    const project = workerInfo.project.name;
+    if (!GOLDEN_PROJECT_ORDER.some((name) => name === project)) {
+      console.log(`[golden] project=${project} is not a golden viewport; skipped, captured=${capturedSnapshots}`);
+      return;
+    }
+    const counts = readCounts();
+    counts[project] = capturedSnapshots;
+    writeCounts(counts);
+    const total = GOLDEN_PROJECT_ORDER.reduce((sum, name) => sum + (counts[name] ?? 0), 0);
+    console.log(
+      `[golden] afterAll project=${project} captured=${capturedSnapshots}/${GOLDEN_SCREENSHOTS_PER_PROJECT} aggregate=${total}/${GOLDEN_SCREENSHOTS_TOTAL} counts=${JSON.stringify(counts)}`
+    );
+    if (!process.env.CI) return;
+    // 防假绿 1：单档视口必须恰好执行 9 张（skipped/failed 都会让计数不足）
+    expect(
+      capturedSnapshots,
+      `golden project ${project} must execute ${GOLDEN_SCREENSHOTS_PER_PROJECT} screenshots (no skips, no early failures)`
+    ).toBe(GOLDEN_SCREENSHOTS_PER_PROJECT);
+    // 防假绿 2：最后一个 Golden 视口收尾时，跨 project 汇总必须恰好 18 张
+    if (project === GOLDEN_PROJECT_ORDER[GOLDEN_PROJECT_ORDER.length - 1]) {
+      expect(
+        total,
+        `golden run must execute ${GOLDEN_SCREENSHOTS_TOTAL} screenshots across ${GOLDEN_PROJECT_ORDER.join(' + ')}`
+      ).toBe(GOLDEN_SCREENSHOTS_TOTAL);
+    }
+  });
+
   test.beforeEach(({}, testInfo) => {
     test.skip(
       !GOLDEN_VIEWPORTS.has(testInfo.project.name),
@@ -75,45 +169,30 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
 
     // 01: Splash Screen
     await expect(shell.splashOverlay).toBeVisible();
-    await expect(page).toHaveScreenshot('01-splash-screen.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.015
-    });
+    await expectGolden(page, '01-splash-screen.png');
 
     // 02: Bedroom Overview + Pins + RoomScrubber
     await shell.dismissSplashIfVisible();
     await shell.waitForViewportSettled(550);
-    await expect(page).toHaveScreenshot('02-bedroom-overview.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.015
-    });
+    await expectGolden(page, '02-bedroom-overview.png');
 
     // 03: Medicine Drawer Focused + Inverted Room Return Label
     await sheet.furnitureCard('药箱').click();
     await shell.waitForViewportSettled(550);
-    await expect(page).toHaveScreenshot('03-medicine-focused.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.015
-    });
+    await expectGolden(page, '03-medicine-focused.png');
 
     // 04: Expiry Lens + X-Ray Overlay
     await shell.selectLens('expiry');
     await shell.xrayToggleBtn.click();
     await shell.waitForViewportSettled(550);
-    await expect(page).toHaveScreenshot('04-expiry-lens-xray.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.015
-    });
+    await expectGolden(page, '04-expiry-lens-xray.png');
 
     // 05: AI Photo Scan Modal
     await shell.xrayToggleBtn.click();
     await shell.selectLens('normal');
     await sheet.openPhotoScanModal();
     await shell.waitForViewportSettled(450);
-    await expect(page).toHaveScreenshot('05-photo-scan-modal.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.015
-    });
+    await expectGolden(page, '05-photo-scan-modal.png');
   });
 
   test('Supplementary State 06: Empty Room (no furnitures)', async ({ page }) => {
@@ -142,10 +221,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await shell.dismissSplashIfVisible();
     await shell.waitForViewportSettled(500);
 
-    await expect(page).toHaveScreenshot('06-state-empty-room.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.015
-    });
+    await expectGolden(page, '06-state-empty-room.png');
   });
 
   test('Supplementary State 07: Empty Drawer (0 items in focused compartment)', async ({ page }) => {
@@ -201,10 +277,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await sheet.furnitureCard('药箱').click();
     await shell.waitForViewportSettled(500);
 
-    await expect(page).toHaveScreenshot('07-state-empty-drawer.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.015
-    });
+    await expectGolden(page, '07-state-empty-drawer.png');
   });
 
   test('Supplementary State 08: Offline Banner & Family View', async ({ page }) => {
@@ -217,10 +290,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await sheet.tab('family').click();
     await shell.waitForViewportSettled(450);
 
-    await expect(page).toHaveScreenshot('08-state-offline-banner.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.015
-    });
+    await expectGolden(page, '08-state-offline-banner.png');
   });
 
   test('Supplementary State 09: VIEWER Read-Only Mode', async ({ page }) => {
@@ -291,9 +361,6 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await sheet.furnitureCard('药箱').click();
     await shell.waitForViewportSettled(500);
 
-    await expect(page).toHaveScreenshot('09-state-viewer-readonly.png', {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.015
-    });
+    await expectGolden(page, '09-state-viewer-readonly.png');
   });
 });

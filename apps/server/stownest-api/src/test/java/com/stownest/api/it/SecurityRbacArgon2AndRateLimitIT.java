@@ -2,6 +2,7 @@ package com.stownest.api.it;
 
 import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,11 +23,36 @@ class SecurityRbacArgon2AndRateLimitIT extends AbstractStownestIT {
 
     private static final long FOREIGN_HOUSEHOLD_ID = 9101L;
 
+    /**
+     * devdata 种子密码 stownest123 的旧哈希：stownest-salt-v1:stownest123 的 SHA-256（64 位小写 hex），
+     * 与 {@code PasswordHashUtil} 的过渡分支（LEGACY_SHA256_HEX）所认的格式完全一致。
+     */
+    private static final String LEGACY_SEED_PASSWORD_HASH =
+            "093a83ddc9d238fa31d21c64dc750db7f7ad69feb5eaac8a81a51645a78120b5";
+
     @Autowired
     private JdbcTemplate jdbc;
 
     @Autowired
     private StringRedisTemplate redis;
+
+    /**
+     * 每个用例前后把种子账号显式还原为「固定旧 SHA-256 哈希 + status=1」。
+     *
+     * <p>为什么必要：所有 IT 共享同一套单例 Testcontainers（PostgreSQL 容器跨测试类存活、Flyway 只跑一次），
+     * 任何先登录 demo/mom/dad 的用例（例如 {@code HouseholdLifecycleIT}）都会触发 Argon2id 惰性升级并改写
+     * users.password_hash。所以本类的惰性升级断言不能依赖「全局 devdata 种子状态」，必须自带已知起点。
+     *
+     * <p>为什么不弱化验证：惰性升级路径依旧由真实 HTTP 登录驱动，断言依旧要求「只有成功登录的账号被升级、
+     * 未登录账号哈希一字不改」；这里只是像其它 IT 一样把数据库状态钉到确定起点（等价于用例内 seed），
+     * 消除的是执行顺序耦合，不是断言强度。
+     */
+    @BeforeEach
+    @AfterEach
+    void resetLegacySeedHashes() {
+        jdbc.update("UPDATE users SET password_hash = ? WHERE id IN (1, 2, 3)", LEGACY_SEED_PASSWORD_HASH);
+        jdbc.update("UPDATE users SET status = 1 WHERE id IN (1, 2, 3)");
+    }
 
     @AfterEach
     void clearRateLimitCounters() {
@@ -73,9 +99,13 @@ class SecurityRbacArgon2AndRateLimitIT extends AbstractStownestIT {
     void argon2idLazyUpgradeOnlyOnSuccessfulLogin() {
         String momBefore = passwordHash("mom");
         assertThat(momBefore)
-                .as("devdata 种子密码应为 64 位 SHA-256 旧哈希")
+                .as("前置自证：用例起点（已被 resetLegacySeedHashes 钉住）应为 64 位 SHA-256 旧哈希")
                 .hasSize(64)
+                .isEqualTo(LEGACY_SEED_PASSWORD_HASH)
                 .doesNotStartWith("$argon2id$");
+        assertThat(passwordHash("demo"))
+                .as("前置自证：待登录账号 demo 同样处于旧哈希状态，升级只能由本次登录触发")
+                .isEqualTo(LEGACY_SEED_PASSWORD_HASH);
 
         loginAndGetToken("demo");
 

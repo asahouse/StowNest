@@ -38,7 +38,7 @@
         <pgvector.version>0.1.6</pgvector.version>
         <aws-sdk.version>2.60.2</aws-sdk.version>
         <skywalking-toolkit.version>9.8.0</skywalking-toolkit.version>
-        <bouncycastle.version>1.84</bouncycastle.version>
+        <bouncycastle.version>1.85</bouncycastle.version>
         <archunit.version>1.5.1</archunit.version>
     </properties>
 

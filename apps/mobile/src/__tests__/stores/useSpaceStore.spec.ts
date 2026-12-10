@@ -245,6 +245,7 @@ describe('useSpaceStore', () => {
     expect(mockApiClient.setToken).toHaveBeenCalledWith(null);
     expect(sseUnsubscribe).toHaveBeenCalledTimes(1);
     expect(store.authState).toBe('unauthenticated');
+    expect(store.backendMode).toBe('online');
     expect(store.households).toHaveLength(0);
     expect(store.currentUser.username).toBe('');
     expect(store.selectedFurnitureId).toBeNull();
@@ -282,6 +283,50 @@ describe('useSpaceStore', () => {
     expect(store.selectedCompartmentId).toBeNull();
     expect(store.activeRoomId).toBe('parents_living');
     expect(sseUnsubscribe).toHaveBeenCalledTimes(1);
+    expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenLastCalledWith(1002, expect.any(Function));
+  });
+
+  it('[PKG-02] keeps a household switch that lands while the login snapshots are still loading', async () => {
+    // 复现「切账号后立刻切屋企」竞态：login 的快照加载尚未完成时用户已切到 1002，
+    // 登录收尾不得把 activeHouseholdId 覆盖回 defaultHouseholdId(1001)。
+    mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+    mockApiClient.getToken.mockReturnValue('existing-token');
+    mockApiClient.me.mockResolvedValue(makeAuthResponse());
+
+    let releaseSnapshots: (() => void) | undefined;
+    const gated = new Promise<void>((resolve) => {
+      releaseSnapshots = resolve;
+    });
+    let snapshotCalls = 0;
+    mockApiClient.getSnapshot.mockImplementation(async (id: number) => {
+      snapshotCalls += 1;
+      if (snapshotCalls <= 2) {
+        // 首次会话（bootstrap）的快照立即返回，让 store 处于有屋企可切的状态
+        return cloneSnapshot(id);
+      }
+      await gated;
+      return cloneSnapshot(id);
+    });
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+    expect(store.activeHouseholdId).toBe(1001);
+
+    // 账号切换：login 进入 applyAuthSession，快照加载被 gate 住
+    const loginTask = store.login({ account: 'dad', password: 'stownest123' });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // 用户在加载期间切到 1002（switchHousehold 自身还要再拉一次快照）
+    mockApiClient.getSnapshot.mockImplementationOnce(async (id: number) => cloneSnapshot(id));
+    await store.switchHousehold(1002);
+    expect(store.activeHouseholdId).toBe(1002);
+
+    releaseSnapshots?.();
+    await loginTask;
+
+    expect(store.activeHouseholdId).toBe(1002);
+    expect(store.activeHousehold.householdId).toBe(1002);
     expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenLastCalledWith(1002, expect.any(Function));
   });
 

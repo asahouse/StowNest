@@ -17,6 +17,56 @@ export interface ApiResponse<T> {
   timestamp: string;
 }
 
+export interface HouseholdMemberDto {
+  userId: number;
+  displayName: string;
+  initials: string;
+  avatarBg: string;
+  role: HouseholdRole;
+  joinedAt: string | null;
+}
+
+export interface HouseholdInviteDto {
+  inviteId: number;
+  inviteCode: string;
+  defaultRole: HouseholdRole;
+  expiresAt: string;
+  maxUses: number;
+  usedCount: number;
+  revoked: boolean;
+  expired: boolean;
+  createdBy: number;
+  createdAt: string;
+}
+
+export interface CreateInviteResultDto {
+  householdId: number;
+  inviteId: number;
+  inviteCode: string;
+  defaultRole: HouseholdRole;
+  expiresAt: string;
+  maxUses: number;
+  usedCount: number;
+}
+
+export interface MemberRemovalResultDto {
+  householdId: number;
+  removedUserId: number;
+  snapshotVersion: number;
+}
+
+export interface MembershipExitResultDto {
+  householdId: number;
+  userId: number;
+  snapshotVersion: number;
+}
+
+export interface OwnershipTransferResultDto {
+  householdId: number;
+  previousOwnerUserId: number;
+  newOwnerUserId: number;
+}
+
 export interface HouseholdSummaryDto {
   householdId: number;
   name: string;
@@ -286,11 +336,62 @@ class ApiClient {
   createInvite(
     householdId: number,
     defaultRole: HouseholdRole = 'MEMBER'
-  ): Promise<{ householdId: number; inviteCode: string; defaultRole: string }> {
+  ): Promise<CreateInviteResultDto> {
     return this.request(`/households/${householdId}/invites`, {
       method: 'POST',
       householdId,
       body: JSON.stringify({ defaultRole })
+    });
+  }
+
+  listHouseholdMembers(householdId: number): Promise<HouseholdMemberDto[]> {
+    return this.request(`/households/${householdId}/members`, { householdId });
+  }
+
+  removeHouseholdMember(householdId: number, memberUserId: number): Promise<MemberRemovalResultDto> {
+    return this.request(`/households/${householdId}/members/${memberUserId}`, {
+      method: 'DELETE',
+      householdId
+    });
+  }
+
+  listHouseholdInvites(householdId: number): Promise<HouseholdInviteDto[]> {
+    return this.request(`/households/${householdId}/invites`, { householdId });
+  }
+
+  revokeHouseholdInvite(householdId: number, inviteId: number): Promise<HouseholdInviteDto> {
+    return this.request(`/households/${householdId}/invites/${inviteId}/revoke`, {
+      method: 'POST',
+      householdId
+    });
+  }
+
+  leaveHousehold(householdId: number): Promise<MembershipExitResultDto> {
+    return this.request(`/households/${householdId}/leave`, {
+      method: 'POST',
+      householdId
+    });
+  }
+
+  transferHouseholdOwner(
+    householdId: number,
+    targetUserId: number
+  ): Promise<OwnershipTransferResultDto> {
+    return this.request(`/households/${householdId}/transfer-owner`, {
+      method: 'POST',
+      householdId,
+      body: JSON.stringify({ targetUserId })
+    });
+  }
+
+  dissolveHousehold(
+    householdId: number,
+    confirmName: string
+  ): Promise<{ householdId: number; dissolved: boolean }> {
+    return this.request(`/households/${householdId}`, {
+      method: 'DELETE',
+      householdId,
+      body: JSON.stringify({ confirmName })
     });
   }
 

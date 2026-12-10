@@ -13,6 +13,7 @@ import {
   LogOut,
   Plus,
   Search,
+  Settings,
   UserPlus,
   Users,
   ZoomIn
@@ -682,6 +683,22 @@ function selectTab(tab: NavTab | 'add'): void {
             <span>邀请家人</span>
           </button>
         </div>
+
+        <!-- PKG-02：家庭管理入口（成员 RBAC / 邀请码 / 退出 / 转让 / 解散） -->
+        <button
+          type="button"
+          data-testid="household-manage-entry"
+          class="w-full min-h-[44px] mb-5 px-3.5 rounded-2xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-xs font-medium text-[#2B2825] flex items-center justify-between transition"
+          @click="store.householdManageOpen = true"
+        >
+          <span class="flex items-center gap-1.5">
+            <Settings class="w-3.5 h-3.5 text-[#AE4722]" />
+            家庭管理
+          </span>
+          <span class="text-[10.5px] text-[#756F67]">
+            {{ isViewer ? '查看成员 · 退出屋企' : '成员 · 邀请码 · 屋企设置' }}
+          </span>
+        </button>
 
         <div class="text-xs font-medium text-[#756F67] mb-2.5">最近物品拿取与入库动态</div>
         <div class="flex flex-col gap-2.5">

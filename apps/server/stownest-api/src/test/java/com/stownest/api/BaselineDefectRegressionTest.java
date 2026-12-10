@@ -128,7 +128,9 @@ class BaselineDefectRegressionTest {
                 mock(HouseholdMemberMapper.class),
                 mock(HouseholdInviteMapper.class),
                 mock(UserMapper.class),
-                mock(HouseholdRoleCacheService.class)
+                mock(ActivityLogMapper.class),
+                mock(HouseholdRoleCacheService.class),
+                mock(SpaceDomainService.class)
         );
 
         HouseholdContext.set(2L, 1001L, HouseholdRole.ADMIN);
@@ -159,7 +161,8 @@ class BaselineDefectRegressionTest {
         HouseholdRoleCacheService roleCacheService = mock(HouseholdRoleCacheService.class);
 
         HouseholdDomainService service = new HouseholdDomainService(
-                householdMapper, householdMemberMapper, householdInviteMapper, userMapper, roleCacheService
+                householdMapper, householdMemberMapper, householdInviteMapper, userMapper,
+                mock(ActivityLogMapper.class), roleCacheService, mock(SpaceDomainService.class)
         );
 
         HouseholdEntity hh = new HouseholdEntity();
@@ -168,7 +171,7 @@ class BaselineDefectRegressionTest {
         hh.setSnapshotVersion(12);
         when(householdMapper.selectById(1001L)).thenReturn(hh);
 
-        when(householdInviteMapper.selectOne(any())).thenAnswer(inv -> {
+        when(householdInviteMapper.selectByCodeForUpdate(any())).thenAnswer(inv -> {
             HouseholdInviteEntity snapshot = new HouseholdInviteEntity();
             snapshot.setId(501L);
             snapshot.setHouseholdId(1001L);

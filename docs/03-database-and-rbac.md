@@ -81,7 +81,8 @@ erDiagram
     }
     activity_logs {
         bigint id PK
-        bigint household_id FK
+        bigint household_id FK "可空；解散后 ON DELETE SET NULL"
+        bigint household_ref_id "V7 新增，无外键；审计发生时的屋企 id"
         bigint actor_user_id FK
         varchar action_type
         varchar summary
@@ -120,3 +121,55 @@ erDiagram
 | `MEMBER` (20) | ✅ | ✅ | ✅（新增/改自己或共享项） | ❌ | ❌ | ❌ |
 | `ADMIN` (30) | ✅ | ✅ | ✅ | ✅ | ✅（仅管理 MEMBER/VIEWER） | ❌ |
 | `OWNER` (40) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+---
+
+## 3. PKG-02 家庭管理写入的审计约定（`activity_logs`）
+
+家庭生命周期动作复用既有 `activity_logs` 表与 `recordLog` 范式，**不新建 Prometheus 指标或看板**，`action_type` 只使用固定枚举字符串（用户输入永不进入标签或枚举）：
+
+| `action_type` | 触发端点 | `location_label`（固定文案） | 说明 |
+| :--- | :--- | :--- | :--- |
+| `member_remove` | `DELETE /households/{id}/members/{memberUserId}` | `家庭管理 · 成员` | 管理员/屋主移除成员 |
+| `member_leave` | `POST /households/{id}/leave` | `家庭管理 · 成员` | 成员主动退出 |
+| `owner_transfer` | `POST /households/{id}/transfer-owner` | `家庭管理 · 屋企设置` | 屋主转让（原屋主降为 `ADMIN`） |
+| `household_dissolve` | `DELETE /households/{id}` | `家庭管理 · 屋企设置` | 解散屋企，`DELETE` 前先落审计；解散后审计行保留（见 3.1） |
+| `invite_redeem` | `POST /households/join` | `家庭管理 · 邀请码` | 邀请码兑换成功 |
+
+迁移说明：`V6__household_invite_revocation.sql` 只新增一列 `household_invites.revoked_at TIMESTAMPTZ`（可空）与一个
+`(household_id, revoked_at, expires_at)` 索引，用于撤销状态；不新增表、不留 V1~V5 空洞。
+`V7__activity_logs_audit_retention.sql` 见 3.1（审计留痕保留），同样只改 `activity_logs` 一表。
+
+### 3.1 解散审计的留痕保留（V7，PO 定方案 A）
+
+`V7__activity_logs_audit_retention.sql` 把 `activity_logs` 从「随屋企级联删除」改为「解散后留痕」：
+
+1. `household_id` 放开 `NOT NULL`，外键由 `ON DELETE CASCADE` 换成 `ON DELETE SET NULL`（先 `DROP CONSTRAINT`，
+   约束名由 `pg_constraint` 实查后 `ADD CONSTRAINT fk_activity_logs_household_id`，不硬编码 `*_fkey`）；
+2. 新增 `household_ref_id BIGINT`（可空、无外键）记录审计发生时的屋企 id，并建索引
+   `idx_logs_household_ref (household_ref_id, created_at DESC)`；
+3. 历史行回填 `household_ref_id = household_id`（`WHERE household_ref_id IS NULL`）。
+
+写入侧：`HouseholdDomainService.recordLog` 与 `ItemDomainService.recordLog` 统一双写
+`householdRefId = householdId`，因此 leave / remove / owner_transfer / invite_redeem / household_dissolve
+全部审计行都能按「原屋企 id」倒查。`household_dissolve` 仍在删除 `households` 之前同事务写入，删除后
+其 `household_id` 由外键自动置空、`household_ref_id` 永久保留。
+
+读侧空值处理：
+- 活动流（`GET /households/{id}/snapshot` 的 `logs`）显式带 `household_id IS NOT NULL` 且排除
+  `action_type = 'household_dissolve'`，解散行永不出现在普通成员的活动流里，也不会因空值报错；
+- **倒查口径（本包选择：只做 service + mapper 层，不加 HTTP 端点）**：
+  `ActivityLogMapper#selectByHouseholdRefIdAndAction(householdRefId, actionType)`（走 `idx_logs_household_ref`）
+  与 `HouseholdDomainService#findDissolutionAudits(householdRefId)`，供管理端 / 运维工具直接调用，
+  例如 `SELECT * FROM activity_logs WHERE household_ref_id = ? AND action_type = 'household_dissolve';`。
+
+为什么**不**加 `@RequireHouseholdRole(ADMIN)` 端点：解散后 `households` 与 `household_members` 行已被级联清空，
+切面无从鉴权；若改成「按 userId 是否曾属于该屋企」判断，又需要额外保存历史成员关系（等于本包改动量翻倍），
+否则端点等价于「任意登录用户可枚举他人解散历史」。故按改动最小且不泄漏的原则，只提供 mapper/service 口径，
+由带运维权限的进程内调用（与 `Metrics` / 运维 SQL 同一信任边界）。
+
+`member_remove` / `member_leave` / `owner_transfer` / `invite_redeem` 四类动作随屋企存活期持久保留，行为不变。
+`HouseholdLifecycleIT` 的 `dissolveRequiresExactNameAndRevokesAllAccess`、
+`dissolveAuditIsRetrievableByHouseholdRefAndHiddenFromMemberFeed`、
+`v7MigrationIsRepeatableAndSchemaMatchesRetentionContract` 三条用例分别锁定：解散行仍在库且 `household_id IS NULL`、
+按 `household_ref_id` 可倒查且不出现在成员活动流、迁移二次执行不报错且 schema 与契约一致。

@@ -14,18 +14,51 @@
    ```
 3. 全栈 E2E / CI 后端启动环境变量约定（阈值外部化，避免被测环境自身的限流把剧本打成 429）：
    - `STOWNEST_LOGIN_IP_LIMIT=400`：默认 `20 次 / 300 秒 / IP` 会在本地回环多上下文 Playwright E2E 登录时被打满，触发 429 并影响全栈 SSE 用例；
-   - `STOWNEST_PASSWORD_FORGOT_PER_IP=400`、`STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT=400`：PKG-01 找回密码默认 `5 次 / 15 分钟 / IP`、`3 次 / 15 分钟 / 账号`，全量剧本（5 档视口 × 多次运行）会命中该保护。
+   - `STOWNEST_PASSWORD_FORGOT_PER_IP=400`、`STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT=400`：PKG-01 找回密码默认 `5 次 / 15 分钟 / IP`、`3 次 / 15 分钟 / 账号`，全量剧本（5 档视口 × 多次运行）会命中该保护；
+   - `STOWNEST_INVITE_JOIN_PER_USER=400`：PKG-02 邀请码兑换默认按 `userId` 限流 `10 次 / 15 分钟`（防邀请码枚举），
+     `08-household-manage.spec.ts` 在 5 档视口 × 多剧本下会超过该阈值并收到 429，故 E2E 环境同样放开。
    ```powershell
    $env:STOWNEST_LOGIN_IP_LIMIT = "400"
    $env:STOWNEST_PASSWORD_FORGOT_PER_IP = "400"
    $env:STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT = "400"
+   $env:STOWNEST_INVITE_JOIN_PER_USER = "400"
    ```
 
 ## 核心命令
 - 类型检查：`npx tsc --noEmit`
 - 全量 E2E 回归：`pnpm test`
 - 视觉 Golden Screenshots（`390x844` & `1440x900`）：`pnpm test:visual`
+- 视觉 Golden Screenshots · 与 CI 同口径（两档 Golden 视口、18 张基线）：`pnpm test:visual:ci`
+- 校验 Golden 的 JSON 报告（10 用例 / 0 skipped）：`pnpm assert:golden-report test-results/golden-report.json`
 - 首轮或视觉变更后刷新基准图：`pnpm test:visual:update`
+
+## Golden Screenshots 基线平台与 CI 分工（PR #1 方案 A）
+- **基线平台 = `win32`**：仓库内 18 张基线全部是 `*-win32.png`（9 张截图 × 2 档 Golden 视口：`android-golden` 390x844 与 `desktop-preview` 1440x900）。
+  这 18 张是 PO 审签后冻结的契约图，**不允许**通过 `ignoreSnapshots`、skip、删步骤或放宽 `maxDiffPixelRatio: 0.015` 来换绿。
+- **CI 分工**（`.github/workflows/ci-e2e-security.yml`）：
+  - `e2e` job（`ubuntu-latest`）：跑其余全部 E2E 剧本，用 `--grep-invert "Lane D Visual QA"` 排除 Golden 剧本；
+    Linux runner 的字体/栅格化与 win32 基线必然不同，用 Linux 跑 Golden 只会得到平台差异导致的假红。
+  - `e2e-visual-golden` job（`windows-latest`）：只跑 `specs/05-visual-golden-screenshots.spec.ts`，
+    且显式指定 `--project=android-golden --project=desktop-preview`（5 剧本 × 2 视口 = 10 用例、18 张截图）。
+    该 job 只需要 Vite dev server：剧本的 `/health`、`/auth/login`、`/snapshot`、`/events` 全部由 spec 内 `page.route` 拦截，
+    或者走开发态「进入演示模式」的本地 Mock（windows-latest 的 Docker 只能跑 Windows 容器，起不了 postgres/redis 的 Linux 镜像）。
+- **本地非 Windows 的 skip 语义**：`specs/05-visual-golden-screenshots.spec.ts` 顶部有一条平台门控：
+  ```ts
+  test.skip(
+    process.platform !== 'win32' && !process.env.CI,
+    'golden 基线为 win32 冻结；Linux/macOS 请在 CI 的 windows-latest job 查看'
+  );
+  ```
+  即：本地 Windows 正常执行、CI 的 `windows-latest` job 正常执行（runner 本身就是 `win32`，且 `process.env.CI` 为真，两条都不会命中），
+  只有本地 Linux/macOS 才 skip，且 skip 原因固定打印上面这句话——不会出现「静默跳过」。
+- **防假绿守卫**（三者同时生效）：
+  1. spec 内每执行一次 `toHaveScreenshot` 就 `++` 计数并打印 `[golden] captured <name> (n/9 this project)`；
+  2. `test.afterAll` 在 `process.env.CI` 下断言单档视口 `captured === 9`，并在最后一个 Golden 视口收尾时断言跨视口汇总 `=== 18`；
+  3. CI 用 `--reporter=list,json` 落盘，再由 `scripts/assert-golden-report.mjs` 断言 `expected=10 / skipped=0 / unexpected=0 / flaky=0`，
+     防止有人把 `--project` 过滤器改成只跑单档视口（那样 spec 内的「汇总 18 张」断言不会触发）。
+  任一张基线缺失时 Playwright 自身会写出 actual 图并失败，上述封装不会吞掉该失败。
+- **容器化基线（M3 事项，本次不做）**：后续计划用 `mcr.microsoft.com/playwright` 镜像统一渲染环境（Linux 容器内锁定字体与 GPU 软件光栅），
+  届时基线可重新在容器内冻结，Golden 剧本即可回到与其它 E2E 同一个 job 执行，不再依赖 `windows-latest`。
 
 ## WebGL 无头与稳态策略（对齐 Lane D 冻结基准）
 - Chromium 强制启用 `--use-gl=angle --use-angle=swiftshader --enable-webgl --ignore-gpu-blocklist`，确保无独立 GPU 的 CI 环境下 Three.js 稳定渲染。

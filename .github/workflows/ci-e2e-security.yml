@@ -54,12 +54,13 @@ jobs:
           echo "Infra containers failed to become ready" >&2
           exit 1
 
-      - name: Build and start StowNest API (dev profile with STOWNEST_LOGIN_IP_LIMIT=400)
+      - name: Build and start StowNest API (dev profile with E2E rate-limit overrides)
         env:
           SPRING_PROFILES_ACTIVE: dev
           STOWNEST_LOGIN_IP_LIMIT: '400'
           STOWNEST_PASSWORD_FORGOT_PER_IP: '400'
           STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT: '400'
+          STOWNEST_INVITE_JOIN_PER_USER: '400'
         run: |
           cd apps/server
           chmod +x mvnw
@@ -67,6 +68,7 @@ jobs:
           STOWNEST_LOGIN_IP_LIMIT=400 \
             STOWNEST_PASSWORD_FORGOT_PER_IP=400 \
             STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT=400 \
+            STOWNEST_INVITE_JOIN_PER_USER=400 \
             nohup java -jar stownest-api/target/stownest-api-*.jar --spring.profiles.active=dev > /tmp/stownest-api.log 2>&1 &
           echo $! > /tmp/stownest-api.pid
           for i in $(seq 1 45); do
@@ -94,11 +96,14 @@ jobs:
           cat /tmp/stownest-vite.log >&2 || true
           exit 1
 
-      - name: Run Playwright E2E suite
+      # PR #1 方案 A：Golden Screenshots 基线以 win32 冻结（18 张 *-win32.png），
+      # 只能在 windows-latest 的 e2e-visual-golden job 里比对；Linux 渲染（字体/栅格化）必然与基线不同，
+      # 因此这里按 describe 标题过滤掉该剧本，而不是放宽 maxDiffPixelRatio 或 ignoreSnapshots。
+      - name: Run Playwright E2E suite (win32 Golden Screenshots job excluded)
         env:
           STOWNEST_E2E_URL: http://127.0.0.1:5173
           CI: 'true'
-        run: pnpm --dir tests/e2e test
+        run: pnpm --dir tests/e2e exec playwright test --grep-invert "Lane D Visual QA"
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -114,6 +119,98 @@ jobs:
           if [[ -f /tmp/stownest-vite.pid ]]; then kill "$(cat /tmp/stownest-vite.pid)" || true; fi
           if [[ -f /tmp/stownest-api.pid ]]; then kill "$(cat /tmp/stownest-api.pid)" || true; fi
           docker compose down -v || true
+
+  # ==================== Golden Screenshots（win32 冻结基线） ====================
+  # PR #1 方案 A：18 张 Golden 基线是在 win32 上冻结的（*‑win32.png），Linux runner 的字体/栅格化
+  # 必然产生像素差异，所以 Golden 剧本拆到 windows-latest 独立 job；ubuntu 的 e2e job 用
+  # `--grep-invert "Lane D Visual QA"` 排除同一剧本。
+  #
+  # 该剧本的网络调用全部由 spec 内的 page.route 拦截（/health、/auth/login、/snapshot、/events），
+  # 或在开发态点击「进入演示模式」走本地 Mock，因此本 job 只需要 Vite dev server，
+  # 不需要 Postgres/Redis/RustFS：windows-latest 自带的 Docker 只能跑 Windows 容器，
+  # 起不了 postgres/redis 的 Linux 镜像（这也是此处与 ubuntu e2e job 的唯一环境差异）。
+  # 防假绿见 spec 内的截图计数断言 + 下方的 JSON report 等值断言（10 tests / 0 skipped / 18 snapshots）。
+  e2e-visual-golden:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.5
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: |
+            apps/mobile/pnpm-lock.yaml
+            tests/e2e/pnpm-lock.yaml
+
+      - name: Install mobile & E2E dependencies and Chromium
+        shell: bash
+        run: |
+          pnpm --dir apps/mobile install --frozen-lockfile
+          pnpm --dir tests/e2e install --frozen-lockfile
+          pnpm --dir tests/e2e exec playwright install chromium
+
+      # windows-latest 默认 shell 是 pwsh，这里显式声明 bash（Git Bash 自带 curl/seq），
+      # 保证与 ubuntu job 的后台进程写法一致。
+      - name: Start Vite dev server
+        shell: bash
+        run: |
+          nohup pnpm --dir apps/mobile dev -- --host 127.0.0.1 --port 5173 > vite.log 2>&1 &
+          echo $! > vite.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5173 >/dev/null 2>&1; then
+              echo "Vite dev server is up on 127.0.0.1:5173"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat vite.log || true
+          exit 1
+
+      # 两个 Golden 视口一起跑：5 个剧本 × 2 档视口 = 10 个用例、18 张截图。
+      # --reporter=list,json：list 留在日志里，json 落盘给下一步做等值断言。
+      - name: Run Golden Screenshots on win32 baselines
+        shell: bash
+        env:
+          STOWNEST_E2E_URL: http://127.0.0.1:5173
+          CI: 'true'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/golden-report.json
+        run: |
+          cd tests/e2e
+          npx playwright test specs/05-visual-golden-screenshots.spec.ts \
+            --project=android-golden --project=desktop-preview \
+            --reporter=list,json
+
+      # 防假绿（硬要求）：10 个用例全部 expected、skipped=0、unexpected=0、flaky=0，
+      # 两档 Golden 视口各 5 个用例；任一不满足即 fail，避免只跑单档视口时仍然绿。
+      - name: Assert golden report (10 tests / 0 skipped / 18 snapshots)
+        shell: bash
+        run: node tests/e2e/scripts/assert-golden-report.mjs tests/e2e/test-results/golden-report.json
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-golden-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+            vite.log
+          retention-days: 7
+
+      - name: Stop Vite dev server
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f vite.pid ]]; then
+            taskkill //PID "$(cat vite.pid)" //T //F || true
+          fi
 
   security:
     runs-on: ubuntu-latest
@@ -139,8 +236,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Trivy filesystem vulnerability scan (CRITICAL)
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.31.0
         with:
+          # 显式锁定 Trivy 二进制版本：trivy-action v0.31.0 默认拉 v0.63.0，
+          # 但该 release 已不可下载（setup-trivy 的 install.sh 以退出码 1 失败）。
+          # v0.69.3 为当前可用且离默认值最近的发布版本，扫描参数与阈值保持不变。
+          version: v0.69.3
           scan-type: fs
           scan-ref: .
           severity: CRITICAL

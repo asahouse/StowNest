@@ -304,8 +304,7 @@ public class RedisRateLimitService {
         }
     }
 
-    public void checkTelemetryAllowed(String clientIp) {
-        if (!isActive() || clientIp == null || clientIp.isBlank()) {
+    public void checkTelemetryAllowed(String clientIp) {        if (!isActive() || clientIp == null || clientIp.isBlank()) {
             return;
         }
         CounterHit hit = incrementWindow(
@@ -316,6 +315,27 @@ public class RedisRateLimitService {
             throw new RateLimitException(
                     ErrorCode.TOO_MANY_REQUESTS,
                     "前端遥测上报过于频繁，请稍后再试",
+                    hit.ttlSeconds()
+            );
+        }
+    }
+
+    /**
+     * 邀请码兑换限流：按 userId 计数（默认 10 次 / 15 分钟），挡住邀请码枚举与爆破。
+     * 阈值全部外部化到 stownest.rate-limit.invite-join-*。
+     */
+    public void checkInviteJoinAllowed(Long userId) {
+        if (!isActive() || userId == null) {
+            return;
+        }
+        CounterHit hit = incrementWindow(
+                "stownest:rl:invite:join:user:" + userId,
+                properties.getInviteJoinWindowSeconds()
+        );
+        if (hit != null && hit.count() > properties.getInviteJoinPerUser()) {
+            throw new RateLimitException(
+                    ErrorCode.TOO_MANY_REQUESTS,
+                    "邀请码兑换尝试过于频繁，请稍后再试",
                     hit.ttlSeconds()
             );
         }

@@ -92,30 +92,71 @@ jobs:
       - name: Run Testcontainers integration tests (failsafe via verify)
         run: ./mvnw -B -pl stownest-api -am verify
 
-      # 防假绿：即使 verify 成功，也要证明 4 个 IT 类真的跑了、且没有 skipped。
-      - name: Assert integration tests actually executed (no silent skip)
+      # 防假绿：IT 类清单与期望用例数**全部由源码反推**，不再有手写白名单/魔法数字阈值。
+      #   - 类清单：ls *IT.java（排除 abstract 测试基类），逐类核对 failsafe 报告存在；
+      #   - 期望用例数：逐文件统计 @Test 注解行（锚定行首，天然排除注释行与 @TestPropertySource）；
+      #   - 等值比较：completed == expected_sum 且 skipped == 0，任一不满足即 exit 1 并打印期望/实际。
+      # @ParameterizedTest / @RepeatedTest / @TestFactory 当前源码中不存在（全仓 0 处）；
+      # 若将来引入，其一次方法声明会产生多条 invocation，必须把 invocation 数并入 expected_sum，
+      # 本步骤已在下方对这三类注解做「出现即报警」，避免悄悄失效。
+      - name: Assert integration tests actually executed (class list & count derived from sources)
         run: |
           set -euo pipefail
           summary=stownest-api/target/failsafe-reports/failsafe-summary.xml
+          it_dir=stownest-api/src/test/java/com/stownest/api/it
           if [ ! -f "$summary" ]; then
-            echo "::error title=No failsafe summary::failsafe-reports/failsafe-summary.xml missing — integration tests did not execute."
+            echo "::error title=No failsafe summary::$summary missing — integration tests did not execute."
             exit 1
           fi
+
+          # 1) 类清单由源码反推。*IT.java 里的 abstract 基类（AbstractStownestIT）是脚手架、不产生报告，排除。
+          classes=$(cd "$it_dir" && grep -L 'abstract class' *IT.java | sed 's/\.java$//' | sort)
+          class_count=$(printf '%s\n' "$classes" | sed '/^$/d' | wc -l | tr -d ' ')
+          if [ "$class_count" -eq 0 ]; then
+            echo "::error title=No IT sources::no concrete *IT.java found under $it_dir."
+            exit 1
+          fi
+
+          # 2) 期望用例数由源码 @Test 计数求和（行首锚定：注释行 /*…*/ 或 // 不会命中，
+          #    @TestPropertySource 也不会被误计）。
+          expected_sum=0
+          for cls in $classes; do
+            n=$(grep -cE '^[[:space:]]*@Test([[:space:]]*\(|[[:space:]]*$)' "$it_dir/$cls.java" || true)
+            echo "  ${cls}: @Test=${n}"
+            expected_sum=$((expected_sum + n))
+          done
+
           completed=$(sed -n 's:.*<completed>\([0-9]*\)</completed>.*:\1:p' "$summary")
+          completed=${completed:-0}
           skipped=$(sed -n 's:.*<skipped>\([0-9]*\)</skipped>.*:\1:p' "$summary")
-          echo "failsafe completed=${completed:-0} skipped=${skipped:-0}"
-          for cls in FlywayHnswEmbeddingIT MediaLifecycleAndPresignIT SecurityRbacArgon2AndRateLimitIT ItemCreateSeasonalContractIT; do
+          skipped=${skipped:-0}
+          echo "IT classes=${class_count} expected_sum=${expected_sum} completed=${completed} skipped=${skipped}"
+
+          # 3) 逐类报告存在性：某个类被 include 规则/-Dit.test 过滤器静默抽掉时立刻暴露。
+          missing=0
+          for cls in $classes; do
             report="stownest-api/target/failsafe-reports/com.stownest.api.it.${cls}.txt"
             if [ ! -f "$report" ]; then
               echo "::error title=IT class skipped::$cls produced no failsafe report — refusing fake green."
-              exit 1
+              missing=1
             fi
           done
-          if [ "${completed:-0}" -lt 13 ]; then
-            echo "::error title=Too few IT cases::expected >= 13 integration test cases, got ${completed:-0}."
+          if [ "$missing" -ne 0 ]; then
             exit 1
           fi
-          if [ "${skipped:-0}" -ne 0 ]; then
-            echo "::error title=IT cases skipped::${skipped} integration test case(s) were skipped."
+
+          # 4) 参数化/重复测试注解出现即报警（需人工把 invocation 数并入 expected_sum）。
+          if grep -rnE '@(ParameterizedTest|RepeatedTest|TestFactory)' "$it_dir" ; then
+            echo "::warning title=Parameterized IT present::@ParameterizedTest/@RepeatedTest/@TestFactory found — fold invocation counts into expected_sum."
+          fi
+
+          # 5) 等值比较 + 零跳过。
+          if [ "$completed" -ne "$expected_sum" ]; then
+            echo "::error title=IT case count mismatch::expected_sum=${expected_sum} (sum of @Test in sources), completed=${completed} — refusing fake green."
             exit 1
           fi
+          if [ "$skipped" -ne 0 ]; then
+            echo "::error title=IT cases skipped::expected skipped=0, actual skipped=${skipped} — refusing fake green."
+            exit 1
+          fi
+          echo "OK: ${completed} IT cases / ${class_count} classes executed, 0 skipped, exactly matching sources."
