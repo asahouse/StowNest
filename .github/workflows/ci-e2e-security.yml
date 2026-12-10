@@ -143,6 +143,10 @@ jobs:
       - name: Trivy filesystem vulnerability scan (CRITICAL)
         uses: aquasecurity/trivy-action@v0.31.0
         with:
+          # 显式锁定 Trivy 二进制版本：trivy-action v0.31.0 默认拉 v0.63.0，
+          # 但该 release 已不可下载（setup-trivy 的 install.sh 以退出码 1 失败）。
+          # v0.69.3 为当前可用且离默认值最近的发布版本，扫描参数与阈值保持不变。
+          version: v0.69.3
           scan-type: fs
           scan-ref: .
           severity: CRITICAL
