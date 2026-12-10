@@ -11,6 +11,13 @@
 //   - tests/e2e/specs/05-visual-golden-screenshots.spec.ts 中 5 个 test(...)
 //   - playwright.config.ts 中 android-golden / desktop-preview 两档视口
 // 任一项不满足即 exit 1，并打印期望 / 实际。
+//
+// 基础设施失败 vs 视觉/用例失败（PO 硬要求）：
+//   - 报告文件不存在 → job 未执行任何用例（基础设施失败），不是视觉回归；
+//   - 报告存在但 stats.expected === 0 → 同上，一个用例都没跑，不是视觉回归；
+//   - 其余计数不匹配（例如只跑了单档视口 5 个用例）→ 属于用例/配置层面的失败。
+// 这两类「零用例执行」分支统一以 exit 1 结束，但错误文案固定包含
+// "no tests executed / infrastructure failure"，便于日志检索与误导排查。
 import { existsSync, readFileSync } from 'node:fs';
 
 const GOLDEN_PROJECTS = ['android-golden', 'desktop-preview'];
@@ -27,14 +34,23 @@ function die(title, detail) {
 }
 
 if (!existsSync(reportPath)) {
-  die('Golden JSON report missing', `${reportPath} not found — the golden spec did not produce a JSON report.`);
+  die(
+    'Golden report missing (infrastructure failure)',
+    `${reportPath} not found — job 未执行任何用例（基础设施失败）: no tests executed / infrastructure failure. ` +
+      'The golden spec never produced a JSON report (Playwright CLI did not start, dependency install or dev-server startup failed). ' +
+      'This is NOT a visual regression.'
+  );
 }
 
 let report;
 try {
   report = JSON.parse(readFileSync(reportPath, 'utf8'));
 } catch (error) {
-  die('Golden JSON report unreadable', `${reportPath} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+  die(
+    'Golden JSON report unreadable (infrastructure failure)',
+    `${reportPath} is not valid JSON: ${error instanceof Error ? error.message : String(error)} — ` +
+      'job 未产出可用报告（基础设施失败）: no tests executed / infrastructure failure. This is NOT a visual regression.'
+  );
 }
 
 const perProject = new Map();
@@ -69,6 +85,17 @@ for (const project of GOLDEN_PROJECTS) {
   );
 }
 console.log(`  stats: expected=${expected} skipped=${skipped} unexpected=${unexpected} flaky=${flaky}`);
+
+// 零用例执行 = 基础设施失败（不是视觉回归）。必须在其它计数断言之前判定，
+// 否则 expected=0 会被报成「用例数不匹配」，误导为人去看 visual golden。
+if (expected === 0) {
+  die(
+    'Golden job executed zero tests (infrastructure failure)',
+    `${reportPath} reports expected=0 — job 未执行任何用例（基础设施失败）: no tests executed / infrastructure failure ` +
+      `(skipped=${skipped}, unexpected=${unexpected}, flaky=${flaky}). ` +
+      'Playwright CLI started but ran no test (entry/filter/project mismatch or spec collection failure). This is NOT a visual regression.'
+  );
+}
 
 if (expected !== EXPECTED_TESTS) {
   die(
