@@ -16,7 +16,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 单元测试 + 架构边界守卫（不含 Docker / Testcontainers），并与镜像构建一起跑，保持快速反馈。
   test-and-package:
+    name: Unit & architecture tests + image build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -36,8 +38,10 @@ jobs:
           chmod +x mvnw
           ! grep -rn $'\r' stownest-domain/src/main/resources/db/ stownest-api/src/main/resources/application*.yml
 
+      # 只跑 surefire（*Test），Testcontainers IT 交给下面的 server-integration job，
+      # 避免同一批 IT 在两个 job 里各跑一遍、也避免本 job 因 Docker 不可用而假绿。
       - name: Run unit & architecture boundary tests (incl. AiSpiIsolationTest)
-        run: ./mvnw -B verify
+        run: ./mvnw -B test
 
       - name: Build server Docker image
         uses: docker/build-push-action@v6
@@ -47,3 +51,71 @@ jobs:
           push: false
           load: false
           tags: stownest-api:ci-${{ github.sha }}
+
+  # Testcontainers 集成测试（真 PostgreSQL 17 + pgvector / 真 Redis）。
+  # 独立 job：与上面的单测 job 并行，失败原因清晰可辨，且绝不 continue-on-error。
+  server-integration:
+    name: Testcontainers integration tests (verify)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/server
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Ensure mvnw executable & verify LF on SQL/YAML
+        run: |
+          chmod +x mvnw
+          ! grep -rn $'\r' stownest-domain/src/main/resources/db/ stownest-api/src/main/resources/application*.yml
+
+      # 显式前置检查：IT 依赖 Docker daemon（Testcontainers 需要）。不可用就直接失败，
+      # 不用 assumeTrue / @Disabled / continue-on-error 把 IT 变成静默跳过。
+      - name: Verify Docker daemon is available (Testcontainers prerequisite)
+        run: |
+          set -euo pipefail
+          if ! docker info >/dev/null 2>&1; then
+            echo "::error title=Docker unavailable::Testcontainers integration tests require a reachable Docker daemon; refusing to skip silently."
+            docker info || true
+            exit 1
+          fi
+          docker info --format 'Docker server {{.ServerVersion}} | {{.OperatingSystem}} | driver={{.Driver}}'
+
+      # maven-failsafe-plugin 已绑定 integration-test + verify：*IT.java 在这里才真正执行。
+      - name: Run Testcontainers integration tests (failsafe via verify)
+        run: ./mvnw -B -pl stownest-api -am verify
+
+      # 防假绿：即使 verify 成功，也要证明 4 个 IT 类真的跑了、且没有 skipped。
+      - name: Assert integration tests actually executed (no silent skip)
+        run: |
+          set -euo pipefail
+          summary=stownest-api/target/failsafe-reports/failsafe-summary.xml
+          if [ ! -f "$summary" ]; then
+            echo "::error title=No failsafe summary::failsafe-reports/failsafe-summary.xml missing — integration tests did not execute."
+            exit 1
+          fi
+          completed=$(sed -n 's:.*<completed>\([0-9]*\)</completed>.*:\1:p' "$summary")
+          skipped=$(sed -n 's:.*<skipped>\([0-9]*\)</skipped>.*:\1:p' "$summary")
+          echo "failsafe completed=${completed:-0} skipped=${skipped:-0}"
+          for cls in FlywayHnswEmbeddingIT MediaLifecycleAndPresignIT SecurityRbacArgon2AndRateLimitIT ItemCreateSeasonalContractIT; do
+            report="stownest-api/target/failsafe-reports/com.stownest.api.it.${cls}.txt"
+            if [ ! -f "$report" ]; then
+              echo "::error title=IT class skipped::$cls produced no failsafe report — refusing fake green."
+              exit 1
+            fi
+          done
+          if [ "${completed:-0}" -lt 13 ]; then
+            echo "::error title=Too few IT cases::expected >= 13 integration test cases, got ${completed:-0}."
+            exit 1
+          fi
+          if [ "${skipped:-0}" -ne 0 ]; then
+            echo "::error title=IT cases skipped::${skipped} integration test case(s) were skipped."
+            exit 1
+          fi
