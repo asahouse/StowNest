@@ -1,0 +1,28 @@
+
+Running 1 test using 1 worker
+
+[SCAN] SCHEDULE_EXACT_ALARM 预授权=ok 状态=SCHEDULE_EXACT_ALARM: allow
+[SCAN] APK=C:\Users\Benjamin\orca\projects\StowNest\apps\mobile\android\app\build\outputs\apk\debug\app-debug.apk sha256=c176eede04c4e0d7bc7610f27dbab99030c243d8d239f9ec26f5f623ed808923 AVD=Medium_Phone_API_37.0 deviceApiBase=https://10.0.2.2:8443/api/v1
+[SCAN] username=qa2scanhzoi32 householdId=1197 room=验收房间(436) furniture=2237 compartment=20237(默认储物格)
+[SCAN] 扫描入口截图=C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-01-scan-entry.png 目标位置=验收房间 · QA柜 · 默认储物格
+[SCAN] 相机桩：320x240 bytes=1139 sha256=0adc939fa6f4d6fd14b78820d776c56a748003f1dfd583c4efc597f627d8be42
+[SCAN] photo-scan：status=200 provider=mock-agentscope-user candidates=2 [0]={name=日式退烧贴 (6片),category=药品,icon=pill,qty=1,expireDays=28,seasonal=false,confidence=0.96,bbox=[0.18,0.22,0.44,0.51]}
+[SCAN] 请求体={"compartmentId":20237,"hintText":"药箱抽屉"} 剩余配额(分钟/日)=4/99
+[SCAN] Capacitor 调用记录=Camera.getPhoto
+[SCAN] UI 回填：name="日式退烧贴 (6片)" expireDays="28" seasonal=false
+[SCAN] toast="mock-agentscope-user) 识别到「日式退烧贴 (6片)」"
+[SCAN] 识别候选截图=C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-02-ai-candidates.png（图片 naturalWidth=320）
+[SCAN] 入库请求体={"compartmentId":20237,"name":"日式退烧贴 (6片)","category":"药品","expireDays":28,"seasonal":false}
+[SCAN] 回读真值 itemId=40114（POST 返回=40114） compartmentId=20237 category=药品 expireAt=2027-01-07（期望 2027-01-07） icon=sparkles quantity=1 seasonal=false
+[SCAN][OBS-2] 候选 icon=pill 未落库，后端派生 icon=sparkles（产品现状，见报告）
+[SCAN] 入库后 3D 收敛：7192ms 稳定帧=3 fps≈33 帧hash 概览=bc4b44cc95d4 聚焦=c33a66182217
+[SCAN] 3D 定位：pin 选中=true 胶囊="默认储物格 (1)" 选中=true itemRow=40114
+[SCAN] 3D 定位截图=C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-03-3d-focus.png
+[SCAN] 冷启动清单截图=C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-04-inventory-after-reload.png（条目=40114 验收房间 · QA柜）
+[SCAN] 清单点击定位 toast="已定位：验收房间 · QA柜「" 收敛=8512ms fps≈38 帧hash 定位前=bc4b44cc95d4 定位后=c33a66182217
+[SCAN] 冷启动定位截图=C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-05-3d-locate-after-reload.png 设备截图=C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-06-device-screencap.png
+[SCAN] WebGL canvases=1 alive=1 lost=0；logcat FATAL=0 AndroidRuntime=4 E chromium=25
+[SCAN][SUMMARY] {"householdId":1197,"room":"验收房间(436)","furnitureId":"2237","compartmentId":"20237","compartmentName":"默认储物格","provider":"mock-agentscope-user","candidate":"日式退烧贴 (6片)","bbox":[0.18,0.22,0.44,0.51],"itemId":"40114","expireAt":"2027-01-07","icon":"sparkles","quantity":1,"photos":["C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-01-scan-entry.png","C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-02-ai-candidates.png","C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-03-3d-focus.png","C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-04-inventory-after-reload.png","C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-05-3d-locate-after-reload.png","C:/Users/Benjamin/orca/projects/StowNest/.qa-artifacts/scan-final/SCAN-06-device-screencap.png"],"apkSha256":"c176eede04c4e0d7bc7610f27dbab99030c243d8d239f9ec26f5f623ed808923","avd":"Medium_Phone_API_37.0"}
+  ok 1 specs\14-scan-flow.spec.ts:107:3 › P0-1 扫描闭环（端侧：扫描 → 识别 → 入库 → 3D 定位） › 扫描入口 → 真 photo-scan → 候选回填 → 入库 → 3D 定位（端侧全链路） (1.3m)
+
+  1 passed (1.3m)
