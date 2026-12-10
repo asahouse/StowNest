@@ -33,6 +33,24 @@ jobs:
           java-version: '21'
           cache: maven
 
+      # #25：Maven Wrapper 发行包（apache-maven-3.9.9-bin.zip）跨 run 复用，避免每次冷启动都去
+      # repo.maven.apache.org 现下载（#32/#33 首跑就死在 mvnw 的 wget 上，未进入编译）。
+      # key = OS + maven-wrapper.properties 的哈希（含 distributionUrl / distributionSha256Sum）；
+      # restore-keys 只按 OS 前缀回退，保证换版本时不会命中旧发行包。
+      # setup-java 的 cache: maven 仍负责 ~/.m2/repository，两者互补、互不替代。
+      - name: Cache Maven Wrapper distribution (~/.m2/wrapper/dists)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-v1-${{ runner.os }}-${{ hashFiles('apps/server/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-wrapper-v1-${{ runner.os }}-
+
+      # 重试只作用在「下载发行包」这一步（./mvnw -v，不编译、不跑测试）：
+      # 首次 + 1 次重试 = 最多 2 次；两次都失败就红，绝不重试 verify/test。
+      - name: Warm up Maven Wrapper distribution (retry once, download only)
+        run: bash "${GITHUB_WORKSPACE}/scripts/ci/warm-maven-wrapper.sh" "${GITHUB_WORKSPACE}/apps/server"
+
       - name: Ensure mvnw executable & verify LF on SQL/YAML
         run: |
           chmod +x mvnw
@@ -70,6 +88,19 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+
+      # #25：与上面 test-and-package job 同一套 wrapper 缓存（key 一致，跨 job 命中同一份发行包）。
+      - name: Cache Maven Wrapper distribution (~/.m2/wrapper/dists)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-v1-${{ runner.os }}-${{ hashFiles('apps/server/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-wrapper-v1-${{ runner.os }}-
+
+      # 重试只作用在「下载发行包」这一步（./mvnw -v，不编译、不跑测试）：首次 + 1 次重试。
+      - name: Warm up Maven Wrapper distribution (retry once, download only)
+        run: bash "${GITHUB_WORKSPACE}/scripts/ci/warm-maven-wrapper.sh" "${GITHUB_WORKSPACE}/apps/server"
 
       - name: Ensure mvnw executable & verify LF on SQL/YAML
         run: |
