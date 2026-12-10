@@ -36,7 +36,7 @@ artifacts/20261210-e931c0b/
   devices.txt      # AVD 名、ro.build.version.sdk、ro.build.version.release、density、分辨率
   report.md        # 层 1 逐项结果（命令 + 实际输出 + 判定）
   screens/         # 01-first-frame.png（首屏截图）+ ui.xml（uiautomator 导出）
-  logs/            # logcat-head.txt（裁剪后的关键片段，≤200 行）
+  logs/            # logcat-head.txt（裁剪后的关键片段，≤200 行）、notification-channel.txt
   app-release.apk  # 仅本地留档，不入库
 ```
 
@@ -47,6 +47,7 @@ artifacts/20261210-e931c0b/
 | `APK.txt`、`APK.sha256`、`devices.txt`、`report.md` | ✅ | 可审阅的闸门结论与可复现元数据 |
 | `screens/*.png`、`screens/ui.xml` | ✅ | 首帧与 UI 树的视觉/结构证据 |
 | `logs/logcat-head.txt`（≤200 行） | ✅ | 关键断言片段，体量可控 |
+| `logs/notification-channel.txt` | ✅ | 通知通道/权限的 `dumpsys` 输出（层 1 补充验证） |
 | `*.apk` / `*.aab` | ❌（`.gitignore` 的 `*.apk`） | 二进制体积大，可从 `APK.txt` 的命令重建 |
 | 完整 logcat（通常上千行） | ❌ | 噪声大，仅本地保留，报告里给出断言命令与计数 |
 | keystore（`*.jks`/`*.keystore`）、`keystore.properties`、口令 | ❌ | 安全红线，永不入库；见 `apps/mobile/android/README.md` §5 |

@@ -76,7 +76,44 @@ $ adb -s emulator-5554 shell cat /proc/net/unix | grep -c webview_devtools
 
 release 包运行期没有任何 `webview_devtools_remote_*` UNIX socket → 远程调试确实关闭。
 
-## 5. 归档清单
+## 5. 补充验证 #2：通知通道与权限声明（同一 release 包，二次启动）
+
+层 1 闸门之后又做了一次轻量补充验证（不替代上述层 1，只覆盖 issue 第 2 项的 Android 侧通知能力）：
+
+```text
+$ adb -s emulator-5554 install -r app-release.apk        → Success
+$ adb -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+$ adb shell dumpsys notification --noredact | grep -A6 stownest_reminders
+NotificationChannel{mId='stownest_reminders', mName=临期提醒, mImportance=3, ..., mShowBadge=true, mDeleted=false, ...}
+```
+
+通道由 `MainActivity.createReminderChannel()` 在 release 包里成功创建（`IMPORTANCE_DEFAULT = 3`、`showBadge=true`、
+描述已设置）；权限状态（`dumpsys package com.stownest.app`）：
+
+```text
+android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+android.permission.SCHEDULE_EXACT_ALARM           （已声明）
+```
+
+`granted=false` 是预期状态：`POST_NOTIFICATIONS` 是 targetSdk 33+ 的**运行时权限**，本应用只在用户真正创建
+临期物品时（`nativeBridge.scheduleExpiryReminder`）才 `requestPermissions()`，本轮没有触发该业务路径。
+完整输出：`logs/notification-channel.txt`。
+
+## 6. 遗留风险（已知未覆盖）
+
+1. **通知权限与每日 09:00 调度未做端到端触发**：需要真实入库一个 30 天内过期的物品才走 `requestPermissions()`
+   + AlarmManager 调度；本轮只验证到「通道创建成功 + 权限已声明未授予」。API 37 下 `POST_NOTIFICATIONS`
+   的弹窗行为、以及 `SCHEDULE_EXACT_ALARM` 被系统关时的提示文案都需要真机/模拟器手工回归。
+2. **`compileSdk 37` 偏离 issue 要求**：`targetSdk 35` 的行为基线未变，但若后续把 Capacitor/androidx 降级到
+   支持 `compileSdk 35` 的版本，应回到 35 以减少与 issue 文本的差异。
+3. **JDK 25 工具链钉定**：根 `build.gradle` 的 `subprojects { java.toolchain }` 覆盖了 Capacitor 插件声明的
+   toolchain 21；团队装上 JDK 21 后可删除该段回到上游默认。
+4. **后端联调未在本轮**：release 包指向占位 API 地址，首屏为降级面板；debug 包（`10.0.2.2:8080`）与真后端、
+   真鉴权、CORS `https://localhost` 的联调需在后续包执行。
+5. **CI 未覆盖 Android 构建**：按 issue 要求本轮不添加 Linux CI 的 Android SDK 步骤，后续需补
+   `assembleDebug`（无签名）回归，否则 Android 外壳改动在 PR 阶段无自动护栏。
+
+## 7. 归档清单
 
 | 文件 | 入库 | 说明 |
 | :--- | :-: | :--- |
@@ -87,6 +124,7 @@ release 包运行期没有任何 `webview_devtools_remote_*` UNIX socket → 远
 | `screens/01-first-frame.png` | ✅ | 首帧截图 |
 | `screens/ui.xml` | ✅ | uiautomator 导出的 UI 树 |
 | `logs/logcat-head.txt` | ✅ | 裁剪后的关键 logcat（56 行） |
+| `logs/notification-channel.txt` | ✅ | 补充验证 #2 的通道/权限 dumpsys 输出 |
 | `app-release.apk` | ❌（`.gitignore` 的 `*.apk`） | 仅本地留档，不入库 |
 | 完整 logcat（1422 行） | ❌ | 仅本地 `/tmp/logcat-layer1-full.txt`，不入库 |
 | keystore / 口令 | ❌ | 仅本机 `~/.gradle/keys/`，不入库 |
