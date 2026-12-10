@@ -1,0 +1,30 @@
+# 设备与安装元数据（QA 独立采集）
+## AVD
+AVD name        : Medium_Phone_API_37.0
+ro.build.version.sdk : 37
+model           : sdk_gphone64_x86_64
+wm size         : Physical size: 1080x2400
+wm density      : Physical density: 420
+
+## adb devices
+emulator-5554	device
+
+## $ adb install -r app-release.apk
+Performing Streamed Install
+Success
+
+## $ adb shell pm list packages | grep stownest
+package:com.stownest.app
+
+## $ adb shell dumpsys package com.stownest.app | grep -E 'versionName|versionCode|firstInstallTime'
+    versionCode=1 minSdk=29 targetSdk=35
+    versionName=0.1.0
+    lastUpdateTime=2026-12-10 09:20:25
+      firstInstallTime=2026-12-10 08:18:11
+
+## 对照 APK.txt
+package=com.stownest.app  versionName=0.1.0  versionCode=1  minSdk=29  targetSdk=35  compileSdk=37
+=> versionName/versionCode/targetSdk/minSdk/package 全部一致 MATCH
+
+## 注：firstInstallTime 08:18:11 早于本次 install（09:20:25），说明该 AVD 上已存在开发方 08:18 的安装，
+##     本次 install -r 走的是 update 路径。§3.4 用 pm clear + 二次冷启动覆盖「干净态」，且 RUN B 前已 emu kill 重开。

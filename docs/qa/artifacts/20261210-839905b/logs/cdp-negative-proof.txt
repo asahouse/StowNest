@@ -1,0 +1,29 @@
+=== CDP negative proof 2026-12-10T17:19:46Z ===
+--- /proc/net/unix webview_devtools count ---
+0
+--- adb forward tcp:9222 localabstract:webview_devtools_remote ---
+--- curl -v http://127.0.0.1:9222/json/version ---
+*   Trying 127.0.0.1:9222...
+* Established connection to 127.0.0.1 (127.0.0.1 port 9222) from 127.0.0.1 port 38414 
+* using HTTP/1.x
+> GET /json/version HTTP/1.1
+> Host: 127.0.0.1:9222
+> User-Agent: curl/8.17.0
+> Accept: */*
+> 
+* Request completely sent off
+* Empty reply from server
+* shutting down connection #0
+--- curl exit: 52 ---
+--- curl http://127.0.0.1:9222/json/list ---
+*   Trying 127.0.0.1:9222...
+* Established connection to 127.0.0.1 (127.0.0.1 port 9222) from 127.0.0.1 port 38418 
+* using HTTP/1.x
+> GET /json/list HTTP/1.1
+> Host: 127.0.0.1:9222
+> User-Agent: curl/8.17.0
+> Accept: */*
+> 
+* Request completely sent off
+* Empty reply from server
+* shutting down connection #0

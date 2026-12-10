@@ -1,0 +1,31 @@
+{
+  "name": "@stownest/e2e-android",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PKG-09 层 2：Android WebView（真机壳）端侧 E2E —— CDP 连 WebView + 真后端 + 真机输入/通知路径",
+  "scripts": {
+    "test": "playwright test",
+    "test:link": "playwright test specs/01-device-link.spec.ts",
+    "test:auth": "playwright test specs/02-auth-a2.spec.ts",
+    "test:household": "playwright test specs/03-household-a3.spec.ts",
+    "test:space": "playwright test specs/04-space-a4.spec.ts",
+    "test:item": "playwright test specs/05-item-a5.spec.ts",
+    "test:search": "playwright test specs/06-search-a6.spec.ts",
+    "test:offline": "playwright test specs/07-offline-a8.spec.ts",
+    "test:rbac": "playwright test specs/08-rbac-a9.spec.ts",
+    "test:notify": "playwright test specs/09-notifications-a11.spec.ts",
+    "test:viewer": "playwright test specs/11-viewer-readonly.spec.ts",
+    "test:widescreen": "playwright test specs/12-widescreen.spec.ts",
+    "test:notify-live": "playwright test specs/13-notification-live.spec.ts",
+    "test:scan": "playwright test specs/14-scan-flow.spec.ts",
+    "type-check": "tsc --noEmit",
+    "gen:tls-cert": "node tools/gen-tls-cert.mjs",
+    "probe:3d": "node tools/probe-3d-compositing.mjs",
+    "proxy": "node tools/https-api-proxy.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "link:../e2e/node_modules/@playwright/test",
+    "@types/node": "^22.10.0"
+  }
+}

@@ -22,10 +22,21 @@
 | `OK` | 200 | 请求成功 |
 | `BAD_REQUEST` | 400 | 参数校验失败 / 缺少 `householdId` |
 | `UNAUTHORIZED` | 401 | 未登录或 Sa-Token 已失效 |
-| `FORBIDDEN` / `HOUSEHOLD_ACCESS_DENIED` | 403 | 非该屋企成员或角色等级不足 |
+| `FORBIDDEN` / `HOUSEHOLD_ACCESS_DENIED` | 403 | 非该屋企成员、角色等级不足，或无权访问单柜隐私（`RESTRICTED`）受限资源（绝不返回 404 或过滤后空对象） |
 | `RESOURCE_NOT_FOUND` | 404 | 屋企 / 房间 / 家具 / 抽屉 / 物品不存在 |
 | `CONFLICT` | 409 | 乐观锁冲突（物品已被家人同时修改/拿走） |
-| `AI_SERVICE_UNAVAILABLE` | 503 | AI 识图供应商暂不可用或限流 |
+| `AI_SERVICE_UNAVAILABLE` | 503 | AI 识图供应商不可用（SPI 接缝异常降级，语义见 §1.1）；额度超限**不走此码**，仍是 429 |
+
+---
+
+### 1.1 AI 识图降级语义：`503 AI_SERVICE_UNAVAILABLE`
+
+> 对客户端可见的契约（PO 裁定）。实现：`AiScanController#callVisionProvider`；仅作用于 `POST /households/{householdId}/ai/photo-scan`。
+
+- **何时返回**：位于 `stownest-ai-spi` 接缝的视觉供应商抛 `RuntimeException`（供应商未配置、不可达、供应商内部错误）时，由控制器收敛为 `503`，`message` 固定为 `AI 识别服务暂不可用`。**限流不走这条路**：DEC-02 额度超限仍返回 `429 AI_RATE_LIMIT_MINUTE` / `429 AI_QUOTA_DAILY_EXHAUSTED`（`RateLimitException` 分支），两者客户端语义不同。
+- **不带 `Retry-After`**：`Retry-After` / `X-RateLimit-Remaining` / `X-RateLimit-Daily-Remaining` 仅由 `GlobalExceptionHandler` 在 `RateLimitException` 分支写入，**503 不承诺 `Retry-After`**；服务端**不自动重试**供应商，客户端也不应据此排队重试。
+- **错误信封**：与 §1 全局信封一致 `{ code, message, data: null, timestamp }`，`code = AI_SERVICE_UNAVAILABLE`；**不回显**供应商异常 message、端点 URL、密钥或栈帧（服务端日志同样只记适配器名 + 异常类型）。追踪号沿用全局口径：仅 `500 INTERNAL_ERROR` 兜底分支把「（追踪号: xxx）」写进 `message`，503 无独立 `traceId` 字段/文案。
+- **前端降级分支**：`useSpaceStore` 将 `status === 503 || code === 'AI_SERVICE_UNAVAILABLE'` 映射为 `lastAiScanError.kind = 'service_unavailable'`，提示「智能识别暂时繁忙，已为你保留照片，可直接手动填写清单入库」，**不自动重试**；照片与已填清单保留，用户可手动录入（`PhotoScanModal` 的 503 提示条）。
 
 ---
 
@@ -80,11 +91,13 @@
 
 | 方法与路径 | 最低角色 | 说明 |
 | :--- | :--- | :--- |
-| `GET /households/{householdId}/snapshot` | `VIEWER` | 返回前端渲染 3D 所需整屋快照（`rooms + furnitures + compartments + items + members + snapshotVersion`） |
+| `GET /households/{householdId}/snapshot` | `VIEWER` | 返回前端渲染 3D 所需整屋快照（`rooms + furnitures + compartments + items + members + snapshotVersion`）；PKG-06 起按 §5.1 单点可见性谓词过滤，无权限者快照完全省略受限家具、其抽屉、物品与关联动态 |
 | `POST /households/{householdId}/rooms` | `ADMIN` | 新增房间（支持设置尺寸 `widthM`, `depthM` 与 `sortOrder`） |
 | `PATCH /households/{householdId}/rooms/reorder` | `ADMIN` | 批量更新房间顺序，同步左侧竖向阻尼滑块顺序 |
 | `POST /households/{householdId}/rooms/{roomId}/furnitures` | `ADMIN` | 根据家具模板放置家具（自动生成默认抽屉 `Compartment`） |
 | `PATCH /households/{householdId}/furnitures/{furnitureId}` | `ADMIN` | 更新坐标 `pos`、尺寸 `size` 或 `rotationY`（网格吸附结果落库） |
+| `GET /households/{householdId}/furnitures/{furnitureId}/shares` | `ADMIN`（或家具创建者） | （PKG-06 定型）查询单柜 `visibility`（`HOUSEHOLD \| RESTRICTED`）与白名单成员 `sharedMemberIds` |
+| `PUT /households/{householdId}/furnitures/{furnitureId}/shares` | `ADMIN`（或家具创建者） | （PKG-06 定型）更新单柜 `visibility` 与白名单成员，校验目标均属当前屋企并递增 `snapshotVersion` |
 
 ---
 
@@ -92,11 +105,21 @@
 
 | 方法与路径 | 最低角色 | 说明 |
 | :--- | :--- | :--- |
-| `GET /households/{householdId}/items` | `VIEWER` | 按房间 / 柜格 / `filter=all\|expiry\|seasonal\|taken` 查询 2D 清单 |
-| `GET /households/{householdId}/items/search?q=...` | `VIEWER` | 关键词模糊（`pg_trgm`）+ 语义向量（`pgvector`）混合寻物，返回精确定位路径以驱动 3D 镜头飞往目标 |
+| `GET /households/{householdId}/items` | `VIEWER` | 按房间 / 柜格 / `filter=all\|expiry\|seasonal\|taken` 查询 2D 清单（PKG-06 起按 §5.1 过滤不可见受限柜物品） |
+| `GET /households/{householdId}/items/search?q=...` | `VIEWER` | 关键词模糊（`pg_trgm`）+ 语义向量（`pgvector`）混合寻物，返回精确定位路径以驱动 3D 镜头飞往目标（PKG-06 起经 §5.1 5 参签名过滤，受限柜对无权者 0 命中） |
+| `GET /households/{householdId}/items/{itemId}` | `VIEWER` | （PKG-06 定型）单条物品读取；不存在或跨屋企返回 **404**，同屋企内无权访问受限柜物品返回 **403 `FORBIDDEN`**（不返回 404、不返回过滤后空对象） |
 | `POST /households/{householdId}/items` | `MEMBER` | 单件或批量确认入库，并自动记录一条家庭动态 |
 | `POST /households/{householdId}/items/{itemId}/take` | `MEMBER` | 标记「我拿走了」（带 `version` 乐观锁防并发冲突） |
 | `POST /households/{householdId}/items/{itemId}/return` | `MEMBER` | 标记「已放回原位」 |
+
+### 5.1 单柜隐私可见性与 `ItemMapper.hybridSearch` 签名扩展（PKG-06 / REQ-16，定型契约）
+
+- **4 参签名追加 `viewerUserId`（向后兼容）**：
+  - 保留既有 4 参签名 `ItemMapper.hybridSearch(Long householdId, String query, String vectorLiteral, int limit)` 的参数语义与既有调用点行为（作为兼容委托入口传入 `viewerUserId = null`，对 `RESTRICTED` 柜强制 fail-closed 仅匹配 `visibility = 'HOUSEHOLD'`，既有非受限柜用例零回归）；
+  - 在 4 参末尾**追加**第 5 参 `viewerUserId`，定型标准签名为 `ItemMapper.hybridSearch(Long householdId, String query, String vectorLiteral, int limit, Long viewerUserId)`。
+- **唯一注入点原则（Single Injection Point）**：
+  - `viewerUserId` 是单柜隐私可见性判定的**唯一外部注入参数**；HTTP 链路严禁从 Query / Body / Header 接受客户端传入的 `viewerUserId`，必须统一由认证切面写入的 `HouseholdContext.requireUserId()` 注入；
+  - 全部读/写/快照/活动流/媒体/SSE 入口均须收敛到 [`docs/06-privacy-visibility-miniform.md`](./06-privacy-visibility-miniform.md) 定义的同一单点谓词，**其它入口不得自行展开或拼装第二套可见性判断**。
 
 ---
 
@@ -126,6 +149,8 @@
    }
    ```
 
+   - 降级语义：供应商异常 → `503 AI_SERVICE_UNAVAILABLE`（**不带 `Retry-After`**、不自动重试、不回显供应商异常/端点/密钥）；额度超限仍为 `429 AI_RATE_LIMIT_MINUTE` / `429 AI_QUOTA_DAILY_EXHAUSTED`。详见 §1.1。
+
 ---
 
 ## 7. 家庭实时动态推送（`HouseholdEventController`）
@@ -135,6 +160,7 @@
   - `event: item-changed` / `event: space-changed`
   - `data: { "householdId": 1001, "snapshotVersion": 13, "actorName": "爸爸", "summary": "拿走了「家用剪刀」" }`
 - 成员被移除 / 退出 / 屋企解散时，服务端主动关闭该用户的 SSE 连接（见 §3.2）。
+- **受限柜推送边界（PKG-06 定型）**：`RESTRICTED` 柜的物品变更与共享范围变更受 §5.1 同一可见性谓词约束，不得向无权限订阅者广播受限物品名或受限位置文案（见 `docs/06-privacy-visibility-miniform.md`）。
 
 ### 7.1 握手事件 `connected`
 

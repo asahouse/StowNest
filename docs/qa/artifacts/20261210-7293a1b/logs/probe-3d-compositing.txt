@@ -1,0 +1,52 @@
+{
+  "deviceApiBase": "https://10.0.2.2:8443/api/v1",
+  "canvas": {
+    "attrSize": [
+      822,
+      988
+    ],
+    "cssSize": [
+      411,
+      494
+    ],
+    "dpr": 2.625,
+    "glVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "glRenderer": "Android Emulator OpenGL ES Translator (Intel(R) Arc(TM) 140T GPU (48GB))",
+    "contextLost": false,
+    "canvasVisible": "visible"
+  },
+  "compositing": {
+    "clip": {
+      "x": 0,
+      "y": 90,
+      "width": 400,
+      "height": 240
+    },
+    "withCanvasHash": "20fe0a15cac9",
+    "withoutCanvasHash": "20fe0a15cac9",
+    "total": 661500,
+    "diff": 0,
+    "diffRatioPercent": 0,
+    "canvasContributesPixels": false
+  },
+  "renderMetrics": [
+    {
+      "frameMs": 0.5,
+      "drawCalls": 20,
+      "geometries": 14,
+      "textures": 3
+    },
+    {
+      "frameMs": 0.5,
+      "drawCalls": 20,
+      "geometries": 14,
+      "textures": 3
+    },
+    {
+      "frameMs": 0.3,
+      "drawCalls": 20,
+      "geometries": 14,
+      "textures": 3
+    }
+  ]
+}

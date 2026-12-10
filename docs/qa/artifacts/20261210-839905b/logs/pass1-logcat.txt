@@ -1,0 +1,1215 @@
+--------- beginning of main
+12-10 09:20:34.547  2212  2381 D PluginActionManager[com.android.systemui.action.PLUGIN_CLOCK_PROVIDER]: queryPkg(com.google.android.gms)
+12-10 09:20:34.547  1533  1533 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.google.android.gms. Reason: package android.intent.action.PACKAGE_CHANGED
+12-10 09:20:34.547  2212  2381 D PluginActionManager[com.android.systemui.action.PLUGIN_CLOCK_PROVIDER]: Found 0 plugins (PluginEnvironment(variant=User, isDebuggable=false, isTestHarness=false, isDebugPropSet=false))
+12-10 09:20:34.548   728  1216 W PackageInfo: Large parcel: size=20940 pkg=com.google.android.gms uid=10219 prov=12288(47) prevAllowSquashing=false
+12-10 09:20:34.554  1286  1301 I PeopleGalProvider: Gal directories started.
+12-10 09:20:34.555  1286  1301 I PeopleGalProvider: Method 1 completed.
+12-10 09:20:34.555  1286  1301 I PeopleGalProvider: Method 1 finished successfully.
+12-10 09:20:34.561  1286  1530 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
+12-10 09:20:34.561  1286  1530 I FraudProtectUtils: (REDACTED) Latest bank app list size: %d, %s isBankApp: false
+12-10 09:20:34.561  1286  1530 W ComponentChangedIO: No package name in intent data or package is not a bank app [CONTEXT service_id=469 ]
+12-10 09:20:34.565  1286  1530 I FraudProtectUtils: Not in testing population, skipping local test bank apps. [CONTEXT service_id=469 ]
+12-10 09:20:34.565  1286  1530 I FraudProtectUtils: (REDACTED) Latest bank app list size: %d, %s isBankApp: false
+12-10 09:20:34.565  1286  1530 W ComponentChangedIO: No package name in intent data or package is not a bank app [CONTEXT service_id=469 ]
+12-10 09:20:34.680   578   578 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color,raw:am start -W -n com.stownest.app/.MainActivity'
+12-10 09:20:34.703  1709  3027 W DownloadManager: [16] Stop requested with status CANCELED: Download deleted or missing!
+12-10 09:20:34.703  1709  3027 D DownloadManager: [16] Finished with status CANCELED
+--------- beginning of system
+12-10 09:20:34.704   728   742 W ActivityTaskManager: callingPackage for (uid=2000, pid=3365) has no WPC
+12-10 09:20:34.704   728   742 D CompatChangeReporter: Compat change id reported: 151861875; UID 10235; state: ENABLED
+12-10 09:20:34.706   728   742 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@4d4e79cb does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 09:20:34.708  1152  1152 D RecentsView: onTaskDisplayChanged: 11, new displayId = 0
+12-10 09:20:34.710   559   836 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x759774c21160) with descriptor: '(not cached)'
+12-10 09:20:34.712   728   742 D CorePackageUpdate: onRecentTaskRemoved Removing task: 10
+12-10 09:20:34.712   728   742 D CorePackageUpdate: Couldn't find a persistent state for task= 10
+12-10 09:20:34.712   728   742 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{3c50470 #11 type=standard A=10235:com.stownest.app} activity=ActivityRecord{154482355 u0 com.stownest.app/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@253127836 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@253127836 skip-bounds-fullscreen
+12-10 09:20:34.712   728   742 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=com.stownest.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (com.android.shell) (BAL_ALLOW_PERMISSION) result code=0
+12-10 09:20:34.712  1152  1152 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] -[]
+12-10 09:20:34.713   998  1053 V WindowManagerShell: Transition requested (#7): android.os.BinderProxy@16aea02 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 effectiveUid=10235 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.stownest.app/.MainActivity } baseActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} topActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} realActivityIsAppLockEnabled=false numActivities=1 lastActiveTime=42593 supportsMultiWindow=true supportsMultiWindowWithoutConstraints=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.os.BinderProxy@d5e6f13} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{2bf4550 com.stownest.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isInteractive=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=null leafTaskBoundsFromOptions= false capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=503 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false isLeafTask= true eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null topNonResizableActivityAspectRatio=-1.0} topActivityMainWindowFrame=null isAppBubble=false}, pipChange = null, remoteTransitionInfo = null, displayChanges = null, requestedLocation = null, userChange = null, windowingLayerChange = null, fullscreenRequestChange = null, flags = 0, debugId = 7 }
+12-10 09:20:34.713   998  1053 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-10 09:20:34.713   998  1053 V ShellDesktopMode: DesktopTasksController: skipping handleRequest reason=triggerTask's display doesn't support desktop mode
+12-10 09:20:34.713   998  1053 D ShellSplitScreen: logExit: no-op, mLoggerSessionId is null
+12-10 09:20:34.713  1152  1152 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
+12-10 09:20:34.713  1152  1152 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
+12-10 09:20:34.713  1152  1152 W SplitSelectStateCtor: Missing session instanceIds
+12-10 09:20:34.713  1152  1152 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-10 09:20:34.714   728  1237 D CompatChangeReporter: Compat change id reported: 309578419; UID 10235; state: ENABLED
+12-10 09:20:34.715   728   750 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@4d4e79cb does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 09:20:34.718   728  1730 V WindowManager: Defer transition id=7 for TaskFragmentTransaction=android.os.Binder@fe7721
+12-10 09:20:34.734   728  1216 D OomAdjuster: Not killing cached processes
+12-10 09:20:34.734   496   496 D Zygote  : Forked child process 3369
+12-10 09:20:34.735   728   757 I ActivityManager: Start proc 3369:com.stownest.app/u0a235 for next-top-activity {com.stownest.app/com.stownest.app.MainActivity}
+12-10 09:20:34.737   998  1053 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=false, height=495
+12-10 09:20:34.737   998  1053 V RecentTasksController: Notify recent tasks changed
+12-10 09:20:34.737   728  1730 W InputChannel-JNI: Channel already disposed.
+12-10 09:20:34.737   998  1053 D ShellDesktopMode: DesktopRepository(0): Removes freeform task: taskId=10
+12-10 09:20:34.738   998  1053 W ShellDesktopMode: DesktopRepository(0): No display id found for task: taskId=10
+12-10 09:20:34.738   998  1053 V RecentTasksController: Notify recent tasks changed
+12-10 09:20:34.738  1152  1152 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-10 09:20:34.738  1152  1152 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-10 09:20:34.742   728  1730 V WindowManager: Continue transition id=7 for TaskFragmentTransaction=android.os.Binder@fe7721
+12-10 09:20:34.750   998  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@699ef3c
+12-10 09:20:34.752   728  1730 D CoreBackPreview: Window{5879e34 u0 Splash Screen com.stownest.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@91a69a0, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-10 09:20:34.753   728  1237 D WindowManager: setClientSurface Surface(name=VRI-Splash Screen com.stownest.app#95)/@0xe2de959 for 5879e34 Splash Screen com.stownest.app
+12-10 09:20:34.756  3369  3369 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10235
+12-10 09:20:34.756  3369  3369 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10235/pid_3369
+12-10 09:20:34.757   998  1100 I Surface : Creating surface for consumer unnamed-998-3 with slotExpansion=1 for 64 slots
+12-10 09:20:34.760   998  1100 I Surface : Creating surface for consumer VRI[app]#3(BLAST Consumer)3 with slotExpansion=1 for 64 slots
+12-10 09:20:34.764  3369  3369 I Zygote  : Process 3369 created for com.stownest.app
+12-10 09:20:34.764  3369  3369 I om.stownest.app: Using generational CollectorTypeCMC GC.
+12-10 09:20:34.766  3369  3369 W om.stownest.app: Unexpected CPU variant for x86: x86_64.
+12-10 09:20:34.766  3369  3369 W om.stownest.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-10 09:20:34.773  3369  3369 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-10 09:20:34.816  1152  1152 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
+12-10 09:20:34.816  3369  3369 D nativeloader: Configuring clns-9 for other apk /data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/lib/x86_64:/data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.stownest.app
+12-10 09:20:34.818  3369  3369 D CompatChangeReporter: Compat change id reported: 202956589; UID 10235; state: ENABLED
+12-10 09:20:34.819   998  1053 V RecentTasksController: Notify recent tasks changed
+12-10 09:20:34.821   998  1053 V RecentTasksController: generateList(getRecentTasks)
+12-10 09:20:34.821   998  1053 V RecentTasksController: initializeDesksMap - allDeskIds: []
+12-10 09:20:34.822   998  1053 V RecentTasksController: Task 11 is not an active desktop task
+12-10 09:20:34.822   998  1053 V RecentTasksController: Added fullscreen task: 11
+12-10 09:20:34.822   998  1053 V RecentTasksController: generateList - complete
+12-10 09:20:34.822  1152  1219 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=11 windowingMode=1 user=0 lastActiveTime=42593] null]
+12-10 09:20:34.829  3369  3369 V GraphicsEnvironment: Currently set values for:
+12-10 09:20:34.829  3369  3369 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-10 09:20:34.829  3369  3369 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-10 09:20:34.829  3369  3369 V GraphicsEnvironment: com.stownest.app is not listed in per-application setting
+12-10 09:20:34.829  3369  3369 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-10 09:20:34.845  3369  3369 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-10 09:20:34.854   728  1216 D CorePackageUpdate: Couldn't find a persistent state for task= 11
+12-10 09:20:34.854   728  1216 D CompatChangeReporter: Compat change id reported: 324203798; UID 10235; state: ENABLED
+12-10 09:20:34.861  3369  3384 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+12-10 09:20:34.867  3369  3369 D DesktopExperienceFlags: Toggle override initialized to: false
+12-10 09:20:34.877   728   747 V WindowManager: Sent Transition (#7) createdAt=12-10 09:20:34.707 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 effectiveUid=10235 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.stownest.app/.MainActivity } baseActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} topActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} realActivityIsAppLockEnabled=false numActivities=1 lastActiveTime=42593 supportsMultiWindow=true supportsMultiWindowWithoutConstraints=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{aeb7ad0 Task{3c50470 #11 type=standard A=10235:com.stownest.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{28edac9 com.stownest.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isInteractive=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=null leafTaskBoundsFromOptions= false capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=503 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false isLeafTask= true eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null topNonResizableActivityAspectRatio=-1.0} topActivityMainWindowFrame=null isAppBubble=false}, pipChange = null, remoteTransitionInfo = null, displayChanges = null, requestedLocation = null, userChange = null, windowingLayerChange = null, fullscreenRequestChange = null, flags = 0, debugId = 7 }
+12-10 09:20:34.878   728   747 V WindowManager:     startWCT=WindowContainerTransaction { changes= {} hops= [] flags= 0 errorCallbackToken=null taskFragmentOrganizer=null }
+12-10 09:20:34.878  3369  3369 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-10 09:20:34.878   728   747 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-10 09:20:34.878   728   747 V WindowManager:         {WCT{RemoteToken{aeb7ad0 Task{3c50470 #11 type=standard A=10235:com.stownest.app}}} m=OPEN f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=11#92)/@0xc07c382 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},
+12-10 09:20:34.878   728   747 V WindowManager:         {WCT{RemoteToken{df295ce Task{66f970c #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=1#33)/@0xf21ecd sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},
+12-10 09:20:34.878   728   747 V WindowManager:         {m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{db8cdaf}#37)/@0x6a4fc60 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0}
+12-10 09:20:34.878   728   747 V WindowManager:     ]}
+12-10 09:20:34.893   998  1015 V WindowManagerShell: onTransitionReady(transaction=3126736192029)
+12-10 09:20:34.898   998  1053 V WindowManagerShell: onTransitionReady (#7) android.os.BinderProxy@16aea02: {id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-10 09:20:34.898   998  1053 V WindowManagerShell:         {m=OPEN f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=11#92)/@0xec8577d sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},
+12-10 09:20:34.898   998  1053 V WindowManagerShell:         {m=TO_BACK f=SHOW_WALLPAPER|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=1#33)/@0xda38672 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},
+12-10 09:20:34.898   998  1053 V WindowManagerShell:         {m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{db8cdaf}#37)/@0xfc32ac3 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0}
+12-10 09:20:34.898   998  1053 V WindowManagerShell:     ]}
+12-10 09:20:34.900   998  1053 V WindowManagerShell: Playing animation for (#7) android.os.BinderProxy@16aea02@0
+12-10 09:20:34.901   998  1053 D ShellSplitScreen: startAnimation: transition=7 isSplitActive=false
+12-10 09:20:34.901   998  1053 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-10 09:20:34.901   998  1053 V ShellDesktopMode: DesktopMixedTransitionHandler: No pending desktop transition
+12-10 09:20:34.901   998  1053 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=11#92)/@0xec8577d sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},{m=TO_BACK f=SHOW_WALLPAPER|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=1#33)/@0xda38672 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},{m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{db8cdaf}#37)/@0xfc32ac3 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0}]}
+12-10 09:20:34.901   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0 notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null taskFragmentToken=android.os.BinderProxy@9f97be windowingMode=undefined isCrossDisplayMove=false}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@f23b01f, appThread = android.app.IApplicationThread$Stub$Proxy@8d59f6c, debugName = overlayBackTransition, filter = {types=[] flags=0x0 notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null taskFragmentToken=android.os.BinderProxy@9f97be windowingMode=undefined isCrossDisplayMove=false}]} }}
+12-10 09:20:34.901   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0 notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@30ff935, appThread = android.app.IApplicationThread$Stub$Proxy@fb971ca, debugName = LauncherToDream, filter = {types=[] flags=0x0 notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false}]} }}
+12-10 09:20:34.901   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0 notFlags=0x0 checks=[{atype=standard independent=false modes=[CHANGE] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=true}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@edd2f3b, appThread = android.app.IApplicationThread$Stub$Proxy@b334658, debugName = QuickstepDisplayMove, filter = {types=[] flags=0x0 notFlags=0x0 checks=[{atype=standard independent=false modes=[CHANGE] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=true}]} }}
+12-10 09:20:34.901   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0 notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined isCrossDisplayMove=false}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@453f3b1, appThread = android.app.IApplicationThread$Stub$Proxy@7e4e096, debugName = QuickstepLaunchHome, filter = {types=[] flags=0x0 notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined isCrossDisplayMove=false}]} }}
+12-10 09:20:34.901   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[OPEN,TO_FRONT] flags=0x0 notFlags=0x0 checks=[{atype=standard independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null windowingMode=freeform isCrossDisplayMove=false}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@2e58417, appThread = null, debugName = DesktopWindowLimitUnminimize, filter = {types=[OPEN,TO_FRONT] flags=0x0 notFlags=0x0 checks=[{atype=standard independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null windowingMode=freeform isCrossDisplayMove=false}]} }}
+12-10 09:20:34.901   998  1053 V WindowManagerShell:  Delegate animation for (#7) to null
+12-10 09:20:34.901   998  1053 V WindowManagerShell: start default transition animation, info = {id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=11#92)/@0xec8577d sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},{m=TO_BACK f=SHOW_WALLPAPER|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=1#33)/@0xda38672 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},{m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{db8cdaf}#37)/@0xfc32ac3 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0}]}
+12-10 09:20:34.905  1152  1152 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-10 09:20:34.905   998  1053 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@f867022 animAttr=0x13 type=OPEN isEntrance=false
+12-10 09:20:34.906   998  1053 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@cbf6c6e animAttr=0x12 type=OPEN isEntrance=true
+12-10 09:20:34.907   998  1053 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@627ef3
+12-10 09:20:34.908   998  1053 V ShellTaskOrganizer: Task appeared taskId=11 listener=FullscreenTaskListener
+12-10 09:20:34.909   998  1053 V ShellTaskOrganizer: Fullscreen Task Appeared: #11
+12-10 09:20:34.909   998  1053 D ShellPackageUpdate: PackageUpdateController: Setting handlePackageUpdate for task: 11
+12-10 09:20:34.910   728  1730 E TransitionChain: Can't collect into a chain with no transition
+12-10 09:20:34.911  3369  3369 I WebViewFactory: Loading com.google.android.webview version 145.0.7632.218 (code 763221809)
+12-10 09:20:34.912   998  1053 V RecentTasksController: Notify recent tasks changed
+12-10 09:20:34.914  3369  3369 V ResourcesManager: The following library key has been added: ResourcesKey{ mHash=a7974c68 mResDir=null mSplitDirs=[] mOverlayDirs=[/product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk,/data/resource-cache/com.android.systemui-neutral-uesr.frro,/data/resource-cache/com.android.systemui-accent-zTSC.frro,/data/resource-cache/com.android.systemui-dynamic-3yvt.frro] mLibDirs=[/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk,/system/framework/android.test.base.jar,/system_ext/framework/androidx.window.extensions.jar] mDisplayId=0 mOverrideConfig=v37 mCompatInfo={420dpi always-compat} mLoaders=[]}
+12-10 09:20:34.915  3369  3369 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-10 09:20:34.915  3369  3369 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-10 09:20:34.919  3369  3369 D nativeloader: Configuring clns-10 for other apk /data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/lib/x86_64:/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-10 09:20:34.935  1152  1152 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-10 09:20:34.948  3369  3384 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-10 09:20:34.949  3369  3384 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-10 09:20:34.950  3369  3384 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:34.957  3369  3369 I cr_WVCFactoryProvider: version=145.0.7632.218 (763221809) minSdkVersion=29 multiprocess=true packageId=2 splits=<none>
+12-10 09:20:34.965  3369  3369 D nativeloader: Load /data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk!/lib/x86_64/libwebviewchromium.so using class loader ns clns-10 (caller=/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk): ok
+12-10 09:20:34.977  3369  3384 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-10 09:20:34.985  3369  3369 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-10 (caller=/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk): ok
+12-10 09:20:35.009  3120  3157 I Finsky:background: [46] playLoggingServerUrl: https://play.googleapis.com/play/log
+12-10 09:20:35.009  3120  3157 I Finsky:background: [46] playLoggingServerTimestampUrl: https://play.googleapis.com/play/log/timestamp
+12-10 09:20:35.029  3369  3394 E chromium: [1210/092035.027198:ERROR:android_webview/browser/variations/variations_seed_loader.cc:39] Seed missing signature.
+12-10 09:20:35.029  3369  3394 I chromium: [1210/092035.029466:INFO:android_webview/browser/variations/variations_seed_loader.cc:67] Failed to open file for reading.: No such file or directory (2)
+12-10 09:20:35.038  1286  1797 I GetConfigSnapshotOp: (REDACTED) Succeeded but not registered: %s
+12-10 09:20:35.055  3369  3369 I cr_LibraryLoader: Successfully loaded native library
+12-10 09:20:35.061  3369  3369 I cr_CachingUmaRecorder: Flushed 18 samples from 18 histograms, 0 samples were dropped.
+12-10 09:20:35.068  3369  3369 I cr_ChildProcLH: ScopedServiceBindingBatch.tryActivate: false
+12-10 09:20:35.069  3369  3369 I cr_CombinedPProvider: #registerProvider() provider:WV.qk@d8f274f isPolicyCacheEnabled:false policyProvidersSize:0
+12-10 09:20:35.070  3369  3369 I cr_PolicyProvider: #setManagerAndSource() 0
+12-10 09:20:35.072  3369  3369 I cr_DisplayManager: Is Display Topology available: false
+12-10 09:20:35.073  1286  1522 I NearbyConnections: Client (190446943) 0p:com.google.android.gms.magictether.nearby disconnecting
+12-10 09:20:35.073  1286  1522 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.073  1286  1797 I NearbyConnections: Because they unbound from our service, all state for client 190446943 will now be cleaned up.
+12-10 09:20:35.077  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.078   728  1730 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@fc994d2e does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 09:20:35.079  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.081  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.081  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.081  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.081  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.081  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.082  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.082  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.082  1286  1797 I Nearby  : (REDACTED) Successfully shutdown executor %s.
+12-10 09:20:35.089  1102  1102 I Zygote  : Entering forkRepeatedly native zygote loop
+12-10 09:20:35.102  1102  1102 D Zygote  : Forked child process 3400
+12-10 09:20:35.103   728   757 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99000
+12-10 09:20:35.103   728   757 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99000/pid_3400
+12-10 09:20:35.117  3400  3400 I Zygote  : Process 3400 created for com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-10 09:20:35.117  3400  3400 I ocessService0:0: Using generational CollectorTypeCMC GC.
+12-10 09:20:35.118  3400  3400 W ocessService0:0: Unexpected CPU variant for x86: x86_64.
+12-10 09:20:35.118  3400  3400 W ocessService0:0: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-10 09:20:35.127   728   757 I ActivityManager: Start proc 3400:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for bound-service {com.stownest.app/org.chromium.content.app.SandboxedProcessService0:0}
+12-10 09:20:35.141  3400  3400 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-10 09:20:35.143  1286  1522 I SharingClientImpl: client com.google.android.gms disconnecting
+12-10 09:20:35.143  1286  1522 I NearbySharing: Package com.google.android.gms has requested to unsuspend Quick Share
+12-10 09:20:35.143  1286  1522 E SharingClientImpl: Unsuspend failed: null
+12-10 09:20:35.159  3400  3400 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-10 09:20:35.159  3400  3400 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-10 09:20:35.162   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:35.162   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:35.162   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:35.164  3400  3400 E ActivityThread: ConnectivityService is null in handleBindApplication!
+12-10 09:20:35.167  3400  3400 I cr_WebViewApkApp: version=145.0.7632.218 (763221809) minSdkVersion=29 processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 splits=<none>
+12-10 09:20:35.170  3369  3369 I cr_CombinedPProvider: #linkNativeInternal() 1
+12-10 09:20:35.178  3369  3369 I cr_AppResProvider: #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-10 09:20:35.178  3369  3369 I cr_PolicyProvider: #notifySettingsAvailable() 0
+12-10 09:20:35.178  3369  3369 I cr_CombinedPProvider: #onSettingsAvailable() 0
+12-10 09:20:35.178  3369  3369 I cr_CombinedPProvider: #flushPolicies()
+12-10 09:20:35.185  3400  3400 I cr_ChildProcessService: Creating new ChildProcessService pid=3400
+12-10 09:20:35.202  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.appevents.api.AppImportanceApiService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-10 09:20:35.219   998  1053 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#7) android.os.BinderProxy@16aea02@0
+12-10 09:20:35.222   728   747 V WindowManager: Finish Transition (#7): created at 12-10 09:20:34.707 collect-started=0.026ms request-sent=5.167ms started=7.252ms ready=149.84ms sent=169.19ms commit=36.889ms finished=514.719ms
+12-10 09:20:35.236   998  1235 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@c7927fb
+12-10 09:20:35.241  1152  1152 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-10 09:20:35.252  1152  1152 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-10 09:20:35.252   998  1053 V WindowManagerShell: Track 0 became idle
+12-10 09:20:35.252   998  1053 V WindowManagerShell: All active transition animations finished
+12-10 09:20:35.317  3369  3414 W chromium: [WARNING:net/dns/dns_config_service_android.cc:69] Failed to read DnsConfig.
+12-10 09:20:35.367  3369  3369 W chromium: [WARNING:android_webview/browser/network_service/net_helpers.cc:137] HTTP Cache size is: 20971520
+12-10 09:20:35.370  1286  1286 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.safebrowsing.SafeBrowsingService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:35.370  1286  1286 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.safebrowsing.SafeBrowsingService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:35.385   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:35.413  3369  3419 W chromium: [WARNING:net/disk_cache/simple/simple_index_file.cc:550] Corrupt Simple Index File.
+12-10 09:20:35.415  3369  3369 D CompatChangeReporter: Compat change id reported: 309578419; UID 10235; state: ENABLED
+12-10 09:20:35.505   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:35.518  3369  3369 D Capacitor: Starting BridgeActivity
+12-10 09:20:35.577  3369  3420 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-10 09:20:35.577  3369  3420 W cr_media: getBluetoothAdapter() requires BLUETOOTH permission
+12-10 09:20:35.577  3369  3420 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-10 09:20:35.580  3400  3411 I cr_LibraryLoader: Successfully loaded native library
+12-10 09:20:35.580  3400  3411 I cr_CachingUmaRecorder: Flushed 2 samples from 2 histograms, 0 samples were dropped.
+12-10 09:20:35.592  3369  3420 D AudioSystem: onNewService: media.audio_policy service obtained 0x71b0aecb9ee0
+12-10 09:20:35.593  3369  3420 D AudioSystem: getService: IAudioPolicyService retrieved: 0x71b0aecb9ee0  cached: 0x71b0aecb9ee0
+12-10 09:20:35.596  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.596  3369  3437 W libc    : Access denied finding property "vendor.mesa.log"
+12-10 09:20:35.596  3369  3437 W libc    : Access denied finding property "vendor.mesa.log.level"
+12-10 09:20:35.596  3369  3437 W libc    : Access denied finding property "vendor.mesa.log.prefix"
+12-10 09:20:35.596  3369  3437 W libc    : Access denied finding property "vendor.mesa.gallium.print.options"
+12-10 09:20:35.596  3369  3437 W libc    : Access denied finding property "vendor.mesa.log.file.auto"
+12-10 09:20:35.597  3369  3437 W libc    : Access denied finding property "vendor.mesa.log.file"
+12-10 09:20:35.597  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.597  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.597  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.597  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.604  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.604  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.619  3369  3437 D vulkan  : searching for layers in '/data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/lib/x86_64'
+12-10 09:20:35.620  3369  3437 D vulkan  : searching for layers in '/data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/base.apk!/lib/x86_64'
+12-10 09:20:35.620  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.620  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.620  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.620  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.621  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.621  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.621  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.621  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.621  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.621  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.621  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.621  3369  3369 D CompatChangeReporter: Compat change id reported: 349153669; UID 10235; state: ENABLED
+12-10 09:20:35.622  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.623  3369  3437 W libc    : Access denied finding property "vendor.mesa.vk.trace"
+12-10 09:20:35.623  3369  3437 W libc    : Access denied finding property "vendor.mesa.vk.trace.per.submit"
+12-10 09:20:35.623  3369  3437 W libc    : Access denied finding property "vendor.mesa.vk.trace.frame"
+12-10 09:20:35.623  3369  3437 W libc    : Access denied finding property "vendor.mesa.vk.trace.trigger"
+12-10 09:20:35.623  3369  3369 W HWUI    : Unknown dataspace 0
+12-10 09:20:35.630  3369  3437 W libc    : Access denied finding property "vendor.mesa.vk.wsi.debug"
+12-10 09:20:35.630  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.631  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.632  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.632  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.634  3369  3437 W libc    : Access denied finding property "vendor.mesa.vk.wsi.present.mode"
+12-10 09:20:35.634  3369  3437 W libc    : Access denied finding property "vendor.mesa.vk.wsi.headless.swapchain"
+12-10 09:20:35.634  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.634  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.635  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.635  3369  3437 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:20:35.635   728  1730 W InputChannel-JNI: Channel already disposed.
+12-10 09:20:35.638  3369  3444 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.641  3369  3437 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:20:35.650  3400  3411 W chromium: [WARNING:content/child/runtime_features.cc:564] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+12-10 09:20:35.650  3400  3411 W chromium: [WARNING:content/child/runtime_features.cc:589] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+12-10 09:20:35.650  3400  3411 W chromium: [WARNING:content/child/runtime_features.cc:610] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+12-10 09:20:35.676  1709  3141 D DownloadManager: [17] Finished with status SUCCESS
+12-10 09:20:35.677  3369  3369 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-10 09:20:35.678  3369  3449 I CameraManagerGlobal: Connecting to camera service
+12-10 09:20:35.683  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:20:35.683  3369  3369 D VRI[MainActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-10 09:20:35.683  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:20:35.685  3369  3369 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@94a52cc
+12-10 09:20:35.685  1286  1298 I FontLog : (REDACTED) Font PFD returned from cache for %s
+12-10 09:20:35.685  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:20:35.687   728  1730 D CoreBackPreview: Window{77d8e05 u0 com.stownest.app/com.stownest.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@99d83fe, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-10 09:20:35.689   559   836 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10235 pid=3369
+12-10 09:20:35.689   559   836 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10235 => denied (370 us)
+12-10 09:20:35.689   559   836 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10235 pid=3369
+12-10 09:20:35.689   559   836 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10235 => denied (523 us)
+12-10 09:20:35.691   559   836 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10235 pid=3369
+12-10 09:20:35.691   559   836 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10235 => denied (1804 us)
+12-10 09:20:35.691   559   836 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10235 pid=3369
+12-10 09:20:35.691   559   836 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10235 => denied (299 us)
+12-10 09:20:35.692  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:20:35.693   728  1216 D WindowManager: setClientSurface Surface(name=VRI-com.stownest.app/com.stownest.app.MainActivity#101)/@0xabcc75f for 77d8e05 com.stownest.app/com.stownest.app.MainActivity
+12-10 09:20:35.693   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:35.704  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:20:35.704  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:20:35.707  3369  3369 I Surface : Creating surface for consumer unnamed-3369-0 with slotExpansion=1 for 64 slots
+12-10 09:20:35.707  3369  3369 I Surface : Creating surface for consumer VRI[MainActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-10 09:20:35.717  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:20:35.719  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:20:35.721  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:20:35.721  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:20:35.721  1286  1298 I FontLog : (REDACTED) Font PFD returned from cache for %s
+12-10 09:20:35.721  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:20:35.725  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:20:35.727  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:20:35.727  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:20:35.728  1286  1298 I FontLog : (REDACTED) Font PFD returned from cache for %s
+12-10 09:20:35.728  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.carrierid.CarrierIdConfig@5ee3994, StoredState: com.google.android.configupdater.StoredState@871cc3d, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@8dcbc32, FlagHelper: com.google.android.configupdater.PhenotypeHelper@7ff8d83
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: Loaded SharedPreferences: CarrierIdDownload
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=17
+12-10 09:20:35.731  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:20:35.731  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 17
+12-10 09:20:35.733  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.conversationactions.ConversationActionsConfig@9b3ef39, StoredState: com.google.android.configupdater.StoredState@396697e, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@a37edf, FlagHelper: com.google.android.configupdater.PhenotypeHelper@5bf272c
+12-10 09:20:35.733  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:35.733  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:35.733  2750  2750 D ConfigUpdater: Loaded SharedPreferences: ConversationActionsDownload
+12-10 09:20:35.734  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:35.734  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:35.734  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:35.734  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:35.734  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:35.734  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=17
+12-10 09:20:35.734  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 17
+12-10 09:20:35.735  1286  1388 I SQLiteConnectionPool: The connection pool for /data/user/0/com.google.android.gms/databases/metadata.db has been closed but there are still 1 connections in use.  They will be closed as they are released back to the pool.
+12-10 09:20:35.735  1286  1401 W FontLog : Error updating last accessed time for {Google Sans, wdth 100.0, wght 400, ital 0.0, bestEffort false}, isVf false}. [CONTEXT service_id=132 ]
+12-10 09:20:35.735  1286  1401 W FontLog : java.lang.IllegalStateException: Cannot perform this operation because the connection pool has been closed.
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteConnectionPool.throwIfClosedLocked(SQLiteConnectionPool.java:1112)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteConnectionPool.waitForConnection(SQLiteConnectionPool.java:803)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteConnectionPool.acquireConnection(SQLiteConnectionPool.java:402)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteSession.acquireConnection(SQLiteSession.java:931)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteSession.executeForChangedRowCount(SQLiteSession.java:789)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteStatement.executeUpdateDelete(SQLiteStatement.java:67)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteDatabase.executeSql(SQLiteDatabase.java:2233)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteDatabase.execSQL(SQLiteDatabase.java:2209)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at cqew.run(:com.google.android.gms@264832038@26.48.32 (260800-1038320082):63)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at butt.d(:com.google.android.gms@264832038@26.48.32 (260800-1038320082):50)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at butt.c(:com.google.android.gms@264832038@26.48.32 (260800-1038320082):5)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at butt.run(:com.google.android.gms@264832038@26.48.32 (260800-1038320082):32)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at buzx.run(:com.google.android.gms@264832038@26.48.32 (260800-1038320082):8)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at java.lang.Thread.run(Thread.java:1572)
+12-10 09:20:35.735  1286  1401 W FontLog : Caused by: java.lang.Exception: SQLiteConnectionPool.close()
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteConnectionPool.dispose(SQLiteConnectionPool.java:270)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteConnectionPool.close(SQLiteConnectionPool.java:250)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteDatabase.dispose(SQLiteDatabase.java:559)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteDatabase.onAllReferencesReleased(SQLiteDatabase.java:536)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteClosable.releaseReference(SQLiteClosable.java:92)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at android.database.sqlite.SQLiteClosable.close(SQLiteClosable.java:124)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at cqev.d(:com.google.android.gms@264832038@26.48.32 (260800-1038320082):3)
+12-10 09:20:35.735  1286  1401 W FontLog : 	at cqew.run(:com.google.android.gms@264832038@26.48.32 (260800-1038320082):78)
+12-10 09:20:35.735  1286  1401 W FontLog : 	... 7 more
+12-10 09:20:35.735  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.emergencynumberdb.EmergencyNumberDbConfig@eab9f8a, StoredState: com.google.android.configupdater.StoredState@86b29fb, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@f8d8a18, FlagHelper: com.google.android.configupdater.PhenotypeHelper@5e74c71
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: Loaded SharedPreferences: EmergencyNumberDbDownload
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=17
+12-10 09:20:35.736  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 17
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.intentfirewall.IntentFirewallConfig@5386ad7, StoredState: com.google.android.configupdater.StoredState@2dd2fc4, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@2533ead, FlagHelper: com.google.android.configupdater.PhenotypeHelper@15895e2
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: Loaded SharedPreferences: IntentFirewallDownload
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=17
+12-10 09:20:35.738  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 17
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.langid.LangIdConfig@85f8430, StoredState: com.google.android.configupdater.StoredState@81218a9, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@eee2e2e, FlagHelper: com.google.android.configupdater.PhenotypeHelper@30fddcf
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: Loaded SharedPreferences: LangIdDownload
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=17
+12-10 09:20:35.740  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 17
+12-10 09:20:35.740  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:20:35.740  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:20:35.740  1286  1298 I FontLog : (REDACTED) Font PFD returned from cache for %s
+12-10 09:20:35.740  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:20:35.742  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.smartselection.SmartSelectionConfig@bca9665, StoredState: com.google.android.configupdater.StoredState@632ff3a, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@e5687eb, FlagHelper: com.google.android.configupdater.PhenotypeHelper@303a948
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: Loaded SharedPreferences: SmartSelectionDownload
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:35.743  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=17
+12-10 09:20:35.744  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 17
+12-10 09:20:35.744  2750  2750 D ConfigUpdater: Checking if download was successful for ID: 17
+12-10 09:20:35.757  2750  2750 D ConfigUpdater: Download 17 successful: true
+12-10 09:20:35.757  2750  2750 D ConfigUpdater: Local path for download ID 17
+12-10 09:20:35.759  2750  2750 D ConfigUpdater: Metadata download complete, path: content://downloads/all_downloads/17
+12-10 09:20:35.760  2750  2750 D ConfigUpdater: Preparing to handle completed metadata download: content://downloads/all_downloads/17
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: UpdateFetcher constructor with context
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: Setting up UpdateFetcher
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: Loaded SharedPreferences: SmartSelectionDownload
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: Is wearable device: false
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: Calling UpdateFetcher.handleCompletedMetadataDownload
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: parseUpdate called with uri: content://downloads/all_downloads/17
+12-10 09:20:35.760  2750  2798 D ConfigUpdater: isInternal: false
+12-10 09:20:35.773   728   922 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-10 09:20:35.773   728   922 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-10 09:20:35.778  1709  1709 W JobService: onNetworkChanged() not implemented in com.android.providers.downloads.DownloadJobService. Must override in a subclass.
+12-10 09:20:35.791  2871  2974 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-10 09:20:35.791  2750  2798 D ConfigUpdater: Successfully read metadata
+12-10 09:20:35.791  2750  2798 D ConfigUpdater: parseSignature
+12-10 09:20:35.791  2750  2798 D ConfigUpdater: parseVersion called with: VERSION:902
+12-10 09:20:35.792  2750  2798 D ConfigUpdater: validateVersion called with: 902
+12-10 09:20:35.792  2750  2798 D ConfigUpdater: Parsed version: 902
+12-10 09:20:35.792  2750  2798 D ConfigUpdater: parseRequiredHash
+12-10 09:20:35.792  2750  2798 D ConfigUpdater: startContentDownload called
+12-10 09:20:35.792  2750  2798 D ConfigUpdater: URL is not local: https
+12-10 09:20:35.792  2750  2798 D ConfigUpdater: Content URL is remote: https://www.gstatic.com/android/text_classifier/s/v902/en.fb
+12-10 09:20:35.792  2750  2798 D ConfigUpdater: Enqueueing content from URI: https://www.gstatic.com/android/text_classifier/s/v902/en.fb
+12-10 09:20:35.792  2750  2798 D ConfigUpdater: Enqueueing download for URI: https://www.gstatic.com/android/text_classifier/s/v902/en.fb
+12-10 09:20:35.792  2088  2441 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-10 09:20:35.794   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:35.795  1286  2995 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-10 09:20:35.795  1286  2995 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-10 09:20:35.803   728   891 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-10 09:20:35.807  1286  2020 I NearbyMediums: Wifi changed new SSID: "AndroidWifi"
+12-10 09:20:35.807  1286  2020 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-10 09:20:35.808   728   897 D ConnectivityService: NetReassign [no changes] [c 0] [a 2] [i 3]
+12-10 09:20:35.823  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.dtdi.services.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-10 09:20:35.839  2750  2798 D ConfigUpdater: Content download ID set to: 20
+12-10 09:20:35.839  2750  2750 D ConfigUpdater: Finished async task for handleMetadataDownload
+12-10 09:20:35.845  1709  3464 D DownloadManager: [20] Starting
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.smsshortcodes.SmsShortCodesConfig@b6e2d1d, StoredState: com.google.android.configupdater.StoredState@1163b92, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@18a0963, FlagHelper: com.google.android.configupdater.PhenotypeHelper@c345960
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: Loaded SharedPreferences: SmsShortCodesDownload
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=17
+12-10 09:20:35.848  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 17
+12-10 09:20:35.849  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.telephonyconfigupdate.TelephonyConfigUpdateConfig@1d87ede, StoredState: com.google.android.configupdater.StoredState@d89d8bf, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@675ab8c, FlagHelper: com.google.android.configupdater.PhenotypeHelper@4a6e2d5
+12-10 09:20:35.849  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:35.849  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:35.849  2750  2750 D ConfigUpdater: Loaded SharedPreferences: TelephonyConfigUpdateDownload
+12-10 09:20:35.849  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:35.849  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:35.849  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:35.850  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:35.850  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:35.850  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=17
+12-10 09:20:35.850  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 17
+12-10 09:20:35.893   728  1216 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10235 pid=0
+12-10 09:20:35.895   728  1216 D libbinder.PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10235 => denied (1450 us)
+12-10 09:20:35.895   728  1216 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10235 pid=0
+12-10 09:20:35.895   728  1216 D libbinder.PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10235 => denied (165 us)
+12-10 09:20:35.895   728  1216 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10235 pid=0
+12-10 09:20:35.895   728  1216 D libbinder.PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10235 => denied (17 us)
+12-10 09:20:35.895   728  1216 W libbinder.ServiceManagerCppClient: Permission failure: android.permission.READ_FRAME_BUFFER from uid=10235 pid=0
+12-10 09:20:35.895   728  1216 D libbinder.PermissionCache: checking android.permission.READ_FRAME_BUFFER for uid=10235 => denied (10 us)
+12-10 09:20:35.901   728   747 I ActivityTaskManager: Displayed com.stownest.app/.MainActivity for user 0: +1s197ms
+12-10 09:20:35.909   728   742 W libbinder.Binder: Binder transaction to android.app.IActivityManager, function: UNKNOWN_FUNCTION_NAME, code: 1598246212, took 1207ms. Data bytes: 240 Reply bytes: 4 Flags: 16
+12-10 09:20:35.928  3369  3382 I HWUI    : Davey! duration=1033ms; Flags=1, FrameTimelineVsyncId=7729, IntendedVsync=42746943149, Vsync=43546943117, InputEventId=0, HandleInputStart=43559680212, AnimationStart=43559695706, PerformTraversalsStart=43562424630, DrawStart=43634705542, FrameDeadline=42763609815, FrameStartTime=43559293287, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=43546943117, SyncQueued=43637941100, SyncStart=43638315584, IssueDrawCommandsStart=43641115322, SwapBuffers=43690881813, FrameCompleted=43780836080, DequeueBufferDuration=4892, QueueBufferDuration=295830, GpuCompleted=43780836080, SwapBuffersCompleted=43774607834, DisplayPresentTime=0, CommandSubmissionCompleted=43690881813, 
+12-10 09:20:35.947  1152  1152 D BaseActivity: Launcher flags updated: [] -[state_started]
+12-10 09:20:35.947  1152  1152 D BaseDepthController: setSurface:
+12-10 09:20:35.947  1152  1152 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-10 09:20:35.947  1152  1152 D BaseDepthController: 	mBaseSurface: null
+12-10 09:20:35.947  1152  1152 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-10 09:20:35.949  1152  1152 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+12-10 09:20:35.949  1152  1152 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 9bf9d747b28c192bd799fb0161a08498ac2b938f666e7966c0095b4da2c9b843:26)
+12-10 09:20:35.949  1152  1152 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 9bf9d747b28c192bd799fb0161a08498ac2b938f666e7966c0095b4da2c9b843:35)
+12-10 09:20:35.949  1152  1152 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme 9bf9d747b28c192bd799fb0161a08498ac2b938f666e7966c0095b4da2c9b843:31)
+12-10 09:20:35.949  1152  1152 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+12-10 09:20:35.950  1152  1152 D KeyboardStateManager: hideKeyboard
+12-10 09:20:35.950  1152  1152 D KeyboardStateManager: isImeShown: false
+12-10 09:20:35.950  1152  1152 D StatsLog: LAUNCHER_ONSTOP
+12-10 09:20:35.953  1152  1152 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-10 09:20:36.007   728   853 I ImeTracker: com.stownest.app:442f9c4a: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false userId 0 displayId 0
+12-10 09:20:36.008  3369  3369 D InsetsController: hide(ime())
+12-10 09:20:36.009  3369  3369 I ImeTracker: com.stownest.app:442f9c4a: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-10 09:20:36.048  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.nearby.uwb.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-10 09:20:36.080   728  1730 W InputChannel-JNI: Channel already disposed.
+12-10 09:20:36.080  1474  1474 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-10 09:20:36.081  1474  1474 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-10 09:20:36.082  1474  1474 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.stownest.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-10 09:20:36.082  1474  1474 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-10 09:20:36.082   728   742 I ImeTracker: system_server:2545686: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false displayId 0
+12-10 09:20:36.083  1474  1474 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-10 09:20:36.085   728   742 W PackageConfigPersister: App-specific configuration not found for packageName: com.stownest.app and userId: 0
+12-10 09:20:36.087   728   750 I ImeTracker: system_server:2545686: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-10 09:20:36.122   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:36.122   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:36.145  1286  1301 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:20:36.145  1286  1301 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:20:36.146  1286  1301 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:20:36.148  1286  1301 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:20:36.151  3369  3474 I HWUI    : Using FreeType backend (prop=Auto)
+12-10 09:20:36.170  1286  1301 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:20:36.192   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:36.192   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:36.193  1474  1495 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x71af2ec1e420) with descriptor: '(not cached)'
+12-10 09:20:36.204   728   891 D WifiConfigStore: Writing to stores completed in 23 ms.
+12-10 09:20:36.293  1286  2020 I NearbySharing: Network state changed: NetworkState(isRestricted=false, isOnline=true, isCongested=false, isMetered=false, isWifiConnected=true)
+12-10 09:20:36.354   728   829 D ActivityManager: freezing 3002 com.google.android.photopicker
+12-10 09:20:36.367   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:36.367   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:36.367   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:36.368   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:36.368   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10213} in 2ms
+12-10 09:20:36.440   998  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-10 09:20:36.441   728  1662 D CoreBackPreview: Window{5879e34 u0 Splash Screen com.stownest.app EXITING}: Setting back callback null
+12-10 09:20:36.483   728   829 D ActivityManager: freezing 3023 com.android.externalstorage
+12-10 09:20:36.485   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:36.485   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:36.485   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10115} in 1ms
+12-10 09:20:36.619   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:36.619   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:36.701   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:37.284  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.clearcut.bootcount.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-10 09:20:37.291  1709  3147 D DownloadManager: [18] Finished with status SUCCESS
+12-10 09:20:37.312  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.carrierid.CarrierIdConfig@58d41db, StoredState: com.google.android.configupdater.StoredState@197f478, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@6ffd751, FlagHelper: com.google.android.configupdater.PhenotypeHelper@82f8bb6
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: Loaded SharedPreferences: CarrierIdDownload
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=18
+12-10 09:20:37.313  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 18
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.conversationactions.ConversationActionsConfig@e93e024, StoredState: com.google.android.configupdater.StoredState@319978d, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@220ad42, FlagHelper: com.google.android.configupdater.PhenotypeHelper@fc01153
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: Loaded SharedPreferences: ConversationActionsDownload
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=18
+12-10 09:20:37.315  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 18
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.emergencynumberdb.EmergencyNumberDbConfig@951f89, StoredState: com.google.android.configupdater.StoredState@c105b8e, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@cb06faf, FlagHelper: com.google.android.configupdater.PhenotypeHelper@9810fbc
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: Loaded SharedPreferences: EmergencyNumberDbDownload
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=18
+12-10 09:20:37.316  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 18
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.intentfirewall.IntentFirewallConfig@a3aa29a, StoredState: com.google.android.configupdater.StoredState@59e57cb, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@52d6ba8, FlagHelper: com.google.android.configupdater.PhenotypeHelper@71436c1
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Loaded SharedPreferences: IntentFirewallDownload
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=18
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 18
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.langid.LangIdConfig@c38a5a7, StoredState: com.google.android.configupdater.StoredState@cc19a54, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@c6c7dfd, FlagHelper: com.google.android.configupdater.PhenotypeHelper@742eaf2
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Loaded SharedPreferences: LangIdDownload
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=18
+12-10 09:20:37.317  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 18
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.smartselection.SmartSelectionConfig@c807c0, StoredState: com.google.android.configupdater.StoredState@607fcf9, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@210c43e, FlagHelper: com.google.android.configupdater.PhenotypeHelper@2e2a29f
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: Loaded SharedPreferences: SmartSelectionDownload
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=18
+12-10 09:20:37.318  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 18
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.smsshortcodes.SmsShortCodesConfig@f426fb5, StoredState: com.google.android.configupdater.StoredState@850e64a, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@7d8c9bb, FlagHelper: com.google.android.configupdater.PhenotypeHelper@6670ed8
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Loaded SharedPreferences: SmsShortCodesDownload
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=18
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 18
+12-10 09:20:37.319  2750  2750 D ConfigUpdater: Checking if download was successful for ID: 18
+12-10 09:20:37.324  2750  2750 D ConfigUpdater: Download 18 successful: true
+12-10 09:20:37.324  2750  2750 D ConfigUpdater: Local path for download ID 18
+12-10 09:20:37.327  2750  2750 D ConfigUpdater: Metadata download complete, path: content://downloads/all_downloads/18
+12-10 09:20:37.327  2750  2750 D ConfigUpdater: Preparing to handle completed metadata download: content://downloads/all_downloads/18
+12-10 09:20:37.327  2750  2798 D ConfigUpdater: UpdateFetcher constructor with context
+12-10 09:20:37.327  2750  2798 D ConfigUpdater: Setting up UpdateFetcher
+12-10 09:20:37.327  2750  2798 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:37.327  2750  2798 D ConfigUpdater: Loaded SharedPreferences: SmsShortCodesDownload
+12-10 09:20:37.328  2750  2798 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:37.328  2750  2798 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:37.328  2750  2798 D ConfigUpdater: Is wearable device: false
+12-10 09:20:37.328  2750  2798 D ConfigUpdater: Calling UpdateFetcher.handleCompletedMetadataDownload
+12-10 09:20:37.328  2750  2798 D ConfigUpdater: parseUpdate called with uri: content://downloads/all_downloads/18
+12-10 09:20:37.328  2750  2798 D ConfigUpdater: isInternal: false
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: Successfully read metadata
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: parseSignature
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: parseVersion called with: VERSION:55
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: validateVersion called with: 55
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: Parsed version: 55
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: parseRequiredHash
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: startContentDownload called
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: URL is not local: https
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: Content URL is remote: https://www.gstatic.com/android/config_update/11042026-sms-denylist.txt
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: Enqueueing content from URI: https://www.gstatic.com/android/config_update/11042026-sms-denylist.txt
+12-10 09:20:37.342  2750  2798 D ConfigUpdater: Enqueueing download for URI: https://www.gstatic.com/android/config_update/11042026-sms-denylist.txt
+12-10 09:20:37.349  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.account.workaccount.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-10 09:20:37.366  2750  2798 D ConfigUpdater: Content download ID set to: 21
+12-10 09:20:37.366  2750  2750 D ConfigUpdater: Finished async task for handleMetadataDownload
+12-10 09:20:37.374  1709  3487 D DownloadManager: [21] Starting
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.telephonyconfigupdate.TelephonyConfigUpdateConfig@e3de06d, StoredState: com.google.android.configupdater.StoredState@c07f4a2, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@338b533, FlagHelper: com.google.android.configupdater.PhenotypeHelper@ecce0f0
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: Loaded SharedPreferences: TelephonyConfigUpdateDownload
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=18
+12-10 09:20:37.380  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 18
+12-10 09:20:37.424  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.mobstore.service.START xflg=0x4 pkg=com.google.android.gms }
+12-10 09:20:37.500  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.audit.service.START xflg=0x4 pkg=com.google.android.gms }
+12-10 09:20:37.651   728  1662 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@f7fc2abd does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 09:20:37.661   496   496 D Zygote  : Forked child process 3488
+12-10 09:20:37.662   728   757 I ActivityManager: Start proc 3488:com.google.android.webview:webview_service/u0a185 for bound-service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-10 09:20:37.665  3488  3488 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10185
+12-10 09:20:37.666  3488  3488 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10185/pid_3488
+12-10 09:20:37.685  3488  3488 I Zygote  : Process 3488 created for com.google.android.webview:webview_service
+12-10 09:20:37.685  3488  3488 I webview_service: Using generational CollectorTypeCMC GC.
+12-10 09:20:37.686  3488  3488 W webview_service: Unexpected CPU variant for x86: x86_64.
+12-10 09:20:37.686  3488  3488 W webview_service: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-10 09:20:37.692  3369  3369 I Choreographer: Skipped 73 frames!  The application may be doing too much work on its main thread.
+12-10 09:20:37.695  3488  3488 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-10 09:20:37.719  3369  3466 I HWUI    : Davey! duration=1256ms; Flags=0, FrameTimelineVsyncId=8480, IntendedVsync=44313609753, Vsync=44313609753, InputEventId=0, HandleInputStart=44314712165, AnimationStart=44314717014, PerformTraversalsStart=44317021190, DrawStart=44317120668, FrameDeadline=44330276419, FrameStartTime=44314670360, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=44313609753, SyncQueued=44322172157, SyncStart=44322554828, IssueDrawCommandsStart=44322645959, SwapBuffers=45517183457, FrameCompleted=45570476958, DequeueBufferDuration=4275, QueueBufferDuration=330717, GpuCompleted=45570375153, SwapBuffersCompleted=45570476958, DisplayPresentTime=0, CommandSubmissionCompleted=45517183457, 
+12-10 09:20:37.720   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:37.727  3488  3488 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-10 09:20:37.728  3488  3488 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-10 09:20:37.733  3488  3488 D nativeloader: Configuring clns-9 for other apk /data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/lib/x86_64:/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.webview
+12-10 09:20:37.737  3488  3488 V GraphicsEnvironment: Currently set values for:
+12-10 09:20:37.737  3488  3488 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-10 09:20:37.737  3488  3488 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-10 09:20:37.737  3488  3488 V GraphicsEnvironment: com.google.android.webview is not listed in per-application setting
+12-10 09:20:37.737  3488  3488 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-10 09:20:37.739  3488  3488 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-10 09:20:37.741  3488  3488 I cr_WebViewApkApp: version=145.0.7632.218 (763221809) minSdkVersion=29 processName=com.google.android.webview:webview_service splits=<none>
+12-10 09:20:37.820   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:37.966   728  1662 D ConnectivityService: requestNetwork for uid/pid:1000/728 asUid: 10185 activeRequest: null callbackRequest: 152 [NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10185 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|BLK
+12-10 09:20:37.967   728   897 D ConnectivityService: NetReassign [153 : null → 100] [c 0] [a 0] [i 1]
+12-10 09:20:37.967   728   891 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10185 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+12-10 09:20:37.968   728   891 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10185 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+12-10 09:20:37.968   728   891 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10185 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+12-10 09:20:37.968   728   891 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=153, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10185 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+12-10 09:20:37.983  3369  3466 I HWUI    : Davey! duration=1400ms; Flags=0, FrameTimelineVsyncId=8538, IntendedVsync=44346943085, Vsync=45563609703, InputEventId=0, HandleInputStart=45574645590, AnimationStart=45574650526, PerformTraversalsStart=45576120050, DrawStart=45576503828, FrameDeadline=45696943031, FrameStartTime=45573990556, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=45563609703, SyncQueued=45576770026, SyncStart=45677454808, IssueDrawCommandsStart=45677567665, SwapBuffers=45829060984, FrameCompleted=45848386110, DequeueBufferDuration=2433, QueueBufferDuration=150286, GpuCompleted=45848386110, SwapBuffersCompleted=45831136382, DisplayPresentTime=0, CommandSubmissionCompleted=45829060984, 
+12-10 09:20:37.984   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:38.241  2407  2517 I SP      : Sync for en-us succeeded in 15232 ms: {added: [en-us-x-multi-locomel-r83, en-us-x-multi-seanet-r83], metadata: false
+12-10 09:20:38.268  2085  2281 V ClearcutMetricXmitter: Transmission is done.
+12-10 09:20:38.268  2085  2281 V ClearcutMetricXmitter: Transmission is done.
+12-10 09:20:38.269  2085  2145 V ClearcutMetricXmitter: Transmission is done.
+12-10 09:20:38.269  2407  2517 I SP      : GC for 'en-us' (10) with ttl of 0 ms took 0 ms (0/0/0)
+12-10 09:20:38.269  2407  2510 I VoiceDataDownloader: Superpack download completed.
+12-10 09:20:38.269  2085  2145 V ClearcutMetricXmitter: Transmission is done.
+12-10 09:20:38.269  2407  2510 I VoiceDataDownloader: Download en-us Success true
+12-10 09:20:38.270  2407  2510 I VoiceDataManager: Downloaded voice en-us
+12-10 09:20:38.270  2407  2510 I VoiceDataManager: checkData: Refreshing list of all available voices...
+12-10 09:20:38.273  2407  2510 I VoiceDataDownloader: getAvailableVoicesInfo en-us
+12-10 09:20:38.273  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.273  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.273  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.273  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.273  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceDataDownloader: No VoiceLM voicepack found.
+12-10 09:20:38.274  2407  2510 I VoiceGenerator: Cache cleared
+12-10 09:20:38.274  2407  2510 I VoiceDataManager: Calling onVoicesDataChange: updated voices
+12-10 09:20:38.315   728   829 D ActivityManager: freezing 3166 com.android.chrome
+12-10 09:20:38.317   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:38.319   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:38.320   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:38.320   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10168} in 1ms
+12-10 09:20:38.420   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:38.522   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:38.635   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:38.722  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-10 09:20:38.725   728  1582 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-10 09:20:38.736   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:38.810   728   891 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-10 09:20:38.932   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:38.937  3120  3120 I Finsky:background: [2] Memory trim requested to level 40
+12-10 09:20:38.940  1865  1865 I Finsky  : [2] Memory trim requested to level 40
+12-10 09:20:38.941  1865  1865 I Finsky  : [2] Flushing in-memory image cache
+12-10 09:20:38.965  1286  1286 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.esim.cloud.EsimBackupTaskService.ACTION_TASK_READY dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentInternalBoundBrokerService }
+12-10 09:20:38.965  1286  1286 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.esim.cloud.EsimBackupTaskService.ACTION_TASK_READY dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentInternalBoundBrokerService }
+12-10 09:20:38.968  1286  1401 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-10 09:20:38.970  1286  1401 I EsimBackupTaskService: onRunTask for tag: EsimCloudBackupTask
+12-10 09:20:38.983  1286  1401 I Backup  : [GmsBackupAccountManager] Backup account not found in gmscore.
+12-10 09:20:38.989  1286  1401 I EsimCloudBackupClient: No backup account found.
+12-10 09:20:38.990  1286  3353 W ChimeraUtils: Module com.google.android.gms.backup_base missing resource null(0)
+12-10 09:20:38.992  1286  1822 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-10 09:20:38.993  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.esim.cloud.EsimBackupTaskService.ACTION_TASK_READY dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentInternalBoundBrokerService }
+12-10 09:20:39.051   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:39.130  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.advancedprotection.api.AdvancedProtectionSettingsApiChimeraService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsSingleUserInternalApiService }
+12-10 09:20:39.184   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:20:39.189   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:39.190   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:39.190   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10152} in 3ms
+12-10 09:20:39.190   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:39.191   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:39.191   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20152} in 1ms
+12-10 09:20:39.367  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.cryptauth.cryptauthservice.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+12-10 09:20:39.372  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.gmscompliance.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-10 09:20:39.373  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.proximity.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-10 09:20:39.455   356   367 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+12-10 09:20:39.595  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.checkin.START xflg=0x4 pkg=com.google.android.gms }
+12-10 09:20:39.763  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.blockstore.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:39.763  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.credential.manager.service.zeroparty.checkup.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:39.763   728  1662 D OomAdjuster: Not killing cached processes
+12-10 09:20:39.853  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:40.076  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.nearby.presence.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-10 09:20:40.116  1865  1865 I Finsky  : [2] setup::RES: shouldRecoverRestoredPackages: versionCodeSystem 85073430
+12-10 09:20:40.116  1865  1865 I Finsky  : [2] Detected restoreservicev2://recovery not needed, will not run
+12-10 09:20:40.124  1865  2936 I Finsky  : [86] registerListener
+12-10 09:20:40.124  1865  2936 I Finsky  : [86] DSC: queryDownloads()
+12-10 09:20:40.125  1865  2936 I Finsky  : [86] Initialized AssetModuleDownloader.
+12-10 09:20:40.126  3120  3183 I Finsky:background: [61] DS: queryDownloads()
+12-10 09:20:40.141   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:40.141   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:40.141   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10176} in 1ms
+12-10 09:20:40.142   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:40.142   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:40.142   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20176} in 1ms
+12-10 09:20:40.218  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.auth.proximity.devicesyncservice.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-10 09:20:40.219  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.icing.LIGHTWEIGHT_INDEX_SERVICE dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-10 09:20:40.241   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:40.241   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:40.241   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10167} in 1ms
+12-10 09:20:40.242   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:40.250   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:40.250   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20167} in 8ms
+12-10 09:20:40.402  1865  2362 W Finsky  : [58] PreloadClasses: Unable to load [androidx.compose.ui.platform.ViewCompositionStrategy$DisposeOnViewTreeLifecycleDestroyed$installFor$1, androidx.compose.ui.platform.AndroidUiDispatcher$Companion$Main$2, androidx.compose.ui.platform.AndroidCompositionLocals_androidKt$LocalConfiguration$1, androidx.compose.ui.platform.AndroidCompositionLocals_androidKt$LocalContext$1, androidx.compose.ui.platform.AndroidCompositionLocals_androidKt$LocalView$1, androidx.compose.ui.platform.DisposableSaveableStateRegistry_androidKt$DisposableSaveableStateRegistry$saveableStateRegistry$1, androidx.compose.ui.platform.DisposableSaveableStateRegistry_androidKt$DisposableSaveableStateRegistry$1, androidx.compose.ui.platform.InspectableValueKt$NoInspectorInfo$1, androidx.compose.ui.node.ComposeUiNode$Companion$SetModifier$1, androidx.compose.ui.node.ComposeUiNode$Companion$SetLayoutDirection$1, androidx.compose.ui.semantics.SemanticsProperties$ContentDescription$1, androidx.compose.ui.semantics.SemanticsPropertyKey$1, androidx.compose.ui.semantics.SemanticsProperties$PaneTitle$1, androidx.compose.ui.semantics.SemanticsProperties$InvisibleToUser$1, androidx.compose.ui.semantics.SemanticsProperties$IsPopup$1, androidx.compose.ui.semantics.SemanticsProperties$IsDialog$1, androidx.compose.ui.semantics.SemanticsProperties$Role$1, androidx.compose.ui.semantics.SemanticsProperties$TestTag$1, androidx.compose.ui.semantics.SemanticsProperties$Text$1, androidx.compose.ui.platform.ComposeView$Content$1, androidx.compose.ui.platform.CompositionLocalsKt$ProvideCommonCompositionLocals$1, androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat$boundsUpdatesEventLoop$1, androidx.compose.ui.layout.RootMeasurePolicy$measure$2, androidx.compose.ui.input.pointer.PointerInteropFilter_androidKt$pointerInteropFilter$2, androidx.compose.ui.graphics.painter.Painter$drawLambda$1, androidx.compose.ui.graphics.SimpleGraphicsLayerModifier$layerBlock$1, androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher$calculateNestedScrollScope$1, androidx.compose.animation.TransitionData, androidx.compose.animation.Fade, androidx.compose.ui.layout.SubcomposeLayoutState$setRoot$1, androidx.compose.ui.layout.SubcomposeLayoutState$setMeasurePolicy$1, androidx.compose.runtime.saveable.SaveableStateRegistryImpl$registerProvider$3, androidx.compose.ui.graphics.BlockGraphicsLayerModifier$measure$1, androidx.compose.ui.text.platform.AndroidParagraphIntrinsics, androidx.compose.ui.graphics.SimpleGraphicsLayerModifier$measure$1, androidx.compose.ui.layout.SubcomposeLayoutKt$SubcomposeLayout$2, androidx.compose.ui.platform.ViewCompositionStrategy$DisposeOnDetachedFromWindowOrReleasedFromPool$installFor$1, androidx.navigation.NavControllerViewModel, androidx.navigation.NavControllerViewModel$Companion]
+12-10 09:20:40.473   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:40.475   728   897 D InetDiagMessage: Destroyed 2 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:40.475   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10202} in 2ms
+12-10 09:20:40.475   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:40.475   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:40.475   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20202} in 1ms
+12-10 09:20:40.496  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.findmydevice.spot.service.management.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:40.559   578   578 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color,raw:dumpsys package com.google.android.gms'
+12-10 09:20:40.696  2778  2781 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/oat/x86_64/base.odex) is kOatUpToDate with filter 'speed-profile' executable 'false'
+12-10 09:20:40.698  2778  2781 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_AdsDynamite_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:20:40.700  2778  2781 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/oat/x86_64/split_CronetDynamite_installtime.odex) is kOatUpToDate with filter 'speed-profile' executable 'false'
+12-10 09:20:40.702  2778  2781 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_DynamiteLoader_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:20:40.703  2778  2781 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_DynamiteModulesA_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:20:40.704  2778  2781 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_DynamiteModulesC_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:20:40.706  2778  2781 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_GoogleCertificates_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:20:40.707  2778  2781 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_MapsDynamite_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:20:40.708  2778  2781 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_MeasurementDynamite_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:20:40.709  2778  2781 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_all_locale_splits.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:20:40.710  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000014/dl-Appsearch.optional_264832100800.apk has no usable artifacts
+12-10 09:20:40.712  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000a/dl-MlkitBarcodeUi.optional_261136100800.apk has no usable artifacts
+12-10 09:20:40.713  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000f/dl-VisionOcr.optional_261136100000.apk has no usable artifacts
+12-10 09:20:40.716  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000001/CronetDynamite.apk has no usable artifacts
+12-10 09:20:40.718  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000e/dl-MlkitOcrCommon.optional_261136100800.apk has no usable artifacts
+12-10 09:20:40.719  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000002/DynamiteLoader.apk has no usable artifacts
+12-10 09:20:40.720  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000017/dl-IdentityCredentialsPlatform.optional_264832100800.apk has no usable artifacts
+12-10 09:20:40.720  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000005/GoogleCertificates.apk has no usable artifacts
+12-10 09:20:40.722  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000010/dl-PlayCloudSearch.optional_261136100000.apk has no usable artifacts
+12-10 09:20:40.724  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000c/dl-Appsearch.optional_261136100800.apk has no usable artifacts
+12-10 09:20:40.726  2778  2781 I artd    : GetBestInfo: vdex next to the dex file (/data/user/0/com.google.android.gms/app_dg_cache/7D265222389F40542CEBB97FCBF4DF9F52A2F8C3/oat/x86_64/the.vdex) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:20:40.728  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000b/dl-IdentityCredentialsPlatform.optional_261136100800.apk has no usable artifacts
+12-10 09:20:40.730  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000009/dl-TfliteDynamiteDynamite.integ_264010405100800.apk has no usable artifacts
+12-10 09:20:40.731  2778  2781 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000007/MeasurementDynamite.apk has no usable artifacts
+12-10 09:20:40.969  1709  3334 D DownloadManager: [19] Finished with status SUCCESS
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.carrierid.CarrierIdConfig@d14b8ee, StoredState: com.google.android.configupdater.StoredState@83f718f, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@b371c1c, FlagHelper: com.google.android.configupdater.PhenotypeHelper@aafb025
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: Loaded SharedPreferences: CarrierIdDownload
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=19
+12-10 09:20:40.984  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 19
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.conversationactions.ConversationActionsConfig@74b97ab, StoredState: com.google.android.configupdater.StoredState@ca7de08, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@b5029a1, FlagHelper: com.google.android.configupdater.PhenotypeHelper@156f7c6
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: Loaded SharedPreferences: ConversationActionsDownload
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=19
+12-10 09:20:40.985  2750  2750 D ConfigUpdater: Checking if download was successful for ID: 19
+12-10 09:20:40.989  2750  2750 D ConfigUpdater: Download 19 successful: true
+12-10 09:20:40.989  2750  2750 D ConfigUpdater: Local path for download ID 19
+12-10 09:20:40.991  2750  2750 D ConfigUpdater: Content download complete, path: content://downloads/all_downloads/19
+12-10 09:20:40.991  2750  2750 D ConfigUpdater: Preparing to handle completed content download: content://downloads/all_downloads/19
+12-10 09:20:40.991  2750  2798 D ConfigUpdater: UpdateFetcher constructor with context
+12-10 09:20:40.991  2750  2798 D ConfigUpdater: Setting up UpdateFetcher
+12-10 09:20:40.991  2750  2798 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:40.991  2750  2798 D ConfigUpdater: Loaded SharedPreferences: ConversationActionsDownload
+12-10 09:20:40.991  2750  2798 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:40.991  2750  2798 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:40.991  2750  2798 D ConfigUpdater: Is wearable device: false
+12-10 09:20:40.991  2750  2798 D ConfigUpdater: Calling UpdateFetcher.handleCompletedContentDownload
+12-10 09:20:40.991  2750  2798 D ConfigUpdater: handleCompletedContentDownload
+12-10 09:20:40.991  2750  2798 I ConfigUpdater: handleCompletedContentDownload: uri=/all_downloads/19
+12-10 09:20:40.992  2750  2798 D ConfigUpdater: isInternal: false
+12-10 09:20:40.997  2750  2798 D ConfigUpdater: Copy successful, bytes copied: 3891632
+12-10 09:20:41.002  2750  2798 D ConfigUpdater: Copied from URI content://downloads/all_downloads/19 to /data/data/com.google.android.configupdater/files/downloads/update8092923807398317794.tmp
+12-10 09:20:41.002  2750  2798 I ConfigUpdater: Update downloaded, starting installation
+12-10 09:20:41.003  2750  2798 D ConfigUpdater: Successfully created certificate object
+12-10 09:20:41.003  2750  2798 D ConfigUpdater: getAltContent called with path: /data/data/com.google.android.configupdater/files/downloads/update8092923807398317794.tmp
+12-10 09:20:41.010  2750  2798 D ConfigUpdater: Sending install intent with action: android.intent.action.UPDATE_CONVERSATION_ACTIONS, package: android
+12-10 09:20:41.012  2750  2798 D ConfigUpdater: Setting intent data: content://com.google.android.configupdater.fileprovider/downloads/update8092923807398317794.tmp
+12-10 09:20:41.015  2750  2798 D ConfigUpdaterStatsLogger: ConfigUpdaterStatsLogger created
+12-10 09:20:41.017  2750  2798 D ConfigUpdaterStatsLogger: Logging config update success for config: 2 version: 104
+12-10 09:20:41.017  2750  2798 I ConfigUpdater: doneInstall, cleaning up
+12-10 09:20:41.017  2750  2798 D ConfigUpdater: cleanup called
+12-10 09:20:41.022  1709  2746 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.model.metadata via provider delete
+12-10 09:20:41.023   728  3527 I ConfigUpdateInstallReceiver: Found new update, installing...
+12-10 09:20:41.024  1533  1767 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model.metadata
+12-10 09:20:41.027  1533  1767 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 3ms, 0 inserts 0 updates 0 deletes
+12-10 09:20:41.030  1709  2746 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.model via provider delete
+12-10 09:20:41.044  1533  1767 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model
+12-10 09:20:41.044  1533  1767 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 2ms, 0 inserts 0 updates 0 deletes
+12-10 09:20:41.059   728  3527 I ConfigUpdateInstallReceiver: Installation successful
+12-10 09:20:41.062  2750  2798 D ConfigUpdater: Removed key from SharedPreferences: CONTENT_DOWNLOAD_ID
+12-10 09:20:41.062  2750  2798 D ConfigUpdater: Removed key from SharedPreferences: METADATA_DOWNLOAD_ID
+12-10 09:20:41.062  2750  2798 D ConfigUpdater: SharedPreferences cleared.
+12-10 09:20:41.063  2750  2750 D ConfigUpdater: Finished async task for handleContentDownload
+12-10 09:20:41.070  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.emergencynumberdb.EmergencyNumberDbConfig@e666c02, StoredState: com.google.android.configupdater.StoredState@210c913, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@61b9750, FlagHelper: com.google.android.configupdater.PhenotypeHelper@9b9fd49
+12-10 09:20:41.070  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Loaded SharedPreferences: EmergencyNumberDbDownload
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=19
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 19
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.intentfirewall.IntentFirewallConfig@db4e36f, StoredState: com.google.android.configupdater.StoredState@a2ad87c, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@e1c2505, FlagHelper: com.google.android.configupdater.PhenotypeHelper@c21795a
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Loaded SharedPreferences: IntentFirewallDownload
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=19
+12-10 09:20:41.071  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 19
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.langid.LangIdConfig@f8b0068, StoredState: com.google.android.configupdater.StoredState@bf0c81, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@3edd126, FlagHelper: com.google.android.configupdater.PhenotypeHelper@b5fd167
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: Loaded SharedPreferences: LangIdDownload
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=19
+12-10 09:20:41.072  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 19
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.smartselection.SmartSelectionConfig@34eefbd, StoredState: com.google.android.configupdater.StoredState@ed5d9b2, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@b0e1d03, FlagHelper: com.google.android.configupdater.PhenotypeHelper@52b7480
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Loaded SharedPreferences: SmartSelectionDownload
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=19
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 19
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.smsshortcodes.SmsShortCodesConfig@fc3defe, StoredState: com.google.android.configupdater.StoredState@acb865f, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@81358ac, FlagHelper: com.google.android.configupdater.PhenotypeHelper@6495975
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Loaded SharedPreferences: SmsShortCodesDownload
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=19
+12-10 09:20:41.073  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 19
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.telephonyconfigupdate.TelephonyConfigUpdateConfig@dcc297b, StoredState: com.google.android.configupdater.StoredState@4b35398, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@36317f1, FlagHelper: com.google.android.configupdater.PhenotypeHelper@7e2cfd6
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: Loaded SharedPreferences: TelephonyConfigUpdateDownload
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=19
+12-10 09:20:41.088  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 19
+12-10 09:20:41.139  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.findmydevice.spot.service.locationreport.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-10 09:20:41.153   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:41.153   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:41.153   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10165} in 0ms
+12-10 09:20:41.153   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:41.153   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:41.153   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20165} in 1ms
+12-10 09:20:41.265   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:41.265   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:41.265   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10112} in 1ms
+12-10 09:20:41.265   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:41.265   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:41.265   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20112} in 0ms
+12-10 09:20:41.347  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.pay.service.BIND dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:41.479  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.pseudonymous.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-10 09:20:41.492  3369  3528 D ProfileInstaller: Installing profile for com.stownest.app
+12-10 09:20:41.494  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.time.trustedtime.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.SingletonDirectBootAwareApiService }
+12-10 09:20:41.504  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.mdd.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:41.813   728   891 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-10 09:20:41.928  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.chimera.container.moduleinstall.ModuleInstallService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:41.932  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.mdm.remotelock.RemoteLockSettingsApiService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:41.943  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.onboardingconsent.api.ConsentManagerApiService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:42.124   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:42.125   728   897 D InetDiagMessage: Destroyed 1 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:42.125   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10171} in 1ms
+12-10 09:20:42.125   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:42.125   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:42.125   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20171} in 1ms
+12-10 09:20:42.421  1286  1286 I NearbySharing: SharingTileService destroyed
+12-10 09:20:42.835  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.nearby.fastpair.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiServiceNoInstantApps }
+12-10 09:20:42.845   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:42.845   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:42.845   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10120} in 1ms
+12-10 09:20:42.845   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:42.845   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:42.845   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20120} in 1ms
+12-10 09:20:42.958   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:42.958   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:42.958   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10185} in 1ms
+12-10 09:20:42.959   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:42.959   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:42.959   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20185} in 1ms
+12-10 09:20:43.666  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.clearcut.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }
+12-10 09:20:43.864  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.tapandpay.service.BIND dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-10 09:20:43.869  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.audit.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:44.146  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.safetynet.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:20:44.208  1709  3464 D DownloadManager: [20] Finished with status SUCCESS
+12-10 09:20:44.217  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.carrierid.CarrierIdConfig@2561144, StoredState: com.google.android.configupdater.StoredState@680422d, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@4941362, FlagHelper: com.google.android.configupdater.PhenotypeHelper@c04cf3
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Loaded SharedPreferences: CarrierIdDownload
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=20
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 20
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.conversationactions.ConversationActionsConfig@8cbd429, StoredState: com.google.android.configupdater.StoredState@a2403ae, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@108c54f, FlagHelper: com.google.android.configupdater.PhenotypeHelper@6f444dc
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Loaded SharedPreferences: ConversationActionsDownload
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=20
+12-10 09:20:44.218  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 20
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.emergencynumberdb.EmergencyNumberDbConfig@ab0acba, StoredState: com.google.android.configupdater.StoredState@3b6676b, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@feed2c8, FlagHelper: com.google.android.configupdater.PhenotypeHelper@b98df61
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: Loaded SharedPreferences: EmergencyNumberDbDownload
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=20
+12-10 09:20:44.219  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 20
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.intentfirewall.IntentFirewallConfig@9520f47, StoredState: com.google.android.configupdater.StoredState@825374, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@ca3109d, FlagHelper: com.google.android.configupdater.PhenotypeHelper@6ec1912
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Loaded SharedPreferences: IntentFirewallDownload
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=20
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 20
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.langid.LangIdConfig@32b32e0, StoredState: com.google.android.configupdater.StoredState@c251999, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@eeeb45e, FlagHelper: com.google.android.configupdater.PhenotypeHelper@54ba03f
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Loaded SharedPreferences: LangIdDownload
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=20
+12-10 09:20:44.220  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 20
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.smartselection.SmartSelectionConfig@424b655, StoredState: com.google.android.configupdater.StoredState@dedb86a, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@864015b, FlagHelper: com.google.android.configupdater.PhenotypeHelper@2607df8
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: Loaded SharedPreferences: SmartSelectionDownload
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=20
+12-10 09:20:44.221  2750  2750 D ConfigUpdater: Checking if download was successful for ID: 20
+12-10 09:20:44.225  2750  2750 D ConfigUpdater: Download 20 successful: true
+12-10 09:20:44.225  2750  2750 D ConfigUpdater: Local path for download ID 20
+12-10 09:20:44.227  2750  2750 D ConfigUpdater: Content download complete, path: content://downloads/all_downloads/20
+12-10 09:20:44.227  2750  2750 D ConfigUpdater: Preparing to handle completed content download: content://downloads/all_downloads/20
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: UpdateFetcher constructor with context
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: Setting up UpdateFetcher
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: Loaded SharedPreferences: SmartSelectionDownload
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: Is wearable device: false
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: Calling UpdateFetcher.handleCompletedContentDownload
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: handleCompletedContentDownload
+12-10 09:20:44.227  2750  2798 I ConfigUpdater: handleCompletedContentDownload: uri=/all_downloads/20
+12-10 09:20:44.227  2750  2798 D ConfigUpdater: isInternal: false
+12-10 09:20:44.234  2750  2798 D ConfigUpdater: Copy successful, bytes copied: 4284928
+12-10 09:20:44.240  2750  2798 D ConfigUpdater: Copied from URI content://downloads/all_downloads/20 to /data/data/com.google.android.configupdater/files/downloads/update5832174873399977082.tmp
+12-10 09:20:44.240  2750  2798 I ConfigUpdater: Update downloaded, starting installation
+12-10 09:20:44.240  2750  2798 D ConfigUpdater: Successfully created certificate object
+12-10 09:20:44.240  2750  2798 D ConfigUpdater: getAltContent called with path: /data/data/com.google.android.configupdater/files/downloads/update5832174873399977082.tmp
+12-10 09:20:44.247  2750  2798 D ConfigUpdater: Sending install intent with action: android.intent.action.UPDATE_SMART_SELECTION, package: android
+12-10 09:20:44.248  2750  2798 D ConfigUpdater: Setting intent data: content://com.google.android.configupdater.fileprovider/downloads/update5832174873399977082.tmp
+12-10 09:20:44.250  2750  2798 D ConfigUpdaterStatsLogger: Logging config update success for config: 6 version: 902
+12-10 09:20:44.250  2750  2798 I ConfigUpdater: doneInstall, cleaning up
+12-10 09:20:44.250  2750  2798 D ConfigUpdater: cleanup called
+12-10 09:20:44.252  1709  2596 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.fb.metadata via provider delete
+12-10 09:20:44.253  1533  1767 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.fb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb.metadata
+12-10 09:20:44.254  1533  1767 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 0ms, 0 inserts 0 updates 0 deletes
+12-10 09:20:44.254   728  3539 I ConfigUpdateInstallReceiver: Found new update, installing...
+12-10 09:20:44.255  1709  2596 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.fb via provider delete
+12-10 09:20:44.257  1533  1767 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.fb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb
+12-10 09:20:44.257  1533  1767 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-10 09:20:44.272   728  3539 I ConfigUpdateInstallReceiver: Installation successful
+12-10 09:20:44.274  2750  2798 D ConfigUpdater: Removed key from SharedPreferences: CONTENT_DOWNLOAD_ID
+12-10 09:20:44.274  2750  2798 D ConfigUpdater: Removed key from SharedPreferences: METADATA_DOWNLOAD_ID
+12-10 09:20:44.274  2750  2798 D ConfigUpdater: SharedPreferences cleared.
+12-10 09:20:44.274  2750  2750 D ConfigUpdater: Finished async task for handleContentDownload
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.smsshortcodes.SmsShortCodesConfig@611410, StoredState: com.google.android.configupdater.StoredState@1d29b09, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@3def10e, FlagHelper: com.google.android.configupdater.PhenotypeHelper@233172f
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: Loaded SharedPreferences: SmsShortCodesDownload
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=20
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 20
+12-10 09:20:44.278  2750  2750 D ConfigUpdater: UpdateRequestReceiver constructed with Config: com.google.android.configupdater.telephonyconfigupdate.TelephonyConfigUpdateConfig@80dec5, StoredState: com.google.android.configupdater.StoredState@c1d101a, DownloadManagerHelper: com.google.android.configupdater.DownloadManagerHelper@163f74b, FlagHelper: com.google.android.configupdater.PhenotypeHelper@beb5528
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: Setting up preferences for StoredState, Downloader, and FlagHelper
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: Setting up DownloadManagerHelper
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: Loaded SharedPreferences: TelephonyConfigUpdateDownload
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: download directory: /data/user/0/com.google.android.configupdater/files/downloads
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: Got DownloadManager service
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: Is wearable device: false
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: Received intent with action: android.intent.action.DOWNLOAD_COMPLETE
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: Handling download completed intent
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: Checking content download complete: downloadId=20
+12-10 09:20:44.279  2750  2750 D ConfigUpdater: Checking metadata download complete: downloadId= 20
+12-10 09:20:44.340   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:44.340   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:44.341   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10160} in 1ms
+12-10 09:20:44.341   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:44.341   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:44.341   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20160} in 1ms
+12-10 09:20:44.614  1533  1533 D WM-DelayedWorkTracker: Scheduling work 2b9c147e-0e42-41de-a3c1-6f2d7a1bfc20
+12-10 09:20:44.614  1533  1533 D WM-GreedyScheduler: Starting work for 2b9c147e-0e42-41de-a3c1-6f2d7a1bfc20
+12-10 09:20:44.615  1533  1670 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=2b9c147e-0e42-41de-a3c1-6f2d7a1bfc20, generation=0)
+12-10 09:20:44.618  1533  1533 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
+12-10 09:20:44.618  1533  3540 I MediaServiceV2: Work initiated for action [ com.android.providers.media.action.SCAN_VOLUME ]
+12-10 09:20:44.619  1533  3540 I MediaServiceV2: Starting scan volume for 0000-0000
+12-10 09:20:44.619  1533  3540 D MediaProvider: Querying external_primary to make sure it's available
+12-10 09:20:44.621  1533  3540 W DatabaseBackupAndRecovery: Exception encountered while reading xattr:user.publicvolumerecoveryflag from path:/data/media/0/.transforms/recovery/leveldb-0000-0000.
+12-10 09:20:44.621  1533  3540 D DatabaseBackupAndRecovery: Public volume is not marked for recovery, volume: 0000-0000
+12-10 09:20:44.621  1533  3540 V MediaProvider: attachVolume() called for internal with state:null
+12-10 09:20:44.622  1533  3540 W ModernMediaScanner: Failed to visit /system/media: java.nio.file.NoSuchFileException: /system/media
+12-10 09:20:44.623  1533  3540 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-10 09:20:44.623  1533  3540 W ModernMediaScanner: Failed to visit /oem/media: java.nio.file.NoSuchFileException: /oem/media
+12-10 09:20:44.624  1533  3540 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 0 items in 0ms, 0 inserts 0 updates 0 deletes
+12-10 09:20:44.628   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:44.628   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:44.628   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10226} in 1ms
+12-10 09:20:44.628   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:44.629   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:44.629   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20226} in 0ms
+12-10 09:20:44.816   728   922 I AdbWifiNetworkMonitor: Wi-Fi network available
+12-10 09:20:44.816   728   922 I AdbWifiNetworkMonitor: Received the same Wi-Fi SSID. Ignoring.
+12-10 09:20:44.817   728   891 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-10 09:20:44.820  1709  1709 W JobService: onNetworkChanged() not implemented in com.android.providers.downloads.DownloadJobService. Must override in a subclass.
+12-10 09:20:44.822  2871  2974 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-10 09:20:44.822  2088  2441 D WM-WorkConstraintsTrack: NetworkRequestConstraintController onCapabilitiesChanged callback
+12-10 09:20:44.822  1286  1301 I NullBinder: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl, calling uid: 1000, calling pid: 0
+12-10 09:20:44.823  1286  1301 W libbinder.Binder: Large reply transaction of 1056768 bytes, interface descriptor , function: UNKNOWN_FUNCTION_NAME, code: 1, flags: 17
+12-10 09:20:44.825   728   897 D ConnectivityService: NetReassign [no changes] [c 0] [a 0] [i 0]
+12-10 09:20:44.827  1286  2067 I NearbyMediums: Wifi changed new SSID: "AndroidWifi"
+12-10 09:20:44.827  1286  2067 I NearbyMediums: WifiLanConnectivityInfo is not changed, skip notify.
+12-10 09:20:44.832  1533  3540 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 227 items in 207ms, 0 inserts 7 updates 0 deletes
+12-10 09:20:44.834  1533  3540 V MediaProvider: attachVolume() called for 0000-0000 with state:null
+12-10 09:20:44.840   728   819 D OomAdjuster: Not killing cached processes
+12-10 09:20:44.846  1533  3540 I MediaProvider: Scanned 0000-0000 due to REASON_MOUNTED, found 16 items in 10ms, 0 inserts 0 updates 0 deletes
+12-10 09:20:44.846  1533  3540 I MediaServiceV2: Work ended for action [ com.android.providers.media.action.SCAN_VOLUME ]
+12-10 09:20:44.848  1533  1670 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=2b9c147e-0e42-41de-a3c1-6f2d7a1bfc20, tags={ com.android.providers.media.MediaServiceV2 } ]
+12-10 09:20:44.848  1533  1670 I WM-WorkerWrapper: Setting status to enqueued for 3be8c64a-147c-42b2-9339-e6058cace1a9
+12-10 09:20:44.852  1533  1533 D WM-Processor: Processor 2b9c147e-0e42-41de-a3c1-6f2d7a1bfc20 executed; reschedule = false
+12-10 09:20:44.857  1533  1670 D WM-GreedyScheduler: Cancelling work ID 2b9c147e-0e42-41de-a3c1-6f2d7a1bfc20
+12-10 09:20:44.859  1286  1401 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-10 09:20:44.860  1286  1401 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-10 09:20:44.862  1533  1670 D WM-SystemJobScheduler: Scheduling work ID 3be8c64a-147c-42b2-9339-e6058cace1a9Job ID 12
+12-10 09:20:44.865  1533  1670 D WM-GreedyScheduler: Ignoring {WorkSpec: 5a73166b-c5f5-4689-942c-8ab6f2ca6c62}. Requires device idle.
+12-10 09:20:44.866  1533  1670 D WM-GreedyScheduler: Ignoring {WorkSpec: f9523939-6dfa-40e4-83b0-6748226daa63}. Requires device idle.
+12-10 09:20:44.866  1533  1670 D WM-GreedyScheduler: Ignoring {WorkSpec: 7e114bc8-9784-4eff-b941-9e8c8feb38ad}. Requires device idle.
+12-10 09:20:44.866  1533  1670 D WM-GreedyScheduler: Starting work for 3be8c64a-147c-42b2-9339-e6058cace1a9
+12-10 09:20:44.867  1533  1533 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=3be8c64a-147c-42b2-9339-e6058cace1a9, generation=0)
+12-10 09:20:44.867  1533  1670 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=3be8c64a-147c-42b2-9339-e6058cace1a9, generation=0)
+12-10 09:20:44.868  1533  1670 D WM-Processor: Work WorkGenerationalId(workSpecId=3be8c64a-147c-42b2-9339-e6058cace1a9, generation=0) is already enqueued for processing
+12-10 09:20:44.870  1533  1533 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
+12-10 09:20:44.871  1533  3548 I MediaServiceV2: Work initiated for action [ android.intent.action.MEDIA_MOUNTED ]
+12-10 09:20:44.871  1533  3548 I MediaProvider: Volume MediaVolume name: [external_primary] id: [emulated;0] user: [UserHandle{0}] path: [/storage/emulated/0] externallyManaged: [false] mPublicVolume: [false] already attached
+12-10 09:20:44.871  1533  3548 I MediaServiceV2: Work ended for action [ android.intent.action.MEDIA_MOUNTED ]
+12-10 09:20:44.872  1533  1673 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=3be8c64a-147c-42b2-9339-e6058cace1a9, tags={ com.android.providers.media.MediaServiceV2 } ]
+12-10 09:20:44.872  1533  1673 I WM-WorkerWrapper: Setting status to enqueued for b2948066-cf29-4921-88e2-f32a2de96e09
+12-10 09:20:44.873  1533  1533 D WM-Processor: Processor 3be8c64a-147c-42b2-9339-e6058cace1a9 executed; reschedule = false
+12-10 09:20:44.873  1533  1533 D WM-SystemJobService: 3be8c64a-147c-42b2-9339-e6058cace1a9 executed on JobScheduler
+12-10 09:20:44.875  1533  1671 D WM-GreedyScheduler: Cancelling work ID 3be8c64a-147c-42b2-9339-e6058cace1a9
+12-10 09:20:44.877  1533  1671 D WM-SystemJobScheduler: Scheduling work ID b2948066-cf29-4921-88e2-f32a2de96e09Job ID 13
+12-10 09:20:44.879  1533  1671 D WM-GreedyScheduler: Ignoring {WorkSpec: 5a73166b-c5f5-4689-942c-8ab6f2ca6c62}. Requires device idle.
+12-10 09:20:44.879  1533  1671 D WM-GreedyScheduler: Ignoring {WorkSpec: f9523939-6dfa-40e4-83b0-6748226daa63}. Requires device idle.
+12-10 09:20:44.879  1533  1671 D WM-GreedyScheduler: Ignoring {WorkSpec: 7e114bc8-9784-4eff-b941-9e8c8feb38ad}. Requires device idle.
+12-10 09:20:44.879  1533  1671 D WM-GreedyScheduler: Starting work for b2948066-cf29-4921-88e2-f32a2de96e09
+12-10 09:20:44.880  1533  1533 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=b2948066-cf29-4921-88e2-f32a2de96e09, generation=0)
+12-10 09:20:44.880  1533  1671 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=b2948066-cf29-4921-88e2-f32a2de96e09, generation=0)
+12-10 09:20:44.881  1533  1671 D WM-Processor: Work WorkGenerationalId(workSpecId=b2948066-cf29-4921-88e2-f32a2de96e09, generation=0) is already enqueued for processing
+12-10 09:20:44.882  1533  1533 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
+12-10 09:20:44.883  1533  3549 I MediaServiceV2: Work initiated for action [ android.intent.action.MEDIA_MOUNTED ]
+12-10 09:20:44.883  1533  3549 I MediaProvider: Volume MediaVolume name: [external_primary] id: [emulated;0] user: [UserHandle{0}] path: [/storage/emulated/0] externallyManaged: [false] mPublicVolume: [false] already attached
+12-10 09:20:44.883  1533  3549 I MediaServiceV2: Work ended for action [ android.intent.action.MEDIA_MOUNTED ]
+12-10 09:20:44.884  1533  1671 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=b2948066-cf29-4921-88e2-f32a2de96e09, tags={ com.android.providers.media.MediaServiceV2 } ]
+12-10 09:20:44.884  1533  1671 I WM-WorkerWrapper: Setting status to enqueued for 324dfd8d-ceaf-4aad-bc5f-72a7f460913c
+12-10 09:20:44.885  1533  1533 D WM-Processor: Processor b2948066-cf29-4921-88e2-f32a2de96e09 executed; reschedule = false
+12-10 09:20:44.885  1533  1533 D WM-SystemJobService: b2948066-cf29-4921-88e2-f32a2de96e09 executed on JobScheduler
+12-10 09:20:44.887  1533  1671 D WM-GreedyScheduler: Cancelling work ID b2948066-cf29-4921-88e2-f32a2de96e09
+12-10 09:20:44.888  1533  1671 D WM-SystemJobScheduler: Scheduling work ID 324dfd8d-ceaf-4aad-bc5f-72a7f460913cJob ID 14
+12-10 09:20:44.890  1533  1671 D WM-GreedyScheduler: Ignoring {WorkSpec: 5a73166b-c5f5-4689-942c-8ab6f2ca6c62}. Requires device idle.
+12-10 09:20:44.891  1533  1671 D WM-GreedyScheduler: Ignoring {WorkSpec: f9523939-6dfa-40e4-83b0-6748226daa63}. Requires device idle.
+12-10 09:20:44.891  1533  1671 D WM-GreedyScheduler: Ignoring {WorkSpec: 7e114bc8-9784-4eff-b941-9e8c8feb38ad}. Requires device idle.
+12-10 09:20:44.891  1533  1671 D WM-GreedyScheduler: Starting work for 324dfd8d-ceaf-4aad-bc5f-72a7f460913c
+12-10 09:20:44.891  1533  1533 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=324dfd8d-ceaf-4aad-bc5f-72a7f460913c, generation=0)
+12-10 09:20:44.892  1533  1671 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=324dfd8d-ceaf-4aad-bc5f-72a7f460913c, generation=0)
+12-10 09:20:44.892  1533  1671 D WM-Processor: Work WorkGenerationalId(workSpecId=324dfd8d-ceaf-4aad-bc5f-72a7f460913c, generation=0) is already enqueued for processing
+12-10 09:20:44.894  1533  1533 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
+12-10 09:20:44.894  1533  3550 I MediaServiceV2: Work initiated for action [ android.intent.action.MEDIA_MOUNTED ]
+12-10 09:20:44.894  1533  3550 I MediaProvider: Volume MediaVolume name: [0000-0000] id: [public:253,80] user: [UserHandle{0}] path: [/storage/0000-0000] externallyManaged: [false] mPublicVolume: [true] already attached
+12-10 09:20:44.894  1533  3550 I MediaServiceV2: Work ended for action [ android.intent.action.MEDIA_MOUNTED ]
+12-10 09:20:44.896  1533  1670 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=324dfd8d-ceaf-4aad-bc5f-72a7f460913c, tags={ com.android.providers.media.MediaServiceV2 } ]
+12-10 09:20:44.896  1533  1670 I WM-WorkerWrapper: Setting status to enqueued for a527933b-17ab-45f9-9fcf-f283a8d88c5e
+12-10 09:20:44.897  1533  1533 D WM-Processor: Processor 324dfd8d-ceaf-4aad-bc5f-72a7f460913c executed; reschedule = false
+12-10 09:20:44.897  1533  1533 D WM-SystemJobService: 324dfd8d-ceaf-4aad-bc5f-72a7f460913c executed on JobScheduler
+12-10 09:20:44.900  1533  1660 D WM-GreedyScheduler: Cancelling work ID 324dfd8d-ceaf-4aad-bc5f-72a7f460913c
+12-10 09:20:44.902  1533  1660 D WM-SystemJobScheduler: Scheduling work ID a527933b-17ab-45f9-9fcf-f283a8d88c5eJob ID 15
+12-10 09:20:44.904  1533  1660 D WM-GreedyScheduler: Ignoring {WorkSpec: 5a73166b-c5f5-4689-942c-8ab6f2ca6c62}. Requires device idle.
+12-10 09:20:44.904  1533  1660 D WM-GreedyScheduler: Ignoring {WorkSpec: f9523939-6dfa-40e4-83b0-6748226daa63}. Requires device idle.
+12-10 09:20:44.904  1533  1660 D WM-GreedyScheduler: Ignoring {WorkSpec: 7e114bc8-9784-4eff-b941-9e8c8feb38ad}. Requires device idle.
+12-10 09:20:45.038   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:45.039   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:45.039   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10225} in 1ms
+12-10 09:20:45.039   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:20:45.040   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:20:45.040   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20225} in 1ms
+12-10 09:20:45.284   578   578 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color:export ANDROID_LOG_TAGS=''; exec logcat '-d''
