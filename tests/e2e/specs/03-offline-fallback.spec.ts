@@ -202,7 +202,8 @@ test.describe('SSE mid-session loss, watchdog and reconnect (compressed clock)',
       await expect(banner(page)).toBeHidden({ timeout: 20_000 });
       await waitForLog(logs, '[sse] reconnected', 20_000);
       await waitForLog(logs, '[sse] backoff reset to 1s', 20_000);
-      expect(backend.connectCount).toBeGreaterThanOrEqual(2);
+      // 轮询而不是立即读：重连是退避 1s 之后才真正建连的，断言的落点必须等它发生
+      await expect.poll(() => backend.connectCount, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
     } finally {
       await session.close();
     }
@@ -220,7 +221,9 @@ test.describe('SSE mid-session loss, watchdog and reconnect (compressed clock)',
       await waitForLog(logs, '[sse] disconnected reason=watchdog', WATCHDOG_DEADLINE_MS);
       // 退避序列起点 1s，第二次 2s（有界重连，不是死循环猛冲）
       await waitForLog(logs, '[sse] reconnect in 1000ms attempt=1', 5000);
-      expect(backend.connectCount).toBeGreaterThanOrEqual(2);
+      // 「已经排了重连」到「重连真的发出」之间隔着 1s 退避：这里必须轮询等待，
+      // 否则在慢机器（CI）上会读到还没发生重连的旧计数（本用例首轮就是这么假红的）。
+      await expect.poll(() => backend.connectCount, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
       const ageLogLine = logs.find((line) => line.includes('[sse] watchdog timeout'));
       expect(ageLogLine, `watchdog 必须打印判死时的字节龄：${logs.slice(-20).join('\n')}`).toBeTruthy();
 
