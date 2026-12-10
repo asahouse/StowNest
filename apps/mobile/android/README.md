@@ -33,6 +33,12 @@ depend on it to compile against version 36 or later of the Android APIs.
 
 `app/build.gradle` 里显式写 `targetSdkVersion rootProject.ext.targetSdkVersion`，否则 AGP 会默认取 `compileSdk`。
 
+> **升级 `targetSdk` 前必须先确认 Capacitor 依赖链的 `compileSdk` 下限。**
+> `compileSdk` 不是冻结值，它只为编译期 API 存在，会随 Capacitor / androidx 升级被抬高（上面 1.19.1 的报错就是一次抬高）；
+> 真正冻结业务行为的是 `targetSdk`（当前 **35**）。所以往上抬 `targetSdk` 时，先跑一遍
+> `./gradlew.bat :app:assembleDebug` 确认依赖链仍接受当前 `compileSdk`，再把 `targetSdk` 的行为变更
+> （权限、后台限制、通知）单独过一遍；两件事不要合并成一次改动。
+
 ### 3. JDK 工具链
 
 Capacitor 9 的插件模块（`capacitor-android` / `capacitor-camera` / `capacitor-haptics` /
@@ -52,6 +58,13 @@ subprojects { subproject ->
 
 Android 字节码的 `source/target` 仍由各模块 `compileOptions` 决定，不会被抬到 25。
 团队装上 JDK 21 后删掉该段即可回到上游默认行为。
+
+> **若后续 CI 增加 Android 构建，必须显式钉 JDK 版本**，不要依赖 runner 默认 JDK。
+> 上面那段 toolchain 改写取的是「当前运行 Gradle 的 JDK」，runner 默认 JDK 一升级，字节码级别、
+> AGP 校验和 `keytool`/`apksigner` 行为就跟着漂，构建结果不可复现。
+> 对应 issue **#15**（CI 增加 Android 回归）：`assembleDebug` 断言无签名也能构建 + `aapt dump badging`
+> 断言 `sdkVersion=29` / `targetSdkVersion=35`；届时用 `actions/setup-java` 显式指定 `java-version`
+> （或在构建前 `java -version` 断言）把 JDK 钉死。
 
 ## 4. 构建入口（可复现）
 
