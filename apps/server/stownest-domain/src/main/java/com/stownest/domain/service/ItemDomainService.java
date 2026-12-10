@@ -55,6 +55,7 @@ public class ItemDomainService {
     private final EmbeddingPort embeddingPort;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTemplate readOnlyTxTemplate;
+    private final MediaAssetDomainService mediaAssetDomainService;
 
     public ItemDomainService(
             ItemMapper itemMapper,
@@ -76,6 +77,34 @@ public class ItemDomainService {
                 spaceDomainService,
                 embeddingPort,
                 null,
+                null,
+                null
+        );
+    }
+
+    public ItemDomainService(
+            ItemMapper itemMapper,
+            CompartmentMapper compartmentMapper,
+            FurnitureMapper furnitureMapper,
+            RoomMapper roomMapper,
+            HouseholdMemberMapper householdMemberMapper,
+            ActivityLogMapper activityLogMapper,
+            SpaceDomainService spaceDomainService,
+            EmbeddingPort embeddingPort,
+            ApplicationEventPublisher eventPublisher,
+            PlatformTransactionManager transactionManager
+    ) {
+        this(
+                itemMapper,
+                compartmentMapper,
+                furnitureMapper,
+                roomMapper,
+                householdMemberMapper,
+                activityLogMapper,
+                spaceDomainService,
+                embeddingPort,
+                eventPublisher,
+                transactionManager,
                 null
         );
     }
@@ -91,7 +120,8 @@ public class ItemDomainService {
             SpaceDomainService spaceDomainService,
             EmbeddingPort embeddingPort,
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
-            @Autowired(required = false) PlatformTransactionManager transactionManager
+            @Autowired(required = false) PlatformTransactionManager transactionManager,
+            @Autowired(required = false) MediaAssetDomainService mediaAssetDomainService
     ) {
         this.itemMapper = itemMapper;
         this.compartmentMapper = compartmentMapper;
@@ -102,6 +132,7 @@ public class ItemDomainService {
         this.spaceDomainService = spaceDomainService;
         this.embeddingPort = embeddingPort;
         this.eventPublisher = eventPublisher;
+        this.mediaAssetDomainService = mediaAssetDomainService;
         if (transactionManager != null) {
             TransactionTemplate tpl = new TransactionTemplate(transactionManager);
             tpl.setReadOnly(true);
@@ -205,6 +236,21 @@ public class ItemDomainService {
             LocalDate expireAt,
             boolean seasonal
     ) {
+        return createItem(householdId, userId, compartmentId, name, category, expireDays, expireAt, seasonal, null);
+    }
+
+    @Transactional
+    public MutationResult createItem(
+            Long householdId,
+            Long userId,
+            Long compartmentId,
+            String name,
+            String category,
+            Integer expireDays,
+            LocalDate expireAt,
+            boolean seasonal,
+            String photoObjectKey
+    ) {
         CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
         if (comp == null || !householdId.equals(comp.getHouseholdId())) {
             throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
@@ -227,6 +273,20 @@ public class ItemDomainService {
         item.setVersion(1);
         itemMapper.insert(item);
 
+        if (photoObjectKey != null && !photoObjectKey.isBlank()) {
+            String confirmedKey = mediaAssetDomainService != null
+                    ? mediaAssetDomainService.confirmAndBindToItem(householdId, item.getId(), photoObjectKey)
+                    : MediaAssetDomainService.normalizeAndVerifyHouseholdKey(householdId, photoObjectKey);
+            item.setPhotoUrl(confirmedKey);
+            itemMapper.update(
+                    null,
+                    new LambdaUpdateWrapper<ItemEntity>()
+                            .eq(ItemEntity::getId, item.getId())
+                            .eq(ItemEntity::getHouseholdId, householdId)
+                            .set(ItemEntity::getPhotoUrl, confirmedKey)
+            );
+        }
+
         publishEmbeddingRequest(householdId, item);
 
         Map<Long, String> memberNames = loadMemberNames(householdId);
@@ -235,6 +295,73 @@ public class ItemDomainService {
         String summary = "AI 拍照入库了「" + item.getName() + "」";
 
         recordLog(householdId, userId, actorName, "ADD", summary, locationLabel);
+        int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
+        return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
+    }
+
+    @Transactional
+    public MutationResult updateItemPhoto(Long householdId, Long itemId, Long userId, String newPhotoObjectKey) {
+        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        String oldPhotoUrl = item.getPhotoUrl();
+        String confirmedKey = mediaAssetDomainService != null
+                ? mediaAssetDomainService.confirmAndBindToItem(householdId, itemId, newPhotoObjectKey)
+                : MediaAssetDomainService.normalizeAndVerifyHouseholdKey(householdId, newPhotoObjectKey);
+
+        if (mediaAssetDomainService != null && oldPhotoUrl != null && !oldPhotoUrl.isBlank() && !oldPhotoUrl.equals(confirmedKey)) {
+            mediaAssetDomainService.markItemMediaDeleted(householdId, itemId, oldPhotoUrl);
+        }
+
+        int currentVer = item.getVersion() == null ? 1 : item.getVersion();
+        Instant now = Instant.now();
+        int updated = itemMapper.update(
+                null,
+                new LambdaUpdateWrapper<ItemEntity>()
+                        .eq(ItemEntity::getId, itemId)
+                        .eq(ItemEntity::getHouseholdId, householdId)
+                        .eq(ItemEntity::getVersion, currentVer)
+                        .set(ItemEntity::getPhotoUrl, confirmedKey)
+                        .set(ItemEntity::getUpdatedBy, userId)
+                        .set(ItemEntity::getUpdatedAt, now)
+                        .set(ItemEntity::getVersion, currentVer + 1)
+        );
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
+        }
+
+        item.setPhotoUrl(confirmedKey);
+        item.setUpdatedBy(userId);
+        item.setUpdatedAt(now);
+        item.setVersion(currentVer + 1);
+
+        Map<Long, String> memberNames = loadMemberNames(householdId);
+        String actorName = memberNames.getOrDefault(userId, "我");
+        CompartmentEntity comp = compartmentMapper.selectById(item.getCompartmentId());
+        String summary = "更新了「" + item.getName() + "」照片";
+        recordLog(householdId, userId, actorName, "UPDATE", summary, resolveLocationLabel(comp));
+        int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
+        return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
+    }
+
+    @Transactional
+    public MutationResult deleteItem(Long householdId, Long itemId, Long userId) {
+        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        if (mediaAssetDomainService != null) {
+            mediaAssetDomainService.markItemMediaDeleted(householdId, itemId, item.getPhotoUrl());
+        }
+        int deleted = itemMapper.delete(
+                new LambdaQueryWrapper<ItemEntity>()
+                        .eq(ItemEntity::getId, itemId)
+                        .eq(ItemEntity::getHouseholdId, householdId)
+        );
+        if (deleted == 0) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "物品不存在或已被删除");
+        }
+
+        Map<Long, String> memberNames = loadMemberNames(householdId);
+        String actorName = memberNames.getOrDefault(userId, "我");
+        CompartmentEntity comp = compartmentMapper.selectById(item.getCompartmentId());
+        String summary = "删除了「" + item.getName() + "」";
+        recordLog(householdId, userId, actorName, "DELETE", summary, resolveLocationLabel(comp));
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
     }
