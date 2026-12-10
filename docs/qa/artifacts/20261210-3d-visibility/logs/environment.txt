@@ -1,0 +1,39 @@
+# QA-BUG-040 定性环境快照（2026-12-10T13:09:56-08:00 宿主时间）
+
+## emulator 启动参数
+C:\Users\Benjamin\AppData\Local\Android\Sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64.exe -avd Medium_Phone_API_37.0 -no-snapshot-save -gpu host -no-boot-anim -no-audio
+
+## adb devices -l
+List of devices attached
+emulator-5554          device product:sdk_gphone64_x86_64 model:sdk_gphone64_x86_64 device:emu64xa transport_id:2
+
+
+## AVD / Android
+17
+37
+Physical size: 1080x2400
+Physical density: 420
+
+## WebView 版本
+  Current WebView package (name, version): (com.google.android.webview, 145.0.7632.218)
+    Valid package com.google.android.webview (versionName: 145.0.7632.218, versionCode: 763221809, targetSdkVersion: 36) is  installed/enabled for all users
+
+## 被测 APK
+# 设备上安装的包（APK 构建产物在 C:/Users/Benjamin/orca/projects/StowNest，不入库）
+$ adb shell dumpsys package com.stownest.app | grep -E "versionName|versionCode|firstInstallTime|lastUpdateTime"
+    versionCode=1 minSdk=29 targetSdk=35
+    versionName=0.1.0
+$ sha256sum C:/Users/Benjamin/orca/projects/StowNest/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+c176eede04c4e0d7bc7610f27dbab99030c243d8d239f9ec26f5f623ed808923  app-debug.apk (18,733,910 bytes)
+
+## SurfaceFlinger 中的应用层（单个 App surface）
+RequestedLayerState{ActivityRecord{63108461 u0 com.stownest.app/.MainActivity t43}#129 parentId=128}
+RequestedLayerState{1728984 ActivityRecordInputSink com.stownest.app/.MainActivity#133 parentId=129 z=-2147483648}
+RequestedLayerState{VRI-com.stownest.app/com.stownest.app.MainActivity#137 parentId=136}
+RequestedLayerState{1d5ba6c com.stownest.app/com.stownest.app.MainActivity#136 parentId=129}
+
+## adb forward
+emulator-5554 tcp:9222 localabstract:webview_devtools_remote_5835
+
+    versionCode=1 minSdk=29 targetSdk=35
+    versionName=0.1.0

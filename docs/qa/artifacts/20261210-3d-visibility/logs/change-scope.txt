@@ -1,0 +1,13 @@
+# QA-BUG-040 定性的改动面证据（生成时间：2026-12-10T13:11:40-08:00）
+
+$ git diff --name-only origin/master -- apps/
+(空 = 业务代码零改动)
+
+$ git diff --name-only origin/master -- tests/e2e/specs
+(空 = golden 基线 / E2E 断言零改动)
+
+$ git diff --stat origin/master
+warning: in the working copy of '.gitignore', CRLF will be replaced by LF the next time Git touches it
+ .gitignore                                       |   2 +
+ tests/e2e-android/tools/probe-3d-compositing.mjs | 345 +++++++++++++++++++----
+ 2 files changed, 297 insertions(+), 50 deletions(-)

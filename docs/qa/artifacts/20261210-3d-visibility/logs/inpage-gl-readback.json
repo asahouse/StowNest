@@ -1,0 +1,438 @@
+{
+  "method": "in-page (no screencap)",
+  "installedDrawHook": true,
+  "drawsSeen": 2440,
+  "framesSampled": 5,
+  "samples": [
+    {
+      "bufferSize": [
+        822,
+        988
+      ],
+      "clearColorRGBA": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 812136,
+      "alphaNonZero": 729261,
+      "alphaNonZeroPercent": 89.7954,
+      "fullyOpaque": 728634,
+      "rgbNonClear": 729261,
+      "rgbNonClearPercent": 89.7954,
+      "distinctColorsSampled": 87,
+      "contentBBox": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 821,
+        "maxY": 904
+      },
+      "centerPixel": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "cornerTL": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerTR": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerBL": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cornerBR": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "t": 3209601
+    },
+    {
+      "bufferSize": [
+        822,
+        988
+      ],
+      "clearColorRGBA": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 812136,
+      "alphaNonZero": 729261,
+      "alphaNonZeroPercent": 89.7954,
+      "fullyOpaque": 728634,
+      "rgbNonClear": 729261,
+      "rgbNonClearPercent": 89.7954,
+      "distinctColorsSampled": 87,
+      "contentBBox": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 821,
+        "maxY": 904
+      },
+      "centerPixel": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "cornerTL": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerTR": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerBL": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cornerBR": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "t": 3209736
+    },
+    {
+      "bufferSize": [
+        822,
+        988
+      ],
+      "clearColorRGBA": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 812136,
+      "alphaNonZero": 728872,
+      "alphaNonZeroPercent": 89.7475,
+      "fullyOpaque": 728250,
+      "rgbNonClear": 728872,
+      "rgbNonClearPercent": 89.7475,
+      "distinctColorsSampled": 77,
+      "contentBBox": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 821,
+        "maxY": 901
+      },
+      "centerPixel": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "cornerTL": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerTR": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerBL": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cornerBR": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "t": 3209856
+    },
+    {
+      "bufferSize": [
+        822,
+        988
+      ],
+      "clearColorRGBA": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 812136,
+      "alphaNonZero": 728249,
+      "alphaNonZeroPercent": 89.6708,
+      "fullyOpaque": 727621,
+      "rgbNonClear": 728249,
+      "rgbNonClearPercent": 89.6708,
+      "distinctColorsSampled": 83,
+      "contentBBox": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 821,
+        "maxY": 897
+      },
+      "centerPixel": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "cornerTL": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerTR": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerBL": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cornerBR": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "t": 3210004
+    },
+    {
+      "bufferSize": [
+        822,
+        988
+      ],
+      "clearColorRGBA": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "total": 812136,
+      "alphaNonZero": 727767,
+      "alphaNonZeroPercent": 89.6115,
+      "fullyOpaque": 727143,
+      "rgbNonClear": 727767,
+      "rgbNonClearPercent": 89.6115,
+      "distinctColorsSampled": 81,
+      "contentBBox": {
+        "minX": 0,
+        "minY": 0,
+        "maxX": 821,
+        "maxY": 894
+      },
+      "centerPixel": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "cornerTL": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerTR": [
+        139,
+        130,
+        116,
+        255
+      ],
+      "cornerBL": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cornerBR": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "t": 3210152
+    }
+  ],
+  "toDataURL": [
+    {
+      "length": 76326,
+      "bytes": 57245,
+      "head": "data:image/png;base64,iVBORw0KGgoAAAANSU",
+      "t": 3209634,
+      "sha1_12": "e19e766e25c1"
+    },
+    {
+      "length": 76326,
+      "bytes": 57245,
+      "head": "data:image/png;base64,iVBORw0KGgoAAAANSU",
+      "t": 3209765,
+      "sha1_12": "e19e766e25c1"
+    },
+    {
+      "length": 61718,
+      "bytes": 46289,
+      "head": "data:image/png;base64,iVBORw0KGgoAAAANSU",
+      "t": 3209890,
+      "sha1_12": "75bdfb247d07"
+    },
+    {
+      "length": 63478,
+      "bytes": 47609,
+      "head": "data:image/png;base64,iVBORw0KGgoAAAANSU",
+      "t": 3210041,
+      "sha1_12": "955f30816ed1"
+    },
+    {
+      "length": 61134,
+      "bytes": 45851,
+      "head": "data:image/png;base64,iVBORw0KGgoAAAANSU",
+      "t": 3210189,
+      "sha1_12": "8d9e9f04720d"
+    }
+  ],
+  "drawImageReadback": [
+    {
+      "nonClearAlpha": 729261,
+      "nonClearAlphaPercent": 89.7954,
+      "distinctColorsSampled": 128,
+      "center": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "t": 3209665
+    },
+    {
+      "nonClearAlpha": 729261,
+      "nonClearAlphaPercent": 89.7954,
+      "distinctColorsSampled": 128,
+      "center": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "t": 3209792
+    },
+    {
+      "nonClearAlpha": 728872,
+      "nonClearAlphaPercent": 89.7475,
+      "distinctColorsSampled": 118,
+      "center": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "t": 3209920
+    },
+    {
+      "nonClearAlpha": 728249,
+      "nonClearAlphaPercent": 89.6708,
+      "distinctColorsSampled": 112,
+      "center": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "t": 3210070
+    },
+    {
+      "nonClearAlpha": 727767,
+      "nonClearAlphaPercent": 89.6115,
+      "distinctColorsSampled": 119,
+      "center": [
+        133,
+        126,
+        114,
+        255
+      ],
+      "t": 3210218
+    }
+  ],
+  "naiveRafReadPixels": {
+    "bufferSize": [
+      822,
+      988
+    ],
+    "clearColorRGBA": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "total": 812136,
+    "alphaNonZero": 0,
+    "alphaNonZeroPercent": 0,
+    "fullyOpaque": 0,
+    "rgbNonClear": 0,
+    "rgbNonClearPercent": 0,
+    "distinctColorsSampled": 1,
+    "contentBBox": null,
+    "centerPixel": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "cornerTL": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "cornerTR": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "cornerBL": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "cornerBR": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "errors": []
+}

@@ -1,0 +1,384 @@
+{
+  "canvasRectCss": {
+    "x": 0,
+    "y": 0,
+    "w": 411,
+    "h": 494
+  },
+  "inner": [
+    411,
+    914
+  ],
+  "rounds": [
+    {
+      "round": 0,
+      "hashes": {
+        "adb": "5decfc6e8991",
+        "fsFalse": "c935f14d0054",
+        "fsTrue": "e18a12d0859e"
+      },
+      "stats": {
+        "adb": {
+          "size": [
+            1080,
+            2400
+          ],
+          "region": [
+            0,
+            0,
+            1080,
+            1297
+          ],
+          "total": 1400760,
+          "gridLikePercent": 24.88,
+          "woodLikePercent": 73.6,
+          "top5": [
+            [
+              "139,130,116",
+              286590
+            ],
+            [
+              "114,109,100",
+              157941
+            ],
+            [
+              "243,241,236",
+              106196
+            ],
+            [
+              "132,122,106",
+              76696
+            ],
+            [
+              "130,123,112",
+              67338
+            ]
+          ]
+        },
+        "cdpFromSurfaceFalse": {
+          "size": [
+            1080,
+            2400
+          ],
+          "region": [
+            0,
+            0,
+            1080,
+            1297
+          ],
+          "total": 1400760,
+          "gridLikePercent": 25.11,
+          "woodLikePercent": 73.37,
+          "top5": [
+            [
+              "139,130,116",
+              286590
+            ],
+            [
+              "114,109,100",
+              157941
+            ],
+            [
+              "243,241,236",
+              108839
+            ],
+            [
+              "132,122,106",
+              76696
+            ],
+            [
+              "130,123,112",
+              67338
+            ]
+          ]
+        },
+        "cdpFromSurfaceTrue": {
+          "size": [
+            1082,
+            2402
+          ],
+          "region": [
+            0,
+            0,
+            1082,
+            1298
+          ],
+          "total": 1404436,
+          "gridLikePercent": 94.86,
+          "woodLikePercent": 2.31,
+          "top5": [
+            [
+              "243,241,236",
+              958680
+            ],
+            [
+              "254,254,253",
+              69634
+            ],
+            [
+              "242,240,235",
+              56095
+            ],
+            [
+              "241,239,234",
+              39088
+            ],
+            [
+              "240,238,233",
+              30332
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "round": 1,
+      "hashes": {
+        "adb": "5decfc6e8991",
+        "fsFalse": "72c073d164b8",
+        "fsTrue": "6f8355d5fcfb"
+      },
+      "stats": {
+        "adb": {
+          "size": [
+            1080,
+            2400
+          ],
+          "region": [
+            0,
+            0,
+            1080,
+            1297
+          ],
+          "total": 1400760,
+          "gridLikePercent": 24.88,
+          "woodLikePercent": 73.6,
+          "top5": [
+            [
+              "139,130,116",
+              286590
+            ],
+            [
+              "114,109,100",
+              157941
+            ],
+            [
+              "243,241,236",
+              106196
+            ],
+            [
+              "132,122,106",
+              76696
+            ],
+            [
+              "130,123,112",
+              67338
+            ]
+          ]
+        },
+        "cdpFromSurfaceFalse": {
+          "size": [
+            1080,
+            2400
+          ],
+          "region": [
+            0,
+            0,
+            1080,
+            1297
+          ],
+          "total": 1400760,
+          "gridLikePercent": 25.1,
+          "woodLikePercent": 73.37,
+          "top5": [
+            [
+              "139,130,116",
+              286590
+            ],
+            [
+              "114,109,100",
+              157941
+            ],
+            [
+              "243,241,236",
+              108839
+            ],
+            [
+              "132,122,106",
+              76696
+            ],
+            [
+              "130,123,112",
+              67338
+            ]
+          ]
+        },
+        "cdpFromSurfaceTrue": {
+          "size": [
+            1082,
+            2402
+          ],
+          "region": [
+            0,
+            0,
+            1082,
+            1298
+          ],
+          "total": 1404436,
+          "gridLikePercent": 94.81,
+          "woodLikePercent": 2.31,
+          "top5": [
+            [
+              "243,241,236",
+              958607
+            ],
+            [
+              "254,254,253",
+              69379
+            ],
+            [
+              "242,240,235",
+              55872
+            ],
+            [
+              "241,239,234",
+              38984
+            ],
+            [
+              "240,238,233",
+              30253
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "round": 2,
+      "hashes": {
+        "adb": "001f8ba3d384",
+        "fsFalse": "2c1d1599fb12",
+        "fsTrue": "f2159e0b5ce8"
+      },
+      "stats": {
+        "adb": {
+          "size": [
+            1080,
+            2400
+          ],
+          "region": [
+            0,
+            0,
+            1080,
+            1297
+          ],
+          "total": 1400760,
+          "gridLikePercent": 24.87,
+          "woodLikePercent": 73.6,
+          "top5": [
+            [
+              "139,130,116",
+              286590
+            ],
+            [
+              "114,109,100",
+              157941
+            ],
+            [
+              "243,241,236",
+              106196
+            ],
+            [
+              "132,122,106",
+              76696
+            ],
+            [
+              "130,123,112",
+              67338
+            ]
+          ]
+        },
+        "cdpFromSurfaceFalse": {
+          "size": [
+            1080,
+            2400
+          ],
+          "region": [
+            0,
+            0,
+            1080,
+            1297
+          ],
+          "total": 1400760,
+          "gridLikePercent": 24.98,
+          "woodLikePercent": 73.37,
+          "top5": [
+            [
+              "139,130,116",
+              286590
+            ],
+            [
+              "114,109,100",
+              157941
+            ],
+            [
+              "243,241,236",
+              108839
+            ],
+            [
+              "132,122,106",
+              76696
+            ],
+            [
+              "130,123,112",
+              67338
+            ]
+          ]
+        },
+        "cdpFromSurfaceTrue": {
+          "size": [
+            1082,
+            2402
+          ],
+          "region": [
+            0,
+            0,
+            1082,
+            1298
+          ],
+          "total": 1404436,
+          "gridLikePercent": 94.9,
+          "woodLikePercent": 2.31,
+          "top5": [
+            [
+              "243,241,236",
+              958188
+            ],
+            [
+              "254,254,253",
+              68856
+            ],
+            [
+              "242,240,235",
+              55669
+            ],
+            [
+              "241,239,234",
+              38786
+            ],
+            [
+              "240,238,233",
+              30147
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "gfxinfoHead": "Applications Graphics Acceleration Info:\r\nUptime: 3796268 Realtime: 3796268\r\n\r\n** Graphics info for pid 2230 [com.stownest.app] **\r\n\r\nStats since: 37684497649ns\r\nTotal frames rendered: 191669\r\nJanky frames: 12892 (6.73%)\r\nJanky frames (legacy): 185127 (96.59%)\r\n50th percentile: 28ms\r\n90th percentile: 40ms\r\n95th percentile: 53ms\r\n99th percentile: 85ms\r\nNumber Missed Vsync: 2255\r\nNumber High input latency: 357135\r\nNumber Slow UI thread: 7291\r\nNumber Slow bitmap uploads: 103\r\nNumber Slow issue draw commands: 12889\r\nNumber Frame deadline missed: 12892\r\nNumber Frame deadline missed (legacy): 12872\r",
+  "surfaceFlingerLayers": [
+    "RequestedLayerState{VRI-com.stownest.app/com.stownest.app.MainActivity#98 parentId=97}",
+    "RequestedLayerState{d48f12c ActivityRecordInputSink com.stownest.app/.MainActivity#94 parentId=90 z=-2147483648}",
+    "RequestedLayerState{ActivityRecord{93472757 u0 com.stownest.app/.MainActivity t42}#90 parentId=89}",
+    "RequestedLayerState{15122ac com.stownest.app/com.stownest.app.MainActivity#97 parentId=90}"
+  ]
+}
