@@ -7,6 +7,7 @@ import TopOverlayBar from '@/components/TopOverlayBar.vue';
 import RoomScrubber from '@/components/RoomScrubber.vue';
 import SpaceCanvas from '@/components/SpaceCanvas.vue';
 import BottomSheetPanel from '@/components/BottomSheetPanel.vue';
+import HouseholdManageSheet from '@/components/HouseholdManageSheet.vue';
 import PhotoScanModal from '@/components/PhotoScanModal.vue';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 
@@ -88,6 +89,11 @@ function handleViewportBackgroundClick(): void {
       </div>
 
       <BottomSheetPanel />
+      <HouseholdManageSheet
+        :open="store.householdManageOpen"
+        @close="store.householdManageOpen = false"
+        @changed="store.refreshActiveSnapshot()"
+      />
       <PhotoScanModal />
     </template>
 

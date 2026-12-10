@@ -78,6 +78,8 @@ export const useSpaceStore = defineStore('space', () => {
   const addModalOpen = ref<boolean>(false);
   const splashVisible = ref<boolean>(true);
   const toastMessage = ref<string>('');
+  /** 家庭管理 BottomSheet 开关（成员/邀请码/退出/转让/解散） */
+  const householdManageOpen = ref<boolean>(false);
   const lastAiScanError = ref<AiScanErrorState | null>(null);
   let toastTimer: number | null = null;
   let unsubscribeSse: (() => void) | null = null;
@@ -255,6 +257,7 @@ export const useSpaceStore = defineStore('space', () => {
     activeTab.value = 'space';
     searchOpen.value = false;
     alertPopoverOpen.value = false;
+    householdManageOpen.value = false;
     inventoryFilter.value = 'all';
     lastAiScanError.value = null;
   }
@@ -742,6 +745,7 @@ export const useSpaceStore = defineStore('space', () => {
     searchOpen,
     alertPopoverOpen,
     addModalOpen,
+    householdManageOpen,
     splashVisible,
     toastMessage,
     lastAiScanError,
@@ -771,6 +775,7 @@ export const useSpaceStore = defineStore('space', () => {
     toggleTakeItem,
     addItem,
     scanPhotoWithAi,
-    createInviteCode
+    createInviteCode,
+    refreshActiveSnapshot
   };
 });
