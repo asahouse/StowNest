@@ -494,10 +494,26 @@ public class HouseholdDomainService {
         return newRole;
     }
 
+    /**
+     * 运维倒查口径：按「审计发生时的屋企 id」查解散审计行。
+     *
+     * <p>解散后 households / household_members 行已不存在，无法再做 {@code @RequireHouseholdRole} 鉴权，
+     * 因此不提供 HTTP 端点（否则等于允许枚举他人历史）；仅暴露 service + mapper 层供管理端/运维工具调用，
+     * 检索口径写在 docs/03-database-and-rbac.md。
+     */
+    public List<ActivityLogEntity> findDissolutionAudits(Long householdRefId) {
+        if (householdRefId == null) {
+            return List.of();
+        }
+        return activityLogMapper.selectByHouseholdRefIdAndAction(householdRefId, AUDIT_HOUSEHOLD_DISSOLVE);
+    }
+
     private void recordLog(Long householdId, Long actorUserId, String actionType, String summary, String location) {
         String actorName = resolveActorName(actorUserId);
         ActivityLogEntity log = new ActivityLogEntity();
         log.setHouseholdId(householdId);
+        // V7：审计留痕双写——household_id 解散后会被置空，household_ref_id 永久保留原始屋企 id。
+        log.setHouseholdRefId(householdId);
         log.setActorUserId(actorUserId);
         log.setActorName(actorName);
         log.setActionType(actionType);

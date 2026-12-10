@@ -54,7 +54,10 @@
 | `POST /households/{householdId}/invites/{inviteId}/revoke` | `ADMIN`（或创建者） | 撤销邀请码（`revoked_at` 置位）；已撤销 / 已过期一律幂等返回 `revoked=true`，不再 4xx |
 | `POST /households/{householdId}/leave` | `VIEWER` | 主动退出；**最后一名 `OWNER` 退出返回 409**「你是唯一屋主，请先转让屋企或解散」，其余角色可直接退出；成功写 `member_leave` 审计 |
 | `POST /households/{householdId}/transfer-owner` | `OWNER` | `{ targetUserId }`，目标必须是本屋企成员；同一事务内替换 `households.owner_user_id` 并把原 `OWNER` 降为 `ADMIN`、目标升为 `OWNER` |
-| `DELETE /households/{householdId}` | `OWNER` | 解散屋企，需 `{ confirmName }` 与屋企名**完全一致**（否则 400）；先写 `household_dissolve` 审计，再依赖既有 `ON DELETE CASCADE` 清理子树 |
+| `DELETE /households/{householdId}` | `OWNER` | 解散屋企，需 `{ confirmName }` 与屋企名**完全一致**（否则 400）；先写 `household_dissolve` 审计，再依赖既有 `ON DELETE CASCADE` 清理子树；V7 起该审计行**不随解散删除**（`household_id` 置空、`household_ref_id` 保留原 id），倒查口径见 `docs/03-database-and-rbac.md` §3.1，**不新增 HTTP 端点** |
+
+响应字段无变化：快照活动流 `logs[]` 仍为 `id / time / member / action / roomLabel / createdAt`，
+新增的 `householdRefId` 只落在库内供运维倒查，不下发前端，因此移动端类型无需同步。
 
 ### 3.1 邀请码兑换的并发与枚举防护（PKG-02）
 

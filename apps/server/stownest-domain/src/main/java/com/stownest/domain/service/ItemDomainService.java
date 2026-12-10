@@ -589,6 +589,8 @@ public class ItemDomainService {
     private void recordLog(Long householdId, Long userId, String actorName, String actionType, String summary, String loc) {
         ActivityLogEntity log = new ActivityLogEntity();
         log.setHouseholdId(householdId);
+        // V7：审计留痕双写，保证所有审计行都能按原屋企 id 倒查。
+        log.setHouseholdRefId(householdId);
         log.setActorUserId(userId);
         log.setActorName(actorName);
         log.setActionType(actionType);

@@ -311,6 +311,9 @@ class HouseholdManagementTest {
         ArgumentCaptor<ActivityLogEntity> captor = ArgumentCaptor.forClass(ActivityLogEntity.class);
         verify(activityLogMapper).insert(captor.capture());
         assertThat(captor.getValue().getActionType()).isEqualTo(HouseholdDomainService.AUDIT_HOUSEHOLD_DISSOLVE);
+        // V7：解散行写入时双写 household_ref_id，删除 households 后只有它还能指向原屋企。
+        assertThat(captor.getValue().getHouseholdId()).isEqualTo(HH);
+        assertThat(captor.getValue().getHouseholdRefId()).isEqualTo(HH);
         org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(activityLogMapper, householdMapper);
         inOrder.verify(activityLogMapper).insert(any(ActivityLogEntity.class));
         inOrder.verify(householdMapper).deleteById(HH);

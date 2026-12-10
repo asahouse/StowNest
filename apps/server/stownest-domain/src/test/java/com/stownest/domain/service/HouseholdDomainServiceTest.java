@@ -186,6 +186,7 @@ class HouseholdDomainServiceTest {
         assertThat(logCaptor.getValue().getActionType())
                 .isEqualTo(HouseholdDomainService.AUDIT_INVITE_REDEEM);
         assertThat(logCaptor.getValue().getHouseholdId()).isEqualTo(1001L);
+        assertThat(logCaptor.getValue().getHouseholdRefId()).isEqualTo(1001L);
         assertThat(logCaptor.getValue().getActorUserId()).isEqualTo(4L);
         assertThat(logCaptor.getValue().getLocationLabel()).isEqualTo("家庭管理 · 邀请码");
     }

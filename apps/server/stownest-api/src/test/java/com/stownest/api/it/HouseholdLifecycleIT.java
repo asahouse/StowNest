@@ -1,6 +1,10 @@
 package com.stownest.api.it;
 
 import tools.jackson.databind.JsonNode;
+import com.stownest.domain.entity.ActivityLogEntity;
+import com.stownest.domain.service.HouseholdDomainService;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +21,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,6 +57,12 @@ class HouseholdLifecycleIT extends AbstractStownestIT {
 
     @Autowired
     private StringRedisTemplate redis;
+
+    @Autowired
+    private HouseholdDomainService householdDomainService;
+
+    @Autowired
+    private Flyway flyway;
 
     private final HttpClient streamingClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
@@ -509,13 +520,119 @@ class HouseholdLifecycleIT extends AbstractStownestIT {
         assertThat(jdbc.queryForObject(
                 "SELECT COUNT(*) FROM activity_logs WHERE household_id = ? AND action_type = 'household_dissolve'",
                 Integer.class, householdId))
-                .as("解散审计行随屋企级联删除（既有 ON DELETE CASCADE，见交付报告遗留风险）")
+                .as("V7 起 household_id 由 ON DELETE SET NULL 置空，解散行不再挂当前归属")
                 .isZero();
+
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM activity_logs WHERE household_ref_id = ? AND action_type = 'household_dissolve'",
+                Integer.class, householdId))
+                .as("解散审计行必须保留，且可用 household_ref_id 倒查")
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT household_id FROM activity_logs WHERE household_ref_id = ? AND action_type = 'household_dissolve'",
+                Long.class, householdId))
+                .as("解散后 household_id 应为 NULL")
+                .isNull();
 
         HttpResponse<String> afterDissolve = http("GET",
                 "/api/v1/households/" + householdId + "/snapshot", owner.token(), null);
         assertThat(afterDissolve.statusCode()).as("解散后访问 403/404: %s", afterDissolve.body())
                 .isIn(403, 404);
+    }
+
+    @Test
+    @DisplayName("V7 审计留痕：解散行按 household_ref_id 倒查，普通成员活动流不报错且不含解散行")
+    void dissolveAuditIsRetrievableByHouseholdRefAndHiddenFromMemberFeed() {
+        Session owner = login("demo");
+        String name = "留痕倒查屋企";
+        long householdId = createHousehold(owner, name);
+
+        Session mom = login("mom");
+        String code = createInvite(owner, householdId, "MEMBER").path("inviteCode").asText();
+        assertThat(joinedHouseholdId(join(mom.token(), code))).isEqualTo(householdId);
+
+        // 解散前：普通成员活动流正常，邀请码兑换行可读，且所有审计行 ref 已对齐原 id
+        JsonNode feedBefore = json(http("GET",
+                "/api/v1/households/" + householdId + "/snapshot", mom.token(), null)).path("data").path("logs");
+        assertThat(feedBefore.size()).as("成员活动流应包含兑换审计").isPositive();
+        List<String> feedActions = new ArrayList<>();
+        for (JsonNode log : feedBefore) {
+            feedActions.add(log.path("action").asText());
+        }
+        assertThat(feedActions)
+                .anySatisfy(action -> assertThat(action).contains("通过邀请码加入了屋企"))
+                .allSatisfy(action -> assertThat(action).doesNotContain("解散了屋企"));
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM activity_logs WHERE household_id = ? "
+                        + "AND household_ref_id IS DISTINCT FROM household_id",
+                Integer.class, householdId))
+                .as("写入路径必须双写 household_ref_id = household_id")
+                .isZero();
+        assertThat(householdDomainService.findDissolutionAudits(householdId)).isEmpty();
+
+        HttpResponse<String> dissolved = http("DELETE", "/api/v1/households/" + householdId, owner.token(),
+                writeJson(Map.of("confirmName", name)));
+        assertThat(dissolved.statusCode()).as("解散失败: %s", dissolved.body()).isEqualTo(200);
+
+        // 倒查路径：service + mapper 按 household_ref_id 取解散行（不新增 HTTP 端点，见交付报告选择）
+        List<ActivityLogEntity> audits = householdDomainService.findDissolutionAudits(householdId);
+        assertThat(audits).hasSize(1);
+        ActivityLogEntity audit = audits.getFirst();
+        assertThat(audit.getActionType()).isEqualTo(HouseholdDomainService.AUDIT_HOUSEHOLD_DISSOLVE);
+        assertThat(audit.getHouseholdId()).as("解散后 household_id 由 ON DELETE SET NULL 置空").isNull();
+        assertThat(audit.getHouseholdRefId()).isEqualTo(householdId);
+        assertThat(audit.getSummary()).contains(name);
+        assertThat(audit.getActorUserId()).isEqualTo(owner.userId());
+        assertThat(audit.getLocationLabel()).isEqualTo("家庭管理 · 屋企设置");
+        assertThat(householdDomainService.findDissolutionAudits(householdId + 999_999L)).isEmpty();
+
+        // 解散后原成员读活动流：不报 500（403/404 是预期），且永远不会把解散行吐给普通成员
+        HttpResponse<String> feedAfter = http("GET",
+                "/api/v1/households/" + householdId + "/snapshot", mom.token(), null);
+        assertThat(feedAfter.statusCode()).as("解散后成员读流不得 500: %s", feedAfter.body()).isIn(403, 404);
+    }
+
+    @Test
+    @DisplayName("V7 迁移可重复执行：再次 migrate 不报错，且 schema 为可空 household_id + SET NULL 外键")
+    void v7MigrationIsRepeatableAndSchemaMatchesRetentionContract() {
+        MigrateResult second = flyway.migrate();
+        assertThat(second.migrationsExecuted)
+                .as("已应用的 V7 不得重复执行（IF EXISTS / IF NOT EXISTS 幂等写法）")
+                .isZero();
+        assertThat(second.success).isTrue();
+
+        assertThat(jdbc.queryForObject(
+                "SELECT is_nullable FROM information_schema.columns "
+                        + "WHERE table_name = 'activity_logs' AND column_name = 'household_id'",
+                String.class)).isEqualTo("YES");
+        assertThat(jdbc.queryForObject(
+                "SELECT is_nullable FROM information_schema.columns "
+                        + "WHERE table_name = 'activity_logs' AND column_name = 'household_ref_id'",
+                String.class)).isEqualTo("YES");
+
+        // confdeltype='n' 即 ON DELETE SET NULL；且 household_id 上只应剩一个外键
+        assertThat(jdbc.queryForObject(
+                "SELECT confdeltype FROM pg_constraint WHERE conname = 'fk_activity_logs_household_id'",
+                String.class)).isEqualTo("n");
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM pg_constraint c JOIN pg_attribute a "
+                        + "ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey) "
+                        + "WHERE c.conrelid = 'activity_logs'::regclass AND c.contype = 'f' "
+                        + "AND a.attname = 'household_id'",
+                Integer.class)).isEqualTo(1);
+
+        String refIndex = jdbc.queryForObject(
+                "SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_logs_household_ref'", String.class);
+        assertThat(refIndex)
+                .contains("household_ref_id")
+                .contains("created_at DESC");
+
+        assertThat(jdbc.queryForObject(
+                "SELECT COUNT(*) FROM activity_logs "
+                        + "WHERE household_id IS NOT NULL AND household_ref_id IS DISTINCT FROM household_id",
+                Integer.class))
+                .as("历史行回填后不得存在 ref 与当前归属不一致的审计行")
+                .isZero();
     }
 
     // ------------------------------------------------------------------ 邀请码列表 / 撤销
