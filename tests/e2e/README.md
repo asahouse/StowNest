@@ -57,6 +57,17 @@
   3. CI 用 `--reporter=list,json` 落盘，再由 `scripts/assert-golden-report.mjs` 断言 `expected=10 / skipped=0 / unexpected=0 / flaky=0`，
      防止有人把 `--project` 过滤器改成只跑单档视口（那样 spec 内的「汇总 18 张」断言不会触发）。
   任一张基线缺失时 Playwright 自身会写出 actual 图并失败，上述封装不会吞掉该失败。
+- **Playwright 调用方式（CI）**：CI 里一律用显式 Node 入口，不用 `npx` / PATH shim：
+  ```bash
+  cd tests/e2e
+  node ./node_modules/@playwright/test/cli.js test <args>
+  ```
+  原因：windows-latest runner + pnpm 的目录结构下，`npx playwright` 会把 `@playwright/test/cli.js` 的解析锚点算到仓库根的 `tests\`（少一层 `e2e\node_modules`），
+  直接以 `Cannot find module 'D:\a\StowNest\StowNest\tests\@playwright\test\cli.js'` 崩溃（job 约 45 秒即死、失败产物 336 字节、一个用例都没跑），
+  却容易被误读为「视觉回归失败」。调用前还会前置断言 `tests/e2e/node_modules/@playwright/test/cli.js` 存在，不存在即按基础设施失败退出。
+- **判定口径：零用例执行 = 基础设施失败**：`scripts/assert-golden-report.mjs` 在「报告文件不存在」或「报告里 `stats.expected === 0`」时，
+  一律打印含 `no tests executed / infrastructure failure` 的错误并以 `exit 1` 结束，明确标注 **不是视觉回归**；
+  只有真正跑起来的用例才按 `expected=10 / skipped=0 / unexpected=0 / flaky=0 / 18 张截图` 做等值断言。
 - **容器化基线（M3 事项，本次不做）**：后续计划用 `mcr.microsoft.com/playwright` 镜像统一渲染环境（Linux 容器内锁定字体与 GPU 软件光栅），
   届时基线可重新在容器内冻结，Golden 剧本即可回到与其它 E2E 同一个 job 执行，不再依赖 `windows-latest`。
 
