@@ -4,4 +4,8 @@
     <string name="title_activity_main">屋企 3D</string>
     <string name="package_name">com.stownest.app</string>
     <string name="custom_url_scheme">com.stownest.app</string>
+
+    <!-- 本地通知通道（Android 8.0+ / API 26+ 必需）：与 nativeBridge 的 channelId 保持一致 -->
+    <string name="notification_channel_reminders">临期提醒</string>
+    <string name="notification_channel_reminders_desc">每日 09:00 汇总即将过期物品的本地提醒</string>
 </resources>
