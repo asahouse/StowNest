@@ -14,6 +14,82 @@
   --amber: #D99B26;
   --amber-soft: #FDF5E6;
   --hairline: #E6E1D8;
+
+  /* === 扩展木质、空间与可读性增强变量 === */
+  --bg-studio-dot: #D9D4C9;
+  --bg-elevated: #FAF8F4;
+  --bg-muted-panel: #F8F6F1;
+  --wood-primary: #D4B284;
+  --wood-handle: #9C7C55;
+  --ink-secondary-strong: #5E5850;
+  --ink-muted-accessible: #6E685F;
+  --terracotta-hover: #BE5B35;
+  --terracotta-ink: #AE4722;
+  --amber-ink: #8E5D09;
+
+  /* === 业务状态色 === */
+  --status-expired: #C84B31;
+  --status-expired-soft: #FDECE8;
+  --status-expired-ink: #B03720;
+  --status-online: #3F6B42;
+  --status-online-soft: #EEF5EE;
+  --status-offline: #5E5850;
+  --status-offline-soft: #EFECE6;
+  --scrubber-return-bg: #1C1B19;
+
+  /* === VIEWER 只读态 === */
+  --viewer-disabled-bg: #F3F1EC;
+  --viewer-disabled-border: #E6E1D8;
+  --viewer-disabled-ink: #827B72;
+
+  /* === 8 色家庭成员莫兰迪头像色板 === */
+  --avatar-1: #BA532E;
+  --avatar-2: #5D7759;
+  --avatar-3: #556D85;
+  --avatar-4: #966824;
+  --avatar-5: #7D5C7E;
+  --avatar-6: #3F726B;
+  --avatar-7: #9B5463;
+  --avatar-8: #5A524A;
+
+  /* === Safe Area 默认兜底 === */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+@theme {
+  --color-studio: var(--bg-studio);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-elevated: var(--bg-elevated);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-secondary-strong: var(--ink-secondary-strong);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-muted-accessible: var(--ink-muted-accessible);
+  --color-wood-light: var(--wood-light);
+  --color-wood-mid: var(--wood-mid);
+  --color-wood-primary: var(--wood-primary);
+  --color-wood-handle: var(--wood-handle);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-hover: var(--terracotta-hover);
+  --color-terracotta-ink: var(--terracotta-ink);
+  --color-terracotta-soft: var(--terracotta-soft);
+  --color-amber: var(--amber);
+  --color-amber-ink: var(--amber-ink);
+  --color-amber-soft: var(--amber-soft);
+  --color-expired: var(--status-expired);
+  --color-expired-ink: var(--status-expired-ink);
+  --color-expired-soft: var(--status-expired-soft);
+  --color-online: var(--status-online);
+  --color-online-soft: var(--status-online-soft);
+  --color-hairline: var(--hairline);
+
+  --radius-sheet: 24px;
+  --radius-card: 16px;
+  --radius-item: 12px;
 }
 
 * {
@@ -101,4 +177,33 @@ body,
 
 .amber-pulse {
   animation: pulseRing 2s infinite;
+}
+
+/* 等宽数字：面积、剩余天数、数量、坐标防止刷新跳动 */
+.tabular-nums-strict {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 低端机降级：当 html 挂载 .low-end-gpu 或不支持 backdrop-filter 时关闭高斯模糊 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-pill {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+html.low-end-gpu .glass-pill {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Android 刘海/挖孔屏与全面屏手势条 Safe Area 工具类 */
+.pt-safe-top {
+  padding-top: max(0.875rem, var(--safe-top));
+}
+
+.pb-safe-bottom {
+  padding-bottom: var(--safe-bottom);
 }

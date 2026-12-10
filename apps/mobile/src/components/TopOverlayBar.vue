@@ -1,12 +1,50 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { AlertCircle, Box, ChevronDown, Maximize2, MousePointerClick, Search, X } from 'lucide-vue-next';
+import {
+  AlertCircle,
+  Box,
+  ChevronDown,
+  Eye,
+  Maximize2,
+  MousePointerClick,
+  Search,
+  X
+} from 'lucide-vue-next';
+import illuEmptySearch from '@/assets/illustrations/illu-empty-search.svg';
 import { useSpaceStore } from '@/stores/useSpaceStore';
+import { formatRoleLabel, getRoleBadgeClass, type SpaceLens } from '@/types/spatial';
 
 const store = useSpaceStore();
 const searchQuery = ref('');
 const searchInputRef = ref<HTMLInputElement | null>(null);
 const householdMenuOpen = ref(false);
+
+const lensOptions = computed(() => [
+  {
+    key: 'normal' as SpaceLens,
+    label: '常规视图',
+    dotClass: 'bg-[#2B2825]',
+    activeClass: 'bg-[#F3F1EC] text-[#2B2825] font-semibold',
+    metaText: '全屋暖木',
+    metaClass: 'text-[#5E5850]'
+  },
+  {
+    key: 'expiry' as SpaceLens,
+    label: '过期预警',
+    dotClass: 'bg-[#D99B26]',
+    activeClass: 'bg-[#FDF5E6] text-[#8E5D09] font-semibold ring-1 ring-[#D99B26]/35',
+    metaText: `${store.expiringCount} 件临期`,
+    metaClass: 'text-[#8E5D09] font-semibold tabular-nums-strict'
+  },
+  {
+    key: 'seasonal' as SpaceLens,
+    label: '换季整理',
+    dotClass: 'bg-[#D46B43]',
+    activeClass: 'bg-[#FBF0EB] text-[#AE4722] font-semibold ring-1 ring-[#D46B43]/35',
+    metaText: `${store.seasonalCount} 件换季`,
+    metaClass: 'text-[#AE4722] font-semibold tabular-nums-strict'
+  }
+]);
 
 const matchedItems = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
@@ -48,13 +86,14 @@ function pickSearchItem(itemId: string): void {
 </script>
 
 <template>
-  <div class="relative z-20 px-4 pt-3.5 md:px-6 md:pt-5 pointer-events-none flex flex-col gap-2.5 w-full">
+  <div class="relative z-20 px-4 pt-[max(0.875rem,env(safe-area-inset-top))] md:px-6 md:pt-5 pointer-events-none flex flex-col gap-2.5 w-full">
     <div class="flex items-center justify-between gap-2 pointer-events-auto">
       <!-- 左侧：品牌重播 + 多屋企切换胶囊 + 返回大视野 -->
       <div class="flex items-center gap-2 min-w-0">
         <button
           type="button"
-          class="flex items-center gap-2 px-3 py-2 rounded-2xl glass-pill hover:bg-white transition shrink-0"
+          data-testid="replay-splash-btn"
+          class="flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-2xl glass-pill hover:bg-white transition shrink-0"
           title="重播启动页"
           @click="store.splashVisible = true"
         >
@@ -68,28 +107,34 @@ function pickSearchItem(itemId: string): void {
         <div class="relative">
           <button
             type="button"
-            class="flex items-center gap-1 px-2.5 py-2 rounded-2xl glass-pill hover:bg-white text-[11px] font-medium text-[#2B2825] transition"
+            data-testid="household-switcher"
+            class="flex items-center gap-1.5 px-2.5 py-2 min-h-[40px] rounded-2xl glass-pill hover:bg-white text-[11px] font-medium text-[#2B2825] transition"
             @click.stop="householdMenuOpen = !householdMenuOpen"
           >
             <span class="truncate max-w-[72px]">{{ store.activeHousehold.name }}</span>
-            <span class="px-1.5 py-0.5 rounded-md bg-[#F3F1EC] text-[9px] text-[#756F67]">
-              {{ store.activeHousehold.myRole }}
+            <span
+              class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-medium"
+              :class="getRoleBadgeClass(store.activeHousehold.myRole)"
+            >
+              <Eye v-if="store.activeHousehold.myRole === 'VIEWER'" class="w-3 h-3 shrink-0" />
+              {{ formatRoleLabel(store.activeHousehold.myRole, true) }}
             </span>
             <ChevronDown class="w-3 h-3 text-[#756F67]" />
           </button>
 
           <div
             v-if="householdMenuOpen"
-            class="absolute left-0 top-[calc(100%+8px)] w-48 sheet-card rounded-2xl p-1.5 z-40"
+            class="absolute left-0 top-[calc(100%+8px)] w-52 sheet-card rounded-2xl p-1.5 z-40"
           >
             <button
               v-for="hh in store.households"
               :key="hh.householdId"
+              :data-testid="`household-option-${hh.householdId}`"
               type="button"
-              class="w-full px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between transition"
+              class="w-full px-3 py-2.5 rounded-xl text-left text-xs flex items-center justify-between transition"
               :class="
                 hh.householdId === store.activeHouseholdId
-                  ? 'bg-[#FBF0EB] text-[#D46B43] font-semibold'
+                  ? 'bg-[#FBF0EB] text-[#AE4722] font-semibold'
                   : 'text-[#2B2825] hover:bg-[#FAF8F4]'
               "
               @click="
@@ -98,7 +143,12 @@ function pickSearchItem(itemId: string): void {
               "
             >
               <span>{{ hh.name }}</span>
-              <span class="text-[10px] opacity-75">{{ hh.myRole }}</span>
+              <span
+                class="px-1.5 py-0.5 rounded-md text-[10px]"
+                :class="getRoleBadgeClass(hh.myRole)"
+              >
+                {{ formatRoleLabel(hh.myRole, true) }}
+              </span>
             </button>
           </div>
         </div>
@@ -106,7 +156,7 @@ function pickSearchItem(itemId: string): void {
         <button
           v-if="store.focusedMode"
           type="button"
-          class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#2B2825] hover:bg-[#D46B43] text-white text-xs font-medium shadow-lg transition shrink-0"
+          class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-2xl bg-[#2B2825] hover:bg-[#D46B43] text-white text-xs font-medium shadow-lg transition shrink-0"
           @click="store.returnToRoomOverview"
         >
           <Maximize2 class="w-3.5 h-3.5" />
@@ -114,28 +164,34 @@ function pickSearchItem(itemId: string): void {
         </button>
       </div>
 
-      <!-- 右侧：极简叹号提醒（含空间滤镜与操作提示） + 折叠搜索图标 -->
-      <div class="relative flex items-center gap-2 shrink-0">
+      <!-- 右侧：极简叹号提醒（含空间滤镜与操作提示） + 折叠搜索图标（44×44 dp 触摸热区） -->
+      <div class="relative flex items-center gap-1 shrink-0">
         <button
           type="button"
-          class="relative glass-pill hover:bg-white w-9 h-9 rounded-full flex items-center justify-center text-[#2B2825] transition shrink-0"
-          :class="{
-            'ring-2 ring-[#D99B26] text-[#B27912]': store.lens === 'expiry',
-            'ring-2 ring-[#D46B43] text-[#D46B43]': store.lens === 'seasonal'
-          }"
+          data-testid="alert-toggle-btn"
+          class="relative w-11 h-11 flex items-center justify-center shrink-0"
           title="空间提醒（过期预警与换季）"
           @click.stop="toggleAlert"
         >
-          <AlertCircle class="w-4 h-4" />
           <span
-            v-if="store.expiringCount > 0"
-            class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#D99B26] border-2 border-white amber-pulse"
-          />
+            class="relative glass-pill hover:bg-white w-9 h-9 rounded-full flex items-center justify-center text-[#2B2825] transition"
+            :class="{
+              'ring-2 ring-[#D99B26] text-[#8E5D09]': store.lens === 'expiry',
+              'ring-2 ring-[#D46B43] text-[#AE4722]': store.lens === 'seasonal'
+            }"
+          >
+            <AlertCircle class="w-4 h-4" />
+            <span
+              v-if="store.expiringCount > 0"
+              class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#D99B26] border-2 border-white amber-pulse"
+            />
+          </span>
         </button>
 
         <div
           v-if="store.alertPopoverOpen"
-          class="absolute right-11 top-[calc(100%+8px)] w-56 sheet-card rounded-2xl p-2.5 z-40"
+          data-testid="alert-popover"
+          class="absolute right-12 top-[calc(100%+6px)] w-56 sheet-card rounded-2xl p-2.5 z-40"
         >
           <div class="flex items-center justify-between px-1.5 pb-2 mb-1.5 border-b border-[#F2EFE8]">
             <span class="text-[11px] font-semibold text-[#2B2825]">空间状态提醒</span>
@@ -152,66 +208,27 @@ function pickSearchItem(itemId: string): void {
 
           <div class="flex flex-col gap-1">
             <button
+              v-for="lensItem in lensOptions"
+              :key="lensItem.key"
+              :data-testid="`lens-btn-${lensItem.key}`"
               type="button"
               class="w-full px-2.5 py-2 rounded-xl text-xs transition flex items-center justify-between"
               :class="
-                store.lens === 'normal'
-                  ? 'bg-[#F3F1EC] text-[#2B2825] font-semibold'
+                store.lens === lensItem.key
+                  ? lensItem.activeClass
                   : 'text-[#756F67] hover:bg-[#FAF8F4]'
               "
               @click="
-                store.setLens('normal');
+                store.setLens(lensItem.key);
                 store.alertPopoverOpen = false;
               "
             >
               <span class="flex items-center gap-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#2B2825]" />
-                常规视图
+                <span class="w-1.5 h-1.5 rounded-full" :class="lensItem.dotClass" />
+                {{ lensItem.label }}
               </span>
-              <span class="text-[10px] opacity-70">全屋暖木</span>
-            </button>
-
-            <button
-              type="button"
-              class="w-full px-2.5 py-2 rounded-xl text-xs transition flex items-center justify-between"
-              :class="
-                store.lens === 'expiry'
-                  ? 'bg-[#FDF5E6] text-[#9C6B14] font-semibold ring-1 ring-[#D99B26]/35'
-                  : 'text-[#756F67] hover:bg-[#FAF8F4]'
-              "
-              @click="
-                store.setLens('expiry');
-                store.alertPopoverOpen = false;
-              "
-            >
-              <span class="flex items-center gap-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#D99B26]" />
-                过期预警
-              </span>
-              <span class="text-[10px] text-[#B27912] font-semibold">
-                {{ store.expiringCount }} 件临期
-              </span>
-            </button>
-
-            <button
-              type="button"
-              class="w-full px-2.5 py-2 rounded-xl text-xs transition flex items-center justify-between"
-              :class="
-                store.lens === 'seasonal'
-                  ? 'bg-[#FBF0EB] text-[#B8542E] font-semibold ring-1 ring-[#D46B43]/35'
-                  : 'text-[#756F67] hover:bg-[#FAF8F4]'
-              "
-              @click="
-                store.setLens('seasonal');
-                store.alertPopoverOpen = false;
-              "
-            >
-              <span class="flex items-center gap-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#D46B43]" />
-                换季整理
-              </span>
-              <span class="text-[10px] text-[#D46B43] font-semibold">
-                {{ store.seasonalCount }} 件换季
+              <span class="text-[10px]" :class="lensItem.metaClass">
+                {{ lensItem.metaText }}
               </span>
             </button>
           </div>
@@ -229,11 +246,14 @@ function pickSearchItem(itemId: string): void {
         <button
           v-if="!store.searchOpen"
           type="button"
-          class="glass-pill hover:bg-white w-9 h-9 rounded-full flex items-center justify-center text-[#2B2825] transition shrink-0"
+          data-testid="search-toggle-btn"
+          class="w-11 h-11 flex items-center justify-center shrink-0"
           title="搜索全屋物品"
           @click.stop="toggleSearch(true)"
         >
-          <Search class="w-4 h-4" />
+          <span class="glass-pill hover:bg-white w-9 h-9 rounded-full flex items-center justify-center text-[#2B2825] transition">
+            <Search class="w-4 h-4" />
+          </span>
         </button>
       </div>
     </div>
@@ -245,6 +265,7 @@ function pickSearchItem(itemId: string): void {
         <input
           ref="searchInputRef"
           v-model="searchQuery"
+          data-testid="search-input"
           type="text"
           placeholder="搜物品或房间，如“感冒药”“护照”“羽绒服”..."
           class="w-full bg-transparent text-sm text-[#2B2825] placeholder-[#A49E95] focus:outline-none"
@@ -253,7 +274,7 @@ function pickSearchItem(itemId: string): void {
         />
         <button
           type="button"
-          class="text-[#756F67] hover:text-[#2B2825] p-0.5 rounded-full hover:bg-[#F3F1EC] transition"
+          class="text-[#756F67] hover:text-[#2B2825] p-1 rounded-full hover:bg-[#F3F1EC] transition"
           title="收起搜索栏"
           @click="toggleSearch(false)"
         >
@@ -262,11 +283,24 @@ function pickSearchItem(itemId: string): void {
       </div>
 
       <div class="absolute left-0 right-0 top-[calc(100%+8px)] sheet-card rounded-2xl p-2 max-h-64 overflow-y-auto custom-scroll z-40">
-        <div v-if="!searchQuery.trim()" class="px-3 pt-1.5 pb-1 text-[10px] font-medium text-[#A49E95]">
+        <div v-if="!searchQuery.trim()" class="px-3 pt-1.5 pb-1 text-[10px] font-medium text-[#6E685F]">
           常找物品（直接输入关键词过滤）
         </div>
-        <div v-if="matchedItems.length === 0" class="p-3 text-xs text-[#A49E95] text-center">
-          没有找到“{{ searchQuery }}”，试试搜“药”“咖啡”“羽绒服”
+        <div v-if="matchedItems.length === 0" class="py-4 px-3 text-center">
+          <img
+            :src="illuEmptySearch"
+            alt="没有找到相关物品"
+            class="w-24 h-[72px] mx-auto mb-2 object-contain"
+          />
+          <div class="text-xs font-medium text-[#2B2825]">没有找到“{{ searchQuery }}”</div>
+          <div class="text-[11px] text-[#6E685F] mt-0.5">试试换个关键词，如“药”“护照”“冬被”</div>
+          <button
+            type="button"
+            class="mt-2.5 px-3 py-1 rounded-full bg-[#F3F1EC] hover:bg-[#EAE6DE] text-[11px] font-medium text-[#5E5850] transition"
+            @click="searchQuery = ''"
+          >
+            清空搜索词
+          </button>
         </div>
         <div v-else class="flex flex-col gap-1">
           <button
@@ -283,7 +317,7 @@ function pickSearchItem(itemId: string): void {
                 {{ store.locatePathForCompartment(it.compartmentId)?.furniture.shortName }}
               </div>
             </div>
-            <span class="text-[10px] font-medium text-[#D46B43] shrink-0">放大定位 →</span>
+            <span class="text-[11px] font-medium text-[#AE4722] shrink-0">放大定位 →</span>
           </button>
         </div>
       </div>

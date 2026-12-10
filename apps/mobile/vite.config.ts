@@ -10,6 +10,37 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
+  build: {
+    chunkSizeWarningLimit: 500,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-three',
+              test: /[\\/]node_modules[\\/]three[\\/]/,
+              priority: 40
+            },
+            {
+              name: 'vendor-vue',
+              test: /[\\/]node_modules[\\/](vue|@vue|pinia)[\\/]/,
+              priority: 30
+            },
+            {
+              name: 'vendor-telemetry',
+              test: /[\\/]node_modules[\\/]skywalking-client-js[\\/]/,
+              priority: 20
+            },
+            {
+              name: 'vendor-icons',
+              test: /[\\/]node_modules[\\/]lucide-vue-next[\\/]/,
+              priority: 10
+            }
+          ]
+        }
+      }
+    }
+  },
   server: {
     port: 5173,
     host: true,

@@ -8,12 +8,24 @@ import {
   type StorageItem
 } from '@/types/spatial';
 
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const MIN_ZOOM = 0.75;
+const MAX_ZOOM = 2.8;
+
+interface CompartmentStat {
+  count: number;
+  hasExp: boolean;
+  hasSeas: boolean;
+}
+
 interface CompartmentAnimHandle {
   compartmentId: string;
   drawerGroup: THREE.Group;
   basePos: THREE.Vector3;
   slideDir: THREE.Vector3;
   drawerMat: THREE.MeshStandardMaterial;
+  miniMeshes: THREE.Mesh[];
+  emptyPlate: THREE.Mesh;
   slideProgress: number;
 }
 
@@ -49,7 +61,8 @@ export interface ViewportCallbacks {
   onSelectFurniture: (furnitureId: string, compartmentId?: string) => void;
   onPinsUpdated: (pins: ProjectedPin[]) => void;
   onRenderMetrics?: (sample: RenderTelemetrySample) => void;
-  onWebGlError?: (reason: string) => void;
+  onWebGlError?: (errorKind: string, reason: string) => void;
+  onWebGlRestored?: () => void;
 }
 
 /**
@@ -71,6 +84,8 @@ export class SpaceViewportEngine {
   private handles: FurnitureVisualHandle[] = [];
   private latestState: ViewportStateInput | null = null;
   private currentRoomId: string | null = null;
+  private currentRoomSignature: string | null = null;
+  private compartmentStats = new Map<string, CompartmentStat>();
 
   private targetYaw = Math.PI / 4;
   private currentYaw = Math.PI / 4;
@@ -84,6 +99,10 @@ export class SpaceViewportEngine {
   private currentLookAt = new THREE.Vector3(0, 0.55, 0);
 
   private isDragging = false;
+  private wasPinching = false;
+  private activePointers = new Map<number, { x: number; y: number }>();
+  private pinchStartDist: number | null = null;
+  private pinchStartZoom = 1.0;
   private pointerDownPos = { x: 0, y: 0 };
   private lastPointer = { x: 0, y: 0 };
   private readonly raycaster = new THREE.Raycaster();
@@ -91,6 +110,7 @@ export class SpaceViewportEngine {
 
   private rafId: number | null = null;
   private disposed = false;
+  private contextLost = false;
   private lastMetricsEmitAt = 0;
 
   constructor(canvas: HTMLCanvasElement, container: HTMLElement, callbacks: ViewportCallbacks) {
@@ -118,6 +138,9 @@ export class SpaceViewportEngine {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -149,17 +172,50 @@ export class SpaceViewportEngine {
     this.updateCameraTransform();
   }
 
+  private computeRoomSignature(room: Room): string {
+    return JSON.stringify({
+      id: room.id,
+      w: room.size.w,
+      d: room.size.d,
+      furnitures: room.furnitures.map((f) => ({
+        id: f.id,
+        t: f.templateType,
+        p: f.pos,
+        s: f.size,
+        r: f.rotationY || 0,
+        c: f.compartments.map((c) => [c.id, c.localOffset, c.size, c.slideDir])
+      }))
+    });
+  }
+
   public syncState(input: ViewportStateInput): void {
     const roomChanged = this.currentRoomId !== input.room.id;
+    const nextSignature = this.computeRoomSignature(input.room);
+    const structureChanged = roomChanged || this.currentRoomSignature !== nextSignature;
     const prevFurId = this.latestState?.selectedFurnitureId;
     const prevFocused = this.latestState?.focusedMode;
     this.latestState = input;
 
-    if (roomChanged) {
+    this.compartmentStats.clear();
+    for (const item of input.items) {
+      let stat = this.compartmentStats.get(item.compartmentId);
+      if (!stat) {
+        stat = { count: 0, hasExp: false, hasSeas: false };
+        this.compartmentStats.set(item.compartmentId, stat);
+      }
+      stat.count += 1;
+      if (isExpiringSoon(item)) stat.hasExp = true;
+      if (item.seasonal) stat.hasSeas = true;
+    }
+
+    if (structureChanged) {
       this.currentRoomId = input.room.id;
+      this.currentRoomSignature = nextSignature;
       this.buildRoom(input.room);
-      this.targetZoom = 1.0;
-      this.targetLookAt.copy(this.overviewLookAt);
+      if (roomChanged) {
+        this.targetZoom = 1.0;
+        this.targetLookAt.copy(this.overviewLookAt);
+      }
     }
 
     if (input.focusedMode && input.selectedFurnitureId) {
@@ -205,7 +261,7 @@ export class SpaceViewportEngine {
   }
 
   public invalidate(): void {
-    if (this.disposed || this.rafId !== null) return;
+    if (this.disposed || this.contextLost || this.rafId !== null) return;
     this.rafId = window.requestAnimationFrame(this.tick);
   }
 
@@ -222,7 +278,7 @@ export class SpaceViewportEngine {
 
   private tick = (): void => {
     this.rafId = null;
-    if (this.disposed) return;
+    if (this.disposed || this.contextLost) return;
 
     let moving = false;
 
@@ -254,9 +310,9 @@ export class SpaceViewportEngine {
       for (const furHandle of this.handles) {
         const isFurFocused = s.focusedMode && furHandle.furniture.id === s.selectedFurnitureId;
         for (const comp of furHandle.compartments) {
-          const compItems = s.items.filter((it) => it.compartmentId === comp.compartmentId);
-          const hasExp = compItems.some((it) => isExpiringSoon(it));
-          const hasSeas = compItems.some((it) => it.seasonal);
+          const stat = this.compartmentStats.get(comp.compartmentId);
+          const hasExp = stat?.hasExp ?? false;
+          const hasSeas = stat?.hasSeas ?? false;
 
           const shouldOpen =
             (isFurFocused &&
@@ -318,20 +374,38 @@ export class SpaceViewportEngine {
   }
 
   private clearRoomGeometry(): void {
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
     this.roomGroup.traverse((obj) => {
       if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.LineSegments) {
-        obj.geometry.dispose();
+        geometries.add(obj.geometry);
         if (Array.isArray(obj.material)) {
-          obj.material.forEach((m) => m.dispose());
-        } else {
-          obj.material.dispose();
+          obj.material.forEach((m) => materials.add(m));
+        } else if (obj.material) {
+          materials.add(obj.material);
         }
       }
     });
-    while (this.roomGroup.children.length > 0) {
-      this.roomGroup.remove(this.roomGroup.children[0]);
-    }
+    geometries.forEach((g) => g.dispose());
+    materials.forEach((m) => m.dispose());
+    this.roomGroup.clear();
     this.handles = [];
+  }
+
+  private addOutlineBox(
+    parent: THREE.Object3D,
+    w: number,
+    h: number,
+    d: number,
+    pos: [number, number, number],
+    mat: THREE.LineBasicMaterial
+  ): void {
+    const tempBox = new THREE.BoxGeometry(w + 0.005, h + 0.005, d + 0.005);
+    const edges = new THREE.EdgesGeometry(tempBox);
+    tempBox.dispose();
+    const lines = new THREE.LineSegments(edges, mat);
+    lines.position.set(pos[0], pos[1], pos[2]);
+    parent.add(lines);
   }
 
   private buildRoom(room: Room): void {
@@ -343,6 +417,7 @@ export class SpaceViewportEngine {
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xf0ece4, roughness: 0.92 });
     const floorMat = new THREE.MeshStandardMaterial({ color: 0xe3ddd2, roughness: 0.9 });
     const lineMat = new THREE.LineBasicMaterial({ color: 0xbdb4a5, transparent: true, opacity: 0.85 });
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0xb8afa0, transparent: true, opacity: 0.75 });
 
     const floor = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.16, rd), floorMat);
     floor.position.set(0, -0.08, 0);
@@ -386,73 +461,144 @@ export class SpaceViewportEngine {
       )
     );
 
-    const rug = new THREE.Mesh(
-      new THREE.BoxGeometry(rw * 0.48, 0.02, rd * 0.36),
-      new THREE.MeshStandardMaterial({ color: 0xd8cfc1, roughness: 0.96 })
-    );
-    rug.position.set(0.2, 0.01, 0.6);
-    rug.receiveShadow = true;
-    this.roomGroup.add(rug);
+    const isWetArea = /厨房|阳台|卫/.test(room.name) || /kitchen|balcony|bath/i.test(room.id);
+    if (isWetArea) {
+      const tileMat = new THREE.LineBasicMaterial({ color: 0xd0c8b9, transparent: true, opacity: 0.55 });
+      const step = 0.6;
+      const pts: THREE.Vector3[] = [];
+      for (let x = -rw / 2 + step; x < rw / 2; x += step) {
+        pts.push(new THREE.Vector3(x, 0.005, -rd / 2), new THREE.Vector3(x, 0.005, rd / 2));
+      }
+      for (let z = -rd / 2 + step; z < rd / 2; z += step) {
+        pts.push(new THREE.Vector3(-rw / 2, 0.005, z), new THREE.Vector3(rw / 2, 0.005, z));
+      }
+      if (pts.length > 0) {
+        this.roomGroup.add(
+          new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), tileMat)
+        );
+      }
+    } else {
+      const rug = new THREE.Mesh(
+        new THREE.BoxGeometry(rw * 0.48, 0.015, rd * 0.36),
+        new THREE.MeshStandardMaterial({ color: 0xd8cfc1, roughness: 0.96 })
+      );
+      rug.position.set(0.2, 0.008, 0.6);
+      rug.receiveShadow = true;
+      this.roomGroup.add(rug);
+    }
 
     for (const fur of room.furnitures) {
       const group = new THREE.Group();
+      const rotRad = THREE.MathUtils.degToRad(fur.rotationY || 0);
       group.position.set(fur.pos[0], fur.pos[1], fur.pos[2]);
+      group.rotation.y = rotRad;
 
       const shellMat = new THREE.MeshStandardMaterial({
         color: 0xf4f0e8,
         roughness: 0.85,
-        transparent: true,
+        transparent: false,
         opacity: 1
       });
       const woodMat = new THREE.MeshStandardMaterial({
         color: 0xd4b284,
         roughness: 0.72,
-        transparent: true,
+        transparent: false,
         opacity: 1
       });
       const handleMat = new THREE.MeshStandardMaterial({
         color: 0x9c7c55,
-        roughness: 0.55
+        roughness: 0.55,
+        metalness: 0.15
       });
 
       const [sx, sy, sz] = fur.size;
-      const shell = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), shellMat);
-      shell.castShadow = true;
-      shell.receiveShadow = true;
-      shell.userData = { furnitureId: fur.id };
-      group.add(shell);
-
-      const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(sx + 0.005, sy + 0.005, sz + 0.005));
-      group.add(
-        new THREE.LineSegments(
-          edges,
-          new THREE.LineBasicMaterial({ color: 0xb8afa0, transparent: true, opacity: 0.75 })
-        )
-      );
+      const addPart = (
+        w: number,
+        h: number,
+        d: number,
+        mat: THREE.Material,
+        pos: [number, number, number],
+        withEdge = false
+      ): THREE.Mesh => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(pos[0], pos[1], pos[2]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData = { furnitureId: fur.id };
+        group.add(mesh);
+        if (withEdge) {
+          this.addOutlineBox(group, w, h, d, pos, edgeMat);
+        }
+        return mesh;
+      };
 
       if (fur.templateType === 'bed_storage') {
-        const mattress = new THREE.Mesh(
-          new THREE.BoxGeometry(sx * 0.94, 0.22, sz * 0.94),
-          new THREE.MeshStandardMaterial({ color: 0xe8e1d5, roughness: 0.92 })
-        );
-        mattress.position.set(0, sy / 2 + 0.11, 0);
-        mattress.castShadow = true;
-        mattress.userData = { furnitureId: fur.id };
-        group.add(mattress);
+        addPart(sx, sy, sz, shellMat, [0, 0, 0], true);
 
-        const pillow = new THREE.Mesh(
-          new THREE.BoxGeometry(sx * 0.65, 0.12, 0.42),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 })
+        const headboardMat = new THREE.MeshStandardMaterial({ color: 0xe5dfd3, roughness: 0.9 });
+        addPart(sx, 0.62, 0.09, headboardMat, [0, sy / 2 + 0.31, -sz / 2 + 0.045]);
+
+        const mattressMat = new THREE.MeshStandardMaterial({ color: 0xefebe2, roughness: 0.92 });
+        addPart(sx * 0.94, 0.2, sz * 0.92, mattressMat, [0, sy / 2 + 0.1, 0.03]);
+
+        const pillowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+        addPart(sx * 0.36, 0.11, 0.36, pillowMat, [-sx * 0.22, sy / 2 + 0.25, -sz * 0.28]);
+        addPart(sx * 0.36, 0.11, 0.36, pillowMat, [sx * 0.22, sy / 2 + 0.25, -sz * 0.28]);
+      } else if (fur.templateType === 'desk') {
+        const topH = 0.055;
+        const legH = sy - topH;
+        const legSize = 0.055;
+        const legX = sx / 2 - 0.045;
+        const legZ = sz / 2 - 0.045;
+
+        addPart(sx, topH, sz, woodMat, [0, sy / 2 - topH / 2, 0], true);
+        addPart(legSize, legH, legSize, handleMat, [-legX, -topH / 2, -legZ]);
+        addPart(legSize, legH, legSize, handleMat, [legX, -topH / 2, -legZ]);
+        addPart(legSize, legH, legSize, handleMat, [-legX, -topH / 2, legZ]);
+        addPart(legSize, legH, legSize, handleMat, [legX, -topH / 2, legZ]);
+
+        const apronH = Math.min(sy * 0.44, 0.34);
+        addPart(
+          sx * 0.9,
+          apronH,
+          Math.max(0.2, sz - 0.08),
+          shellMat,
+          [0, sy / 2 - topH - apronH / 2, -0.02],
+          true
         );
-        pillow.position.set(0, sy / 2 + 0.26, -sz * 0.28);
-        pillow.userData = { furnitureId: fur.id };
-        group.add(pillow);
+        addPart(0.08, 0.11, 0.08, handleMat, [-sx * 0.34, sy / 2 + 0.055, -sz * 0.22]);
+      } else if (fur.templateType === 'low_console') {
+        const legH = Math.min(0.14, sy * 0.24);
+        const bodyH = sy - legH;
+        const legX = sx / 2 - 0.08;
+        const legZ = sz / 2 - 0.08;
+
+        addPart(0.055, legH, 0.055, handleMat, [-legX, -sy / 2 + legH / 2, -legZ]);
+        addPart(0.055, legH, 0.055, handleMat, [legX, -sy / 2 + legH / 2, -legZ]);
+        addPart(0.055, legH, 0.055, handleMat, [-legX, -sy / 2 + legH / 2, legZ]);
+        addPart(0.055, legH, 0.055, handleMat, [legX, -sy / 2 + legH / 2, legZ]);
+
+        addPart(sx, bodyH, Math.max(0.2, sz - 0.04), shellMat, [0, legH / 2, -0.02], true);
+        addPart(sx, 0.024, sz, woodMat, [0, sy / 2 - 0.012, 0]);
+      } else if (fur.templateType === 'drawer_unit') {
+        const plinthH = Math.min(0.06, sy * 0.08);
+        addPart(sx * 0.92, plinthH, sz * 0.9, handleMat, [0, -sy / 2 + plinthH / 2, -0.01]);
+        addPart(sx, sy - plinthH, Math.max(0.2, sz - 0.04), shellMat, [0, plinthH / 2, -0.02], true);
+        addPart(sx, 0.022, sz, woodMat, [0, sy / 2 - 0.011, 0]);
+      } else if (fur.templateType === 'wall_cabinet') {
+        addPart(sx, sy, Math.max(0.2, sz - 0.03), shellMat, [0, 0, -0.015], true);
+        addPart(sx, 0.024, sz, woodMat, [0, sy / 2 - 0.012, 0]);
+        addPart(sx * 0.94, 0.024, 0.03, handleMat, [0, -sy / 2 + 0.012, sz / 2 - 0.015]);
       } else {
-        const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(sx * 0.92, sy * 0.9, 0.05), woodMat);
-        frontDoor.position.set(0, 0, sz / 2 + 0.01);
-        frontDoor.castShadow = true;
-        frontDoor.userData = { furnitureId: fur.id };
-        group.add(frontDoor);
+        // wardrobe_tall: 外框侧立柱与顶檐装饰，不遮挡内部抽屉与顶格滑出
+        const plinthH = 0.06;
+        const bodyH = sy - plinthH;
+        const stileW = Math.max(0.05, sx * 0.065);
+        addPart(sx * 0.94, plinthH, sz * 0.9, handleMat, [0, -sy / 2 + plinthH / 2, -0.01]);
+        addPart(sx, bodyH, Math.max(0.2, sz - 0.04), shellMat, [0, plinthH / 2, -0.02], true);
+        addPart(stileW, bodyH - 0.02, 0.035, woodMat, [-sx / 2 + stileW / 2, plinthH / 2, sz / 2 - 0.005]);
+        addPart(stileW, bodyH - 0.02, 0.035, woodMat, [sx / 2 - stileW / 2, plinthH / 2, sz / 2 - 0.005]);
+        addPart(sx, 0.045, 0.035, woodMat, [0, sy / 2 - 0.022, sz / 2 - 0.005]);
       }
 
       const compHandles: CompartmentAnimHandle[] = [];
@@ -463,22 +609,52 @@ export class SpaceViewportEngine {
 
         const drawerBox = new THREE.Mesh(new THREE.BoxGeometry(dw, dh, dd), drawerMat);
         drawerBox.castShadow = true;
+        drawerBox.receiveShadow = true;
         drawerBox.userData = { furnitureId: fur.id, compartmentId: comp.id };
         drawerGroup.add(drawerBox);
 
-        const miniColors = [0xfaf7f2, 0xe8dcc8, 0xf3e6d3];
+        const emptyPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(dw * 0.86, 0.012, dd * 0.82),
+          new THREE.MeshStandardMaterial({ color: 0xc4a478, roughness: 0.88 })
+        );
+        emptyPlate.position.set(0, dh / 2 + 0.006, 0);
+        emptyPlate.userData = { furnitureId: fur.id, compartmentId: comp.id };
+        emptyPlate.visible = false;
+        drawerGroup.add(emptyPlate);
+
+        const miniColors = [0xfaf7f2, 0xe8dcc8, 0xdfceb5];
+        const miniHeightScales = [0.44, 0.62, 0.52];
+        const miniMeshes: THREE.Mesh[] = [];
         for (let m = 0; m < 3; m++) {
+          const mh = dh * miniHeightScales[m];
           const mini = new THREE.Mesh(
-            new THREE.BoxGeometry(dw * 0.24, dh * 0.56, dd * 0.52),
+            new THREE.BoxGeometry(dw * 0.24, mh, dd * 0.52),
             new THREE.MeshStandardMaterial({ color: miniColors[m], roughness: 0.85 })
           );
-          mini.position.set((m - 1) * (dw * 0.28), dh * 0.16, 0);
+          mini.position.set((m - 1) * (dw * 0.28), dh * 0.2 + (mh - dh * 0.44) * 0.5, 0);
           mini.userData = { furnitureId: fur.id, compartmentId: comp.id };
           drawerGroup.add(mini);
+          miniMeshes.push(mini);
         }
 
-        const handle = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.26, 0.04, 0.05), handleMat);
-        handle.position.set(0, 0, dd / 2 + 0.03);
+        // 将配置的世界坐标系 slideDir 经逆旋转映射为家具局部正向，杜绝 rotationY 家具向墙外穿模
+        const slideDir = new THREE.Vector3(comp.slideDir[0], comp.slideDir[1], comp.slideDir[2]);
+        if (rotRad !== 0) {
+          slideDir.applyAxisAngle(Y_AXIS, -rotRad);
+        }
+
+        const isSideSlide = Math.abs(slideDir.x) > Math.abs(slideDir.z);
+        const handle = new THREE.Mesh(
+          isSideSlide
+            ? new THREE.BoxGeometry(0.05, 0.04, dd * 0.24)
+            : new THREE.BoxGeometry(dw * 0.26, 0.04, 0.05),
+          handleMat
+        );
+        if (isSideSlide) {
+          handle.position.set(Math.sign(slideDir.x || 1) * (dw / 2 + 0.025), 0, 0);
+        } else {
+          handle.position.set(0, 0, Math.sign(slideDir.z || 1) * (dd / 2 + 0.025));
+        }
         handle.userData = { furnitureId: fur.id, compartmentId: comp.id };
         drawerGroup.add(handle);
 
@@ -490,8 +666,10 @@ export class SpaceViewportEngine {
           compartmentId: comp.id,
           drawerGroup,
           basePos,
-          slideDir: new THREE.Vector3(comp.slideDir[0], comp.slideDir[1], comp.slideDir[2]),
+          slideDir,
           drawerMat,
+          miniMeshes,
+          emptyPlate,
           slideProgress: 0
         });
       }
@@ -515,10 +693,13 @@ export class SpaceViewportEngine {
 
     for (const h of this.handles) {
       const isSelected = s.focusedMode && h.furniture.id === s.selectedFurnitureId;
-      const furCompIds = new Set(h.furniture.compartments.map((c) => c.id));
-      const furItems = s.items.filter((it) => furCompIds.has(it.compartmentId));
-      const furHasExp = furItems.some((it) => isExpiringSoon(it));
-      const furHasSeas = furItems.some((it) => it.seasonal);
+      let furHasExp = false;
+      let furHasSeas = false;
+      for (const comp of h.compartments) {
+        const stat = this.compartmentStats.get(comp.compartmentId);
+        if (stat?.hasExp) furHasExp = true;
+        if (stat?.hasSeas) furHasSeas = true;
+      }
 
       let shellColor = 0xf4f0e8;
       let woodColor = 0xd4b284;
@@ -542,15 +723,25 @@ export class SpaceViewportEngine {
         woodColor = 0xe1d8c8;
       }
 
+      if (h.shellMat.transparent !== s.xray) {
+        h.shellMat.transparent = s.xray;
+        h.shellMat.needsUpdate = true;
+      }
+      if (h.woodMat.transparent !== s.xray) {
+        h.woodMat.transparent = s.xray;
+        h.woodMat.needsUpdate = true;
+      }
+
       h.shellMat.color.setHex(shellColor);
       h.woodMat.color.setHex(woodColor);
       h.shellMat.opacity = isSelected && s.xray ? 0.28 : opacity;
       h.woodMat.opacity = s.xray ? 0.32 : 1.0;
 
       for (const comp of h.compartments) {
-        const compItems = furItems.filter((it) => it.compartmentId === comp.compartmentId);
-        const compHasExp = compItems.some((it) => isExpiringSoon(it));
-        const compHasSeas = compItems.some((it) => it.seasonal);
+        const stat = this.compartmentStats.get(comp.compartmentId);
+        const itemCount = stat?.count ?? 0;
+        const compHasExp = stat?.hasExp ?? false;
+        const compHasSeas = stat?.hasSeas ?? false;
 
         let drawerColor = 0xcfaf82;
         if (s.lens === 'expiry') {
@@ -564,6 +755,12 @@ export class SpaceViewportEngine {
           drawerColor = 0xdcd2c2;
         }
         comp.drawerMat.color.setHex(drawerColor);
+
+        const visibleMinis = Math.min(3, itemCount);
+        for (let m = 0; m < comp.miniMeshes.length; m++) {
+          comp.miniMeshes[m].visible = m < visibleMinis;
+        }
+        comp.emptyPlate.visible = itemCount === 0;
       }
     }
   }
@@ -580,18 +777,31 @@ export class SpaceViewportEngine {
       if (s.focusedMode && handle.furniture.id !== s.selectedFurnitureId) continue;
       const v = handle.pinAnchor.clone().project(this.camera);
       const x = (v.x * 0.5 + 0.5) * w;
-      const y = (-v.y * 0.5 + 0.5) * h;
+      let y = (-v.y * 0.5 + 0.5) * h;
       if (x < 56 || x > w - 24 || y < 60 || y > h - 30) continue;
 
-      const compIds = new Set(handle.furniture.compartments.map((c) => c.id));
-      const furItems = s.items.filter((it) => compIds.has(it.compartmentId));
-      const expiringCount = furItems.filter((it) => isExpiringSoon(it)).length;
+      let itemCount = 0;
+      let expiringCount = 0;
+      for (const comp of handle.compartments) {
+        const stat = this.compartmentStats.get(comp.compartmentId);
+        if (stat) {
+          itemCount += stat.count;
+          if (stat.hasExp) expiringCount += 1;
+        }
+      }
       const dotColor = s.lens === 'expiry' && expiringCount > 0 ? '#D99B26' : '#D46B43';
+
+      // 轻量屏幕投影防重叠避让
+      for (const existing of pins) {
+        if (Math.abs(existing.x - x) < 76 && Math.abs(existing.y - y) < 28) {
+          y = Math.max(64, y - 28);
+        }
+      }
 
       pins.push({
         furnitureId: handle.furniture.id,
         shortName: handle.furniture.shortName,
-        itemCount: furItems.length,
+        itemCount,
         expiringCount,
         x,
         y,
@@ -602,13 +812,44 @@ export class SpaceViewportEngine {
     this.callbacks.onPinsUpdated(pins);
   }
 
+  private getPinchDistance(): number {
+    const pts = Array.from(this.activePointers.values());
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  }
+
+  private clampZoom(zoom: number): number {
+    return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+  }
+
   private onPointerDown = (e: PointerEvent): void => {
-    this.isDragging = true;
-    this.pointerDownPos = { x: e.clientX, y: e.clientY };
-    this.lastPointer = { x: e.clientX, y: e.clientY };
+    this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.activePointers.size === 1) {
+      this.isDragging = true;
+      this.wasPinching = false;
+      this.pointerDownPos = { x: e.clientX, y: e.clientY };
+      this.lastPointer = { x: e.clientX, y: e.clientY };
+    } else if (this.activePointers.size >= 2) {
+      this.isDragging = false;
+      this.wasPinching = true;
+      this.pinchStartDist = this.getPinchDistance();
+      this.pinchStartZoom = this.targetZoom;
+    }
   };
 
   private onPointerMove = (e: PointerEvent): void => {
+    if (!this.activePointers.has(e.pointerId)) return;
+    this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (this.activePointers.size >= 2) {
+      const dist = this.getPinchDistance();
+      if (this.pinchStartDist && this.pinchStartDist > 0 && dist > 0) {
+        this.targetZoom = this.clampZoom(this.pinchStartZoom * (dist / this.pinchStartDist));
+        this.invalidate();
+      }
+      return;
+    }
+
     if (!this.isDragging) return;
     const dx = e.clientX - this.lastPointer.x;
     const dy = e.clientY - this.lastPointer.y;
@@ -619,42 +860,104 @@ export class SpaceViewportEngine {
   };
 
   private onPointerUp = (e: PointerEvent): void => {
-    if (!this.isDragging) return;
-    this.isDragging = false;
-    const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
-    if (dist < 6) {
-      const rect = this.canvas.getBoundingClientRect();
-      this.pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      this.pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      this.raycaster.setFromCamera(this.pointerNDC, this.camera);
-      const hits = this.raycaster.intersectObjects(this.roomGroup.children, true);
-      const hit = hits.find((h) => h.object.userData?.furnitureId);
-      if (hit) {
-        const { furnitureId, compartmentId } = hit.object.userData as {
-          furnitureId: string;
-          compartmentId?: string;
-        };
-        this.callbacks.onSelectFurniture(furnitureId, compartmentId);
+    const hadPointer = this.activePointers.delete(e.pointerId);
+    if (this.activePointers.size < 2) {
+      this.pinchStartDist = null;
+    }
+    if (!hadPointer) return;
+
+    const shouldCheckClick =
+      this.isDragging && !this.wasPinching && this.activePointers.size === 0;
+    if (this.activePointers.size === 0) {
+      this.isDragging = false;
+    }
+
+    if (shouldCheckClick) {
+      const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
+      if (dist < 6) {
+        const rect = this.canvas.getBoundingClientRect();
+        this.pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        this.pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        this.raycaster.setFromCamera(this.pointerNDC, this.camera);
+        const hits = this.raycaster.intersectObjects(this.roomGroup.children, true);
+        const hit = hits.find((h) => h.object.userData?.furnitureId);
+        if (hit) {
+          const { furnitureId, compartmentId } = hit.object.userData as {
+            furnitureId: string;
+            compartmentId?: string;
+          };
+          this.callbacks.onSelectFurniture(furnitureId, compartmentId);
+        }
       }
     }
+
+    if (this.activePointers.size === 0) {
+      this.wasPinching = false;
+    }
+  };
+
+  private onPointerCancel = (e: PointerEvent): void => {
+    this.activePointers.delete(e.pointerId);
+    if (this.activePointers.size < 2) {
+      this.pinchStartDist = null;
+    }
+    if (this.activePointers.size === 0) {
+      this.isDragging = false;
+      this.wasPinching = false;
+    }
+  };
+
+  private onWheel = (e: WheelEvent): void => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.92 : 1.08;
+    this.targetZoom = this.clampZoom(this.targetZoom * factor);
+    this.invalidate();
   };
 
   private onContextLost = (e: Event): void => {
     e.preventDefault();
-    this.callbacks.onWebGlError?.('WebGL context lost');
+    this.contextLost = true;
+    if (this.rafId !== null) {
+      window.cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.isDragging = false;
+    this.wasPinching = false;
+    this.pinchStartDist = null;
+    this.activePointers.clear();
+    this.callbacks.onWebGlError?.('WEBGL_CONTEXT_LOST', 'WebGL context lost');
+  };
+
+  private onContextRestored = (): void => {
+    if (this.disposed) return;
+    this.contextLost = false;
+    if (this.latestState) {
+      this.buildRoom(this.latestState.room);
+      this.updateMaterials();
+      this.invalidate();
+    }
+    this.callbacks.onWebGlRestored?.();
   };
 
   private bindEvents(): void {
     this.canvas.addEventListener('pointerdown', this.onPointerDown);
+    this.canvas.addEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
     this.canvas.addEventListener('webglcontextlost', this.onContextLost);
+    this.canvas.addEventListener('webglcontextrestored', this.onContextRestored);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerCancel);
   }
 
   private unbindEvents(): void {
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas.removeEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.removeEventListener('wheel', this.onWheel);
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     window.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerCancel);
   }
 }

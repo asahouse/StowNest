@@ -12,9 +12,9 @@ export const MOCK_HOUSEHOLDS: HouseholdSnapshot[] = [
     myRole: 'OWNER',
     snapshotVersion: 12,
     members: [
-      { userId: 1, name: '我', initials: '我', avatarBg: '#D46B43', role: 'OWNER' },
-      { userId: 2, name: '妈妈', initials: '妈', avatarBg: '#8FA38B', role: 'ADMIN' },
-      { userId: 3, name: '爸爸', initials: '爸', avatarBg: '#6C849C', role: 'MEMBER' }
+      { userId: 1, name: '我', initials: '我', avatarBg: '#BA532E', role: 'OWNER' },
+      { userId: 2, name: '妈妈', initials: '妈', avatarBg: '#5D7759', role: 'ADMIN' },
+      { userId: 3, name: '爸爸', initials: '爸', avatarBg: '#556D85', role: 'MEMBER' }
     ],
     rooms: [
       {
@@ -349,9 +349,9 @@ export const MOCK_HOUSEHOLDS: HouseholdSnapshot[] = [
     myRole: 'MEMBER',
     snapshotVersion: 5,
     members: [
-      { userId: 2, name: '妈妈', initials: '妈', avatarBg: '#8FA38B', role: 'OWNER' },
-      { userId: 3, name: '爸爸', initials: '爸', avatarBg: '#6C849C', role: 'ADMIN' },
-      { userId: 1, name: '我', initials: '我', avatarBg: '#D46B43', role: 'MEMBER' }
+      { userId: 2, name: '妈妈', initials: '妈', avatarBg: '#5D7759', role: 'OWNER' },
+      { userId: 3, name: '爸爸', initials: '爸', avatarBg: '#556D85', role: 'ADMIN' },
+      { userId: 1, name: '我', initials: '我', avatarBg: '#BA532E', role: 'MEMBER' }
     ],
     rooms: [
       {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { RotateCcw, ScanEye } from 'lucide-vue-next';
+import illuWebglFallback from '@/assets/illustrations/illu-webgl-fallback.svg';
 import { SpaceViewportEngine } from '@/engine/SpaceViewportEngine';
 import { reportFrontendError, reportRenderMetrics } from '@/services/telemetry';
 import { useSpaceStore } from '@/stores/useSpaceStore';
@@ -10,6 +11,7 @@ const store = useSpaceStore();
 const stageRef = ref<HTMLElement | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const pins = ref<ProjectedPin[]>([]);
+const webglDegraded = ref(false);
 
 let engine: SpaceViewportEngine | null = null;
 let resizeObserver: ResizeObserver | null = null;
@@ -29,21 +31,30 @@ function syncEngine(): void {
 
 onMounted(() => {
   if (!canvasRef.value || !stageRef.value) return;
-  engine = new SpaceViewportEngine(canvasRef.value, stageRef.value, {
-    onSelectFurniture: (furnitureId, compartmentId) => {
-      store.focusFurniture(furnitureId, compartmentId);
-    },
-    onPinsUpdated: (nextPins) => {
-      pins.value = nextPins;
-    },
-    onRenderMetrics: (sample) => {
-      reportRenderMetrics(sample);
-    },
-    onWebGlError: (reason) => {
-      reportFrontendError('webgl', reason);
-    }
-  });
-  syncEngine();
+  try {
+    engine = new SpaceViewportEngine(canvasRef.value, stageRef.value, {
+      onSelectFurniture: (furnitureId, compartmentId) => {
+        store.focusFurniture(furnitureId, compartmentId);
+      },
+      onPinsUpdated: (nextPins) => {
+        pins.value = nextPins;
+      },
+      onRenderMetrics: (sample) => {
+        reportRenderMetrics(sample);
+      },
+      onWebGlError: (errorKind, reason) => {
+        webglDegraded.value = true;
+        reportFrontendError(errorKind || 'WEBGL_CONTEXT_LOST', reason);
+      },
+      onWebGlRestored: () => {
+        webglDegraded.value = false;
+      }
+    });
+    syncEngine();
+  } catch (err) {
+    webglDegraded.value = true;
+    reportFrontendError('WEBGL_CONTEXT_LOST', err instanceof Error ? err.message : 'WebGL init failed');
+  }
 
   resizeObserver = new ResizeObserver(() => {
     engine?.handleResize();
@@ -54,13 +65,16 @@ onMounted(() => {
 watch(
   () => [
     store.activeHouseholdId,
+    store.activeHousehold.snapshotVersion,
     store.activeRoomId,
+    store.activeRoom.furnitures.map((f) => `${f.id}:${f.pos.join(',')}:${f.rotationY}:${f.compartments.length}`).join('|'),
     store.focusedMode,
     store.selectedFurnitureId,
     store.selectedCompartmentId,
     store.lens,
     store.xray,
-    store.activeItems.length
+    store.activeItems.length,
+    store.activeItems.map((i) => `${i.id}:${i.version}:${i.expireAt ?? ''}:${i.seasonal}`).join('|')
   ],
   () => {
     syncEngine();
@@ -92,14 +106,32 @@ function resetCamera(): void {
   <div ref="stageRef" class="absolute inset-0 z-10">
     <canvas
       ref="canvasRef"
+      data-testid="space-canvas"
       class="w-full h-full block cursor-grab active:cursor-grabbing touch-none"
     />
+
+    <!-- WebGL 上下文异常或恢复期间的温和降级提示 -->
+    <div
+      v-if="webglDegraded"
+      class="absolute inset-x-4 top-20 md:top-24 mx-auto max-w-sm z-25 pointer-events-auto rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-3.5 flex items-center gap-3"
+    >
+      <img
+        :src="illuWebglFallback"
+        alt="3D 视图恢复中"
+        class="w-16 h-12 object-contain rounded-lg shrink-0"
+      />
+      <div class="min-w-0">
+        <div class="text-xs font-semibold text-[#2B2825]">3D 视图正在恢复，可在下方清单继续操作</div>
+        <div class="text-[11px] text-[#756F67] mt-0.5">查找、拿走与放回功能依然完整可用</div>
+      </div>
+    </div>
 
     <!-- 复用 Pin 节点，通过 transform 定位避免每帧 innerHTML 重建 -->
     <div class="absolute inset-0 pointer-events-none overflow-hidden">
       <div
         v-for="pin in pins"
         :key="pin.furnitureId"
+        :data-testid="`pin-${pin.furnitureId}`"
         class="absolute top-0 left-0 pointer-events-auto cursor-pointer z-15 transition-opacity duration-200"
         :style="{
           transform: `translate3d(${pin.x}px, ${pin.y}px, 0) translate(-50%, -100%)`
@@ -137,16 +169,18 @@ function resetCamera(): void {
     <div class="absolute right-4 bottom-4 md:right-6 md:bottom-5 z-20 flex items-center gap-2 pointer-events-auto">
       <button
         type="button"
+        data-testid="xray-toggle-btn"
         class="glass-pill hover:bg-white px-3 py-2 rounded-xl text-xs font-medium text-[#2B2825] flex items-center gap-1.5 transition"
-        :class="{ 'ring-2 ring-[#D46B43] text-[#D46B43]': store.xray }"
+        :class="{ 'ring-2 ring-[#D46B43] text-[#AE4722]': store.xray }"
         title="切换轻透视模式"
         @click="toggleXray"
       >
-        <ScanEye class="w-3.5 h-3.5" :class="store.xray ? 'text-[#D46B43]' : 'text-[#756F67]'" />
+        <ScanEye class="w-3.5 h-3.5" :class="store.xray ? 'text-[#AE4722]' : 'text-[#756F67]'" />
         <span class="hidden sm:inline">轻透视</span>
       </button>
       <button
         type="button"
+        data-testid="camera-reset-btn"
         class="glass-pill hover:bg-white p-2 rounded-xl text-[#756F67] hover:text-[#2B2825] transition"
         title="重置建筑视角"
         @click="resetCamera"

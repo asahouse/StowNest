@@ -80,6 +80,25 @@ export interface SearchHitDto {
   furnitureName: string;
 }
 
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly retryAfterSec: number | null;
+
+  constructor(
+    message: string,
+    status: number,
+    code: string,
+    retryAfterSec: number | null = null
+  ) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.retryAfterSec = retryAfterSec;
+  }
+}
+
 class ApiClient {
   private token: string | null =
     typeof window !== 'undefined' ? window.localStorage.getItem(TOKEN_KEY) : null;
@@ -115,9 +134,18 @@ class ApiClient {
       ...options,
       headers
     });
+    const retryRaw = res.headers.get('Retry-After');
+    const parsedRetry = retryRaw ? Number.parseInt(retryRaw, 10) : Number.NaN;
+    const retryAfterSec =
+      Number.isFinite(parsedRetry) && parsedRetry > 0 ? parsedRetry : null;
     const body = (await res.json().catch(() => null)) as ApiResponse<T> | null;
     if (!res.ok || !body || body.code !== 'OK') {
-      throw new Error(body?.message || `HTTP ${res.status}`);
+      throw new ApiError(
+        body?.message || `HTTP ${res.status}`,
+        res.status,
+        body?.code || `HTTP_${res.status}`,
+        retryAfterSec
+      );
     }
     return body.data;
   }
@@ -166,17 +194,27 @@ class ApiClient {
     });
   }
 
-  takeItem(householdId: number, itemId: string): Promise<ItemMutationResultDto> {
+  takeItem(
+    householdId: number,
+    itemId: string,
+    expectedVersion?: number
+  ): Promise<ItemMutationResultDto> {
     return this.request(`/households/${householdId}/items/${itemId}/take`, {
       method: 'POST',
-      householdId
+      householdId,
+      body: JSON.stringify(expectedVersion !== undefined ? { expectedVersion } : {})
     });
   }
 
-  returnItem(householdId: number, itemId: string): Promise<ItemMutationResultDto> {
+  returnItem(
+    householdId: number,
+    itemId: string,
+    expectedVersion?: number
+  ): Promise<ItemMutationResultDto> {
     return this.request(`/households/${householdId}/items/${itemId}/return`, {
       method: 'POST',
-      householdId
+      householdId,
+      body: JSON.stringify(expectedVersion !== undefined ? { expectedVersion } : {})
     });
   }
 

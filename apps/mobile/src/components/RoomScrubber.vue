@@ -8,14 +8,35 @@ const dragging = ref(false);
 const dragTop = ref<number | null>(null);
 
 const TRACK_MIN_TOP = 6;
-const TRACK_MAX_TOP = 176;
+
+const trackHeight = computed<number>(() => {
+  const n = store.sortedRooms.length;
+  if (n <= 2) return 168;
+  if (n === 3) return 236;
+  return Math.min(300, 60 + 58 * n);
+});
+
+const trackMaxTop = computed<number>(() => Math.max(TRACK_MIN_TOP, trackHeight.value - 60));
 
 const stopPositions = computed<number[]>(() => {
   const count = store.sortedRooms.length;
   if (count <= 1) return [TRACK_MIN_TOP];
   return store.sortedRooms.map((_, idx) =>
-    Math.round(TRACK_MIN_TOP + ((TRACK_MAX_TOP - TRACK_MIN_TOP) * idx) / (count - 1))
+    Math.round(TRACK_MIN_TOP + ((trackMaxTop.value - TRACK_MIN_TOP) * idx) / (count - 1))
   );
+});
+
+const dynamicTicks = computed<Array<{ id: string; major: boolean }>>(() => {
+  const n = Math.max(1, store.sortedRooms.length);
+  const list: Array<{ id: string; major: boolean }> = [];
+  for (let i = 0; i < n; i++) {
+    list.push({ id: `major-${i}`, major: true });
+    if (i < n - 1) {
+      list.push({ id: `minor-${i}-a`, major: false });
+      list.push({ id: `minor-${i}-b`, major: false });
+    }
+  }
+  return list;
 });
 
 const activeRoomIdx = computed<number>(() => {
@@ -29,7 +50,7 @@ const thumbTop = computed<number>(() => {
 });
 
 function applyResistanceCurve(rawY: number): number {
-  const clamped = Math.max(TRACK_MIN_TOP, Math.min(TRACK_MAX_TOP, rawY));
+  const clamped = Math.max(TRACK_MIN_TOP, Math.min(trackMaxTop.value, rawY));
   let nearest = stopPositions.value[0] ?? TRACK_MIN_TOP;
   let minDist = Infinity;
   for (const sp of stopPositions.value) {
@@ -40,7 +61,7 @@ function applyResistanceCurve(rawY: number): number {
     }
   }
   const resisted = nearest + (clamped - nearest) * 0.58;
-  return Math.max(TRACK_MIN_TOP, Math.min(TRACK_MAX_TOP, resisted));
+  return Math.max(TRACK_MIN_TOP, Math.min(trackMaxTop.value, resisted));
 }
 
 function handleMove(clientY: number): void {
@@ -95,10 +116,19 @@ function onLabelClick(roomId: string): void {
 </script>
 
 <template>
-  <div class="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 z-20 flex items-center gap-1 pointer-events-auto">
+  <div
+    class="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 z-20 flex items-center gap-1 transition-all duration-200"
+    :class="
+      store.sheetSnap === 'expanded'
+        ? 'opacity-0 -translate-x-3 pointer-events-none md:opacity-100 md:translate-x-0 md:pointer-events-auto'
+        : 'opacity-100 translate-x-0 pointer-events-auto'
+    "
+  >
     <div
       ref="trackRef"
-      class="relative w-10 h-[236px] rounded-full bg-white/85 backdrop-blur-md border border-[#E6E1D8] shadow-[0_10px_28px_rgba(43,40,37,0.08)] touch-none select-none cursor-ns-resize flex flex-col items-center justify-between py-4"
+      data-testid="room-scrubber-track"
+      class="relative w-10 rounded-full bg-white/85 backdrop-blur-md border border-[#E6E1D8] shadow-[0_10px_28px_rgba(43,40,37,0.08)] touch-none select-none cursor-ns-resize flex flex-col items-center justify-between py-4"
+      :style="{ height: `${trackHeight}px` }"
       title="上下拖动或点击切换房间区间"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
@@ -106,16 +136,15 @@ function onLabelClick(roomId: string): void {
       @pointercancel="onPointerUp"
     >
       <div class="absolute inset-x-0 top-5 bottom-5 flex flex-col justify-between items-center pointer-events-none opacity-45">
-        <span class="w-2.5 h-[1px] bg-[#8E877D]" />
-        <span class="w-1.5 h-[1px] bg-[#B7B0A4]" />
-        <span class="w-1.5 h-[1px] bg-[#B7B0A4]" />
-        <span class="w-2.5 h-[1px] bg-[#8E877D]" />
-        <span class="w-1.5 h-[1px] bg-[#B7B0A4]" />
-        <span class="w-1.5 h-[1px] bg-[#B7B0A4]" />
-        <span class="w-2.5 h-[1px] bg-[#8E877D]" />
+        <span
+          v-for="tick in dynamicTicks"
+          :key="tick.id"
+          :class="tick.major ? 'w-2.5 h-[1px] bg-[#8E877D]' : 'w-1.5 h-[1px] bg-[#B7B0A4]'"
+        />
       </div>
 
       <div
+        data-testid="room-scrubber-thumb"
         class="absolute left-1 w-[30px] h-[52px] rounded-full flex flex-col items-center justify-center gap-[3px] pointer-events-none"
         :class="
           dragging
@@ -131,10 +160,14 @@ function onLabelClick(roomId: string): void {
     </div>
 
     <!-- 无箭头直排竖写标签，聚焦时当前房间反色黑底「返回XX」 -->
-    <div class="flex flex-col justify-between items-center h-[232px] py-1 select-none">
+    <div
+      class="flex flex-col justify-between items-center py-1 select-none"
+      :style="{ height: `${Math.max(160, trackHeight - 4)}px` }"
+    >
       <button
         v-for="room in store.sortedRooms"
         :key="room.id"
+        :data-testid="`room-label-${room.id}`"
         type="button"
         class="vertical-text px-1.5 py-2 rounded-xl text-[11px] transition flex items-center justify-center"
         :class="

@@ -43,6 +43,7 @@ onUnmounted(() => {
 
 <template>
   <div
+    data-testid="splash-overlay"
     class="fixed inset-0 z-[60] studio-grid flex flex-col items-center justify-center px-6 transition-all duration-500"
     :class="
       store.splashVisible
@@ -69,7 +70,10 @@ onUnmounted(() => {
         日式暖木空间收纳 · 把家的每一格装进掌心
       </p>
 
-      <div class="w-40 h-1 bg-[#E5DFD5] rounded-full overflow-hidden mt-7">
+      <div
+        data-testid="splash-progress"
+        class="w-40 h-1 bg-[#E5DFD5] rounded-full overflow-hidden mt-7"
+      >
         <div
           v-if="store.splashVisible"
           class="h-full bg-[#D46B43] rounded-full splash-progress-fill"
@@ -78,6 +82,7 @@ onUnmounted(() => {
 
       <button
         type="button"
+        data-testid="splash-enter-btn"
         class="mt-6 px-6 py-2.5 rounded-full bg-[#2B2825] hover:bg-[#D46B43] text-white text-xs font-medium tracking-wide shadow-md transition flex items-center gap-2"
         @click="dismiss"
       >
