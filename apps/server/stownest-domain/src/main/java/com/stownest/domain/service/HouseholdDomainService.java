@@ -2,6 +2,7 @@ package com.stownest.domain.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.stownest.auth.service.HouseholdRoleCacheService;
+import com.stownest.common.context.HouseholdContext;
 import com.stownest.common.exception.BizException;
 import com.stownest.common.exception.ErrorCode;
 import com.stownest.common.security.HouseholdRole;
@@ -102,9 +103,27 @@ public class HouseholdDomainService {
     }
 
     public HouseholdInviteEntity createInvite(Long householdId, Long creatorUserId, HouseholdRole defaultRole) {
-        HouseholdRole targetRole = defaultRole == null || defaultRole == HouseholdRole.OWNER
-                ? HouseholdRole.MEMBER
-                : defaultRole;
+        HouseholdRole creatorRole = resolveOperatorRole(householdId, creatorUserId);
+        return createInvite(householdId, creatorUserId, creatorRole, defaultRole);
+    }
+
+    public HouseholdInviteEntity createInvite(
+            Long householdId,
+            Long creatorUserId,
+            HouseholdRole creatorRole,
+            HouseholdRole defaultRole
+    ) {
+        if (creatorRole == null || !creatorRole.atLeast(HouseholdRole.ADMIN)) {
+            throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "无权生成该屋企的邀请码");
+        }
+        HouseholdRole targetRole = defaultRole == null ? HouseholdRole.MEMBER : defaultRole;
+        if (creatorRole == HouseholdRole.ADMIN
+                && (targetRole == HouseholdRole.ADMIN || targetRole == HouseholdRole.OWNER)) {
+            throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "管理员仅可邀请 MEMBER 或 VIEWER 成员");
+        }
+        if (targetRole == HouseholdRole.OWNER) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "不可生成 OWNER 角色邀请码");
+        }
 
         HouseholdInviteEntity invite = new HouseholdInviteEntity();
         invite.setHouseholdId(householdId);
@@ -127,11 +146,10 @@ public class HouseholdDomainService {
         if (invite == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "邀请码无效或不存在");
         }
-        if (invite.getExpiresAt().isBefore(Instant.now())) {
-            throw new BizException(ErrorCode.BAD_REQUEST, "邀请码已过期");
-        }
-        if (invite.getUsedCount() >= invite.getMaxUses()) {
-            throw new BizException(ErrorCode.BAD_REQUEST, "邀请码使用次数已达上限");
+
+        HouseholdEntity hh = householdMapper.selectById(invite.getHouseholdId());
+        if (hh == null) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "目标屋企不存在");
         }
 
         HouseholdMemberEntity existing = householdMemberMapper.selectOne(
@@ -139,12 +157,6 @@ public class HouseholdDomainService {
                         .eq(HouseholdMemberEntity::getHouseholdId, invite.getHouseholdId())
                         .eq(HouseholdMemberEntity::getUserId, userId)
         );
-
-        HouseholdEntity hh = householdMapper.selectById(invite.getHouseholdId());
-        if (hh == null) {
-            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "目标屋企不存在");
-        }
-
         if (existing != null) {
             return new HouseholdSummary(
                     hh.getId(),
@@ -152,6 +164,11 @@ public class HouseholdDomainService {
                     HouseholdRole.valueOf(existing.getRole()),
                     hh.getSnapshotVersion() == null ? 1 : hh.getSnapshotVersion()
             );
+        }
+
+        int updated = householdInviteMapper.incrementUsedCountIfAvailable(invite.getId());
+        if (updated == 0) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "邀请码已失效或使用次数已达上限");
         }
 
         UserEntity user = userMapper.selectById(userId);
@@ -162,8 +179,6 @@ public class HouseholdDomainService {
         member.setDisplayName(user != null ? user.getNickname() : "成员");
         householdMemberMapper.insert(member);
 
-        invite.setUsedCount(invite.getUsedCount() + 1);
-        householdInviteMapper.updateById(invite);
         roleCacheService.evict(hh.getId(), userId);
 
         return new HouseholdSummary(
@@ -172,6 +187,21 @@ public class HouseholdDomainService {
                 HouseholdRole.valueOf(member.getRole()),
                 hh.getSnapshotVersion() == null ? 1 : hh.getSnapshotVersion()
         );
+    }
+
+    private HouseholdRole resolveOperatorRole(Long householdId, Long operatorUserId) {
+        HouseholdRole fromCtx = HouseholdContext.current()
+                .filter(s -> householdId.equals(s.householdId()) && operatorUserId.equals(s.userId()))
+                .map(HouseholdContext.Snapshot::role)
+                .orElse(null);
+        if (fromCtx != null) {
+            return fromCtx;
+        }
+        String dbRole = householdMemberMapper.findRole(householdId, operatorUserId);
+        if (dbRole == null || dbRole.isBlank()) {
+            return null;
+        }
+        return HouseholdRole.valueOf(dbRole);
     }
 
     @Transactional

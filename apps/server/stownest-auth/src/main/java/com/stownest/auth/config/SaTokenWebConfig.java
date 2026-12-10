@@ -26,7 +26,7 @@ public class SaTokenWebConfig implements WebMvcConfigurer {
                 )
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
-                .exposedHeaders("sw8")
+                .exposedHeaders("sw8", "Retry-After", "X-RateLimit-Remaining", "X-RateLimit-Daily-Remaining")
                 .allowCredentials(true)
                 .maxAge(3600);
     }

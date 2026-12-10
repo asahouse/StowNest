@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:stownest}?stringtype=unspecified
+    username: ${POSTGRES_USER:stownest}
+    password: ${POSTGRES_PASSWORD:stownest_dev_pwd}
+  flyway:
+    locations: classpath:db/migration,classpath:db/devdata
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:}
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+stownest:
+  s3:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    public-endpoint: ${MINIO_PUBLIC_ENDPOINT:${MINIO_ENDPOINT:http://localhost:9000}}
+    access-key: ${MINIO_ROOT_USER:stownest_minio}
+    secret-key: ${MINIO_ROOT_PASSWORD:stownest_minio_pwd}
+    bucket: ${MINIO_BUCKET:stownest-media}
+    region: ${MINIO_REGION:us-east-1}
+    path-style-access: ${MINIO_PATH_STYLE:true}
+    auto-create-bucket: ${MINIO_AUTO_CREATE_BUCKET:true}
+    presign-expire-minutes: ${MINIO_PRESIGN_EXPIRE_MINUTES:15}

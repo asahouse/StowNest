@@ -1,12 +1,16 @@
 package com.stownest.api.controller;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.stownest.auth.service.RedisRateLimitService;
 import com.stownest.common.api.ApiResponse;
+import com.stownest.common.exception.BizException;
+import com.stownest.common.exception.ErrorCode;
 import com.stownest.domain.dto.SpaceDtos.HouseholdSummary;
 import com.stownest.domain.service.AuthDomainService;
 import com.stownest.domain.service.AuthDomainService.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,22 +27,32 @@ import java.util.List;
 public class AuthController {
 
     private final AuthDomainService authDomainService;
+    private final RedisRateLimitService rateLimitService;
 
-    public AuthController(AuthDomainService authDomainService) {
+    public AuthController(AuthDomainService authDomainService, RedisRateLimitService rateLimitService) {
         this.authDomainService = authDomainService;
+        this.rateLimitService = rateLimitService;
     }
 
     public record LoginRequest(
-            @NotBlank String username,
+            String username,
+            String account,
             @NotBlank String password,
             String deviceType
     ) {
+        public String resolvedAccount() {
+            if (account != null && !account.isBlank()) {
+                return account.trim();
+            }
+            return username != null ? username.trim() : null;
+        }
     }
 
     public record RegisterRequest(
             @NotBlank String username,
             @NotBlank String password,
             String nickname,
+            String phone,
             String deviceType
     ) {
     }
@@ -55,10 +69,29 @@ public class AuthController {
     ) {
     }
 
-    @Operation(summary = "跨端账号登录（校验 PostgreSQL users 表并签发 Sa-Token 设备会话）")
+    @Operation(summary = "跨端账号登录（支持用户名或手机号，带防爆破限流与 Argon2id 惰性升级）")
     @PostMapping("/login")
-    public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest req) {
-        AuthenticatedUser user = authDomainService.authenticate(req.username(), req.password());
+    public ApiResponse<AuthResponse> login(
+            @Valid @RequestBody LoginRequest req,
+            HttpServletRequest request) {
+        String accountKey = req.resolvedAccount();
+        if (accountKey == null || accountKey.isBlank()) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "请输入用户名或手机号");
+        }
+        String clientIp = resolveClientIp(request);
+        rateLimitService.checkLoginAllowed(clientIp, accountKey);
+
+        AuthenticatedUser user;
+        try {
+            user = authDomainService.authenticate(accountKey, req.password());
+        } catch (BizException ex) {
+            if (ex.getErrorCode() == ErrorCode.UNAUTHORIZED) {
+                rateLimitService.recordLoginFailure(accountKey);
+            }
+            throw ex;
+        }
+        rateLimitService.clearLoginFailure(accountKey);
+
         String device = (req.deviceType() == null || req.deviceType().isBlank()) ? "ANDROID" : req.deviceType();
         StpUtil.login(user.userId(), device);
         return ApiResponse.ok(new AuthResponse(
@@ -76,7 +109,9 @@ public class AuthController {
     @Operation(summary = "注册新账号（自动创建默认屋企与单柜起步模板）")
     @PostMapping("/register")
     public ApiResponse<AuthResponse> register(@Valid @RequestBody RegisterRequest req) {
-        AuthenticatedUser user = authDomainService.register(req.username(), req.password(), req.nickname());
+        AuthenticatedUser user = authDomainService.register(
+                req.username(), req.password(), req.nickname(), req.phone()
+        );
         String device = (req.deviceType() == null || req.deviceType().isBlank()) ? "ANDROID" : req.deviceType();
         StpUtil.login(user.userId(), device);
         return ApiResponse.ok(new AuthResponse(
@@ -102,7 +137,15 @@ public class AuthController {
     @GetMapping("/me")
     public ApiResponse<AuthResponse> me() {
         long userId = StpUtil.getLoginIdAsLong();
-        AuthenticatedUser user = authDomainService.loadUserSummary(userId);
+        AuthenticatedUser user;
+        try {
+            user = authDomainService.loadUserSummary(userId);
+        } catch (BizException ex) {
+            if (ex.getErrorCode() == ErrorCode.FORBIDDEN) {
+                StpUtil.logout();
+            }
+            throw ex;
+        }
         return ApiResponse.ok(new AuthResponse(
                 StpUtil.getTokenValue(),
                 user.userId(),
@@ -113,5 +156,17 @@ public class AuthController {
                 user.defaultHouseholdId(),
                 user.households()
         ));
+    }
+
+    private static String resolveClientIp(HttpServletRequest request) {
+        if (request == null) {
+            return null;
+        }
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            int comma = xff.indexOf(',');
+            return (comma > 0 ? xff.substring(0, comma) : xff).trim();
+        }
+        return request.getRemoteAddr();
     }
 }

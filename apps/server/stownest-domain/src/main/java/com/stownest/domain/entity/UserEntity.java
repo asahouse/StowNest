@@ -17,6 +17,7 @@ public class UserEntity {
     private String nickname;
     private String avatarBg;
     private String passwordHash;
+    private Boolean phoneVerified;
     private Short status;
     private Instant createdAt;
     private Instant updatedAt;
@@ -35,6 +36,8 @@ public class UserEntity {
     public void setAvatarBg(String avatarBg) { this.avatarBg = avatarBg; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public Boolean getPhoneVerified() { return phoneVerified; }
+    public void setPhoneVerified(Boolean phoneVerified) { this.phoneVerified = phoneVerified; }
     public Short getStatus() { return status; }
     public void setStatus(Short status) { this.status = status; }
     public Instant getCreatedAt() { return createdAt; }

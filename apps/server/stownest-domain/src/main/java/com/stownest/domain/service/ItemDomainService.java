@@ -1,6 +1,7 @@
 package com.stownest.domain.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.stownest.ai.spi.EmbeddingPort;
 import com.stownest.common.exception.BizException;
 import com.stownest.common.exception.ErrorCode;
@@ -184,14 +185,43 @@ public class ItemDomainService {
 
     @Transactional
     public MutationResult takeItem(Long householdId, Long itemId, Long userId) {
+        return takeItem(householdId, itemId, userId, null);
+    }
+
+    @Transactional
+    public MutationResult takeItem(Long householdId, Long itemId, Long userId, Integer expectedVersion) {
         ItemEntity item = requireHouseholdItem(householdId, itemId);
-        item.setTakenByUserId(userId);
-        item.setTakenAt(Instant.now());
-        item.setUpdatedBy(userId);
-        int updated = itemMapper.updateById(item);
+        if (item.getTakenByUserId() != null) {
+            throw new BizException(ErrorCode.CONFLICT, "该物品已被家人拿走，请刷新后查看");
+        }
+        int currentVer = item.getVersion() == null ? 1 : item.getVersion();
+        if (expectedVersion != null && !expectedVersion.equals(currentVer)) {
+            throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
+        }
+
+        Instant now = Instant.now();
+        int updated = itemMapper.update(
+                null,
+                new LambdaUpdateWrapper<ItemEntity>()
+                        .eq(ItemEntity::getId, itemId)
+                        .eq(ItemEntity::getHouseholdId, householdId)
+                        .eq(ItemEntity::getVersion, currentVer)
+                        .isNull(ItemEntity::getTakenByUserId)
+                        .set(ItemEntity::getTakenByUserId, userId)
+                        .set(ItemEntity::getTakenAt, now)
+                        .set(ItemEntity::getUpdatedBy, userId)
+                        .set(ItemEntity::getUpdatedAt, now)
+                        .set(ItemEntity::getVersion, currentVer + 1)
+        );
         if (updated == 0) {
             throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
         }
+
+        item.setTakenByUserId(userId);
+        item.setTakenAt(now);
+        item.setUpdatedBy(userId);
+        item.setUpdatedAt(now);
+        item.setVersion(currentVer + 1);
 
         Map<Long, String> memberNames = loadMemberNames(householdId);
         String actorName = memberNames.getOrDefault(userId, "我");
@@ -204,30 +234,52 @@ public class ItemDomainService {
 
     @Transactional
     public MutationResult returnItem(Long householdId, Long itemId, Long userId) {
+        return returnItem(householdId, itemId, userId, null);
+    }
+
+    @Transactional
+    public MutationResult returnItem(Long householdId, Long itemId, Long userId, Integer expectedVersion) {
         ItemEntity item = requireHouseholdItem(householdId, itemId);
-        item.setTakenByUserId(null);
-        item.setTakenAt(null);
-        item.setUpdatedBy(userId);
-        // 显式置空 taken_by_user_id（MyBatis-Plus 默认忽略 null 更新）
-        itemMapper.update(
+        if (item.getTakenByUserId() == null) {
+            throw new BizException(ErrorCode.CONFLICT, "该物品目前在位，无需重复放回");
+        }
+        int currentVer = item.getVersion() == null ? 1 : item.getVersion();
+        if (expectedVersion != null && !expectedVersion.equals(currentVer)) {
+            throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
+        }
+
+        Instant now = Instant.now();
+        // 显式置空 taken_by_user_id 且在 WHERE 校验 version 与 taken_by_user_id IS NOT NULL
+        int updated = itemMapper.update(
                 null,
-                new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<ItemEntity>()
+                new LambdaUpdateWrapper<ItemEntity>()
                         .eq(ItemEntity::getId, itemId)
                         .eq(ItemEntity::getHouseholdId, householdId)
+                        .eq(ItemEntity::getVersion, currentVer)
+                        .isNotNull(ItemEntity::getTakenByUserId)
                         .set(ItemEntity::getTakenByUserId, null)
                         .set(ItemEntity::getTakenAt, null)
                         .set(ItemEntity::getUpdatedBy, userId)
-                        .set(ItemEntity::getVersion, (item.getVersion() == null ? 1 : item.getVersion()) + 1)
+                        .set(ItemEntity::getUpdatedAt, now)
+                        .set(ItemEntity::getVersion, currentVer + 1)
         );
-        ItemEntity refreshed = requireHouseholdItem(householdId, itemId);
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
+        }
+
+        item.setTakenByUserId(null);
+        item.setTakenAt(null);
+        item.setUpdatedBy(userId);
+        item.setUpdatedAt(now);
+        item.setVersion(currentVer + 1);
 
         Map<Long, String> memberNames = loadMemberNames(householdId);
         String actorName = memberNames.getOrDefault(userId, "我");
-        CompartmentEntity comp = compartmentMapper.selectById(refreshed.getCompartmentId());
-        String summary = "放回了「" + refreshed.getName() + "」";
+        CompartmentEntity comp = compartmentMapper.selectById(item.getCompartmentId());
+        String summary = "放回了「" + item.getName() + "」";
         recordLog(householdId, userId, actorName, "RETURN", summary, resolveLocationLabel(comp));
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
-        return new MutationResult(toDto(refreshed, memberNames), nextVer, actorName, summary);
+        return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
     }
 
     private ItemEntity requireHouseholdItem(Long householdId, Long itemId) {

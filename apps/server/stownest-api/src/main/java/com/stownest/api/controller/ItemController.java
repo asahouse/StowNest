@@ -13,6 +13,7 @@ import com.stownest.domain.service.ItemDomainService.SearchHitDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.apache.skywalking.apm.toolkit.trace.Trace;
@@ -55,6 +56,8 @@ public class ItemController {
             LocalDate expireAt,
             boolean seasonal
     ) {}
+
+    public record ItemVersionRequest(@Min(1) Integer expectedVersion) {}
 
     @Operation(summary = "查询屋企物品清单（支持 filter=all|expiry|seasonal|taken）")
     @RequireHouseholdRole(HouseholdRole.VIEWER)
@@ -102,8 +105,12 @@ public class ItemController {
     @PostMapping("/{itemId}/take")
     public ApiResponse<MutationResult> take(
             @PathVariable Long householdId,
-            @PathVariable Long itemId) {
-        MutationResult res = itemDomainService.takeItem(householdId, itemId, HouseholdContext.requireUserId());
+            @PathVariable Long itemId,
+            @Valid @RequestBody(required = false) ItemVersionRequest req) {
+        Integer expectedVersion = req != null ? req.expectedVersion() : null;
+        MutationResult res = itemDomainService.takeItem(
+                householdId, itemId, HouseholdContext.requireUserId(), expectedVersion
+        );
         metrics.recordItemMutation("take");
         broadcastItemChange(householdId, res);
         return ApiResponse.ok(res);
@@ -114,8 +121,12 @@ public class ItemController {
     @PostMapping("/{itemId}/return")
     public ApiResponse<MutationResult> returnItem(
             @PathVariable Long householdId,
-            @PathVariable Long itemId) {
-        MutationResult res = itemDomainService.returnItem(householdId, itemId, HouseholdContext.requireUserId());
+            @PathVariable Long itemId,
+            @Valid @RequestBody(required = false) ItemVersionRequest req) {
+        Integer expectedVersion = req != null ? req.expectedVersion() : null;
+        MutationResult res = itemDomainService.returnItem(
+                householdId, itemId, HouseholdContext.requireUserId(), expectedVersion
+        );
         metrics.recordItemMutation("return");
         broadcastItemChange(householdId, res);
         return ApiResponse.ok(res);

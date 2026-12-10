@@ -60,10 +60,12 @@ public class SpaceController {
     public ApiResponse<RoomEntity> createRoom(
             @PathVariable Long householdId,
             @Valid @RequestBody CreateRoomRequest req) {
-        RoomEntity room = spaceDomainService.createRoom(householdId, req.name(), req.widthM(), req.depthM());
+        var created = spaceDomainService.createRoomWithVersion(householdId, req.name(), req.widthM(), req.depthM());
+        RoomEntity room = created.room();
         eventBroker.broadcast(householdId, "space-changed", Map.of(
                 "householdId", householdId,
                 "roomId", room.getId(),
+                "snapshotVersion", created.snapshotVersion(),
                 "summary", "新增房间「" + room.getName() + "」"
         ));
         return ApiResponse.ok(room);
@@ -76,12 +78,14 @@ public class SpaceController {
             @PathVariable Long householdId,
             @PathVariable Long roomId,
             @Valid @RequestBody CreateFurnitureRequest req) {
-        FurnitureEntity fur = spaceDomainService.createFurniture(
+        var created = spaceDomainService.createFurnitureWithVersion(
                 householdId, roomId, req.name(), req.shortName(), req.templateType(), req.pos(), req.size()
         );
+        FurnitureEntity fur = created.furniture();
         eventBroker.broadcast(householdId, "space-changed", Map.of(
                 "householdId", householdId,
                 "furnitureId", fur.getId(),
+                "snapshotVersion", created.snapshotVersion(),
                 "summary", "添加家具「" + fur.getShortName() + "」"
         ));
         return ApiResponse.ok(fur);

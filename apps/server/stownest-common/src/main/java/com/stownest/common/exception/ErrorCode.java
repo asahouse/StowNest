@@ -11,6 +11,9 @@ public enum ErrorCode {
     HOUSEHOLD_ACCESS_DENIED(403, "无权访问该屋企或家庭角色权限不足"),
     RESOURCE_NOT_FOUND(404, "目标资源不存在"),
     CONFLICT(409, "资源状态冲突，请刷新后重试"),
+    TOO_MANY_REQUESTS(429, "请求过于频繁，请稍后再试"),
+    AI_RATE_LIMIT_MINUTE(429, "AI 识别请求过于频繁，请稍后再试"),
+    AI_QUOTA_DAILY_EXHAUSTED(429, "今日屋企 AI 识别额度已用完，请明日再试"),
     AI_SERVICE_UNAVAILABLE(503, "AI 识别服务暂不可用"),
     INTERNAL_ERROR(500, "服务内部异常");
 

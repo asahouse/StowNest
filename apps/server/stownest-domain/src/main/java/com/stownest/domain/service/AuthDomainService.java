@@ -1,6 +1,7 @@
 package com.stownest.domain.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.stownest.common.exception.BizException;
 import com.stownest.common.exception.ErrorCode;
 import com.stownest.common.security.HouseholdRole;
@@ -22,10 +23,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
+import java.util.regex.Pattern;
 
 @Service
 public class AuthDomainService {
+
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^(\\+86)?1[3-9]\\d{9}$");
 
     private final UserMapper userMapper;
     private final HouseholdMapper householdMapper;
@@ -63,19 +68,63 @@ public class AuthDomainService {
     ) {
     }
 
-    public AuthenticatedUser authenticate(String username, String password) {
+    public AuthenticatedUser authenticate(String account, String password) {
+        if (account == null || account.isBlank() || password == null || password.isBlank()) {
+            throw new BizException(ErrorCode.UNAUTHORIZED, "账号或密码错误");
+        }
+        String key = account.trim();
         UserEntity user = userMapper.selectOne(
-                new LambdaQueryWrapper<UserEntity>().eq(UserEntity::getUsername, username.trim())
+                new LambdaQueryWrapper<UserEntity>()
+                        .eq(UserEntity::getUsername, key)
+                        .or()
+                        .eq(UserEntity::getPhone, key)
         );
         if (user == null || !PasswordHashUtil.matches(password, user.getPasswordHash())) {
             throw new BizException(ErrorCode.UNAUTHORIZED, "账号或密码错误");
+        }
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            throw new BizException(ErrorCode.FORBIDDEN, "账号已被禁用，请联系管理员");
+        }
+        if (PasswordHashUtil.needsUpgrade(user.getPasswordHash())) {
+            String upgradedHash = PasswordHashUtil.hash(password);
+            userMapper.update(
+                    null,
+                    new LambdaUpdateWrapper<UserEntity>()
+                            .eq(UserEntity::getId, user.getId())
+                            .set(UserEntity::getPasswordHash, upgradedHash)
+                            .set(UserEntity::getUpdatedAt, Instant.now())
+            );
         }
         return loadUserSummary(user.getId());
     }
 
     @Transactional
     public AuthenticatedUser register(String username, String password, String nickname) {
+        return register(username, password, nickname, null);
+    }
+
+    @Transactional
+    public AuthenticatedUser register(String username, String password, String nickname, String phone) {
+        if (username == null || username.isBlank()) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "用户名不能为空");
+        }
         String cleanUser = username.trim();
+        PasswordHashUtil.validatePasswordPolicy(password);
+
+        String cleanPhone = null;
+        if (phone != null && !phone.isBlank()) {
+            cleanPhone = phone.trim();
+            if (!PHONE_PATTERN.matcher(cleanPhone).matches()) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "手机号格式不正确");
+            }
+            Long existingPhone = userMapper.selectCount(
+                    new LambdaQueryWrapper<UserEntity>().eq(UserEntity::getPhone, cleanPhone)
+            );
+            if (existingPhone != null && existingPhone > 0) {
+                throw new BizException(ErrorCode.CONFLICT, "手机号已被注册");
+            }
+        }
+
         Long existing = userMapper.selectCount(
                 new LambdaQueryWrapper<UserEntity>().eq(UserEntity::getUsername, cleanUser)
         );
@@ -85,6 +134,8 @@ public class AuthDomainService {
 
         UserEntity user = new UserEntity();
         user.setUsername(cleanUser);
+        user.setPhone(cleanPhone);
+        user.setPhoneVerified(false);
         user.setNickname(nickname == null || nickname.isBlank() ? cleanUser : nickname.trim());
         user.setAvatarBg("#D46B43");
         user.setPasswordHash(PasswordHashUtil.hash(password));
@@ -145,6 +196,9 @@ public class AuthDomainService {
         UserEntity user = userMapper.selectById(userId);
         if (user == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "用户不存在");
+        }
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            throw new BizException(ErrorCode.FORBIDDEN, "账号已被禁用，请联系管理员");
         }
         List<HouseholdSummary> households = householdDomainService.listUserHouseholds(userId);
         Long defaultHhId = households.isEmpty() ? null : households.getFirst().householdId();
