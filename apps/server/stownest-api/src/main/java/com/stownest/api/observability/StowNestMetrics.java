@@ -2,6 +2,7 @@ package com.stownest.api.observability;
 
 import com.stownest.api.sse.HouseholdEventBroker;
 import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -38,6 +39,9 @@ public class StowNestMetrics {
     private final AtomicReference<Double> frontendFrameMs = new AtomicReference<>(0.0);
     private final AtomicReference<Double> frontendDrawCalls = new AtomicReference<>(0.0);
     private final AtomicReference<Double> frontendGeometries = new AtomicReference<>(0.0);
+    private final AtomicReference<Double> frontendTextures = new AtomicReference<>(0.0);
+    private final DistributionSummary frameMsDistribution;
+    private final DistributionSummary drawCallsDistribution;
 
     public StowNestMetrics(
             MeterRegistry meterRegistry,
@@ -69,6 +73,20 @@ public class StowNestMetrics {
 
         Gauge.builder("stownest_frontend_geometries", frontendGeometries, AtomicReference::get)
                 .description("Latest Three.js cached WebGL geometries")
+                .register(meterRegistry);
+
+        Gauge.builder("stownest_frontend_textures", frontendTextures, AtomicReference::get)
+                .description("Latest Three.js cached WebGL textures")
+                .register(meterRegistry);
+
+        this.frameMsDistribution = DistributionSummary.builder("stownest_frontend_frame_ms_dist")
+                .description("Three.js frame render duration distribution in ms")
+                .publishPercentileHistogram()
+                .register(meterRegistry);
+
+        this.drawCallsDistribution = DistributionSummary.builder("stownest_frontend_draw_calls_dist")
+                .description("Three.js WebGL draw calls distribution")
+                .publishPercentileHistogram()
                 .register(meterRegistry);
 
         probeS3Health();
@@ -111,18 +129,49 @@ public class StowNestMetrics {
     }
 
     public void updateFrontendRenderMetrics(double frameMs, double drawCalls, double geometries) {
-        frontendFrameMs.set(frameMs);
-        frontendDrawCalls.set(drawCalls);
-        frontendGeometries.set(geometries);
+        updateFrontendRenderMetrics(Double.valueOf(frameMs), Double.valueOf(drawCalls), Double.valueOf(geometries), null);
+    }
+
+    public void updateFrontendRenderMetrics(Double frameMs, Double drawCalls, Double geometries, Double textures) {
+        if (isValidMetric(frameMs)) {
+            frontendFrameMs.set(frameMs);
+            frameMsDistribution.record(frameMs);
+        }
+        if (isValidMetric(drawCalls)) {
+            frontendDrawCalls.set(drawCalls);
+            drawCallsDistribution.record(drawCalls);
+        }
+        if (isValidMetric(geometries)) {
+            frontendGeometries.set(geometries);
+        }
+        if (isValidMetric(textures)) {
+            frontendTextures.set(textures);
+        }
     }
 
     public void recordFrontendError(String kind) {
-        String safeKind = (kind == null || kind.isBlank()) ? "unknown" : kind;
+        String safeKind = FrontendErrorKind.normalize(kind).name();
         Counter.builder("stownest_frontend_errors_total")
                 .tag("kind", safeKind)
                 .description("Total frontend JS / WebGL / API telemetry errors")
                 .register(meterRegistry)
                 .increment();
+    }
+
+    public void recordAiRateLimited(String reason) {
+        String safeReason = switch (reason == null ? "" : reason) {
+            case "minute", "user_minute", "daily" -> reason;
+            default -> "other";
+        };
+        Counter.builder("stownest_ai_rate_limited_total")
+                .tag("reason", safeReason)
+                .description("Total AI photo scan rejections due to rate limit or daily quota")
+                .register(meterRegistry)
+                .increment();
+    }
+
+    private static boolean isValidMetric(Double value) {
+        return value != null && Double.isFinite(value) && value >= 0.0;
     }
 
     @Scheduled(fixedDelay = 15000)

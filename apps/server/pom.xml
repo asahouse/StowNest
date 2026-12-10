@@ -38,6 +38,7 @@
         <pgvector.version>0.1.6</pgvector.version>
         <aws-sdk.version>2.60.2</aws-sdk.version>
         <skywalking-toolkit.version>9.8.0</skywalking-toolkit.version>
+        <bouncycastle.version>1.84</bouncycastle.version>
     </properties>
 
     <dependencyManagement>
@@ -70,6 +71,16 @@
             </dependency>
 
             <!-- Spring Boot 4 Compatible Ecosystem -->
+            <dependency>
+                <groupId>org.springframework.security</groupId>
+                <artifactId>spring-security-crypto</artifactId>
+                <version>${spring-security.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.baomidou</groupId>
                 <artifactId>mybatis-plus-spring-boot4-starter</artifactId>

@@ -3,7 +3,12 @@ package com.stownest.domain.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.stownest.domain.entity.HouseholdEntity;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 @Mapper
 public interface HouseholdMapper extends BaseMapper<HouseholdEntity> {
+
+    @Select("UPDATE households SET snapshot_version = snapshot_version + 1, updated_at = NOW() WHERE id = #{householdId} RETURNING snapshot_version")
+    Integer incrementAndGetSnapshotVersion(@Param("householdId") Long householdId);
 }

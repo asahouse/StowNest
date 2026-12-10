@@ -25,7 +25,11 @@ management:
 stownest:
   s3:
     endpoint: ${MINIO_ENDPOINT}
+    public-endpoint: ${MINIO_PUBLIC_ENDPOINT:${MINIO_ENDPOINT}}
     access-key: ${MINIO_ROOT_USER}
     secret-key: ${MINIO_ROOT_PASSWORD}
     bucket: ${MINIO_BUCKET}
     region: ${MINIO_REGION:us-east-1}
+    path-style-access: ${MINIO_PATH_STYLE:true}
+    auto-create-bucket: ${MINIO_AUTO_CREATE_BUCKET:true}
+    presign-expire-minutes: ${MINIO_PRESIGN_EXPIRE_MINUTES:15}

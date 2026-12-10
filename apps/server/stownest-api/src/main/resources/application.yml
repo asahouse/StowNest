@@ -54,3 +54,14 @@ stownest:
     mode: ${STOWNEST_AI_MODE:mock}
     provider: ${STOWNEST_AI_PROVIDER:dashscope}
     embedding-dimensions: ${STOWNEST_AI_EMBEDDING_DIM:1024}
+  rate-limit:
+    enabled: ${STOWNEST_RATE_LIMIT_ENABLED:true}
+    login-ip-limit: ${STOWNEST_LOGIN_IP_LIMIT:20}
+    login-ip-window-seconds: ${STOWNEST_LOGIN_IP_WINDOW_SECONDS:300}
+    login-account-max-failures: ${STOWNEST_LOGIN_ACCOUNT_MAX_FAILURES:5}
+    login-account-lock-seconds: ${STOWNEST_LOGIN_ACCOUNT_LOCK_SECONDS:900}
+    ai-household-per-minute: ${STOWNEST_AI_HH_PER_MIN:10}
+    ai-household-per-day: ${STOWNEST_AI_HH_PER_DAY:100}
+    ai-user-per-minute: ${STOWNEST_AI_USER_PER_MIN:5}
+    telemetry-ip-per-minute: ${STOWNEST_TELEMETRY_IP_PER_MIN:30}
+    quota-zone-id: ${STOWNEST_QUOTA_ZONE:Asia/Shanghai}

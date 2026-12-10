@@ -219,8 +219,27 @@ public class SpaceDomainService {
         );
     }
 
+    public record RoomCreationResult(RoomEntity room, int snapshotVersion) {
+    }
+
+    public record FurnitureCreationResult(FurnitureEntity furniture, int snapshotVersion) {
+    }
+
+    public CompartmentEntity requireHouseholdCompartment(Long householdId, Long compartmentId) {
+        CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
+        if (comp == null || !householdId.equals(comp.getHouseholdId())) {
+            throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
+        }
+        return comp;
+    }
+
     @Transactional
     public RoomEntity createRoom(Long householdId, String name, BigDecimal widthM, BigDecimal depthM) {
+        return createRoomWithVersion(householdId, name, widthM, depthM).room();
+    }
+
+    @Transactional
+    public RoomCreationResult createRoomWithVersion(Long householdId, String name, BigDecimal widthM, BigDecimal depthM) {
         Long count = roomMapper.selectCount(
                 new LambdaQueryWrapper<RoomEntity>().eq(RoomEntity::getHouseholdId, householdId)
         );
@@ -235,12 +254,25 @@ public class SpaceDomainService {
         room.setAreaSqm(w.multiply(d));
         room.setSortOrder(count != null ? count.intValue() : 0);
         roomMapper.insert(room);
-        bumpSnapshotVersion(householdId);
-        return room;
+        int snapshotVersion = bumpSnapshotVersion(householdId);
+        return new RoomCreationResult(room, snapshotVersion);
     }
 
     @Transactional
     public FurnitureEntity createFurniture(
+            Long householdId,
+            Long roomId,
+            String name,
+            String shortName,
+            String templateType,
+            List<Double> pos,
+            List<Double> size
+    ) {
+        return createFurnitureWithVersion(householdId, roomId, name, shortName, templateType, pos, size).furniture();
+    }
+
+    @Transactional
+    public FurnitureCreationResult createFurnitureWithVersion(
             Long householdId,
             Long roomId,
             String name,
@@ -281,16 +313,15 @@ public class SpaceDomainService {
         defaultComp.setSortOrder(0);
         compartmentMapper.insert(defaultComp);
 
-        bumpSnapshotVersion(householdId);
-        return fur;
+        int snapshotVersion = bumpSnapshotVersion(householdId);
+        return new FurnitureCreationResult(fur, snapshotVersion);
     }
 
     public int bumpSnapshotVersion(Long householdId) {
-        HouseholdEntity hh = householdMapper.selectById(householdId);
-        if (hh == null) return 1;
-        int next = (hh.getSnapshotVersion() == null ? 1 : hh.getSnapshotVersion()) + 1;
-        hh.setSnapshotVersion(next);
-        householdMapper.updateById(hh);
+        Integer next = householdMapper.incrementAndGetSnapshotVersion(householdId);
+        if (next == null) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "屋企不存在");
+        }
         return next;
     }
 

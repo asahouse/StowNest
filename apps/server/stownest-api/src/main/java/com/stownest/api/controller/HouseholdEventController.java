@@ -2,6 +2,7 @@ package com.stownest.api.controller;
 
 import com.stownest.api.sse.HouseholdEventBroker;
 import com.stownest.auth.annotation.RequireHouseholdRole;
+import com.stownest.common.context.HouseholdContext;
 import com.stownest.common.security.HouseholdRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,6 +28,6 @@ public class HouseholdEventController {
     @RequireHouseholdRole(HouseholdRole.VIEWER)
     @GetMapping(produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter subscribe(@PathVariable Long householdId) {
-        return eventBroker.subscribe(householdId);
+        return eventBroker.subscribe(householdId, HouseholdContext.requireUserId());
     }
 }
