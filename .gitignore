@@ -7,10 +7,14 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 
-# Environment & Secrets (keep .env.example)
+# Environment & Secrets (keep template files, never commit real secrets)
 .env
 .env.*
 !.env.example
+!.env.*.example
+!apps/mobile/.env.development
+!apps/mobile/.env.staging
+!apps/mobile/.env.production
 *.keystore
 *.jks
 *.p12

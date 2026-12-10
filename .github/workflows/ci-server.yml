@@ -1,0 +1,49 @@
+name: CI Server
+
+on:
+  pull_request:
+    paths:
+      - 'apps/server/**'
+      - '.github/workflows/ci-server.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'apps/server/**'
+      - '.github/workflows/ci-server.yml'
+
+concurrency:
+  group: ci-server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/server
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Ensure mvnw executable & verify LF on SQL/YAML
+        run: |
+          chmod +x mvnw
+          ! grep -rn $'\r' stownest-domain/src/main/resources/db/ stownest-api/src/main/resources/application*.yml
+
+      - name: Run unit & architecture boundary tests (incl. AiSpiIsolationTest)
+        run: ./mvnw -B verify
+
+      - name: Build server Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/server
+          file: apps/server/Dockerfile
+          push: false
+          load: false
+          tags: stownest-api:ci-${{ github.sha }}

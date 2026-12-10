@@ -1,0 +1,10 @@
+target/
+**/target/
+.idea/
+*.iml
+*.log
+logs/
+*.hprof
+.git/
+.DS_Store
+Thumbs.db

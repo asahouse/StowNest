@@ -10,7 +10,7 @@ const store = useSpaceStore();
 const itemName = ref('');
 const itemCategory = ref('日用');
 const compartmentId = ref('');
-const expireDays = ref<string>('');
+const expireDays = ref<string | number | null>('');
 const seasonal = ref(false);
 const previewPhotoUrl = ref<string | null>(null);
 const photoLoadFailed = ref(false);
@@ -147,15 +147,25 @@ async function takeRealPhoto(): Promise<void> {
   });
 }
 
+function parseExpireDays(raw: string | number | null | undefined): number | null {
+  if (raw === null || raw === undefined) return null;
+  const normalized = String(raw).trim();
+  if (!normalized) return null;
+  const numeric = Number(normalized);
+  if (!Number.isFinite(numeric)) return null;
+  const days = Math.trunc(numeric);
+  return days >= 1 ? days : null;
+}
+
 function submitForm(): void {
   const name = itemName.value.trim();
   if (!name || !compartmentId.value) return;
-  const parsedDays = expireDays.value.trim() ? Number.parseInt(expireDays.value.trim(), 10) : null;
+  const parsedDays = parseExpireDays(expireDays.value);
   store.addItem({
     compartmentId: compartmentId.value,
     name,
     category: itemCategory.value,
-    expireDays: Number.isFinite(parsedDays) ? parsedDays : null,
+    expireDays: parsedDays,
     seasonal: seasonal.value
   });
 

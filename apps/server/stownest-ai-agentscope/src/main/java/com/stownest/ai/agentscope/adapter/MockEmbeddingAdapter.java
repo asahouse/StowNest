@@ -33,4 +33,9 @@ public class MockEmbeddingAdapter implements EmbeddingPort {
         }
         return new EmbeddingResult("mock-embedding", dimensions, vec);
     }
+
+    @Override
+    public String modelVersion() {
+        return "mock-embedding-v1-" + dimensions;
+    }
 }

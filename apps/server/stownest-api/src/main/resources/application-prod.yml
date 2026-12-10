@@ -3,6 +3,11 @@ spring:
     url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT:5432}/${POSTGRES_DB}?stringtype=unspecified
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:24}
+      minimum-idle: ${DB_POOL_MIN_IDLE:4}
+      connection-timeout: 3000
+      leak-detection-threshold: 10000
   flyway:
     locations: classpath:db/migration
   data:
@@ -10,6 +15,11 @@ spring:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
+      # 阶段 B 高可用（Redis Sentinel）切换模板：
+      # sentinel:
+      #   master: ${REDIS_SENTINEL_MASTER:mymaster}
+      #   nodes: ${REDIS_SENTINEL_NODES:}
+      #   password: ${REDIS_PASSWORD}
 
 springdoc:
   api-docs:
@@ -18,17 +28,23 @@ springdoc:
     enabled: false
 
 management:
+  server:
+    port: ${MANAGEMENT_PORT:9081}
   endpoint:
     health:
       show-details: when_authorized
+      probes:
+        enabled: true
 
 stownest:
+  cors:
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:capacitor://localhost,https://localhost}
   s3:
     endpoint: ${MINIO_ENDPOINT}
-    public-endpoint: ${MINIO_PUBLIC_ENDPOINT:${MINIO_ENDPOINT}}
+    public-endpoint: ${MINIO_PUBLIC_ENDPOINT}
     access-key: ${MINIO_ROOT_USER}
     secret-key: ${MINIO_ROOT_PASSWORD}
-    bucket: ${MINIO_BUCKET}
+    bucket: ${MINIO_BUCKET:stownest-media}
     region: ${MINIO_REGION:us-east-1}
     path-style-access: ${MINIO_PATH_STYLE:true}
     auto-create-bucket: ${MINIO_AUTO_CREATE_BUCKET:true}

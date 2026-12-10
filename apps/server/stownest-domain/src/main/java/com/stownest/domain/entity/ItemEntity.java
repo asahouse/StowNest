@@ -28,6 +28,7 @@ public class ItemEntity {
     private Long updatedBy;
     @Version
     private Integer version;
+    private String embeddingModelVersion;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -61,6 +62,8 @@ public class ItemEntity {
     public void setUpdatedBy(Long updatedBy) { this.updatedBy = updatedBy; }
     public Integer getVersion() { return version; }
     public void setVersion(Integer version) { this.version = version; }
+    public String getEmbeddingModelVersion() { return embeddingModelVersion; }
+    public void setEmbeddingModelVersion(String embeddingModelVersion) { this.embeddingModelVersion = embeddingModelVersion; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

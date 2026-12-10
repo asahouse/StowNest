@@ -1,0 +1,14 @@
+# StowNest Module Ownership
+
+* @stownest/architects
+
+/apps/server/stownest-ai-spi/         @stownest/architects
+/apps/server/stownest-ai-agentscope/  @stownest/architects
+/apps/server/stownest-domain/         @stownest/backend
+/apps/server/stownest-auth/           @stownest/backend @stownest/architects
+/apps/server/stownest-api/            @stownest/backend
+/apps/mobile/                         @stownest/frontend
+/deploy/                              @stownest/devops @stownest/architects
+/scripts/ops/                         @stownest/devops @stownest/architects
+/.github/                             @stownest/devops @stownest/architects
+/tests/                               @stownest/qa

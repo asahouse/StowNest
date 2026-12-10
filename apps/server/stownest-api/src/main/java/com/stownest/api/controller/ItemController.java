@@ -17,9 +17,11 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.apache.skywalking.apm.toolkit.trace.Trace;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -54,10 +56,24 @@ public class ItemController {
             String category,
             Integer expireDays,
             LocalDate expireAt,
-            boolean seasonal
-    ) {}
+            boolean seasonal,
+            String photoObjectKey
+    ) {
+        public CreateItemRequest(
+                Long compartmentId,
+                String name,
+                String category,
+                Integer expireDays,
+                LocalDate expireAt,
+                boolean seasonal
+        ) {
+            this(compartmentId, name, category, expireDays, expireAt, seasonal, null);
+        }
+    }
 
     public record ItemVersionRequest(@Min(1) Integer expectedVersion) {}
+
+    public record UpdateItemPhotoRequest(@NotBlank String photoObjectKey) {}
 
     @Operation(summary = "查询屋企物品清单（支持 filter=all|expiry|seasonal|taken）")
     @RequireHouseholdRole(HouseholdRole.VIEWER)
@@ -93,9 +109,39 @@ public class ItemController {
                 req.category(),
                 req.expireDays(),
                 req.expireAt(),
-                req.seasonal()
+                req.seasonal(),
+                req.photoObjectKey()
         );
         metrics.recordItemMutation("add");
+        broadcastItemChange(householdId, res);
+        return ApiResponse.ok(res);
+    }
+
+    @Operation(summary = "更新物品关联照片并转正媒体对象")
+    @RequireHouseholdRole(HouseholdRole.MEMBER)
+    @PutMapping("/{itemId}/photo")
+    public ApiResponse<MutationResult> updatePhoto(
+            @PathVariable Long householdId,
+            @PathVariable Long itemId,
+            @Valid @RequestBody UpdateItemPhotoRequest req) {
+        MutationResult res = itemDomainService.updateItemPhoto(
+                householdId, itemId, HouseholdContext.requireUserId(), req.photoObjectKey()
+        );
+        metrics.recordItemMutation("update_photo");
+        broadcastItemChange(householdId, res);
+        return ApiResponse.ok(res);
+    }
+
+    @Operation(summary = "删除物品并标记关联媒体为 72h 宽限期 DELETED")
+    @RequireHouseholdRole(HouseholdRole.MEMBER)
+    @DeleteMapping("/{itemId}")
+    public ApiResponse<MutationResult> delete(
+            @PathVariable Long householdId,
+            @PathVariable Long itemId) {
+        MutationResult res = itemDomainService.deleteItem(
+                householdId, itemId, HouseholdContext.requireUserId()
+        );
+        metrics.recordItemMutation("delete");
         broadcastItemChange(householdId, res);
         return ApiResponse.ok(res);
     }
