@@ -80,6 +80,9 @@
   ③ `[data-testid]` 节点的 rect + 关键计算样式 + 文本前缀连续两帧完全一致。
   引擎只读探针（`isIdle()` / `getMotionSnapshot()`）只在 dev / `VITE_E2E_HOOKS=true` 时挂到 `window.__STOWNEST_VIEWPORT__`，生产构建不暴露。
   超时**必抛错**并打印 `引擎 idle`、`lastRafAge`、`zoomResidual`、`frameDiff` 等诊断字段——不静默降级、不「截了就走」。
+  **无进展早停**：每 500ms 采一次残差 + `frameDiff`，若连续 3 次（≈1.5s）没有任何下降（相对改善 < 0.1% 视为无波动）
+  则立即失败并打印 `viewport 停在未收敛状态：residual <名字> 已 <N>ms 无改善（最近：zoom=…→…→…, frameDiff=…）`；
+  正常慢帧下残差单调下降（CI 128ms/帧时每 500ms ≈ 4 帧 ≈ 下降 43%），不会误杀。
 
 ## 5 档视口矩阵
 - `android-compact`: `360 x 640`（`dpr=2`, touch）

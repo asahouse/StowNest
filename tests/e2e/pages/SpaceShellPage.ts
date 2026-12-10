@@ -24,6 +24,14 @@ const IDLE_SAMPLE_NODE_LIMIT = 80;
 const IDLE_REQUIRED_CONSECUTIVE_PASSES = 2;
 /** canvas 已挂载但引擎探针缺失的容忍时长（ms）：超过即判为探针故障并抛错 */
 const IDLE_PROBE_MISSING_GRACE_MS = 1000;
+/** 无进展早停的采样间隔（ms） */
+const IDLE_PROGRESS_SAMPLE_MS = 500;
+/** 连续几次「无进展」采样后立即失败（3 次 × 500ms ≈ 1.5s） */
+const IDLE_STALL_SAMPLES = 3;
+/** 相对改善小于该比例（0.1%）则视为「无进展」（允许极小波动） */
+const IDLE_PROGRESS_EPSILON = 0.001;
+/** 无进展判定用的残差名字（与引擎 getMotionSnapshot().residuals 的 key 一致） */
+const IDLE_RESIDUAL_KEYS = ['zoom', 'yaw', 'pitch', 'lookAt', 'drawerSlide'] as const;
 
 /** 页面内探针状态（由 ensureIdleProbes 安装到 window.__STOWNEST_IDLE_PROBES__） */
 interface IdleProbeState {
@@ -51,6 +59,17 @@ interface ViewportProbeReadout extends IdleProbeState {
   /** 视口 canvas 是否已在 DOM 里（启动页/登录页等状态天然没有 canvas） */
   canvasPresent: boolean;
   signature: Array<[string, string]>;
+}
+
+/** 无进展早停的一次采样（每 500ms 一次） */
+interface IdleProgressSample {
+  at: number;
+  /** 不稳定性得分 = 最大残差 + frameDiff（任一变小都算有进展） */
+  score: number;
+  /** 卡住的主因（最大残差的名字，或 frameDiff） */
+  dominantName: string;
+  residuals: Record<string, number>;
+  frameDiff: number;
 }
 
 export class SpaceShellPage {
@@ -293,6 +312,11 @@ export class SpaceShellPage {
    *
    * 超时**抛错**（不静默降级、不「截了就走」），文案同时给出「动画停不下来」与「机器慢」两类线索。
    *
+   * 无进展早停（避免「动画真的停不下来」时白等满 20s）：每 500ms 采一次
+   * `getMotionSnapshot().residuals` + `frameDiff`，若连续 3 次采样（≈1.5s）**没有任何**下降
+   * （相对改善 < 0.1% 视为无波动）则立即失败，并在文案里指明卡住的残差与最近 3 次采样值。
+   * 正常慢帧下残差是单调下降的（CI 128ms/帧时每 500ms ≈ 4 帧 ≈ 下降 43%），不会误杀。
+   *
    * 关于「引擎探针缺失」：启动页 / 登录页 / boot-error 状态下 SpaceCanvas 未挂载，本来就没有 engine
    * 可以等（此时只有判据 2/3 生效，并在超时文案里标明 `canvas=absent`）；
    * 但 canvas 已在 DOM 里而探针始终缺失（例如生产构建关掉了 dev 探针、或 SpaceCanvas 忘了暴露）
@@ -306,6 +330,12 @@ export class SpaceShellPage {
     let lastFrameDiffRatio = 0;
     let consecutivePasses = 0;
     let canvasWithoutProbeSince: number | null = null;
+
+    // 无进展早停状态（只在「确实卡住」时触发，正常慢帧不误杀）
+    const progressHistory: IdleProgressSample[] = [];
+    let lastProgressSampleAt: number | null = null;
+    let lastProgressAt: number | null = null;
+    let stallStreak = 0;
 
     const deadline = Date.now() + timeoutMs;
 
@@ -348,6 +378,42 @@ export class SpaceShellPage {
         if (consecutivePasses >= IDLE_REQUIRED_CONSECUTIVE_PASSES) return;
       } else {
         consecutivePasses = 0;
+      }
+
+      // 无进展早停：每 500ms 仅采样一次残差 / frameDiff，连续 3 次无下降就立即失败
+      if (lastProgressSampleAt === null || readout.now - lastProgressSampleAt >= IDLE_PROGRESS_SAMPLE_MS) {
+        const sample = buildIdleProgressSample(readout, lastFrameDiffRatio);
+        const previousSample = progressHistory[progressHistory.length - 1];
+        progressHistory.push(sample);
+        if (progressHistory.length > IDLE_STALL_SAMPLES + 1) progressHistory.shift();
+        lastProgressSampleAt = sample.at;
+        lastProgressAt ??= sample.at;
+
+        if (previousSample) {
+          const improved = sample.score < previousSample.score * (1 - IDLE_PROGRESS_EPSILON);
+          const grew = sample.score > previousSample.score * (1 + IDLE_PROGRESS_EPSILON);
+          if (improved || grew) {
+            // 有下降 = 在收敛；变大 = 目标被改了（不是卡住），两者都重置计数
+            stallStreak = 0;
+            lastProgressAt = sample.at;
+          } else if (sample.score > 0) {
+            stallStreak += 1;
+          } else {
+            // 得分已归 0（引擎 idle + 两帧一致），只差静默窗口，交给 20s 上限
+            stallStreak = 0;
+          }
+        }
+
+        if (stallStreak >= IDLE_STALL_SAMPLES) {
+          throw new Error(
+            describeIdleStall(
+              progressHistory.slice(-(IDLE_STALL_SAMPLES + 1)),
+              stallStreak,
+              readout,
+              readout.now - (lastProgressAt ?? sample.at)
+            )
+          );
+        }
       }
 
       await this.page.waitForTimeout(IDLE_POLL_INTERVAL_MS);
@@ -478,6 +544,77 @@ function diffSignatureRatio(
   const removed = previous.filter(([testId]) => !currentIds.has(testId)).length;
   const total = Math.max(current.length, previous.length, 1);
   return (changed + removed) / total;
+}
+
+/**
+ * 构造一次无进展采样：得分 = 最大残差 + frameDiff（两项任一变小都能算“有进展”）。
+ * 得分 > 0 才参与「卡住」计数，得分归 0 时只差静默窗口，不在早停范围。
+ */
+function buildIdleProgressSample(
+  readout: ViewportProbeReadout,
+  frameDiffRatio: number
+): IdleProgressSample {
+  const residuals: Record<string, number> = {};
+  for (const key of IDLE_RESIDUAL_KEYS) {
+    const value = readout.engine?.residuals?.[key];
+    if (typeof value === 'number' && Number.isFinite(value)) residuals[key] = value;
+  }
+
+  let dominantName = 'frameDiff';
+  let maxResidual = 0;
+  for (const [name, value] of Object.entries(residuals)) {
+    if (value > maxResidual) {
+      maxResidual = value;
+      dominantName = name;
+    }
+  }
+  if (frameDiffRatio > maxResidual) dominantName = 'frameDiff';
+
+  return {
+    at: readout.now,
+    score: maxResidual + frameDiffRatio,
+    dominantName,
+    residuals,
+    frameDiff: frameDiffRatio
+  };
+}
+
+/**
+ * 无进展早停文案：指明是哪个残差卡住 + 最近 3 次采样值 + 当时的引擎/rAF 状态。
+ * 形如：`viewport 停在未收敛状态：residual zoom 已 1500ms 无改善（最近：zoom=0.1837→0.1837→0.1836, frameDiff=3.6%→3.6%→3.6%）`
+ */
+function describeIdleStall(
+  history: IdleProgressSample[],
+  stallSamples: number,
+  readout: ViewportProbeReadout,
+  stalledMs: number
+): string {
+  const last = history[history.length - 1];
+  const series = (pick: (sample: IdleProgressSample) => string): string =>
+    history.slice(-IDLE_STALL_SAMPLES).map(pick).join('→');
+
+  const stuckName = last?.dominantName ?? 'unknown';
+  const residualSeries =
+    stuckName === 'frameDiff'
+      ? `frameDiff=${series((s) => `${(s.frameDiff * 100).toFixed(1)}%`)}`
+      : `${stuckName}=${series((s) => (s.residuals[stuckName] ?? 0).toFixed(4))}`;
+  const frameDiffSeries =
+    stuckName === 'frameDiff' ? '' : `, frameDiff=${series((s) => `${(s.frameDiff * 100).toFixed(1)}%`)}`;
+
+  const engine = readout.engine;
+  const lastMutationAge = Math.round(readout.now - readout.lastMutationAt);
+  const lastFrameAge = engine?.lastFrameAt ? Math.round(readout.now - engine.lastFrameAt) : -1;
+
+  return [
+    `viewport 停在未收敛状态：residual ${stuckName} 已 ${Math.round(stalledMs)}ms 无改善` +
+      `（连续 ${stallSamples} 次 × ${IDLE_PROGRESS_SAMPLE_MS}ms 采样，改善 < ${IDLE_PROGRESS_EPSILON * 100}% 视为无波动；` +
+      `最近：${residualSeries}${frameDiffSeries}）`,
+    `诊断：引擎 idle=${engine ? engine.idle : 'absent'}, rafScheduled=${
+      engine ? engine.rafScheduled : 'absent'
+    }, lastFrameAge=${lastFrameAge >= 0 ? `${lastFrameAge}ms` : 'never'}, lastMutationAge=${lastMutationAge}ms, ` +
+      `canvas=${readout.canvasPresent ? 'present' : 'absent'}, sampledTestIds=${readout.signature.length}`,
+    '含义：残差不再下降说明缓动/目标在互相抵消或彻底冻住——不是「机器慢」（慢帧下残差仍单调下降），也不会再等到静止。'
+  ].join('\n');
 }
 
 /**
