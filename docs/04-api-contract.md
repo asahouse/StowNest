@@ -135,3 +135,29 @@
   - `event: item-changed` / `event: space-changed`
   - `data: { "householdId": 1001, "snapshotVersion": 13, "actorName": "爸爸", "summary": "拿走了「家用剪刀」" }`
 - 成员被移除 / 退出 / 屋企解散时，服务端主动关闭该用户的 SSE 连接（见 §3.2）。
+
+### 7.1 握手事件 `connected`
+
+建连成功后立即下发，用于告知客户端本次连接所属屋企与**服务端实际生效的心跳间隔**（客户端据此自证配置，并与自己的看门狗做耦合校验）：
+
+```
+event: connected
+data: {"householdId":1001,"heartbeatMs":25000}
+```
+
+### 7.2 心跳事件 `heartbeat`（具名事件，无 id）
+
+```
+event: heartbeat
+data: {"ts":1733812345678}
+```
+
+- **具名事件**：老实现发的是 SSE 注释行（`:heartbeat`），客户端只能看到「字节在动」却拿不到任何事件，
+  无法把「服务端还活着」与「连接半死」区分开；改为具名事件后，客户端每收到一次心跳就刷新一次
+  「最近字节时刻」，看门狗才有真实输入（Issue #21）。
+- **不带 `id:`**：心跳不参与 `Last-Event-ID` 回放，不计入业务事件，也不推进 `snapshotVersion`；
+  因此客户端断线重连后的补发/对账只看 `item-changed` / `space-changed`，心跳永远不会被当成业务变更。
+- **默认 25s**：`stownest.sse.heartbeat-ms`（环境变量 `STOWNEST_SSE_HEARTBEAT_MS` 覆盖）。
+  客户端看门狗默认 45s（心跳 25s × 1.8），两个默认值的耦合由
+  `tests/e2e/scripts/assert-sse-coupling.mjs` 在 CI 里机械校验。
+- **老客户端兼容**：只监听 `item-changed` / `space-changed` 的实现会把未知具名事件忽略掉，行为与改造前一致。
