@@ -34,6 +34,17 @@ import {
 
 const store = useSpaceStore();
 
+/**
+ * 家庭页的同步态文案（#21）：在线/重连中/已离线 三态必须能一眼区分。
+ * 注意：演示模式（mock）文案保持为「离线预览」——它本来就是本地数据，不能报成网络故障。
+ */
+const syncStatusLabel = computed(() => {
+  if (store.backendMode === 'online') return '实时同步中';
+  if (store.backendMode === 'reconnecting') return '重连中';
+  if (store.backendMode === 'offline') return '已离线';
+  return '离线预览';
+});
+
 const touchStartY = ref<number | null>(null);
 const isViewer = computed(() => store.activeHousehold.myRole === 'VIEWER');
 // 演示账号切换入口仅在开发态渲染，生产 build 不暴露体验账号
@@ -146,9 +157,20 @@ function selectTab(tab: NavTab | 'add'): void {
 
     <!-- 主内容滚动区 -->
     <div class="flex-1 overflow-y-auto custom-scroll px-5 pt-3 pb-24">
+      <!-- 会话中途断网/重连横幅（#21）：断流 3s 内出现，恢复后自动消失；写操作期间按只读降级 -->
+      <div
+        v-if="store.connectionBanner"
+        data-testid="offline-banner"
+        :data-state="store.connectionBanner.state"
+        class="mb-3 px-3 py-2 rounded-xl bg-[#FDECE8] border border-[#F3D3CB] flex items-center gap-2 text-xs text-[#8A3A22]"
+      >
+        <CloudOff class="w-3.5 h-3.5 shrink-0" />
+        <span>{{ store.connectionBanner.text }}</span>
+      </div>
+
       <!-- 离线预览与 VIEWER 只读横幅 -->
       <div
-        v-if="store.backendMode !== 'online'"
+        v-if="store.backendMode === 'mock'"
         class="mb-3 px-3 py-2 rounded-xl bg-[#EFECE6] border border-[#E6E1D8] flex items-center gap-2 text-xs text-[#5E5850]"
       >
         <CloudOff class="w-3.5 h-3.5 shrink-0" />
@@ -601,7 +623,7 @@ function selectTab(tab: NavTab | 'add'): void {
               class="w-1.5 h-1.5 rounded-full bg-[#3F6B42]"
             />
             <CloudOff v-else class="w-3 h-3" />
-            <span>{{ store.backendMode === 'online' ? '实时同步中' : '离线预览' }}</span>
+            <span>{{ syncStatusLabel }}</span>
           </span>
         </div>
         <div class="mb-3 flex items-center gap-2 flex-wrap">

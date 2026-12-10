@@ -83,7 +83,10 @@ function formatExpiry(raw: string | null | undefined): string {
 
 async function refresh(): Promise<void> {
   if (store.backendMode !== 'online') {
-    errorText.value = '离线预览模式不支持家庭管理，请连接服务端后再试';
+    // 断网/重连中与本地演示模式要分开说：前者是网络故障，后者是用户显式选的离线预览
+    errorText.value = store.isNetworkReadOnly
+      ? '当前离线，操作未提交，请恢复网络后重试'
+      : '离线预览模式不支持家庭管理，请连接服务端后再试';
     members.value = store.activeHousehold.members.map((m) => ({
       userId: m.userId,
       displayName: m.name,

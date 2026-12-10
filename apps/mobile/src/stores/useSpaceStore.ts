@@ -8,6 +8,7 @@ import {
   type PhotoScanResultDto
 } from '@/services/apiClient';
 import { nativeBridge } from '@/services/nativeBridge';
+import { subscribeSseLinkEvents, type SseLinkEvent } from '@/services/sseWatchdog';
 import {
   formatRoleLabel,
   futureIsoDate,
@@ -38,6 +39,15 @@ export interface AiScanErrorState {
  */
 export type AuthState = 'loading' | 'unauthenticated' | 'authenticated' | 'mock' | 'error';
 
+/**
+ * 后端连接态（#21）：由 SSE 真实链路 + /health 巡检驱动，不再只在启动/登录时置位。
+ * - `online`：SSE 活着且持续在收心跳/业务事件；
+ * - `reconnecting`：链路断了，正在退避重连（横幅「重连中」，写操作按只读降级）；
+ * - `offline`：浏览器 offline 或连续 2 次 /health 失败（横幅「当前离线」，写操作拒绝）；
+ * - `mock`：用户显式进入的本地演示模式，不是网络态，不受断网影响。
+ */
+export type BackendMode = 'online' | 'reconnecting' | 'offline' | 'mock';
+
 export interface LoginPayload {
   account: string;
   password: string;
@@ -58,7 +68,7 @@ export const useSpaceStore = defineStore('space', () => {
   const selectedCompartmentId = ref<string | null>(null);
   const focusedMode = ref<boolean>(false);
 
-  const backendMode = ref<'online' | 'mock'>('mock');
+  const backendMode = ref<BackendMode>('mock');
   const authState = ref<AuthState>('loading');
   const bootstrapError = ref<string>('');
   const currentUser = ref<{ userId: number; username: string; nickname: string }>({
@@ -85,6 +95,20 @@ export const useSpaceStore = defineStore('space', () => {
   const lastAiScanError = ref<AiScanErrorState | null>(null);
   let toastTimer: number | null = null;
   let unsubscribeSse: (() => void) | null = null;
+
+  /** 在线态 /health 巡检间隔（30s）；离线态不轮询（断网时不再发请求） */
+  const HEALTH_POLL_INTERVAL_MS = 30_000;
+  /** 连续多少次 /health 失败才判离线（一次抖动不亮横幅，避免来回闪） */
+  const HEALTH_FAILURES_BEFORE_OFFLINE = 2;
+
+  let healthPollTimer: number | null = null;
+  let consecutiveHealthFailures = 0;
+  /**
+   * 共享的快照刷新闸门（重连对账 / SSE 事件刷新 / 409 冲突刷新共用）：
+   * 同一时刻只允许一个整快照写回，避免并发返回时新快照被旧快照覆盖（丢失更新）。
+   */
+  let refreshing = false;
+  let refreshQueued = false;
 
   function clearAiScanError(): void {
     lastAiScanError.value = null;
@@ -170,11 +194,185 @@ export const useSpaceStore = defineStore('space', () => {
     if (backendMode.value !== 'online') return;
     unsubscribeSse = apiClient.subscribeHouseholdEvents(householdId, (eventName, payload) => {
       if (eventName === 'item-changed' || eventName === 'space-changed') {
-        void refreshActiveSnapshot();
-        const summary = typeof payload.summary === 'string' ? payload.summary : '屋企数据已更新';
-        showToast(`实时同步：${summary}`);
+        void applyRealtimeEvent(payload);
       }
     });
+    startHealthMonitor();
+  }
+
+  /** 业务事件：先 toast 再整快照对齐（去重已在 apiClient 做过，重复投递不会走到这里） */
+  async function applyRealtimeEvent(payload: Record<string, unknown>): Promise<void> {
+    const summary = typeof payload.summary === 'string' ? payload.summary : '屋企数据已更新';
+    console.info(`[store] toast 实时同步：${summary}`);
+    showToast(`实时同步：${summary}`);
+    await refreshActiveSnapshot();
+  }
+
+  /** 连接态三态 → 横幅文案（同时是写操作只读降级的依据） */
+  const connectionBanner = computed<{ state: 'offline' | 'reconnecting'; text: string } | null>(() => {
+    if (backendMode.value === 'offline') {
+      return { state: 'offline', text: '当前离线 · 操作未提交，请恢复网络后重试' };
+    }
+    if (backendMode.value === 'reconnecting') {
+      return { state: 'reconnecting', text: '重连中 · 正在恢复实时同步…' };
+    }
+    return null;
+  });
+
+  const isNetworkReadOnly = computed<boolean>(
+    () => backendMode.value === 'offline' || backendMode.value === 'reconnecting'
+  );
+
+  /** 横幅期间写操作直接拒绝并提示（不做离线队列：PKG-10 范围） */
+  function rejectWhileDisconnected(): boolean {
+    if (!isNetworkReadOnly.value) return false;
+    showToast('当前离线，操作未提交，请恢复网络后重试');
+    return true;
+  }
+
+  function startHealthMonitor(): void {
+    stopHealthMonitor();
+    consecutiveHealthFailures = 0;
+    healthPollTimer = window.setInterval(() => {
+      void runHealthCheck();
+    }, HEALTH_POLL_INTERVAL_MS);
+  }
+
+  function stopHealthMonitor(): void {
+    if (healthPollTimer !== null) {
+      window.clearInterval(healthPollTimer);
+      healthPollTimer = null;
+    }
+    consecutiveHealthFailures = 0;
+  }
+
+  /**
+   * 一次健康巡检：成功则清零失败计数（并拉起离线态 → 重连中）；
+   * 连续 {@link HEALTH_FAILURES_BEFORE_OFFLINE} 次失败才置 offline，且置 offline 后立刻停掉巡检（离线态不轮询）。
+   */
+  async function runHealthCheck(): Promise<boolean> {
+    if (authState.value !== 'authenticated') return false;
+    try {
+      await apiClient.health();
+      consecutiveHealthFailures = 0;
+      if (backendMode.value === 'offline') {
+        backendMode.value = 'reconnecting';
+        console.info('[store] backendMode=reconnecting (health recovered) → retry sse now');
+        apiClient.retryHouseholdEventsNow?.(activeHouseholdId.value);
+      }
+      return true;
+    } catch {
+      consecutiveHealthFailures += 1;
+      console.info(`[store] health fail consecutive=${consecutiveHealthFailures}`);
+      if (consecutiveHealthFailures >= HEALTH_FAILURES_BEFORE_OFFLINE) {
+        markOffline('health');
+      }
+      return false;
+    }
+  }
+
+  /** 进入离线态（唯一入口）：置状态 + 停掉 /health 巡检（离线态不轮询，避免断网时刷请求） */
+  function markOffline(source: string): void {
+    if (backendMode.value === 'offline') return;
+    backendMode.value = 'offline';
+    console.info(`[store] backendMode=offline (${source})`);
+    stopHealthMonitor();
+  }
+
+  /** 浏览器 offline：立即置离线（不等 /health 巡检），写操作随之拒绝 */
+  function handleBrowserOffline(): void {
+    if (backendMode.value === 'mock') return;
+    console.info('[store] navigator offline');
+    markOffline('navigator');
+  }
+
+  /** 浏览器 online：先 /health 再决定是否重连（避免网络回来了但后端还没回来就盲目重连） */
+  async function handleBrowserOnline(): Promise<void> {
+    if (backendMode.value === 'mock') return;
+    console.info('[store] navigator online → health check before reconnect');
+    backendMode.value = 'reconnecting';
+    const ok = await runHealthCheck();
+    if (!ok) return;
+    if (healthPollTimer === null) startHealthMonitor();
+    apiClient.retryHouseholdEventsNow?.(activeHouseholdId.value);
+  }
+
+  /** SSE 链路事件 → 三态机（apiClient 只管连接，store 只管状态与对账） */
+  function handleSseLinkEvent(event: SseLinkEvent): void {
+    if (event.householdId !== activeHouseholdId.value) return;
+    if (backendMode.value === 'mock') return;
+    switch (event.type) {
+      case 'disconnected':
+        if (event.reason === 'offline') {
+          markOffline('sse');
+        } else {
+          backendMode.value = 'reconnecting';
+          console.info(`[store] backendMode=reconnecting reason=${event.reason}`);
+        }
+        break;
+      case 'reconnected':
+        backendMode.value = 'online';
+        consecutiveHealthFailures = 0;
+        if (healthPollTimer === null) startHealthMonitor();
+        console.info('[store] backendMode=online (reconnected) → reconcile snapshot');
+        void reconcileAfterReconnect();
+        break;
+      case 'visibility-resume':
+        // 回前台不按墙钟判死：先「重连中」，由 /health + 首个心跳定态
+        backendMode.value = 'reconnecting';
+        console.info('[store] backendMode=reconnecting (foreground resume)');
+        void runHealthCheck();
+        break;
+      default:
+        break;
+    }
+  }
+
+  /**
+   * 重连后的**对账单点**：读远端 snapshotVersion，只有 `remote > local` 才整快照覆盖，
+   * 否则 skip（避免每次重连都无脑重刷一次，把本地正打开的详情/滚动位置打断）。
+   * 与 409 冲突刷新共用同一个 {@link refreshing} 闸门。
+   */
+  async function reconcileAfterReconnect(): Promise<void> {
+    if (authState.value !== 'authenticated' || backendMode.value !== 'online') return;
+    if (!apiClient.getToken()) return;
+    const householdId = activeHouseholdId.value;
+    await withRefreshGate(async () => {
+      const local =
+        households.value.find((h) => h.householdId === householdId)?.snapshotVersion ?? 0;
+      try {
+        const remoteSnapshot = await apiClient.getSnapshot(householdId);
+        const remote = remoteSnapshot.snapshotVersion;
+        if (remote > local) {
+          replaceHouseholdSnapshot(remoteSnapshot);
+          console.info(`[store] snapshotVersion local=${local} remote=${remote} → refresh`);
+        } else {
+          console.info(`[store] snapshotVersion local=${local} remote=${remote} → skip`);
+        }
+      } catch (err) {
+        console.info(`[store] reconnect reconcile failed: ${describeAuthError(err)}`);
+      }
+    }, 'reconnect-reconcile');
+  }
+
+  /** 串行化整快照写回：忙时只登记一次补跑（合并突发事件），不排队堆积 */
+  async function withRefreshGate(task: () => Promise<void>, label: string): Promise<void> {
+    if (refreshing) {
+      refreshQueued = true;
+      console.info(`[store] refresh gate busy → coalesce (${label})`);
+      return;
+    }
+    refreshing = true;
+    try {
+      await task();
+    } finally {
+      refreshing = false;
+      if (refreshQueued) {
+        refreshQueued = false;
+        console.info(`[store] refresh gate drained (${label})`);
+        void withRefreshGate(task, label);
+      }
+    }
   }
 
   /**
@@ -185,6 +383,7 @@ export const useSpaceStore = defineStore('space', () => {
   function detachSse(): void {
     unsubscribeSse?.();
     unsubscribeSse = null;
+    stopHealthMonitor();
   }
 
   function describeAuthError(err: unknown): string {
@@ -331,12 +530,14 @@ export const useSpaceStore = defineStore('space', () => {
 
   async function refreshActiveSnapshot(): Promise<void> {
     if (backendMode.value !== 'online') return;
-    try {
-      const snap = await apiClient.getSnapshot(activeHouseholdId.value);
-      replaceHouseholdSnapshot(snap);
-    } catch {
-      // ignore transient error
-    }
+    await withRefreshGate(async () => {
+      try {
+        const snap = await apiClient.getSnapshot(activeHouseholdId.value);
+        replaceHouseholdSnapshot(snap);
+      } catch {
+        // 瞬时失败不抛：SSE 事件与 409 路径都靠下一次事件/巡检自愈
+      }
+    }, 'snapshot-refresh');
   }
 
   async function bootstrap(): Promise<void> {
@@ -544,6 +745,7 @@ export const useSpaceStore = defineStore('space', () => {
       showToast('当前为访客只读身份，仅可查看与找物');
       return;
     }
+    if (rejectWhileDisconnected()) return;
     const it = activeItems.value.find((x) => x.id === itemId);
     if (!it) return;
 
@@ -606,6 +808,7 @@ export const useSpaceStore = defineStore('space', () => {
       showToast('当前为访客只读身份，无法新增物品');
       return;
     }
+    if (rejectWhileDisconnected()) return;
 
     if (backendMode.value === 'online') {
       try {
@@ -687,6 +890,7 @@ export const useSpaceStore = defineStore('space', () => {
     hintText?: string
   ): Promise<PhotoScanResultDto | null> {
     lastAiScanError.value = null;
+    if (rejectWhileDisconnected()) return null;
     if (backendMode.value !== 'online') return null;
     try {
       const compNum = Number.parseInt(compartmentId, 10);
@@ -733,6 +937,7 @@ export const useSpaceStore = defineStore('space', () => {
   }
 
   async function createInviteCode(): Promise<void> {
+    if (rejectWhileDisconnected()) return;
     if (backendMode.value !== 'online') {
       showToast('已生成演示邀请码「STW829」（离线预览）');
       return;
@@ -743,6 +948,15 @@ export const useSpaceStore = defineStore('space', () => {
     } catch (err) {
       showToast(err instanceof Error ? err.message : '无权限生成邀请码');
     }
+  }
+
+  // 浏览器网络事件 + SSE 链路事件只在浏览器环境注册（单测里 apiClient 被 mock，不应被这两个监听器影响）
+  if (typeof window !== 'undefined') {
+    window.addEventListener('offline', handleBrowserOffline);
+    window.addEventListener('online', () => {
+      void handleBrowserOnline();
+    });
+    subscribeSseLinkEvents(handleSseLinkEvent);
   }
 
   return {
@@ -759,6 +973,8 @@ export const useSpaceStore = defineStore('space', () => {
     selectedCompartmentId,
     focusedMode,
     backendMode,
+    connectionBanner,
+    isNetworkReadOnly,
     authState,
     bootstrapError,
     currentUser,
