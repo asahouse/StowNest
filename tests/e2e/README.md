@@ -52,11 +52,33 @@
   即：本地 Windows 正常执行、CI 的 `windows-latest` job 正常执行（runner 本身就是 `win32`，且 `process.env.CI` 为真，两条都不会命中），
   只有本地 Linux/macOS 才 skip，且 skip 原因固定打印上面这句话——不会出现「静默跳过」。
 - **防假绿守卫**（三者同时生效）：
-  1. spec 内每执行一次 `toHaveScreenshot` 就 `++` 计数并打印 `[golden] captured <name> (n/9 this project)`；
-  2. `test.afterAll` 在 `process.env.CI` 下断言单档视口 `captured === 9`，并在最后一个 Golden 视口收尾时断言跨视口汇总 `=== 18`；
+  1. spec 内每拍一张就向 `test-results/golden-counts/<project>.jsonl` 追加一行（见下节），并打印
+     `[golden] captured <name> (project=<p> captured=n/9 this run, source=test-results/golden-counts/)`；
+  2. `test.afterAll` 读取落盘 jsonl 汇总后硬断言：单档视口 `captured=9 / failed=0 / missing=0 / skipped=0`，
+     并在最后一个 Golden 视口收尾时断言跨视口汇总 `captured === 18` 且 `skipped === 0`（本地与 CI 都生效）；
   3. CI 用 `--reporter=list,json` 落盘，再由 `scripts/assert-golden-report.mjs` 断言 `expected=10 / skipped=0 / unexpected=0 / flaky=0`，
      防止有人把 `--project` 过滤器改成只跑单档视口（那样 spec 内的「汇总 18 张」断言不会触发）。
   任一张基线缺失时 Playwright 自身会写出 actual 图并失败，上述封装不会吞掉该失败。
+  两个断言分工不重叠：spec 内守「**实际做了几次像素比对**」，`assert-golden-report.mjs` 守「**报告与用例状态**」。
+- **Golden 截图计数为什么落盘（独立缺陷修复，非 #18 遗留）**：
+  旧实现把计数放在模块级变量里。Playwright 在某个用例失败后会重启 worker（`retries`），模块被重新求值、计数器归零，
+  于是 `afterAll` 的「每档 9 张」守卫把「重试后没跑」误报成「少执行」，把 **1 个真失败放大成多个红点**（实测 `Received: 2 / 4 / 1`）。
+  现在每拍一张（或每判定一个 state 失败/跳过）就向 `tests/e2e/test-results/golden-counts/<project>.jsonl` **追加一行**：
+  ```json
+  {"state":"03-medicine-focused","testTitle":"Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal)","project":"android-golden","status":"captured","at":"2026-01-01T00:00:00.000Z"}
+  ```
+  - `fs.appendFileSync` 追加**单行独立 JSON**，多 worker / 多次 attempt 并发写不会互相覆盖；
+  - 读取时按 `state` 去重、取**最后一条**记录（重试成功就能覆盖上一次的 `failed`）；
+  - `playwright.config.ts` 的 `globalSetup`（`support/golden-counts.global-setup.ts`）每次运行前清空该目录，
+    避免上一次运行的残留被当成本次覆盖（CI 每次干净 checkout，本地连续跑两次要注意）；
+  - 每档视口期望 9 个 state（`01..05` + `06..09`），状态分三类：`captured`（真的做了像素比对）、
+    `failed`（该 state 用例失败，可能一张都没拍）、`missing`（从没被任何 attempt 记录过 = 真·未执行），另有 `skipped`（期望 0）。
+    **`failed` 不算 `missing`**：用例跑到一半挂掉时报「该 state 用例失败」，只有完全没开始过的 state 才报「未执行」。
+  - 失败文案一眼可区分：
+    ```
+    [golden-counts] android-golden: captured=8 failed=1 missing=0 skipped=0 → 失败 state: 09-state-viewer-readonly（该 state 用例失败）
+    [golden-counts] desktop-preview: captured=7 failed=0 missing=2 skipped=0 → 未执行 state: 06,07
+    ```
 - **Playwright 调用方式（CI）**：CI 里一律用显式 Node 入口，不用 `npx` / PATH shim：
   ```bash
   cd tests/e2e

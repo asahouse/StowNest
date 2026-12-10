@@ -12,6 +12,9 @@ export default defineConfig({
   testDir: './specs',
   timeout: 45_000,
   fullyParallel: false,
+  // 每次运行前清空 test-results/golden-counts/：Golden 截图计数是落盘累加的，
+  // 不清空会让上一次运行的记录被当成本次覆盖率（本地连续两次运行尤其要注意）。
+  globalSetup: './support/golden-counts.global-setup.ts',
   // SwiftShader 软件渲染环境下并发多个 WebGL 页面会导致浏览器 GPU 进程崩溃/页面冻结，
   // 故串行执行，保证 Golden Screenshots 与全栈 E2E 的可复现性（仅影响测试调度，不改变视口与截图参数）。
   workers: 1,

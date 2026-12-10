@@ -1,8 +1,23 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { BottomSheetPage } from '../pages/BottomSheetPage';
 import { SpaceShellPage } from '../pages/SpaceShellPage';
+import {
+  GOLDEN_PROJECT_ORDER,
+  GOLDEN_SCREENSHOTS_PER_PROJECT,
+  GOLDEN_SCREENSHOTS_TOTAL,
+  GOLDEN_STATE_IDS,
+  appendGoldenCount,
+  formatGoldenProjectHead,
+  formatGoldenProjectSummary,
+  formatGoldenRunSummary,
+  goldenCountsDir,
+  goldenStateCode,
+  isGoldenProject,
+  summarizeGoldenProject,
+  summarizeGoldenRun,
+  type GoldenCountStatus,
+  type GoldenState
+} from '../support/golden-counts';
 
 /**
  * Lane D (Item #11) 与 PO 冻结视觉门禁剧本：
@@ -15,47 +30,72 @@ import { SpaceShellPage } from '../pages/SpaceShellPage';
  * ubuntu 的 `e2e` job 以 `--grep-invert "Lane D Visual QA"` 排除本文件，
  * 避免用 Linux 渲染结果去比对 win32 冻结基线（那是纯粹的平台差异假红）。
  */
-const GOLDEN_VIEWPORTS = new Set(['android-golden', 'desktop-preview']);
-/** Golden 视口清单即本项目矩阵中的 2 档冻结视口（与 playwright.config.ts 的 project 名一致） */
-const GOLDEN_PROJECT_ORDER = ['android-golden', 'desktop-preview'] as const;
-/** 每个 Golden 视口 9 张截图（5 张核心 + 4 张补充状态） */
-const GOLDEN_SCREENSHOTS_PER_PROJECT = 9;
-/** 冻结基线总数：9 张 × 2 档视口 = 18 张 `*-win32.png` */
-const GOLDEN_SCREENSHOTS_TOTAL = GOLDEN_SCREENSHOTS_PER_PROJECT * GOLDEN_PROJECT_ORDER.length;
+const GOLDEN_VIEWPORTS = new Set<string>(GOLDEN_PROJECT_ORDER);
+/** 5 张核心 Golden 截图，按顺序在同一个用例内拍摄 */
+const CORE_STATE_IDS: readonly GoldenState[] = [
+  '01-splash-screen',
+  '02-bedroom-overview',
+  '03-medicine-focused',
+  '04-expiry-lens-xray',
+  '05-photo-scan-modal'
+];
+
 /**
- * 防假绿计数落盘：Playwright 的 worker 进程按 project 划分（同一 project 内复用），
- * 因此单进程内的计数器无法直接得到 18，需跨 project 汇总。
+ * 用例 → 它负责的 state 清单。
+ *
+ * 失败时用它判定「是哪个 state 失败了」，从而把 `failed` 与 `missing` 分开：
+ * 用例跑到一半失败（比如 `03-medicine-focused` 的断言挂了），失败的 state 是 `failed`，
+ * 而完全没被任何 attempt 记录过的 state 才是 `missing`（真·未执行）。
  */
-const GOLDEN_COUNT_FILE = resolve(process.cwd(), 'test-results', 'golden-snapshot-counts.json');
-
-let capturedSnapshots = 0;
-
-function readCounts(): Record<string, number> {
-  if (!existsSync(GOLDEN_COUNT_FILE)) return {};
-  try {
-    return JSON.parse(readFileSync(GOLDEN_COUNT_FILE, 'utf8')) as Record<string, number>;
-  } catch {
-    return {};
-  }
+function plannedStatesForTitle(title: string): readonly GoldenState[] {
+  if (title.startsWith('Core 5 Golden Screenshots')) return CORE_STATE_IDS;
+  const stateTest = /^Supplementary State (\d{2}):/.exec(title);
+  if (!stateTest) return [];
+  const stateCode = stateTest[1];
+  return GOLDEN_STATE_IDS.filter((state) => state.startsWith(`${stateCode}-`));
 }
 
-function writeCounts(counts: Record<string, number>): void {
-  mkdirSync(dirname(GOLDEN_COUNT_FILE), { recursive: true });
-  writeFileSync(GOLDEN_COUNT_FILE, JSON.stringify(counts, null, 2));
+/** 本次 attempt 内已记录过的 state（仅用于失败时定位「在飞」的 state；真值永远在 jsonl 里） */
+let statesRecordedInThisAttempt = new Set<GoldenState>();
+/** 本次 attempt 里是否已经记录过某个 state 的失败（像素比对失败），避免重复定性 */
+let failedStateRecordedInThisAttempt: GoldenState | undefined;
+
+/** 把一次 state 判定追加到 `test-results/golden-counts/<project>.jsonl`（一行一条） */
+function recordGoldenState(state: GoldenState, status: GoldenCountStatus): void {
+  const info = test.info();
+  appendGoldenCount({
+    state,
+    testTitle: info.title,
+    project: info.project.name,
+    status,
+    at: new Date().toISOString()
+  });
+  statesRecordedInThisAttempt.add(state);
+  if (status === 'failed') failedStateRecordedInThisAttempt = state;
 }
 
 /**
  * 统一封装截图断言：保留原有的 animations/maxDiffPixelRatio 冻结参数（不放宽），
- * 并在每次真正执行 `toHaveScreenshot` 之后 ++，作为「截图确实执行了」的硬证据。
- * 基线缺失时 Playwright 自身会写 actual 并失败，本封装不会吞掉任何失败。
+ * 并在每次真正执行 `toHaveScreenshot` 之后把「该 state 已 captured」落盘。
+ * 落盘而不是进程内 ++：worker 因 retry 重启不会归零，多 worker 并发也不会互相覆盖。
+ * 基线缺失时 Playwright 自身会写 actual 并失败，本封装不会吞掉任何失败（照旧 rethrow）。
  */
 async function expectGolden(page: Page, name: string): Promise<void> {
-  await expect(page).toHaveScreenshot(name, {
-    animations: 'disabled',
-    maxDiffPixelRatio: 0.015
-  });
-  capturedSnapshots += 1;
-  console.log(`[golden] captured ${name} (${capturedSnapshots}/${GOLDEN_SCREENSHOTS_PER_PROJECT} this project)`);
+  const state = name.replace(/\.png$/, '');
+  try {
+    await expect(page).toHaveScreenshot(name, {
+      animations: 'disabled',
+      maxDiffPixelRatio: 0.015
+    });
+  } catch (error) {
+    recordGoldenState(state, 'failed');
+    throw error;
+  }
+  recordGoldenState(state, 'captured');
+  const summary = summarizeGoldenProject(test.info().project.name);
+  console.log(
+    `[golden] captured ${name} (project=${summary.project} captured=${summary.captured.length}/${GOLDEN_SCREENSHOTS_PER_PROJECT} this run, source=test-results/golden-counts/)`
+  );
 }
 
 // 平台门控（PR #1 方案 A）：基线仅在 win32 冻结，本地 Linux/macOS 跳过并打印明确原因；
@@ -122,41 +162,59 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
    */
   test.describe.configure({ timeout: 120_000 });
   test.beforeAll(({}, workerInfo) => {
-    capturedSnapshots = 0;
-    // 计数文件由首个 Golden project 的 worker 清理（worker 进程按 project 划分，顺序由 config 决定）
-    if (workerInfo.project.name === GOLDEN_PROJECT_ORDER[0]) {
-      rmSync(GOLDEN_COUNT_FILE, { force: true });
-    }
     console.log(
-      `[golden] beforeAll project=${workerInfo.project.name} platform=${process.platform} CI=${process.env.CI ?? 'false'} capturedSoFar=${capturedSnapshots} expectedTotal=${GOLDEN_SCREENSHOTS_TOTAL}`
+      `[golden] beforeAll project=${workerInfo.project.name} platform=${process.platform} CI=${process.env.CI ?? 'false'} countsDir=${goldenCountsDir()} expectedStates=${GOLDEN_STATE_IDS.length} expectedTotal=${GOLDEN_SCREENSHOTS_TOTAL}`
     );
   });
 
   test.afterAll(({}, workerInfo) => {
     const project = workerInfo.project.name;
-    if (!GOLDEN_PROJECT_ORDER.some((name) => name === project)) {
-      console.log(`[golden] project=${project} is not a golden viewport; skipped, captured=${capturedSnapshots}`);
+    if (!isGoldenProject(project)) {
+      console.log(`[golden] project=${project} is not a golden viewport; golden counts not asserted`);
       return;
     }
-    const counts = readCounts();
-    counts[project] = capturedSnapshots;
-    writeCounts(counts);
-    const total = GOLDEN_PROJECT_ORDER.reduce((sum, name) => sum + (counts[name] ?? 0), 0);
-    console.log(
-      `[golden] afterAll project=${project} captured=${capturedSnapshots}/${GOLDEN_SCREENSHOTS_PER_PROJECT} aggregate=${total}/${GOLDEN_SCREENSHOTS_TOTAL} counts=${JSON.stringify(counts)}`
-    );
-    if (!process.env.CI) return;
-    // 防假绿 1：单档视口必须恰好执行 9 张（skipped/failed 都会让计数不足）
-    expect(
-      capturedSnapshots,
-      `golden project ${project} must execute ${GOLDEN_SCREENSHOTS_PER_PROJECT} screenshots (no skips, no early failures)`
-    ).toBe(GOLDEN_SCREENSHOTS_PER_PROJECT);
-    // 防假绿 2：最后一个 Golden 视口收尾时，跨 project 汇总必须恰好 18 张
-    if (project === GOLDEN_PROJECT_ORDER[GOLDEN_PROJECT_ORDER.length - 1]) {
-      expect(
-        total,
-        `golden run must execute ${GOLDEN_SCREENSHOTS_TOTAL} screenshots across ${GOLDEN_PROJECT_ORDER.join(' + ')}`
-      ).toBe(GOLDEN_SCREENSHOTS_TOTAL);
+    // 从落盘 jsonl 汇总（重试/worker 重启都不会丢之前的记录）
+    const summary = summarizeGoldenProject(project);
+    console.log(formatGoldenProjectSummary(summary));
+    const isLastGoldenProject = project === GOLDEN_PROJECT_ORDER[GOLDEN_PROJECT_ORDER.length - 1];
+    // 跨 project 汇总行只在最后一个 Golden 视口收尾时打印（中途打印会把「还没跑的视口」读成 missing）
+    if (isLastGoldenProject) console.log(formatGoldenRunSummary(summarizeGoldenRun()));
+
+    // 防假绿 1：单档视口 9 个 state 必须全部 captured（failed / missing / skipped 都为 0）
+    const problems: string[] = [];
+    if (summary.failed.length > 0) {
+      problems.push(`失败 state: ${summary.failed.join(',')}（该 state 用例失败）`);
+    }
+    if (summary.missing.length > 0) {
+      problems.push(`未执行 state: ${summary.missing.map(goldenStateCode).join(',')}`);
+    }
+    if (summary.skipped.length > 0) {
+      problems.push(`跳过 state: ${summary.skipped.map(goldenStateCode).join(',')}（期望 skipped=0）`);
+    }
+    if (summary.captured.length !== GOLDEN_SCREENSHOTS_PER_PROJECT) {
+      problems.push(
+        `captured=${summary.captured.length}/${GOLDEN_SCREENSHOTS_PER_PROJECT}（覆盖不降：每档视口 9 个 state 必须全部通过像素比对）`
+      );
+    }
+    if (problems.length > 0) {
+      throw new Error(`${formatGoldenProjectHead(summary)} → ${problems.join('；')}`);
+    }
+
+    // 防假绿 2：最后一个 Golden 视口收尾时，跨 project 汇总必须恰好 18 张、skipped=0
+    if (isLastGoldenProject) {
+      const run = summarizeGoldenRun();
+      const aggregateProblems: string[] = [];
+      if (run.captured !== GOLDEN_SCREENSHOTS_TOTAL) {
+        aggregateProblems.push(
+          `captured=${run.captured}/${GOLDEN_SCREENSHOTS_TOTAL}（${GOLDEN_PROJECT_ORDER.join(' + ')} 汇总必须 18 张）`
+        );
+      }
+      if (run.skipped !== 0) {
+        aggregateProblems.push(`skipped=${run.skipped}（期望 skipped=0）`);
+      }
+      if (aggregateProblems.length > 0) {
+        throw new Error(`${formatGoldenRunSummary(run)} → ${aggregateProblems.join('；')}`);
+      }
     }
   });
 
@@ -165,6 +223,29 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
       !GOLDEN_VIEWPORTS.has(testInfo.project.name),
       'Golden screenshot gates run specifically on android-golden (390x844) and desktop-preview (1440x900)'
     );
+    statesRecordedInThisAttempt = new Set<GoldenState>();
+    failedStateRecordedInThisAttempt = undefined;
+  });
+
+  /**
+   * 用例失败但没走到 `toHaveScreenshot`（例如点击/等待超时）时，把「在飞」的那个 state 记成 failed：
+   * 该 state 的用例确实失败了、可能一张都没拍，这**不是**「未执行」，不能报成 missing。
+   * 若失败已经由 expectGolden 记成 failed（像素比对失败），这里不再补记，
+   * 让后面真正没开始的 state 保持 missing（没跑过就是没跑过）。
+   */
+  test.afterEach(({}, testInfo) => {
+    const project = testInfo.project.name;
+    if (!isGoldenProject(project)) return;
+    const planned = plannedStatesForTitle(testInfo.title);
+    if (planned.length === 0) return;
+    if (testInfo.status === 'skipped') {
+      for (const state of planned) recordGoldenState(state, 'skipped');
+      return;
+    }
+    if (testInfo.status === testInfo.expectedStatus) return;
+    if (failedStateRecordedInThisAttempt) return;
+    const inFlight = planned.find((state) => !statesRecordedInThisAttempt.has(state));
+    if (inFlight) recordGoldenState(inFlight, 'failed');
   });
 
   test('Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal)', async ({ page }) => {
