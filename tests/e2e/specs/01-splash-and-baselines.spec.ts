@@ -13,6 +13,8 @@ test.describe('StowNest 4 Core UX Baselines', () => {
     await shell.splashEnterBtn.click();
     await expect(shell.splashOverlay).toHaveClass(/pointer-events-none/);
 
+    // PKG-01：不再有 demo 自动登录，重播启动页按钮位于登录后的主界面顶栏，故先完成登录
+    await shell.ensureSession();
     await shell.replaySplashBtn.click();
     await expect(shell.splashOverlay).not.toHaveClass(/pointer-events-none/);
     await expect(shell.splashProgress).toBeVisible();

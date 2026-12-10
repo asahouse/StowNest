@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export class SpaceShellPage {
   readonly page: Page;
@@ -116,11 +116,48 @@ export class SpaceShellPage {
       .or(this.page.locator('div.cursor-pointer', { hasText: fallbackShortName }));
   }
 
+  get authPanel(): Locator {
+    return this.page.getByTestId('auth-panel');
+  }
+
+  get authError(): Locator {
+    return this.page.getByTestId('auth-error');
+  }
+
+  get authInfo(): Locator {
+    return this.page.getByTestId('auth-info');
+  }
+
+  get authAccountInput(): Locator {
+    return this.page.getByTestId('auth-account-input');
+  }
+
+  get authPasswordInput(): Locator {
+    return this.page.getByTestId('auth-password-input');
+  }
+
+  get authSubmitBtn(): Locator {
+    return this.page.getByTestId('auth-submit-btn');
+  }
+
+  get bootErrorPanel(): Locator {
+    return this.page.getByTestId('boot-error-panel');
+  }
+
+  get enterDemoModeBtn(): Locator {
+    return this.page.getByTestId('enter-demo-mode-btn');
+  }
+
+  get logoutBtn(): Locator {
+    return this.page.getByTestId('logout-btn');
+  }
+
   async gotoHome(): Promise<void> {
     await this.page.goto('/');
   }
 
-  async dismissSplashIfVisible(): Promise<void> {
+  /** 仅关闭启动页，不做任何认证动作（PKG-01 登录态剧本需要断言 AuthPanel） */
+  async dismissSplash(): Promise<void> {
     const enterBtn = this.splashEnterBtn;
     if (await enterBtn.isVisible().catch(() => false)) {
       // SplashScreen 内置 2300ms 自动消失定时器（SplashScreen.vue scheduleAutoDismiss），
@@ -132,6 +169,39 @@ export class SpaceShellPage {
       .waitFor({ state: 'hidden', timeout: 5000 })
       .catch(() => undefined);
     await this.page.waitForTimeout(350);
+  }
+
+  /**
+   * PKG-01：去掉 demo 硬编码自动登录后，既有剧本需显式完成认证。
+   * - 未登录（AuthPanel 可见）→ 用演示账号登录；
+   * - 后端不可达（显式错误态）→ 点击开发态「进入演示模式」按钮回落本地 Mock。
+   */
+  async ensureSession(): Promise<void> {
+    if (await this.authPanel.isVisible().catch(() => false)) {
+      await this.login();
+      return;
+    }
+    if (await this.enterDemoModeBtn.isVisible().catch(() => false)) {
+      await this.enterDemoModeBtn.click();
+      await expect(this.authPanel).toBeHidden();
+    }
+  }
+
+  /** 关闭启动页 + 完成认证（既有剧本的统一入口） */
+  async dismissSplashIfVisible(): Promise<void> {
+    await this.dismissSplash();
+    await this.ensureSession();
+  }
+
+  async submitLogin(account = 'demo', password = 'stownest123'): Promise<void> {
+    await this.authAccountInput.fill(account);
+    await this.authPasswordInput.fill(password);
+    await this.authSubmitBtn.click();
+  }
+
+  async login(account = 'demo', password = 'stownest123'): Promise<void> {
+    await this.submitLogin(account, password);
+    await expect(this.authPanel).toBeHidden({ timeout: 15_000 });
   }
 
   async switchRoom(roomId: string, fallbackName: string): Promise<void> {

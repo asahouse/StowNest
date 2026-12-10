@@ -58,11 +58,16 @@ jobs:
         env:
           SPRING_PROFILES_ACTIVE: dev
           STOWNEST_LOGIN_IP_LIMIT: '400'
+          STOWNEST_PASSWORD_FORGOT_PER_IP: '400'
+          STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT: '400'
         run: |
           cd apps/server
           chmod +x mvnw
           ./mvnw -B -DskipTests package -pl stownest-api -am
-          STOWNEST_LOGIN_IP_LIMIT=400 nohup java -jar stownest-api/target/stownest-api-*.jar --spring.profiles.active=dev > /tmp/stownest-api.log 2>&1 &
+          STOWNEST_LOGIN_IP_LIMIT=400 \
+            STOWNEST_PASSWORD_FORGOT_PER_IP=400 \
+            STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT=400 \
+            nohup java -jar stownest-api/target/stownest-api-*.jar --spring.profiles.active=dev > /tmp/stownest-api.log 2>&1 &
           echo $! > /tmp/stownest-api.pid
           for i in $(seq 1 45); do
             if curl -fsS http://127.0.0.1:8080/api/v1/health >/dev/null 2>&1; then
