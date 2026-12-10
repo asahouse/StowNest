@@ -1,31 +1,39 @@
-name: SSE Long Silence (manual, real 25s/45s)
+name: SSE Long Silence (release gate, real 25s/45s)
 
-# 真实尺度长时验证（Issue #21）——**发布前必跑**，不进 PR 门禁。
+# 真实尺度（心跳 25s / 看门狗 45s）**发布门禁** —— 不进 PR 门禁，发布前必跑。
 #
-# 与 PR 门禁的区别：PR 门禁里的 e2e 用「压钟」（心跳 1s / 看门狗 3s）在几秒内验逻辑；
-# 这里用**产品默认值**（心跳 25s / 看门狗 45s）跑真实时间尺度，专门抓压钟抓不到的自伤：
-# 移动端切后台、系统休眠、长时间静默下退避是否漂移、恢复后是否误报离线。
+# 两道防线：
+#   A. Mock 故障注入（tests/e2e/support/mockSseBackend.ts）：静默 3 分钟、断流判死、半死、切后台 60s；
+#   B. 真实后端（真实 jar + Postgres/Redis）：服务端启动日志 heartbeat=25000ms、actuator 连接数=1、
+#      静默 ≥60s 真实 25s 心跳零重连。
 #
-# 为什么不需要 Postgres/Redis：剧本用测试进程内的可编程 SSE 替身（tests/e2e/support/mockSseBackend.ts），
-# 后端与网络故障都是显式编排出来的，比真跑去抖一个真实家庭快照更可复现。
-# 为什么除了 workflow_dispatch 还挂一个 push 触发：
-# GitHub 只把「默认分支上存在的 workflow」注册成可 dispatch 的 workflow（否则
-# `gh workflow run` / `POST /actions/workflows/<file>/dispatches` 直接 404）。
-# 本 workflow 首版就落在 feature 分支，而 PO 要求**合入前**在 PR 分支上真跑一次真实 25s/45s，
-# 所以额外挂一个只监听「本文件自身变更」的 push 触发：改这个 workflow 的推送就是一次真实预合入门禁。
-# 合入 master 后 workflow_dispatch 即可正常使用，这条 push 触发可保留（只在改本文件时跑，不污染日常 PR）。
+# 门禁不允许被绕过（本文件是唯一入口）：
+# - 没有 `skip_silence` 之类的跳过开关：任何缩短静默窗口的手段都不得产出「绿的发布证据」；
+# - 运行开始先 `unset STOWNEST_SSE_HEARTBEAT_MS VITE_SSE_WATCHDOG_MS` 并断言 printenv 为空，
+#   Playwright 侧再由 support/long-silence.guard.ts 二次断言（含 retries=0 生效值）；
+# - `target_sha` 必须与本次 `github.sha` 相等或为其前缀，不符直接 exit 1。
+#
+# 为什么还挂一个 push 触发：GitHub 只把「默认分支上存在的 workflow」注册成可 dispatch 的
+# workflow（否则 `gh workflow run` / REST dispatch 直接 404）。本文件首版落在 feature 分支，
+# 预合入门禁需要真跑一次，因此额外监听「本文件自身变更」的推送；合入 master 后 workflow_dispatch
+# 即恢复正常，这条 push 触发可保留（只在改本文件时跑，不污染日常 PR）。push 运行时
+# target_sha 取被推送的 sha（= github.sha），environment 记为 pre-merge-gate。
 on:
   push:
     paths:
       - '.github/workflows/sse-long-silence.yml'
   workflow_dispatch:
     inputs:
-      skip_silence:
-        description: '跳过 3 分钟静默长跑（仅排查用；发布前必跑不得勾选）'
-        type: boolean
-        default: false
+      target_sha:
+        description: '被验证的提交 sha（必须等于本次 github.sha 或是它的前缀，否则 exit 1）'
+        type: string
+        required: true
+      environment:
+        description: '门禁环境（release / staging / pre-merge-gate）'
+        type: string
+        required: true
       note:
-        description: '本次运行的用途备注（写入日志与摘要，便于对照 PR）'
+        description: '本次运行的用途备注（写入日志与 step summary，便于贴进 PR 对照）'
         type: string
         required: false
         default: ''
@@ -41,26 +49,61 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 运行身份与用途备注：长时 run 的链接会被贴进 PR 评论，日志里必须能看出「跑的是哪个 sha、为哪次门禁跑的」。
-      - name: Run identity
-        env:
-          RUN_NOTE: ${{ inputs.note }}
-          RUN_SKIP_SILENCE: ${{ inputs.skip_silence }}
+      # ---------- 门禁 1：显式 unset + 断言没有压缩时钟环境变量 ----------
+      - name: Unset compressed-clock env (guard)
         run: |
-          NOTE="${RUN_NOTE:-（空；push 触发的预合入门禁运行）}"
-          SKIP="${RUN_SKIP_SILENCE:-false}"
-          echo "event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF_NAME} sha=${GITHUB_SHA}"
-          echo "note=${NOTE}"
-          echo "skip_silence=${SKIP}"
+          unset STOWNEST_SSE_HEARTBEAT_MS VITE_SSE_WATCHDOG_MS || true
+          printenv | grep -E "STOWNEST_SSE_HEARTBEAT_MS|VITE_SSE_WATCHDOG_MS" || echo "no compressed-clock env"
+          for key in STOWNEST_SSE_HEARTBEAT_MS VITE_SSE_WATCHDOG_MS; do
+            if [ -n "${!key:-}" ]; then
+              echo "::error title=Compressed clock env present::${key}=${!key}（发布门禁只允许默认 25s/45s）"
+              exit 1
+            fi
+          done
+          echo "OK: 无压缩时钟环境变量（heartbeat 25s / watchdog 45s 走产品默认值）"
+
+      # ---------- 门禁 2：target_sha / environment 断言 ----------
+      - name: Assert target sha and environment
+        env:
+          TARGET_SHA_INPUT: ${{ inputs.target_sha }}
+          ENVIRONMENT_INPUT: ${{ inputs.environment }}
+          RUN_NOTE: ${{ inputs.note }}
+        run: |
+          # push 触发（预合入门禁）没有 inputs：用被推送的 sha 自身作为目标，并显式标注环境
+          TARGET="${TARGET_SHA_INPUT:-${GITHUB_SHA}}"
+          ENVIRONMENT="${ENVIRONMENT_INPUT:-pre-merge-gate}"
+          NOTE="${RUN_NOTE:-（空）}"
+          echo "event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF_NAME} github_sha=${GITHUB_SHA}"
+          echo "target_sha=${TARGET} environment=${ENVIRONMENT} note=${NOTE}"
+          case "${GITHUB_SHA}" in
+            "${TARGET}"*) echo "OK: github.sha 以 target_sha 为前缀" ;;
+            *)
+              echo "::error title=target_sha mismatch::github.sha=${GITHUB_SHA} 既不等于也不以 target_sha=${TARGET} 为前缀"
+              exit 1
+              ;;
+          esac
           {
-            echo "### SSE long silence (real 25s/45s)"
+            echo "### SSE long silence (release gate, real 25s/45s)"
             echo ""
             echo "- sha: \`${GITHUB_SHA}\`"
+            echo "- target_sha: \`${TARGET}\`"
             echo "- ref: \`${GITHUB_REF_NAME}\`"
             echo "- trigger: ${GITHUB_EVENT_NAME}"
+            echo "- environment: ${ENVIRONMENT}"
             echo "- note: ${NOTE}"
-            echo "- skip_silence: ${SKIP}"
           } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "TARGET_SHA_RESOLVED=${TARGET}"
+            echo "ENVIRONMENT_RESOLVED=${ENVIRONMENT}"
+            echo "RUN_NOTE_RESOLVED=${NOTE}"
+          } >> "$GITHUB_ENV"
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -76,37 +119,136 @@ jobs:
             apps/mobile/pnpm-lock.yaml
             tests/e2e/pnpm-lock.yaml
 
+      # 先起基础设施，让 Maven 构建与容器冷启动并行；真实后端 dev profile 需要 Postgres/Redis/RustFS
+      - name: Start PostgreSQL, Redis and RustFS
+        run: docker compose up -d postgres redis s3
+
+      - name: Wait for PostgreSQL and Redis
+        run: |
+          for i in $(seq 1 45); do
+            if docker exec stownest-postgres pg_isready -U stownest -d stownest >/dev/null 2>&1 \
+               && docker exec stownest-redis redis-cli ping | grep -q PONG; then
+              echo "Postgres/Redis ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose ps
+          echo "::error title=Infra not ready::postgres/redis 未在 90s 内就绪"
+          exit 1
+
+      - name: Build StowNest API jar
+        run: |
+          cd apps/server
+          chmod +x mvnw
+          ./mvnw -B -DskipTests package -pl stownest-api -am
+
+      # ---------- 门禁 3：服务端运行期生效值（默认值，不注入 STOWNEST_SSE_HEARTBEAT_MS） ----------
+      - name: Start real backend and assert server-side heartbeat=25000ms
+        run: |
+          cd apps/server
+          nohup java -jar stownest-api/target/stownest-api-*.jar --spring.profiles.active=dev > /tmp/stownest-api.log 2>&1 &
+          echo $! > /tmp/stownest-api.pid
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/api/v1/health >/dev/null 2>&1; then
+              echo "backend healthy after ~$((i*2))s"
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/api/v1/health >/dev/null || {
+            echo "::error title=Backend not healthy::真实后端未在 120s 内就绪"
+            tail -80 /tmp/stownest-api.log
+            exit 1
+          }
+          # 启动日志里的服务端生效值（HouseholdEventBroker @PostConstruct 打印）
+          for i in $(seq 1 15); do
+            grep -q "heartbeat=25000ms" /tmp/stownest-api.log && break
+            sleep 1
+          done
+          echo "=== server heartbeat line ==="
+          grep -m1 "SSE heartbeat configured" /tmp/stownest-api.log || true
+          if ! grep -q "heartbeat=25000ms" /tmp/stownest-api.log; then
+            echo "::error title=Server heartbeat mismatch::启动日志没有 heartbeat=25000ms（默认值被改动或被环境变量覆盖）"
+            grep -E "heartbeat=" /tmp/stownest-api.log | tail -5 || true
+            tail -60 /tmp/stownest-api.log
+            exit 1
+          fi
+          # 反向断言：不允许出现任何非 25000 的心跳生效值
+          if grep -E "heartbeat=[0-9]+ms" /tmp/stownest-api.log | grep -v "heartbeat=25000ms" | grep -q .; then
+            echo "::error title=Server heartbeat mismatch::出现了非 25000ms 的心跳生效值"
+            grep -E "heartbeat=[0-9]+ms" /tmp/stownest-api.log | grep -v "heartbeat=25000ms"
+            exit 1
+          fi
+          # 服务端连接数指标必须在 endpoint 上可见（阶段 B 会断言它等于 1）
+          curl -fsS http://127.0.0.1:8080/actuator/prometheus | grep -E "^stownest_sse_connections" | tee /tmp/actuator-sse-gauge.txt
+          grep -q "^stownest_sse_connections" /tmp/actuator-sse-gauge.txt || {
+            echo "::error title=Actuator gauge missing::/actuator/prometheus 没有 stownest_sse_connections"
+            exit 1
+          }
+          {
+            echo ""
+            echo "### Server-side effective values"
+            echo ""
+            echo '```'
+            grep -m1 "SSE heartbeat configured" /tmp/stownest-api.log
+            cat /tmp/actuator-sse-gauge.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Install mobile & E2E dependencies and Chromium
         run: |
           pnpm --dir apps/mobile install --frozen-lockfile
           pnpm --dir tests/e2e install --frozen-lockfile
           pnpm --dir tests/e2e exec playwright install --with-deps chromium
 
-      # 真实尺度实例：不注入 VITE_SSE_WATCHDOG_MS（看门狗走默认 45000ms），
-      # 只把 API 指向剧本内的 SSE 替身；心跳 25000ms 由剧本里的 MockSseBackend 设置。
-      - name: Start Vite dev server (default watchdog 45s, mock API origin)
+      # 阶段 A：压钟能力不参与——这里只用真实默认值，靠 VITE_API_BASE_URL 把 Mock 后端接到 5175
+      - name: Start Vite dev servers (mock 5175 / real backend 5176)
         run: |
+          unset STOWNEST_SSE_HEARTBEAT_MS VITE_SSE_WATCHDOG_MS || true
           (cd apps/mobile && VITE_API_BASE_URL=http://127.0.0.1:8123/api/v1 \
             nohup node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5175 \
-            > /tmp/stownest-vite-long-silence.log 2>&1 & echo $! > /tmp/stownest-vite-long-silence.pid)
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:5175 >/dev/null 2>&1; then
+            > /tmp/vite-mock.log 2>&1 & echo $! > /tmp/vite-mock.pid)
+          # 第二个实例必须 --bypass-lock（vite 8 同项目命令锁），且**不注入任何环境变量** → /api 走默认代理到 8080
+          (cd apps/mobile && \
+            nohup node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5176 --bypass-lock \
+            > /tmp/vite-real.log 2>&1 & echo $! > /tmp/vite-real.pid)
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:5175 >/dev/null 2>&1 && curl -fsS http://127.0.0.1:5176 >/dev/null 2>&1; then
+              echo "both vite dev servers are up (5175 mock / 5176 real)"
               exit 0
             fi
             sleep 2
           done
-          cat /tmp/stownest-vite-long-silence.log >&2 || true
+          cat /tmp/vite-mock.log || true
+          cat /tmp/vite-real.log || true
+          echo "::error title=Vite not ready::5175/5176 未在 90s 内就绪"
           exit 1
 
-      - name: Run real-timing SSE long silence scenario
+      # ---------- 门禁 4：跑剧本（阶段 A + 阶段 B），生效值由 support/long-silence.guard.ts 断言 ----------
+      - name: Run real-timing SSE long silence (retries=0)
         env:
           STOWNEST_E2E_LONG_SILENCE_URL: http://127.0.0.1:5175
           STOWNEST_E2E_MOCK_ORIGIN: http://127.0.0.1:8123
+          STOWNEST_E2E_REAL_URL: http://127.0.0.1:5176
+          STOWNEST_ACTUATOR_URL: http://127.0.0.1:8080/actuator/prometheus
           CI: 'true'
-          SKIP_SILENCE: ${{ inputs.skip_silence }}
         run: |
           cd tests/e2e
           node ./node_modules/@playwright/test/cli.js test --config=playwright.long-silence.config.ts
+
+      # ---------- 门禁 5：收尾打印生效值（发布证据），任一不符即红 ----------
+      - name: Print effective values (release evidence)
+        if: always()
+        run: |
+          echo "=== 服务端运行期生效值 ==="
+          grep -m1 "SSE heartbeat configured" /tmp/stownest-api.log || echo "(missing)"
+          echo "=== 服务端 SSE 在线连接数（actuator）==="
+          curl -fsS http://127.0.0.1:8080/actuator/prometheus | grep -E "^stownest_sse_connections" || echo "(missing)"
+          echo "=== 客户端/服务端默认值耦合（双向守卫，25000/45000）==="
+          node tests/e2e/scripts/assert-sse-coupling.mjs
+          echo "=== 本次运行的 target_sha / environment ==="
+          echo "target_sha=${TARGET_SHA_RESOLVED} environment=${ENVIRONMENT_RESOLVED} note=${RUN_NOTE_RESOLVED} sha=${GITHUB_SHA}"
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -116,9 +258,10 @@ jobs:
           path: tests/e2e/playwright-report
           retention-days: 7
 
-      - name: Cleanup background processes
+      - name: Cleanup background processes and containers
         if: always()
         run: |
-          if [[ -f /tmp/stownest-vite-long-silence.pid ]]; then
-            kill "$(cat /tmp/stownest-vite-long-silence.pid)" || true
-          fi
+          for pidfile in /tmp/vite-mock.pid /tmp/vite-real.pid /tmp/stownest-api.pid; do
+            if [[ -f "$pidfile" ]]; then kill "$(cat "$pidfile")" 2>/dev/null || true; fi
+          done
+          docker compose down -v || true

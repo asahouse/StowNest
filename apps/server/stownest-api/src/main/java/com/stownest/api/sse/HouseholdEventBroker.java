@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import jakarta.annotation.PostConstruct;
+
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -48,6 +50,19 @@ public class HouseholdEventBroker {
     private long heartbeatIntervalMs = DEFAULT_HEARTBEAT_MS;
 
     private record ChannelUserKey(Long householdId, Long userId) {
+    }
+
+    /**
+     * 启动即打印**生效的心跳间隔**（不改变调度逻辑，只多一行可观测输出）。
+     *
+     * <p>为什么需要它：长时门禁 `sse-long-silence.yml` 要断言「真实后端跑的就是 25s」——
+     * 只断言客户端看到的值不够，那只能证明「服务端告诉客户端什么」，不能证明服务端自己按什么节奏发。
+     * 这一行是**服务端运行期生效值**的可判证据（`grep heartbeat=25000ms`），也是运维排障的第一行线索。
+     */
+    @PostConstruct
+    void logHeartbeatConfig() {
+        log.info("SSE heartbeat configured heartbeat={}ms (stownest.sse.heartbeat-ms; STOWNEST_SSE_HEARTBEAT_MS 可覆盖)",
+                heartbeatIntervalMs);
     }
 
     private final Map<Long, Set<SseEmitter>> channels = new ConcurrentHashMap<>();

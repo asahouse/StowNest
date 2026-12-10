@@ -4,25 +4,39 @@ import { SpaceShellPage } from '../pages/SpaceShellPage';
 import { MockSseBackend } from '../support/mockSseBackend';
 
 /**
- * 真实尺度（**不压钟**）的 SSE 长时验证 —— 发布前必跑，不进 PR 门禁。
+ * 真实尺度（**不压钟**）的 SSE 长时验证 —— 发布门禁（`sse-long-silence.yml`），不进 PR 门禁。
  *
- * 由 `.github/workflows/sse-long-silence.yml` 手动触发；默认超时值保持产品默认：
- * 服务端心跳 25s（MockSseBackend.heartbeatMs = 25000）、客户端看门狗 45000ms（不注入 VITE_SSE_WATCHDOG_MS）。
+ * 两个阶段，缺一不可（对应 Issue #21 的验收点）：
  *
- * 覆盖四段（对应 Issue #21 的验收点，压钟 e2e 只能证明逻辑，这一段证明**真实时间尺度**下不自伤）：
+ * **阶段 A · Mock 故障注入**（`MockSseBackend`，端口 8123）：压钟做不到的时间维度编排都放这里，
  * 1. 静默长跑：3 分钟（≈7 个心跳周期）不重连、不出横幅；
  * 2. 断流判死：挂起 SSE（连心跳一起挡）→ 1 分钟内必须被看门狗判死并亮横幅；
  * 3. 恢复：退避回落到 1s、横幅消失、自动重连成功；
  * 4. App 切后台 60s 再回前台：先「重连中」再回在线，不得误报离线。
+ *
+ * **阶段 B · 真实后端**（真实 jar + 真实 Postgres/Redis，端口 8080）：证明 Mock 之外的另一个世界也成立，
+ * 1. 客户端 `[sse] config` 必须是 `heartbeat=25000ms watchdog=45000ms`（未注入任何压缩时钟）；
+ * 2. 服务端 `actuator/prometheus` 的 `stownest_sse_connections` 必须是 1（服务端侧真实连接数）；
+ * 3. 静默 ≥60s（≥2 个真实 25s 心跳周期）零重连、零断线、横幅不出现、连接数保持 1。
+ *
+ * 服务端**启动日志**的 `heartbeat=25000ms` 由 workflow 在起后端那一步 grep 断言（本文件只断言
+ * 客户端观测值与服务端连接数，三者互证）。
+ *
+ * 默认超时值保持产品默认：服务端心跳 25s、客户端看门狗 45000ms（不注入 VITE_SSE_WATCHDOG_MS）。
  */
 const BASE_URL = process.env.STOWNEST_E2E_LONG_SILENCE_URL ?? 'http://127.0.0.1:5175';
 const MOCK_ORIGIN = process.env.STOWNEST_E2E_MOCK_ORIGIN ?? 'http://127.0.0.1:8123';
+/** 阶段 B：真实后端前面的 Vite 实例（CI 里走默认 /api 代理 → 127.0.0.1:8080） */
+const REAL_BASE_URL = process.env.STOWNEST_E2E_REAL_URL ?? 'http://127.0.0.1:5176';
+/** 阶段 B：真实后端的 Prometheus 端点（stownest_sse_connections 在这里） */
+const REAL_ACTUATOR_URL =
+  process.env.STOWNEST_ACTUATOR_URL ?? 'http://127.0.0.1:8080/actuator/prometheus';
 const REAL_HEARTBEAT_MS = 25000;
 const REAL_WATCHDOG_MS = 45000;
-/** 3 分钟静默窗口 */
+/** 3 分钟静默窗口（**没有**跳过开关：本剧本是发布门禁，任何缩短都不允许产出白的发布证据） */
 const SILENCE_WINDOW_MS = 180_000;
-/** 排查用开关：跳过 3 分钟静默（workflow_dispatch 的 skip_silence）；发布前必跑不得勾选 */
-const SKIP_SILENCE = process.env.SKIP_SILENCE === 'true';
+/** 阶段 B 的真实后端静默窗口：≥60s（覆盖 2 个以上真实 25s 心跳周期） */
+const REAL_BACKEND_SILENCE_MS = Number(process.env.STOWNEST_REAL_SILENCE_MS ?? 65_000);
 
 interface ConsoleLogs {
   lines: string[];
@@ -110,13 +124,9 @@ test.describe('SSE long silence @ real timings (25s heartbeat / 45s watchdog)', 
       expect(configLine).toContain(`watchdog=${REAL_WATCHDOG_MS}ms`);
 
       // ---------------- 1) 静默 3 分钟：不允许任何重连 / 横幅 ----------------
-      const silenceWindowMs = SKIP_SILENCE ? 30_000 : SILENCE_WINDOW_MS;
-      const requiredHeartbeats = SKIP_SILENCE
-        ? 1
-        : Math.floor(SILENCE_WINDOW_MS / REAL_HEARTBEAT_MS) - 1;
-      if (SKIP_SILENCE) console.log('[long-silence] SKIP_SILENCE=true：静默窗口缩到 30s（仅供排查）');
+      const requiredHeartbeats = Math.floor(SILENCE_WINDOW_MS / REAL_HEARTBEAT_MS) - 1;
       const silenceStartedAt = Date.now();
-      await page.waitForTimeout(silenceWindowMs);
+      await page.waitForTimeout(SILENCE_WINDOW_MS);
       const heartbeats = countOccurrences(logs.lines, '[sse] heartbeat age=');
       const reconnects = countOccurrences(logs.lines, '[sse] reconnect in');
       const disconnects = countOccurrences(logs.lines, '[sse] disconnected');
@@ -188,6 +198,85 @@ test.describe('SSE long silence @ real timings (25s heartbeat / 45s watchdog)', 
     } finally {
       await context.close();
       await backend.stop();
+    }
+  });
+});
+
+/**
+ * 阶段 B：真实后端（真实 jar + 真实 Postgres/Redis，非 Mock）静默 ≥60s。
+ *
+ * 与阶段 A 的分工：阶段 A 用 Mock 编排「断流 / 半死 / 后台」这类真实环境难以稳定复现的故障；
+ * 阶段 B 证明**在真实服务端上**心跳周期、连接数、零重连同样成立——特别是不允许靠 Mock 的
+ * 定时器把「25s 心跳」伪装出来。服务端启动日志里的 `heartbeat=25000ms` 在 workflow 起后端时断言。
+ */
+test.describe('SSE real backend silence (real jar, 25s heartbeat)', () => {
+  test.describe.configure({ timeout: 600_000 });
+
+  test('真实后端静默 ≥60s：客户端口径 25000/45000、服务端连接数恒为 1、零重连零断线', async ({
+    browser,
+    request
+  }) => {
+    /** 读服务端 Prometheus 的 SSE 在线连接数（服务端侧真实连接数，不是 Mock 计数） */
+    async function readSseGauge(): Promise<number | null> {
+      const res = await request.get(REAL_ACTUATOR_URL).catch(() => null);
+      if (!res || !res.ok()) return null;
+      const text = await res.text();
+      const match = text.match(/^stownest_sse_connections(?:\{[^}]*\})?\s+([\d.]+)$/m);
+      return match ? Number(match[1]) : null;
+    }
+
+    const context = await browser.newContext({
+      baseURL: REAL_BASE_URL,
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      hasTouch: true,
+      isMobile: true
+    });
+    const page = await context.newPage();
+    const logs: ConsoleLogs = { lines: [] };
+    page.on('console', (msg) => logs.lines.push(msg.text()));
+    page.on('pageerror', (err) => logs.lines.push(`pageerror: ${err.message}`));
+
+    const shell = new SpaceShellPage(page);
+    const sheet = new BottomSheetPage(page);
+
+    try {
+      await page.goto('/');
+      await shell.dismissSplash();
+      // 真实后端没有预置 token：走 AuthPanel 的 demo 登录（dev profile 的种子账号）
+      await shell.dismissSplashIfVisible();
+      await expect(sheet.sheet).toBeVisible({ timeout: 60_000 });
+
+      const configLine = await waitForLog(logs.lines, '[sse] config', 60_000);
+      console.log(`[long-silence] 真实后端客户端生效值：${configLine}`);
+      expect(configLine).toContain(`heartbeat=${REAL_HEARTBEAT_MS}ms`);
+      expect(configLine).toContain(`watchdog=${REAL_WATCHDOG_MS}ms`);
+
+      // 服务端侧证据：actuator 里必须真的出现 1 条 SSE 连接（先等它建立）
+      await expect.poll(readSseGauge, { timeout: 30_000 }).toBe(1);
+
+      const startedAt = Date.now();
+      const firstLineIndex = logs.lines.length;
+      await page.waitForTimeout(REAL_BACKEND_SILENCE_MS);
+      const windowLines = logs.lines.slice(firstLineIndex);
+      const elapsedMs = Date.now() - startedAt;
+      const heartbeats = windowLines.filter((line) => line.includes('[sse] heartbeat age=')).length;
+      const reconnects = windowLines.filter((line) => line.includes('[sse] reconnect in')).length;
+      const disconnects = windowLines.filter((line) => line.includes('[sse] disconnected')).length;
+      console.log(
+        `[long-silence] 真实后端静默 ${Math.round(elapsedMs / 1000)}s：真实心跳 ${heartbeats} 个` +
+          `（25s 周期）、重连 ${reconnects} 次、断线 ${disconnects} 次`
+      );
+      expect(heartbeats).toBeGreaterThanOrEqual(Math.floor(REAL_BACKEND_SILENCE_MS / REAL_HEARTBEAT_MS));
+      expect(reconnects).toBe(0);
+      expect(disconnects).toBe(0);
+      await expect(page.getByTestId('offline-banner')).toBeHidden();
+
+      const gaugeAfter = await readSseGauge();
+      console.log(`[long-silence] 真实后端静默结束时连接数（actuator stownest_sse_connections）= ${gaugeAfter}`);
+      expect(gaugeAfter).toBe(1);
+    } finally {
+      await context.close();
     }
   });
 });
