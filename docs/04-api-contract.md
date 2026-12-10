@@ -25,7 +25,18 @@
 | `FORBIDDEN` / `HOUSEHOLD_ACCESS_DENIED` | 403 | 非该屋企成员、角色等级不足，或无权访问单柜隐私（`RESTRICTED`）受限资源（绝不返回 404 或过滤后空对象） |
 | `RESOURCE_NOT_FOUND` | 404 | 屋企 / 房间 / 家具 / 抽屉 / 物品不存在 |
 | `CONFLICT` | 409 | 乐观锁冲突（物品已被家人同时修改/拿走） |
-| `AI_SERVICE_UNAVAILABLE` | 503 | AI 识图供应商暂不可用或限流 |
+| `AI_SERVICE_UNAVAILABLE` | 503 | AI 识图供应商不可用（SPI 接缝异常降级，语义见 §1.1）；额度超限**不走此码**，仍是 429 |
+
+---
+
+### 1.1 AI 识图降级语义：`503 AI_SERVICE_UNAVAILABLE`
+
+> 对客户端可见的契约（PO 裁定）。实现：`AiScanController#callVisionProvider`；仅作用于 `POST /households/{householdId}/ai/photo-scan`。
+
+- **何时返回**：位于 `stownest-ai-spi` 接缝的视觉供应商抛 `RuntimeException`（供应商未配置、不可达、供应商内部错误）时，由控制器收敛为 `503`，`message` 固定为 `AI 识别服务暂不可用`。**限流不走这条路**：DEC-02 额度超限仍返回 `429 AI_RATE_LIMIT_MINUTE` / `429 AI_QUOTA_DAILY_EXHAUSTED`（`RateLimitException` 分支），两者客户端语义不同。
+- **不带 `Retry-After`**：`Retry-After` / `X-RateLimit-Remaining` / `X-RateLimit-Daily-Remaining` 仅由 `GlobalExceptionHandler` 在 `RateLimitException` 分支写入，**503 不承诺 `Retry-After`**；服务端**不自动重试**供应商，客户端也不应据此排队重试。
+- **错误信封**：与 §1 全局信封一致 `{ code, message, data: null, timestamp }`，`code = AI_SERVICE_UNAVAILABLE`；**不回显**供应商异常 message、端点 URL、密钥或栈帧（服务端日志同样只记适配器名 + 异常类型）。追踪号沿用全局口径：仅 `500 INTERNAL_ERROR` 兜底分支把「（追踪号: xxx）」写进 `message`，503 无独立 `traceId` 字段/文案。
+- **前端降级分支**：`useSpaceStore` 将 `status === 503 || code === 'AI_SERVICE_UNAVAILABLE'` 映射为 `lastAiScanError.kind = 'service_unavailable'`，提示「智能识别暂时繁忙，已为你保留照片，可直接手动填写清单入库」，**不自动重试**；照片与已填清单保留，用户可手动录入（`PhotoScanModal` 的 503 提示条）。
 
 ---
 
@@ -137,6 +148,8 @@
      }
    }
    ```
+
+   - 降级语义：供应商异常 → `503 AI_SERVICE_UNAVAILABLE`（**不带 `Retry-After`**、不自动重试、不回显供应商异常/端点/密钥）；额度超限仍为 `429 AI_RATE_LIMIT_MINUTE` / `429 AI_QUOTA_DAILY_EXHAUSTED`。详见 §1.1。
 
 ---
 
