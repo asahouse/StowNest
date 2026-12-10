@@ -231,7 +231,7 @@ ok 1 … › 扫描入口 → 真 photo-scan → 候选回填 → 入库 → 3D 
 | 目标储物格胶囊为**选中态**、计数=1 | 胶囊文本 `默认储物格 (1)`，class 含 `bg-[#D46B43]`（点击它走 `selectCompartment`） |
 | 抽屉内出现该物品 | `[data-testid="item-row-40114"]` 可见且含「日式退烧贴 (6片)」 |
 | 视口已收敛（相机缓动结束） | `waitForViewportIdle`：稳定帧 3、耗时 7192ms、fps≈33 |
-| 画面帧变化（概览 → 聚焦） | 帧 hash `bc4b44cc95d4` → `c33a66182217` |
+| 画面帧变化（概览 → 聚焦） | 帧 hash `bc4b44cc95d4` → `c33a66182217`（该取样区含 DOM 覆盖层；§5 已证明画布本身无可见像素，所以这个变化来自 pin/房间标签的投影位置与选中态，**不是几何像素证据**） |
 | **冷启动复现** | 重载页面（等价冷启动）→「清单」出现 `item-row-40114`（`验收房间 · QA柜`，`余 28 天`）→ 点行 `locateItemIn3D`，toast `已定位：验收房间 · QA柜「…」`，帧 hash `bc4b44cc95d4` → `c33a66182217`（与入库后聚焦**同一相机位姿**，收敛 8512ms / fps≈38） |
 
 取证：`screens/SCAN-03-3d-focus.png`（入库后聚焦：pin 高亮 + 特写模式 + 胶囊选中 + 抽屉内物品）、
@@ -378,8 +378,10 @@ pnpm probe:3d
 环境变量：`ANDROID_HOME`、`STOWNEST_AVD`、`STOWNEST_APK`、`STOWNEST_CDP_PORT`、`STOWNEST_HOST_API_BASE`、
 `STOWNEST_DEVICE_API_BASE`、`STOWNEST_EVIDENCE_DIR`、`STOWNEST_TLS_P12`（全部有默认值，见 `src/env.ts`）。
 
-**可重复性**：本轮连续 3 轮全绿（household 1188 / 1191 / 1197，itemId 40112 / 40113 / 40114），
-候选、`bbox`、入库字段、3D 帧 hash 完全一致；每轮新建账号，无残留依赖。
+**可重复性**：3 轮全绿（household 1188 / 1191 / 1197，itemId 40112 / 40113 / 40114），
+候选、`bbox`、入库字段、帧 hash 完全一致；每轮新建账号，无残留依赖。
+其间有 1 轮因后端未按放开参数启动而端侧登录 429（见 §6.2），属环境问题，修正后复跑通过——
+该轮不计数，也没有把「环境跑挂」当成用例失败去放宽任何断言。
 
 ---
 
