@@ -15,6 +15,11 @@ on:
         description: '跳过 3 分钟静默长跑（仅排查用；发布前必跑不得勾选）'
         type: boolean
         default: false
+      note:
+        description: '本次运行的用途备注（写入日志与摘要，便于对照 PR）'
+        type: string
+        required: false
+        default: ''
 
 concurrency:
   group: sse-long-silence-${{ github.ref }}
@@ -26,6 +31,21 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+
+      # 运行身份与用途备注：长时 run 的链接会被贴进 PR 评论，日志里必须能看出「跑的是哪个 sha、为哪次门禁跑的」。
+      - name: Run identity
+        run: |
+          echo "event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF_NAME} sha=${GITHUB_SHA}"
+          echo "note=${{ inputs.note }}"
+          echo "skip_silence=${{ inputs.skip_silence }}"
+          {
+            echo "### SSE long silence (real 25s/45s)"
+            echo ""
+            echo "- sha: \`${GITHUB_SHA}\`"
+            echo "- ref: \`${GITHUB_REF_NAME}\`"
+            echo "- note: ${{ inputs.note }}"
+            echo "- skip_silence: ${{ inputs.skip_silence }}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4

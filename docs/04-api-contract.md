@@ -183,7 +183,12 @@ data: {"ts":1733812345678}
   「最近字节时刻」，看门狗才有真实输入（Issue #21）。
 - **不带 `id:`**：心跳不参与 `Last-Event-ID` 回放，不计入业务事件，也不推进 `snapshotVersion`；
   因此客户端断线重连后的补发/对账只看 `item-changed` / `space-changed`，心跳永远不会被当成业务变更。
-- **默认 25s**：`stownest.sse.heartbeat-ms`（环境变量 `STOWNEST_SSE_HEARTBEAT_MS` 覆盖）。
-  客户端看门狗默认 45s（心跳 25s × 1.8），两个默认值的耦合由
-  `tests/e2e/scripts/assert-sse-coupling.mjs` 在 CI 里机械校验。
+- **默认 25s / 看门狗 45s（PO 裁定保留）**：`stownest.sse.heartbeat-ms`（环境变量 `STOWNEST_SSE_HEARTBEAT_MS` 覆盖）默认为 **25000ms**；
+  客户端 `SSE_WATCHDOG_TIMEOUT_MS`（构建期 `VITE_SSE_WATCHDOG_MS` 可覆盖）默认为 **45000ms**。两者的耦合由
+  `tests/e2e/scripts/assert-sse-coupling.mjs`（CI `e2e` job 的 `Assert SSE heartbeat / watchdog coupling` step）**双向**机械校验：
+  - **下界 `watchdog ≥ heartbeat × 1.8`**：依据是「容忍丢掉一个心跳（25s）再留 20s 抖动余量」，即 25s + 20s = 45s = 25s × 1.8。
+    低于这条线，一次心跳延迟或网络抖动就会把在线连接误判成断网，横幅会在用户仍在线时乱闪。
+  - **上界 `watchdog ≤ heartbeat × 3`**：防止有人把看门狗调到 10 分钟，把「断网感知」做成摆设——链路半死
+    （TCP 不 RST、心跳全停）时用户要干坐十几分钟才看到横幅。25s × 3 = 75s 为允许上限。
+  - 任一侧越界，脚本 `exit 1`，并在错误信息里打印 `heartbeat=<n>ms watchdog=<n>ms lower=1.8x upper=3x` 与具体违规方向。
 - **老客户端兼容**：只监听 `item-changed` / `space-changed` 的实现会把未知具名事件忽略掉，行为与改造前一致。
