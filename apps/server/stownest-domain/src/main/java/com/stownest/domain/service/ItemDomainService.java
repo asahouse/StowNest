@@ -225,6 +225,9 @@ public class ItemDomainService {
         return itemMapper.hybridSearch(householdId, query, vectorLiteral, 20);
     }
 
+    /**
+     * 入库新物品。{@code seasonal} 为可空布尔（与 API 契约一致）：null/缺省一律按 {@code false} 落库。
+     */
     @Transactional
     public MutationResult createItem(
             Long householdId,
@@ -234,7 +237,7 @@ public class ItemDomainService {
             String category,
             Integer expireDays,
             LocalDate expireAt,
-            boolean seasonal
+            Boolean seasonal
     ) {
         return createItem(householdId, userId, compartmentId, name, category, expireDays, expireAt, seasonal, null);
     }
@@ -248,9 +251,10 @@ public class ItemDomainService {
             String category,
             Integer expireDays,
             LocalDate expireAt,
-            boolean seasonal,
+            Boolean seasonal,
             String photoObjectKey
     ) {
+        boolean seasonFlag = Boolean.TRUE.equals(seasonal);
         CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
         if (comp == null || !householdId.equals(comp.getHouseholdId())) {
             throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
@@ -264,11 +268,11 @@ public class ItemDomainService {
         item.setHouseholdId(householdId);
         item.setCompartmentId(compartmentId);
         item.setName(name.trim());
-        item.setCategory(category != null && !category.isBlank() ? category.trim() : (seasonal ? "换季" : "日用"));
+        item.setCategory(category != null && !category.isBlank() ? category.trim() : (seasonFlag ? "换季" : "日用"));
         item.setIcon(resolvedExpireAt != null ? "sparkles" : "package");
         item.setQuantity(1);
         item.setExpireAt(resolvedExpireAt);
-        item.setSeasonal(seasonal);
+        item.setSeasonal(seasonFlag);
         item.setUpdatedBy(userId);
         item.setVersion(1);
         itemMapper.insert(item);
