@@ -25,6 +25,21 @@ jobs:
           java-version: '21'
           cache: maven
 
+      # #25：Maven Wrapper 发行包跨 run 复用，避免本 job 在下载 apache-maven-3.9.9-bin.zip 时就红。
+      # key = OS + maven-wrapper.properties 哈希；restore-keys 按 OS 前缀回退。
+      - name: Cache Maven Wrapper distribution (~/.m2/wrapper/dists)
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-wrapper-v1-${{ runner.os }}-${{ hashFiles('apps/server/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-wrapper-v1-${{ runner.os }}-
+
+      # 重试只作用在「下载发行包」这一步（./mvnw -v，不编译、不跑测试）：首次 + 1 次重试。
+      # Playwright / e2e 本身不重试（下方 test 步骤仍是一次性、失败即红）。
+      - name: Warm up Maven Wrapper distribution (retry once, download only)
+        run: bash "${GITHUB_WORKSPACE}/scripts/ci/warm-maven-wrapper.sh" "${GITHUB_WORKSPACE}/apps/server"
+
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
