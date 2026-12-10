@@ -1,0 +1,53 @@
+StowNest Android debug APK 元数据（层 2 端侧 E2E 用包）
+=====================================================
+
+package        : com.stownest.app
+versionName    : 0.1.0
+versionCode    : 1
+minSdkVersion  : 29（Capacitor 9 默认；见 apps/mobile/android/variables.gradle）
+targetSdkVersion: 35
+compileSdkVersion: 37
+被测基线        : master 839905b（PKG-09 已合入）
+复验分支        : asahouse/pkg09-layer2-android-verify
+构建变体        : debug（WebView 远程调试仅在 debug 打开：WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)）
+文件            : app-debug.apk（18,790,369 bytes；*.apk 已被 .gitignore 排除，不入库，仅本地留档）
+SHA-256         : 83cb08b8845464bc0f4829a11015dd8c9a4acf88b3f2530e00476685b15fd1a3
+
+构建命令（apps/mobile，Windows PowerShell）
+-------------------------------------------
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:VITE_API_BASE_URL = "https://10.0.2.2:8443/api/v1"   # 仅为层 2 联调覆盖，未改仓库内 .env.android
+pnpm install --frozen-lockfile
+pnpm android:assemble:debug
+# 等价裸命令：npx vite build --mode android && npx cap sync android && cd android && ./gradlew.bat :app:assembleDebug
+# 产物：apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+
+为什么覆盖 API base（重要）
+--------------------------
+Capacitor 页面源是 https://localhost（capacitor.config.ts: server.androidScheme='https'），
+而 .env.android 默认 VITE_API_BASE_URL=http://10.0.2.2:8080/api/v1。Chromium 混合内容策略会在
+渲染进程内直接拦掉该请求（实测 Playwright page.route 都拦不到），真机壳里层 2 完全无法联调。
+因此层 2 用「宿主机 8443 自签 TLS 反代 + CDP Security.setIgnoreCertificateErrors」打通。
+
+对照包（未覆盖 API base，按 .env.android 原样构建）
+--------------------------------------------------
+文件            : app-debug.apk（18,733,678 bytes）
+SHA-256         : c2cd86f2871519b57a76550a0792d2d6825c87fabdb45c870e2a02398692b824
+实测结论        : 安装后首屏即 `Mixed Content ... blocked`，/api/v1/health 请求 failure=mixed-content，
+                  页面停在「暂时无法连接服务端 / Failed to fetch」，层 2 不可用（证据见报告 §3.1）。
+                  该包仅用于复现环境缺陷，不作为层 2 被测包。
+
+权限（aapt2 dump badging）
+-------------------------
+uses-permission: android.permission.INTERNET
+uses-permission: android.permission.POST_NOTIFICATIONS
+uses-permission: android.permission.SCHEDULE_EXACT_ALARM
+uses-permission: android.permission.VIBRATE
+uses-permission: android.permission.RECEIVE_BOOT_COMPLETED
+uses-permission: android.permission.WAKE_LOCK
+
+设备（本轮）
+-----------
+AVD             : Medium_Phone_API_37.0（API 37 / Android 17 / x86_64 / 1080x2400 / 420dpi / dpr 2.625）
+WebView         : Chrome/145.0.7632.218（version 来自 /json/version）
+页面视口        : 411x914（CSS px，竖屏）；宽屏档见报告 §5.2

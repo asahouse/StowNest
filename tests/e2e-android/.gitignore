@@ -1,0 +1,7 @@
+# Playwright 运行产物与本地证书不入库
+node_modules/
+test-results/
+playwright-report/
+.cert/
+*.p12
+*.jks

@@ -1,0 +1,4 @@
+# 本地自签测试证书不入库（README 的 tools/gen-tls-cert 负责本机生成）
+*.p12
+*.pem
+*.jks

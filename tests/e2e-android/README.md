@@ -1,0 +1,183 @@
+# PKG-09 层 2：Android WebView（真机壳）端侧 E2E
+
+层 2 的目标不是「浏览器里跑得通」，而是**在 Android WebView 壳里、连真后端、走真机输入/通知路径**跑得通。
+
+本目录是层 2 的测试脚手架与用例：
+
+```
+tests/e2e-android/
+├── src/
+│   ├── env.ts           SDK / AVD / APK / CDP / 双端 API base 常量（全部可用环境变量覆盖）
+│   ├── device.ts        设备连接层：adb 封装、开机轮询、forward、真机输入、logcat、截图、dumpsys
+│   ├── api.ts           宿主机侧真后端 REST 客户端（造数据 + 真值断言）
+│   ├── qa-data.ts       专用测试账号 + 自建 household / 房间 / 家具（可复现，不碰他人数据）
+│   ├── flows.ts         会话重置 / 登录 / 启动页处理 / 3D 视口收敛 / 真机输入封装
+│   ├── fixtures.ts      Playwright fixture：CDP 连真机壳 WebView（含证书忽略与句柄自愈）
+│   ├── proxy.ts         宿主机 HTTPS 反代起停（断网注入 + 日常联调）
+│   └── fs-utils.ts      APK 留档用的 size / sha256
+├── specs/               01 通路 → 02..10 为 A2~A11 → 11..13 为三项新增
+├── tools/
+│   ├── gen-tls-cert.mjs     生成自签 PKCS12（SAN: 10.0.2.2 / localhost）
+│   └── https-api-proxy.mjs  自签 TLS 反代：https://0.0.0.0:8443 → http://127.0.0.1:8080
+├── playwright.config.ts
+└── package.json
+```
+
+**Page Object 复用**：全部用例直接 import `tests/e2e/pages` 里的 `SpaceShellPage` / `BottomSheetPage`，
+没有复制第二份 page object。因此本目录的 `@playwright/test` 用 `link:../e2e/node_modules/@playwright/test`
+指向同一份安装（否则一个进程里会出现两份 playwright 实例，报 `Requiring @playwright/test second time`）。
+
+---
+
+## 1. 为什么需要 HTTPS 反代（重要，先读）
+
+Capacitor 的页面源是 `https://localhost`（`apps/mobile/capacitor.config.ts` 的 `server.androidScheme: 'https'`），
+而 `apps/mobile/.env.android` 的 `VITE_API_BASE_URL` 是 `http://10.0.2.2:8080/api/v1`。
+Chromium 的混合内容策略会在**渲染进程内**直接拦掉 https 页面的 http 请求：
+
+```text
+Mixed Content: The page at 'https://localhost/' was loaded over HTTPS, but requested an insecure
+resource 'http://10.0.2.2:8080/api/v1/health'. This request has been blocked.
+```
+
+实测连 Playwright `page.route()` 都拦不到（请求根本没出渲染进程），所以**不能用请求拦截绕过**。
+层 2 采用的可复现做法：
+
+1. 宿主机起一个自签 TLS 反代 `https://0.0.0.0:8443 → http://127.0.0.1:8080`（`tools/https-api-proxy.mjs`）；
+2. APK 构建时用**进程环境变量**覆盖 API base（不改仓库里的 `.env.android`）：
+   `VITE_API_BASE_URL=https://10.0.2.2:8443/api/v1`；
+3. 用例在每个 CDP session 上执行 `Security.setIgnoreCertificateErrors(true)` 忽略自签证书。
+
+> 这是**测试装置**，不是产品方案。产品侧若要真机联调开箱可用，需要在
+> `capacitor.config.ts` 的 `androidScheme`、`network_security_config`（debug-overrides）
+> 或后端 TLS 三者里选一个正式方案（见报告 §6 遗留）。
+
+---
+
+## 2. 前置条件
+
+| 项 | 值 / 命令 |
+| --- | --- |
+| Android SDK | `%LOCALAPPDATA%\Android\Sdk`（`adb`/`emulator` 不在 PATH，脚手架用全路径） |
+| AVD | `Medium_Phone_API_37.0`（API 37 / Android 17 / x86_64） |
+| Node / pnpm | Node 24 / pnpm 11 |
+| 后端 | `apps/server` 真后端跑在宿主机 8080，**必须**放开登录限流 |
+| 依赖 | docker 里的 `stownest-postgres` / `stownest-redis` / `stownest-s3`（既有容器，**不要** `down -v`） |
+
+### 2.1 启动后端（宿主机 8080）
+
+```powershell
+cd apps/server
+./mvnw -B package -DskipTests
+$env:STOWNEST_LOGIN_IP_LIMIT = "400"          # 默认 20 次/300s/IP，端侧多轮登录会把阈值打满
+$env:STOWNEST_PASSWORD_FORGOT_PER_IP = "400"
+$env:STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT = "400"
+$env:STOWNEST_INVITE_JOIN_PER_USER = "400"
+$env:STOWNEST_AI_MODE = "mock"
+java -jar stownest-api/target/stownest-api-0.1.0-SNAPSHOT.jar
+# 健康检查：curl http://127.0.0.1:8080/api/v1/health
+```
+
+### 2.2 起 TLS 反代
+
+```powershell
+cd tests/e2e-android
+node tools/gen-tls-cert.mjs --out ../../.qa-tmp/stownest-tls.p12   # 只需一次，生成到工作区外的临时目录
+node tools/https-api-proxy.mjs --p12 ../../.qa-tmp/stownest-tls.p12 --port 8443 --target 127.0.0.1:8080
+# 自检：curl -k https://127.0.0.1:8443/api/v1/health
+```
+
+> 用例里的 `ui` fixture 会调 `ensureApiProxy()`（未起则自动拉起，起不来直接报错），
+> A8 断网用例还会临时 kill 再重启它。
+
+### 2.3 构建并安装 debug APK
+
+```powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:VITE_API_BASE_URL = "https://10.0.2.2:8443/api/v1"   # 只为层 2 联调覆盖，不改 .env.android
+cd apps/mobile
+pnpm install --frozen-lockfile
+pnpm android:assemble:debug
+# 产物：apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+> debug 包才会 `WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)`，release 包没有
+> `webview_devtools_remote_*` socket（层 1 已反证），因此层 2 只能跑 debug 包。
+
+### 2.4 起模拟器、安装、forward
+
+```powershell
+& "$env:ANDROID_HOME\emulator\emulator.exe" -avd Medium_Phone_API_37.0 -no-snapshot-save `
+    -gpu swiftshader_indirect -no-boot-anim -no-audio
+adb -s emulator-5554 wait-for-device
+# 轮询 sys.boot_completed=1（脚手架内最多等 180s，不用长 sleep 循环）
+
+adb -s emulator-5554 install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+adb -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+
+# CDP：socket 名带 pid，pid 变了要重建 forward（fixture 每次 attach 会自动重建）
+adb -s emulator-5554 forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof com.stownest.app)
+curl http://127.0.0.1:9222/json/list
+```
+
+---
+
+## 3. 跑用例
+
+```powershell
+cd tests/e2e && pnpm install            # 必须：本目录复用它的 @playwright/test 与 pages/
+cd ../e2e-android && pnpm install
+npx playwright test                      # 全量
+npx playwright test specs/02-auth-a2.spec.ts   # 单条（建议按组加，别一上来跑全量）
+```
+
+| 脚本 | 覆盖 |
+| --- | --- |
+| `pnpm test:link` | 3.1 通路打通（APK → CDP → 真后端） |
+| `pnpm test:auth` | A2 登录 / 错误密码 |
+| `pnpm test:household` | A3 建屋企 → 列表刷新 |
+| `pnpm test:space` | A4 建空间 / 储物格 → 3D 渲染 |
+| `pnpm test:item` | A5 入库（真机输入 + 空值 / 0 天 + `expireAt` 真值） |
+| `pnpm test:search` | A6 中文搜索 / 输入法组词 |
+| `pnpm test:offline` | A8 断网与恢复（含已知缺陷用例） |
+| `pnpm test:rbac` | A9 邀请 / 成员 RBAC |
+| `pnpm test:notify` | A11 通知权限 + 渠道 |
+| `pnpm test:viewer` | 新增 #1 VIEWER 只读态 + 归因 |
+| `pnpm test:widescreen` | 新增 #2 宽屏 / 平板（`wm size` 两档） |
+| `pnpm test:notify-live` | 新增 #3 通知（真后端临期提醒） |
+
+可选环境变量：`ANDROID_HOME`、`STOWNEST_AVD`、`STOWNEST_APK`、`STOWNEST_CDP_PORT`、
+`STOWNEST_HOST_API_BASE`、`STOWNEST_DEVICE_API_BASE`、`STOWNEST_EVIDENCE_DIR`、`STOWNEST_TLS_P12`。
+
+---
+
+## 4. 几个必须知道的「坑」（都已写进代码注释）
+
+| 坑 | 表现 | 处理 |
+| --- | --- | --- |
+| 混合内容 | 页面 https、API http → 请求被渲染进程拦掉，`page.route` 也拦不到 | 宿主机 8443 自签 TLS 反代 + CDP 忽略证书错误 |
+| `@playwright/test` 双实例 | `Requiring @playwright/test second time` | 本目录用 `link:../e2e/node_modules/@playwright/test` 复用同一份安装 |
+| App 重启换 socket | `connectOverCDP` 卡满 30s / ECONNREFUSED | fixture 每次 attach 前按当前 pid 重建 forward，最多重试 3 次 |
+| `browser.close()` 杀渲染进程 | 下一条用例 attach 到临死 target：`Target page ... has been closed` | fixture teardown 刻意不 close（worker 退出自然释放） |
+| 启动页挡住点击 | AuthPanel `z-[55]` 拦截「进入我的屋企」的指针事件，`click()` 动作性超时 30s | `dismissSplash()` 先等 2300ms 自动消失，再用 DOM `click()` 兜底 |
+| `networkidle` 永不 settle | SSE 长连接让 `waitForLoadState('networkidle')` 卡到用例超时 | 改成等 `splash/auth/switcher/boot-error` 之一出现 |
+| 系统权限弹窗抢焦点 | `adb shell input text` / 按键全部打到弹窗，输入框一个字都进不去 | `pm grant` 预授权 + `resolvePermissionDialog()` 用 uiautomator 点「允许」 |
+| 3D 视口收敛 | 缓动按帧乘算（模拟器 13~60fps 波动），固定毫秒等待不可靠 | `waitForViewportIdle()`：连续 3 帧画面 hash 相同才继续，并把 fps/耗时写进证据 |
+| `adb shell input text` 不支持中文 | `NullPointerException: Attempt to get length of null array` | 中文走 CDP IME（`Input.imeSetComposition` + `Input.insertText`）并如实记录平台限制 |
+| `pidof` 非 0 退出码 | App 未启动时 `adb shell pidof` 抛错 | 统一按「查不到=0」处理，`startApp()` 轮询等 pid |
+| `wm size` 后 App 重启 | 旧 WebView target 失效 | 改完分辨率重启 App 后 `reattach(ui)` |
+
+---
+
+## 5. 收工清理
+
+```powershell
+adb -s emulator-5554 emu kill
+adb devices                       # 应为空
+adb forward --remove-all
+# 停掉宿主机 8443 反代（node tools/https-api-proxy.mjs）与后端 jar
+# 需要更干净时：taskkill /T /F /IM qemu-system-x86_64.exe
+```
+
+证据与报告不入本目录：截图/日志落在 `.qa-artifacts/layer2/`（本机临时），
+结论与留档见 `docs/qa/09-stage3-pkg09-layer2-android-verify.md` 与 `docs/qa/artifacts/<日期>-<sha>/`。
