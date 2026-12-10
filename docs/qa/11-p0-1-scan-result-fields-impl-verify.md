@@ -147,6 +147,39 @@ OBS-1 / OBS-2 的强断言（原「按产品现状断言」已删除）：
 - 本地非 update 模式复跑：`10 passed`、`[golden-counts] aggregate captured=18/18 failed=0 missing=0`；
   CI `e2e-visual-golden` 随后 **pass（3m57s）**。
 
+**三图 + 区域统计（前置 1 / 前置 3 要求的取证，已入库可复核）**：
+`docs/qa/artifacts/20261210-golden-05-photo-scan-modal/`
+（`<project>-expected.png` 旧基线 / `<project>-actual.png` 新基线 / `<project>-diff.png` 像素差可视化，
+外加 Playwright 自己的 `*-playwright-actual|diff.png` 与 toast 取证图、统计脚本、原始输出）。
+
+两套口径（**不要混着说**）：
+
+| 口径 | 判定函数 | 本次数字 |
+| --- | --- | --- |
+| Playwright / pixelmatch（门禁口径，`maxDiffPixelRatio=0.015`） | `threshold=0.2`（YIQ）+ anti-alias 检测，分母=视口像素 | CI attempt 1：`android-golden` 66,581（0.21）、`desktop-preview` 99,439（0.08）；retry：70,960（0.22）/ 103,823（0.09） |
+| 区域统计（回答「变化落在哪」，不计入门禁） | 单像素 `\|ΔR\|+\|ΔG\|+\|ΔB\| > 60`，分母同上 | `android-golden` 93,063 / 329,160 = **0.2827**；`desktop-preview` 125,512 / 1,296,000 = **0.0968** |
+
+区域统计（canonical pair = 旧基线 `8e88f66` → 已提交新基线 `00f1ab3`）：
+
+| project | 区域 | 变化像素 | 结论 |
+| --- | --- | ---: | --- |
+| `desktop-preview` (1440×900) | 3D 画布 / 左栏（x < 480） | **0** | 3D 画布零变化 |
+| `desktop-preview` | 右栏（x > 1050） | **0** | 右侧清单/动态零变化 |
+| `desktop-preview` | 顶栏（y < 100） | **0** | 顶栏零变化 |
+| `desktop-preview` | 底部（y ≥ 800） | **0** | 底部零变化 |
+| `desktop-preview` | 模态列（x 453~987） | 125,512 | 变化 **100% 落在正中模态列**（包围盒 x 496–943 / y 114–785） |
+| `android-golden` (390×844) | 模态区（y 160~758） | 87,944 | 变化集中在模态区 |
+| `android-golden` | 底部导航（y ≥ 759） | **0** | 底部导航零变化 |
+| `android-golden` | 顶栏（y < 160） | 5,119 | **全部是瞬时 toast**（见下），不是模态变化 |
+
+与 PM 复核的逐条对照：`desktop-preview` 的 4 条（变化在 x 453–987 / y 100–799；右栏 0；3D 画布 0；y<100 与 y≥800 = 0）
+**全部一致**；`android-golden` 的「底部导航 0」「模态区 y 160–759」**一致**，只有「顶栏 y<160 变化 0」不一致——
+原因是本 PR 提交的 `android-golden` 新基线**恰好抓到了**切换主题的瞬时 toast
+「已切换回暖木实体质感」（证据：`toast-evidence-top-band.png` 第 1 行右图；`desktop-preview` 的新基线没有它）。
+该 toast 在 pixelmatch 口径下约 4,38x 像素 ≈ **1.33%**（`android-golden` 分母 329,160），
+低于 1.5% 阈值但余量只剩约 0.17pp：**门禁不会误判，但若该 state 日后偶发判红，请先看 diff 是否只落在顶栏药丸区**。
+彻底消除需改 golden 用例（等 toast 消失再截图 / 对 toast 区加 mask），属测试策略变更，本次**未改**，建议单开 ticket。
+
 ## 6. 已知问题（均与本改动无关，如实记录）
 
 1. `tests/e2e-android` 的 `tsc --noEmit` 在 master 上已有 **2 处历史报错**（`specs/02-auth-a2.spec.ts` 调用了已改名的 `waitForViewportSettled`，应为 `waitForViewportIdle`）；本次未触碰该文件，`specs/14-scan-flow.spec.ts` 自身类型干净。
