@@ -46,7 +46,7 @@ test.describe('Offline Backend Fallback to Local Mock Mode', () => {
     await sheet.tab('space').click();
     await shell.switchRoom('living', '客厅');
     await shell.xrayToggleBtn.click();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
     await expect(shell.canvas).toBeVisible();
 
     // Add offline item via modal

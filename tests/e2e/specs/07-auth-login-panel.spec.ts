@@ -50,7 +50,7 @@ test.describe('PKG-01 Auth Panel & Logout SSE Teardown', () => {
     await expect(shell.authPanel).toBeHidden();
     await expect(shell.householdSwitcher).toBeVisible();
     await expect(shell.canvas).toBeVisible();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
 
     // 登出后 SSE 长连接必须被主动 abort（浏览器侧表现为请求失败 net::ERR_ABORTED）
     await sheet.tab('family').click();

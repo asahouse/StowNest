@@ -165,7 +165,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     const sheet = new BottomSheetPage(page);
 
     await shell.gotoHome();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
 
     // 01: Splash Screen
     await expect(shell.splashOverlay).toBeVisible();
@@ -173,25 +173,25 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
 
     // 02: Bedroom Overview + Pins + RoomScrubber
     await shell.dismissSplashIfVisible();
-    await shell.waitForViewportSettled(550);
+    await shell.waitForViewportIdle();
     await expectGolden(page, '02-bedroom-overview.png');
 
     // 03: Medicine Drawer Focused + Inverted Room Return Label
     await sheet.furnitureCard('药箱').click();
-    await shell.waitForViewportSettled(550);
+    await shell.waitForViewportIdle();
     await expectGolden(page, '03-medicine-focused.png');
 
     // 04: Expiry Lens + X-Ray Overlay
     await shell.selectLens('expiry');
     await shell.xrayToggleBtn.click();
-    await shell.waitForViewportSettled(550);
+    await shell.waitForViewportIdle();
     await expectGolden(page, '04-expiry-lens-xray.png');
 
     // 05: AI Photo Scan Modal
     await shell.xrayToggleBtn.click();
     await shell.selectLens('normal');
     await sheet.openPhotoScanModal();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
     await expectGolden(page, '05-photo-scan-modal.png');
   });
 
@@ -219,7 +219,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     const shell = new SpaceShellPage(page);
     await shell.gotoHome();
     await shell.dismissSplashIfVisible();
-    await shell.waitForViewportSettled(500);
+    await shell.waitForViewportIdle();
 
     await expectGolden(page, '06-state-empty-room.png');
   });
@@ -275,7 +275,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await shell.gotoHome();
     await shell.dismissSplashIfVisible();
     await sheet.furnitureCard('药箱').click();
-    await shell.waitForViewportSettled(500);
+    await shell.waitForViewportIdle();
 
     await expectGolden(page, '07-state-empty-drawer.png');
   });
@@ -288,7 +288,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await shell.gotoHome();
     await shell.dismissSplashIfVisible();
     await sheet.tab('family').click();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
 
     await expectGolden(page, '08-state-offline-banner.png');
   });
@@ -359,7 +359,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await shell.gotoHome();
     await shell.dismissSplashIfVisible();
     await sheet.furnitureCard('药箱').click();
-    await shell.waitForViewportSettled(500);
+    await shell.waitForViewportIdle();
 
     await expectGolden(page, '09-state-viewer-readonly.png');
   });
