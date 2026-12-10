@@ -10,6 +10,7 @@ import {
   Eye,
   ListChecks,
   LocateFixed,
+  LogOut,
   Plus,
   Search,
   UserPlus,
@@ -34,7 +35,9 @@ const store = useSpaceStore();
 
 const touchStartY = ref<number | null>(null);
 const isViewer = computed(() => store.activeHousehold.myRole === 'VIEWER');
-const showDemoSwitcher = import.meta.env.VITE_ENABLE_DEMO_SWITCHER !== 'false';
+// 演示账号切换入口仅在开发态渲染，生产 build 不暴露体验账号
+const showDemoSwitcher =
+  import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_SWITCHER !== 'false';
 
 const sheetHeightClass = computed(() => {
   if (store.sheetSnap === 'collapsed') return 'h-[15vh]';
@@ -600,17 +603,28 @@ function selectTab(tab: NavTab | 'add'): void {
             <span>{{ store.backendMode === 'online' ? '实时同步中' : '离线预览' }}</span>
           </span>
         </div>
-        <p class="text-xs text-[#756F67] mb-3 flex items-center gap-1.5 flex-wrap">
-          <span>当前账号：{{ store.currentUser.nickname }} ({{ store.currentUser.username }})</span>
-          <span>·</span>
-          <span>在本屋企身份：</span>
-          <span
-            class="px-2 py-0.5 rounded-md text-[10px] font-medium"
-            :class="getRoleBadgeClass(store.activeHousehold.myRole)"
+        <div class="mb-3 flex items-center gap-2 flex-wrap">
+          <p class="text-xs text-[#756F67] flex items-center gap-1.5 flex-wrap min-w-0">
+            <span>当前账号：{{ store.currentUser.nickname }} ({{ store.currentUser.username }})</span>
+            <span>·</span>
+            <span>在本屋企身份：</span>
+            <span
+              class="px-2 py-0.5 rounded-md text-[10px] font-medium"
+              :class="getRoleBadgeClass(store.activeHousehold.myRole)"
+            >
+              {{ formatRoleLabel(store.activeHousehold.myRole, true) }}
+            </span>
+          </p>
+          <button
+            type="button"
+            data-testid="logout-btn"
+            class="ml-auto px-3 min-h-[44px] rounded-xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-[11px] font-medium text-[#6E685F] flex items-center justify-center gap-1.5 transition"
+            @click="store.logout()"
           >
-            {{ formatRoleLabel(store.activeHousehold.myRole, true) }}
-          </span>
-        </p>
+            <LogOut class="w-3.5 h-3.5 text-[#AE4722]" />
+            <span>退出登录</span>
+          </button>
+        </div>
 
         <!-- 多家庭账号快速切换体验（仅开发调试或环境变量开启时渲染） -->
         <div v-if="showDemoSwitcher" class="flex items-center gap-1.5 flex-wrap mb-3.5">

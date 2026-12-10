@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
+import { AlertTriangle, CloudOff, RefreshCw } from 'lucide-vue-next';
+import AuthPanel from '@/components/AuthPanel.vue';
 import SplashScreen from '@/components/SplashScreen.vue';
 import TopOverlayBar from '@/components/TopOverlayBar.vue';
 import RoomScrubber from '@/components/RoomScrubber.vue';
@@ -14,6 +16,17 @@ onMounted(() => {
   void store.bootstrap();
 });
 
+/** 主界面仅在已登录（online）或显式演示模式（mock）下渲染 */
+const showMainShell = computed(
+  () => store.authState === 'authenticated' || store.authState === 'mock'
+);
+const showAuthPanel = computed(() => store.authState === 'unauthenticated');
+const showBootError = computed(() => store.authState === 'error');
+/** 演示模式入口只在开发态或 VITE_USE_MOCK 下渲染，生产构建不暴露 */
+const demoEntryEnabled = computed(
+  () => import.meta.env.DEV || import.meta.env.VITE_USE_MOCK === 'true'
+);
+
 function handleViewportBackgroundClick(): void {
   store.alertPopoverOpen = false;
 }
@@ -26,15 +39,57 @@ function handleViewportBackgroundClick(): void {
   >
     <SplashScreen />
 
-    <!-- 主 3D 建筑视口（随移动端底部 Sheet 高度动态伸缩） -->
-    <div class="relative flex-1 min-h-[18vh] md:h-full studio-grid overflow-hidden flex flex-col">
-      <TopOverlayBar />
-      <RoomScrubber />
-      <SpaceCanvas />
-    </div>
+    <!-- 未登录：认证面板（不再有 demo 自动登录） -->
+    <AuthPanel v-if="showAuthPanel" />
 
-    <BottomSheetPanel />
-    <PhotoScanModal />
+    <!-- 后端不可达 / 500：显式错误态 + 重试，绝不静默回落 mock -->
+    <section
+      v-else-if="showBootError"
+      data-testid="boot-error-panel"
+      class="fixed inset-0 z-[55] studio-grid flex flex-col items-center justify-center px-6 text-center"
+    >
+      <div class="w-full max-w-sm p-5 rounded-3xl bg-white border border-[#EAE5DC] shadow-sm">
+        <div class="w-11 h-11 mx-auto rounded-2xl bg-[#FDECE8] flex items-center justify-center text-[#B03720]">
+          <CloudOff class="w-5 h-5" />
+        </div>
+        <h2 class="mt-3 text-base font-semibold text-[#2B2825]">暂时无法连接服务端</h2>
+        <p data-testid="boot-error-message" class="mt-1.5 text-[11.5px] leading-relaxed text-[#756F67]">
+          {{ store.bootstrapError }}
+        </p>
+        <button
+          type="button"
+          data-testid="boot-retry-btn"
+          class="mt-4 w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-sm font-semibold"
+          @click="store.bootstrap()"
+        >
+          <RefreshCw class="w-4 h-4" />
+          <span>重试连接</span>
+        </button>
+        <button
+          v-if="demoEntryEnabled"
+          type="button"
+          data-testid="enter-demo-mode-btn"
+          class="mt-2 w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-2xl bg-white border border-[#E6E1D8] text-[#6E685F] text-xs font-medium"
+          @click="store.enterDemoMode()"
+        >
+          <AlertTriangle class="w-3.5 h-3.5 text-[#D99B26]" />
+          <span>进入演示模式（本地 Mock）</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 已登录 / 演示模式：既有主界面 -->
+    <template v-if="showMainShell">
+      <!-- 主 3D 建筑视口（随移动端底部 Sheet 高度动态伸缩） -->
+      <div class="relative flex-1 min-h-[18vh] md:h-full studio-grid overflow-hidden flex flex-col">
+        <TopOverlayBar />
+        <RoomScrubber />
+        <SpaceCanvas />
+      </div>
+
+      <BottomSheetPanel />
+      <PhotoScanModal />
+    </template>
 
     <!-- Toast 轻提示 -->
     <div

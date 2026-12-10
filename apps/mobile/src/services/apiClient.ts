@@ -35,6 +35,19 @@ export interface AuthResponseDto {
   households: HouseholdSummaryDto[];
 }
 
+export interface RegisterPayloadDto {
+  username: string;
+  password: string;
+  nickname?: string;
+  phone?: string;
+  deviceType?: string;
+}
+
+export interface PasswordMessageDto {
+  message: string;
+  sessionsRevoked: boolean;
+}
+
 export interface ServerSnapshotDto {
   householdId: number;
   name: string;
@@ -154,13 +167,48 @@ class ApiClient {
     return this.request('/health');
   }
 
-  async login(username: string, password: string, deviceType = 'WEB'): Promise<AuthResponseDto> {
+  async login(account: string, password: string, deviceType = 'WEB'): Promise<AuthResponseDto> {
     const data = await this.request<AuthResponseDto>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username, password, deviceType })
+      // 后端 LoginRequest 同时兼容 account/username 字段，account 支持用户名或手机号
+      body: JSON.stringify({ account, username: account, password, deviceType })
     });
     this.setToken(data.token);
     return data;
+  }
+
+  async register(payload: RegisterPayloadDto): Promise<AuthResponseDto> {
+    const data = await this.request<AuthResponseDto>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ deviceType: 'WEB', ...payload })
+    });
+    this.setToken(data.token);
+    return data;
+  }
+
+  logout(): Promise<void> {
+    return this.request('/auth/logout', { method: 'POST' });
+  }
+
+  changePassword(oldPassword: string, newPassword: string): Promise<PasswordMessageDto> {
+    return this.request('/auth/password/change', {
+      method: 'POST',
+      body: JSON.stringify({ oldPassword, newPassword })
+    });
+  }
+
+  forgotPassword(account: string): Promise<PasswordMessageDto> {
+    return this.request('/auth/password/forgot', {
+      method: 'POST',
+      body: JSON.stringify({ account })
+    });
+  }
+
+  resetPassword(account: string, code: string, newPassword: string): Promise<PasswordMessageDto> {
+    return this.request('/auth/password/reset', {
+      method: 'POST',
+      body: JSON.stringify({ account, code, newPassword })
+    });
   }
 
   me(): Promise<AuthResponseDto> {
