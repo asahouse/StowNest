@@ -8,7 +8,16 @@ name: SSE Long Silence (manual, real 25s/45s)
 #
 # 为什么不需要 Postgres/Redis：剧本用测试进程内的可编程 SSE 替身（tests/e2e/support/mockSseBackend.ts），
 # 后端与网络故障都是显式编排出来的，比真跑去抖一个真实家庭快照更可复现。
+# 为什么除了 workflow_dispatch 还挂一个 push 触发：
+# GitHub 只把「默认分支上存在的 workflow」注册成可 dispatch 的 workflow（否则
+# `gh workflow run` / `POST /actions/workflows/<file>/dispatches` 直接 404）。
+# 本 workflow 首版就落在 feature 分支，而 PO 要求**合入前**在 PR 分支上真跑一次真实 25s/45s，
+# 所以额外挂一个只监听「本文件自身变更」的 push 触发：改这个 workflow 的推送就是一次真实预合入门禁。
+# 合入 master 后 workflow_dispatch 即可正常使用，这条 push 触发可保留（只在改本文件时跑，不污染日常 PR）。
 on:
+  push:
+    paths:
+      - '.github/workflows/sse-long-silence.yml'
   workflow_dispatch:
     inputs:
       skip_silence:
@@ -34,17 +43,23 @@ jobs:
 
       # 运行身份与用途备注：长时 run 的链接会被贴进 PR 评论，日志里必须能看出「跑的是哪个 sha、为哪次门禁跑的」。
       - name: Run identity
+        env:
+          RUN_NOTE: ${{ inputs.note }}
+          RUN_SKIP_SILENCE: ${{ inputs.skip_silence }}
         run: |
+          NOTE="${RUN_NOTE:-（空；push 触发的预合入门禁运行）}"
+          SKIP="${RUN_SKIP_SILENCE:-false}"
           echo "event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF_NAME} sha=${GITHUB_SHA}"
-          echo "note=${{ inputs.note }}"
-          echo "skip_silence=${{ inputs.skip_silence }}"
+          echo "note=${NOTE}"
+          echo "skip_silence=${SKIP}"
           {
             echo "### SSE long silence (real 25s/45s)"
             echo ""
             echo "- sha: \`${GITHUB_SHA}\`"
             echo "- ref: \`${GITHUB_REF_NAME}\`"
-            echo "- note: ${{ inputs.note }}"
-            echo "- skip_silence: ${{ inputs.skip_silence }}"
+            echo "- trigger: ${GITHUB_EVENT_NAME}"
+            echo "- note: ${NOTE}"
+            echo "- skip_silence: ${SKIP}"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up pnpm
