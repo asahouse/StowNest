@@ -182,11 +182,57 @@ OBS-1 / OBS-2 的强断言（原「按产品现状断言」已删除）：
 
 **本轮同时修掉了上一轮暴露的 future flake（工程决策，已不再是「已知风险」）**：上一版 `android-golden` 基线把 lens 切换的
 瞬时 toast「已切换回暖木实体质感」烤进了图里（≈ viewport 1.33%，距离 1.5% 阈值只剩 0.17pp，等于自己造偶发红）。
-修法是给该 state 加稳定条件 `waitForToastGone()`（等 toast 文案清空且 `opacity=0` 再截图），口径写进
-`tests/e2e/specs/05-visual-golden-screenshots.spec.ts` 的注释：**只影响这一张的截图时机，不改其它 state、
-不改 `maxDiffPixelRatio`、不减断言**；`apps/mobile/src/App.vue` 的 toast 容器补了 `data-testid="toast"`（不改渲染）。
+修法是给 golden 加**共享稳定条件** `waitForToastGone()`（等 toast 文案清空且 `opacity=0` 再截图），并且**放进
+共享截图入口 `expectGolden()` 的 `try` 内统一调用**（不是某个 state 自己调）：所有 state 都经过它，无 toast 时是快速直通，
+所以「下一个带 toast 的 state」不会靠人记得去补；口径与理由写在
+`tests/e2e/specs/05-visual-golden-screenshots.spec.ts` 的注释里，**不改 `maxDiffPixelRatio`、不减断言、不改 state 覆盖**；
+`apps/mobile/src/App.vue` 的 toast 容器补了 `data-testid="toast"`（不改渲染）。
 修复后实测：重渲染 actual 与提交基线**差 0 像素**、顶栏带（y<60）变化 0，基线只含稳定 UI。
 
+统一调用立刻暴露了另一张漏网基线（`04-expiry-lens-xray` 的 `android-golden`），见 §5.2。
+
+
+### 5.2 `04-expiry-lens-xray`（android-golden）基线里也烤进了瞬时 toast（统一等待后暴露，经 PM 批准重定）
+
+| 项目 | 值 |
+| --- | --- |
+| 现象 | `origin/master` 冻结的 `04-expiry-lens-xray-android-golden-win32.png` 顶栏中部就横着 X-Ray 开关的 2.6s 瞬时 toast「已开启轻透视模式，可查看柜内轮廓」；加统一 `waitForToastGone()` 后，该 state 稳定判红 |
+| 影响面 | **只有这一档**：`desktop-preview` 的 04 基线不含 toast（本轮照常 pass）；`06~09` 两档全 pass；`05` 两张本轮已是不含 toast 的最终基线 |
+| 处置 | 与 `05` 同源（一次性状态不该进基线），**只重定这一个文件**；`desktop-preview` 的 04、06~09、05 两张全部未动，`maxDiffPixelRatio` 仍 `0.015`、断言未减、总覆盖仍 18 张 `skipped=0` |
+| 数字（pixelmatch，门禁口径） | 旧基线 vs 新渲染：**7,835 px，ratio 0.03**（`7835/329160 = 0.0238`）→ 阈值 0.015 下判红 |
+| 数字（区域统计，`\|ΔR\|+\|ΔG\|+\|ΔB\| > 60`） | **9,145 px / 329,160 = 0.0278**，包围盒 x 97~292 / y 20~71；**toast 药丸矩形内 9,145 = 全部变化，矩形外 0** |
+| 证据 | `docs/qa/artifacts/20261210-golden-04-expiry-lens-xray/`（`android-golden-{expected,actual,diff}.png` + `android-golden-playwright-diff.png` + `region-diff-stats.txt` + 两个可复现脚本 + README） |
+
+> 判红原文（把旧基线放回工作区跑 golden）：
+> `Error: expect(page).toHaveScreenshot(expected) failed / 7835 pixels (ratio 0.03 of all image pixels) are different. / Snapshot: 04-expiry-lens-xray.png`
+
+### 5.3 稳定性证据（连续 3 次非 update 复跑，证明「toast 不再进来」而不是「这次没抓到」）
+
+命令（本机，`STOWNEST_E2E_URL` 指向本分支 Vite dev server）：
+
+```bash
+for run in 1 2 3; do
+  npx playwright test specs/05-visual-golden-screenshots.spec.ts \
+    --project=android-golden --project=desktop-preview
+done
+```
+
+输出原文见 `docs/qa/artifacts/20261210-golden-05-photo-scan-modal/stability-3-runs.log`（含每次完整 `list` 报告），三次结果一致：
+
+```
+===== RUN 1 =====  [golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0   10 passed (1.9m)   exit=0
+===== RUN 2 =====  [golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0   10 passed (1.9m)   exit=0
+===== RUN 3 =====  [golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0   10 passed (1.9m)   exit=0
+```
+
+每次 run 里 `04-expiry-lens-xray` 与 `05-photo-scan-modal` 都有独立的 `[golden] captured …` 记录，说明这两张是在
+「toast 已退净」的稳定状态下被比对通过的，而不是靠某次抓图运气。
+
+> 为什么不用 `--repeat-each=2`：golden 的防假绿守卫要求「一次运行里每个视口的 9 个 state 恰好各 captured 1 次、
+> 汇总恰好 18 张」；`--repeat-each=2` 会把同一 state 记录两次（36 条），守卫会按设计判红。所以采用「连续 3 次
+> 非 update 复跑」，语义等价且不改守卫。
+
+---
 
 ## 6. 已知问题（均与本改动无关，如实记录）
 

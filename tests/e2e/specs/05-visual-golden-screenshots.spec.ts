@@ -75,21 +75,18 @@ function recordGoldenState(state: GoldenState, status: GoldenCountStatus): void 
 }
 
 /**
- * 统一封装截图断言：保留原有的 animations/maxDiffPixelRatio 冻结参数（不放宽），
- * 并在每次真正执行 `toHaveScreenshot` 之后把「该 state 已 captured」落盘。
- * 落盘而不是进程内 ++：worker 因 retry 重启不会归零，多 worker 并发也不会互相覆盖。
- * 基线缺失时 Playwright 自身会写 actual 并失败，本封装不会吞掉任何失败（照旧 rethrow）。
- */
-/**
- * 等全局 toast 完全消失（文本清空 + 过渡结束 opacity=0）再截图。
+ * 等全局 toast 完全消失（文本清空 + 过渡结束 opacity=0）。
  *
- * 为什么必须等：lens 切换 / 主题切换这类操作会弹 2.6s 的瞬时 toast（`store.showToast`），
- * 它是否还在屏幕上取决于抓图时机（新 UI 模态更高 → `waitForViewportIdle` 收敛帧数变化），
- * 于是同一个 state 会在「有 toast / 无 toast」之间随机摇摆。把瞬态提示烤进基线 = 人为制造偶发红
- * （实测该 toast 占 viewport 的 1.33%，而门禁阈值是 1.5%，余量只剩 0.17pp）。
+ * **在共享截图入口 `expectGolden()` 里统一调用**：golden 基线只允许包含稳定 UI，
+ * 而 toast 是「定时自动消失」的一次性状态（`store.showToast` → 2.6s 后清空）。它是否还在屏幕上
+ * 完全取决于抓图时机，于是同一个 state 会在「有 toast / 无 toast」之间随机摇摆——
+ * 这等于我们把一个不确定输入烤进基线，下一个带 toast 的 state 必然偶发判红
+ * （实测那个 lens 切换 toast 占 `android-golden` viewport 的 1.33%，而门禁阈值是 1.5%，
+ * 余量只剩 0.17pp）。
  *
- * 因此对受影响的 state 加稳定条件：先等 toast 消失，再走原有的 `waitForViewportIdle` 与截图断言。
- * 只影响该 state 的**截图时机**——不改其它 state、不改 `maxDiffPixelRatio`、不减任何断言。
+ * 放在 `expectGolden()` 里而不是某个 state 的调用点，是为了「不靠人记得」：
+ * 所有 state 都要经过这里（无 toast 时是快速直通：文案本来就是空、opacity 本来就是 0）。
+ * 它只等待/不改任何断言——`maxDiffPixelRatio`、截图参数、state 覆盖全部原样。
  */
 async function waitForToastGone(page: Page, timeoutMs = 15_000): Promise<void> {
   const toast = page.getByTestId('toast');
@@ -105,9 +102,18 @@ async function waitForToastGone(page: Page, timeoutMs = 15_000): Promise<void> {
     .toBe(0);
 }
 
+/**
+ * 统一封装截图断言：保留原有的 animations/maxDiffPixelRatio 冻结参数（不放宽），
+ * 并在每次真正执行 `toHaveScreenshot` 之后把「该 state 已 captured」落盘。
+ * 落盘而不是进程内 ++：worker 因 retry 重启不会归零，多 worker 并发也不会互相覆盖。
+ * 基线缺失时 Playwright 自身会写 actual 并失败，本封装不会吞掉任何失败（照旧 rethrow）。
+ */
 async function expectGolden(page: Page, name: string): Promise<void> {
   const state = name.replace(/\.png$/, '');
   try {
+    // 统一稳定条件：任何 state 截图前都先等定时消失的瞬时提示退净（见 waitForToastGone 注释）。
+    // 放在 try 内：万一 toast 迟迟不退，也照旧按「该 state 失败」定性，不会被误判成 missing。
+    await waitForToastGone(page);
     await expect(page).toHaveScreenshot(name, {
       animations: 'disabled',
       maxDiffPixelRatio: 0.015
@@ -305,9 +311,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await shell.xrayToggleBtn.click();
     await shell.selectLens('normal');
     await sheet.openPhotoScanModal();
-    // 稳定条件：切 lens 的瞬时 toast（「已切换回暖木实体质感」）必须先消失，
-    // 基线只收稳定 UI；见 waitForToastGone 的注释（本改动只作用于这一张的截图时机）。
-    await waitForToastGone(page);
+    // toast 退净已由共享入口 expectGolden() 统一保证（这里不再单独调用，避免两处）
     await shell.waitForViewportIdle();
     await expectGolden(page, '05-photo-scan-modal.png');
   });

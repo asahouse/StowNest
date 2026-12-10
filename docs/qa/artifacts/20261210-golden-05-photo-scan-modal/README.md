@@ -12,10 +12,16 @@
 | 触发变更 | `PhotoScanModal` 新增「数量」输入 + 图标选择器（扫描结果 icon/quantity 落库的可编辑入口），并按「可用」门槛调大触控目标、补无障碍标签 |
 | 阈值 | `maxDiffPixelRatio = 0.015`（**未放宽**），`maxDiffPixels` 未设置 |
 
-> **本轮已去掉瞬态输入**：`android-golden` 的上一版基线把 lens 切换的瞬时 toast
-> 「已切换回暖木实体质感」烤进了图里（占 viewport 1.33%，而阈值 1.5%，余量只剩 0.17pp）。本轮在 golden 用例里给
-> 该 state 加了稳定条件 `waitForToastGone()`（等 toast 文案清空且 opacity=0 再截图，见 spec 内注释），
+> **本轮已去掉瞬态输入（统一入口，不是逐 state 补）**：`android-golden` 的上一版基线把 lens 切换的瞬时 toast
+> 「已切换回暖木实体质感」烤进了图里（占 viewport 1.33%，而阈值 1.5%，余量只剩 0.17pp）。稳定条件
+> `waitForToastGone()`（等 toast 文案清空且 `opacity=0` 再截图）放在**共享截图入口 `expectGolden()`** 的 `try` 里，
+> 所有 state 统一经过（无 toast 时快速直通），不会再有「下一个带 toast 的 state 靠人记得补」的问题。
 > 因此**本目录的 actual 不含 toast**，且 Playwright 重渲染的 actual 与提交基线**逐像素一致（0 差异）**。
+>
+> 统一调用还暴露了另一张漏网基线：`04-expiry-lens-xray` 的 `android-golden` 冻结基线里也烤着
+> 「已开启轻透视模式，可查看柜内轮廓」（pixelmatch 7,835 px / ratio 0.03；区域统计 9,145 px，
+> 100% 落在 toast 药丸矩形 x 97~292 / y 20~71，矩形外 0）。经 PM 批准**只重定那一个文件**，
+> 证据与三图见 `../20261210-golden-04-expiry-lens-xray/`。
 
 ---
 
@@ -142,6 +148,27 @@ cd tests/e2e && STOWNEST_E2E_URL=http://localhost:<本分支 vite 端口> \
 
 ---
 
+## 3.1 稳定性证据（连续 3 次非 update 复跑）
+
+```bash
+for run in 1 2 3; do
+  npx playwright test specs/05-visual-golden-screenshots.spec.ts \
+    --project=android-golden --project=desktop-preview
+done
+```
+
+原始输出（含每次完整 list 报告）见同目录 `stability-3-runs.log`；三次结果一致：
+
+```
+RUN 1  [golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0   10 passed (1.9m)   exit=0
+RUN 2  [golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0   10 passed (1.9m)   exit=0
+RUN 3  [golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0   10 passed (1.9m)   exit=0
+```
+
+每次 run 里 `04-expiry-lens-xray` 与 `05-photo-scan-modal` 都有独立 `[golden] captured …` 记录 → 这两张是在
+「toast 已退净」的稳定状态下比对通过的，不是靠某次抓图运气。未用 `--repeat-each=2` 的原因：golden 的防假绿守卫
+要求一次运行里每个视口恰好 9 个 state / 汇总 18 张，`--repeat-each=2` 会把同一 state 记两次（36 条）而按设计判红。
+
 ## 4. 目录清单
 
 ```
@@ -153,6 +180,7 @@ desktop-preview-expected.png       旧基线
 desktop-preview-actual.png         最终新基线
 desktop-preview-diff.png           像素差可视化
 desktop-preview-playwright-diff.png Playwright/pixelmatch 的 diff
+stability-3-runs.log               连续 3 次非 update 复跑的原始输出（10 passed × 3、18/18 × 3）
 region-diff-stats.txt              区域统计原始输出
 region-diff-stats.py               区域统计脚本（阈值 60 + 模态矩形内/外）
 make-diff.py                       diff 图生成脚本（阈值 60）
