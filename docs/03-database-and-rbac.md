@@ -120,3 +120,20 @@ erDiagram
 | `MEMBER` (20) | ✅ | ✅ | ✅（新增/改自己或共享项） | ❌ | ❌ | ❌ |
 | `ADMIN` (30) | ✅ | ✅ | ✅ | ✅ | ✅（仅管理 MEMBER/VIEWER） | ❌ |
 | `OWNER` (40) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+---
+
+## 3. PKG-02 家庭管理写入的审计约定（`activity_logs`）
+
+家庭生命周期动作复用既有 `activity_logs` 表与 `recordLog` 范式，**不新建 Prometheus 指标或看板**，`action_type` 只使用固定枚举字符串（用户输入永不进入标签或枚举）：
+
+| `action_type` | 触发端点 | `location_label`（固定文案） | 说明 |
+| :--- | :--- | :--- | :--- |
+| `member_remove` | `DELETE /households/{id}/members/{memberUserId}` | `家庭管理 · 成员` | 管理员/屋主移除成员 |
+| `member_leave` | `POST /households/{id}/leave` | `家庭管理 · 成员` | 成员主动退出 |
+| `owner_transfer` | `POST /households/{id}/transfer-owner` | `家庭管理 · 屋企设置` | 屋主转让（原屋主降为 `ADMIN`） |
+| `household_dissolve` | `DELETE /households/{id}` | `家庭管理 · 屋企设置` | 解散屋企，`DELETE` 前先落审计 |
+| `invite_redeem` | `POST /households/join` | `家庭管理 · 邀请码` | 邀请码兑换成功 |
+
+迁移说明：`V6__household_invite_revocation.sql` 只新增一列 `household_invites.revoked_at TIMESTAMPTZ`（可空）与一个
+`(household_id, revoked_at, expires_at)` 索引，用于撤销状态；不新增表、不留 V1~V5 空洞。

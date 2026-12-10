@@ -69,4 +69,6 @@ stownest:
     password-forgot-per-ip: ${STOWNEST_PASSWORD_FORGOT_PER_IP:5}
     password-forgot-per-account: ${STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT:3}
     password-forgot-window-seconds: ${STOWNEST_PASSWORD_FORGOT_WINDOW_SECONDS:900}
+    invite-join-per-user: ${STOWNEST_INVITE_JOIN_PER_USER:10}
+    invite-join-window-seconds: ${STOWNEST_INVITE_JOIN_WINDOW_SECONDS:900}
     quota-zone-id: ${STOWNEST_QUOTA_ZONE:Asia/Shanghai}

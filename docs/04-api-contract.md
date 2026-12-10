@@ -48,6 +48,28 @@
 | `POST /households/{householdId}/invites` | `ADMIN` | 生成短期 6 位邀请码（可选默认授予角色 `MEMBER` / `VIEWER`） |
 | `POST /households/join` | 登录用户 | 输入邀请码加入他人屋企（不影响自己名下已有屋企） |
 | `PATCH /households/{householdId}/members/{memberUserId}/role` | `OWNER` | 变更成员角色，并即时驱逐 Redis 角色缓存 |
+| `GET /households/{householdId}/members` | `VIEWER` | 家庭成员列表：`userId / displayName / initials / avatarBg / role / joinedAt`（不返回伪造的 `lastActiveAt`，当前 users 表未持久化最近活跃时间） |
+| `DELETE /households/{householdId}/members/{memberUserId}` | `ADMIN` | 移除成员；**`OWNER` 永不可被移除**，移除自己请走 `leave`；成功写 `member_remove` 审计并递增 `snapshotVersion` |
+| `GET /households/{householdId}/invites` | `ADMIN` | 邀请码列表：`inviteCode / defaultRole / expiresAt / maxUses / usedCount / revoked / expired / createdBy` |
+| `POST /households/{householdId}/invites/{inviteId}/revoke` | `ADMIN`（或创建者） | 撤销邀请码（`revoked_at` 置位）；已撤销 / 已过期一律幂等返回 `revoked=true`，不再 4xx |
+| `POST /households/{householdId}/leave` | `VIEWER` | 主动退出；**最后一名 `OWNER` 退出返回 409**「你是唯一屋主，请先转让屋企或解散」，其余角色可直接退出；成功写 `member_leave` 审计 |
+| `POST /households/{householdId}/transfer-owner` | `OWNER` | `{ targetUserId }`，目标必须是本屋企成员；同一事务内替换 `households.owner_user_id` 并把原 `OWNER` 降为 `ADMIN`、目标升为 `OWNER` |
+| `DELETE /households/{householdId}` | `OWNER` | 解散屋企，需 `{ confirmName }` 与屋企名**完全一致**（否则 400）；先写 `household_dissolve` 审计，再依赖既有 `ON DELETE CASCADE` 清理子树 |
+
+### 3.1 邀请码兑换的并发与枚举防护（PKG-02）
+
+- `POST /households/join` 不再"先查后写"：事务内 `SELECT ... FOR UPDATE` 锁住邀请码行，重读 `used_count / revoked_at / expires_at` 后，先走条件自增
+  （`WHERE used_count < max_uses AND expires_at > NOW() AND revoked_at IS NULL`）再插入成员；插入撞 `uk_household_user` 时整笔事务回滚并返回 **409「你已是该屋企成员」**（次数不会被白烧）。
+- 验收口径：同一邀请码并发两人加入时，`max_uses=1` 只允许一人成功、另一人 409；成员表不会出现同一用户双行（`HouseholdLifecycleIT` 用双线程并发验证）。
+- 枚举防护：兑换按 `userId` 限流（默认 **10 次 / 15 分钟**，`stownest.rate-limit.invite-join-per-user` / `-window-seconds`，环境变量 `STOWNEST_INVITE_JOIN_PER_USER` / `STOWNEST_INVITE_JOIN_WINDOW_SECONDS`），超限 429 + `Retry-After`。
+
+### 3.2 角色变更的生效时延（实测结论）
+
+- **写接口：即时生效，无需重登。** Sa-Token 会话不缓存 `currentHouseholdId`，每个请求都经 `HouseholdPermissionAspect` → `HouseholdRoleCacheService` 解析角色；角色变更路径（`PATCH .../role`、`leave`、`remove`、`transfer-owner`、邀请兑换）都会 `evict` 对应的 Redis 角色键。`HouseholdLifecycleIT` 用**同一个 token** 实测：把成员从 `MEMBER` 改为 `VIEWER` 后，紧接着的 `POST /items` 立刻 403，而 `GET /members`、`GET /snapshot` 仍 200。
+- **SSE 长连接：只读降级不断流，失去成员资格立刻断流。** 建连时校验 `VIEWER`，之后不再逐帧鉴权：
+  - `MEMBER → VIEWER` 降级后既有连接仍会收到事件（只读角色收事件属于允许行为，`HouseholdLifecycleIT#sseStreamSurvivesDowngradeButIsClosedOnRemoval` 实测覆盖）；
+  - 成员被**移除 / 主动退出 / 屋企解散**时，服务端调用 `HouseholdEventBroker#disconnectUser` 主动 `complete()` 该用户在该屋企的全部 SSE 连接，浏览器侧表现为流关闭（`__EOF__`），不需要重登、也不必等 30 分钟超时或 25 秒心跳。
+- **已知边界（不复位语义）**：直接改库（不经业务接口）变更角色时，最多会有 10 分钟的 Redis 角色缓存陈旧窗口（`HouseholdRoleCacheService` TTL），运维改库后需手动 `DEL stownest:hm:role:{householdId}:{userId}`。
 
 ---
 
@@ -109,3 +131,4 @@
 - 服务端按 `householdId` 分组维护 `SseEmitter` 连接池；成员新增物品、拿走/放回或空间编辑提交后，广播轻量事件通知同屋企在线端刷新快照或动态列表：
   - `event: item-changed` / `event: space-changed`
   - `data: { "householdId": 1001, "snapshotVersion": 13, "actorName": "爸爸", "summary": "拿走了「家用剪刀」" }`
+- 成员被移除 / 退出 / 屋企解散时，服务端主动关闭该用户的 SSE 连接（见 §3.2）。

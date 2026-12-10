@@ -233,7 +233,8 @@ class HouseholdRbacSecurityTest {
                 householdMemberMapper, activityLogMapper, spaceService, embeddingPort
         );
         HouseholdDomainService householdService = new HouseholdDomainService(
-                householdMapper, householdMemberMapper, householdInviteMapper, userMapper, roleCacheService
+                householdMapper, householdMemberMapper, householdInviteMapper, userMapper,
+                activityLogMapper, roleCacheService, spaceService
         );
 
         // Cross-household roomId on createFurniture -> 404

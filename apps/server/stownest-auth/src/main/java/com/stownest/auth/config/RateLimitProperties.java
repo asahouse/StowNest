@@ -21,6 +21,8 @@ public class RateLimitProperties {
     private int passwordForgotPerIp = 5;
     private int passwordForgotPerAccount = 3;
     private int passwordForgotWindowSeconds = 900;
+    private int inviteJoinPerUser = 10;
+    private int inviteJoinWindowSeconds = 900;
     private String quotaZoneId = "Asia/Shanghai";
 
     public boolean isEnabled() {
@@ -133,6 +135,22 @@ public class RateLimitProperties {
 
     public void setPasswordForgotWindowSeconds(int passwordForgotWindowSeconds) {
         this.passwordForgotWindowSeconds = passwordForgotWindowSeconds;
+    }
+
+    public int getInviteJoinPerUser() {
+        return inviteJoinPerUser;
+    }
+
+    public void setInviteJoinPerUser(int inviteJoinPerUser) {
+        this.inviteJoinPerUser = inviteJoinPerUser;
+    }
+
+    public int getInviteJoinWindowSeconds() {
+        return inviteJoinWindowSeconds;
+    }
+
+    public void setInviteJoinWindowSeconds(int inviteJoinWindowSeconds) {
+        this.inviteJoinWindowSeconds = inviteJoinWindowSeconds;
     }
 
     public String getQuotaZoneId() {

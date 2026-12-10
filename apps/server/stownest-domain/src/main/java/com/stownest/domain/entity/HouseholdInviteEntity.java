@@ -18,6 +18,7 @@ public class HouseholdInviteEntity {
     private Instant expiresAt;
     private Integer maxUses;
     private Integer usedCount;
+    private Instant revokedAt;
     private Instant createdAt;
 
     public Long getId() { return id; }
@@ -36,6 +37,8 @@ public class HouseholdInviteEntity {
     public void setMaxUses(Integer maxUses) { this.maxUses = maxUses; }
     public Integer getUsedCount() { return usedCount; }
     public void setUsedCount(Integer usedCount) { this.usedCount = usedCount; }
+    public Instant getRevokedAt() { return revokedAt; }
+    public void setRevokedAt(Instant revokedAt) { this.revokedAt = revokedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

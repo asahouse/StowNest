@@ -133,6 +133,34 @@ public class HouseholdEventBroker {
         return channels.values().stream().mapToInt(Set::size).sum();
     }
 
+    /**
+     * 主动踢掉某个用户在指定屋企上的全部 SSE 连接（成员被移除 / 退出 / 屋企解散时调用）。
+     * 只读角色（VIEWER）降级不断线（收事件属于允许行为），但失去成员资格必须立刻断流，
+     * 否则长连接会绕过成员校验继续收到家庭动态。
+     */
+    public int disconnectUser(Long householdId, Long userId) {
+        if (householdId == null) {
+            return 0;
+        }
+        ChannelUserKey key = new ChannelUserKey(householdId, userId != null ? userId : 0L);
+        Deque<SseEmitter> deque = userStreams.remove(key);
+        if (deque == null) {
+            return 0;
+        }
+        List<SseEmitter> doomed;
+        synchronized (deque) {
+            doomed = List.copyOf(deque);
+            deque.clear();
+        }
+        int closed = 0;
+        for (SseEmitter emitter : doomed) {
+            removeEmitter(householdId, key, emitter);
+            safeComplete(emitter);
+            closed++;
+        }
+        return closed;
+    }
+
     public int activeUserConnectionCount(Long householdId, Long userId) {
         Deque<SseEmitter> deque = userStreams.get(new ChannelUserKey(householdId, userId != null ? userId : 0L));
         if (deque == null) {
