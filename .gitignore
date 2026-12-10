@@ -33,8 +33,7 @@ apps/mobile/node_modules/
 apps/mobile/dist/
 apps/mobile/.vite/
 
-# Playwright / E2E 产物（Golden Screenshots 基线需入库，运行产物不入库）
-tests/e2e/test-results/
+# Playwright / E2E 产物（Golden Screenshots 基线需入库，运行产物不入库）tests/e2e/test-results/
 tests/e2e/playwright-report/
 tests/e2e/blob-report/
 apps/mobile/android/.gradle/
@@ -53,6 +52,9 @@ apps/server/**/target/
 apps/server/target/
 *.log
 logs/
+# Android 层 1 闸门证据：logs/ 里的「裁剪后片段」要入库（完整 logcat 仍不入库）
+!docs/qa/artifacts/**/logs/
+!docs/qa/artifacts/**/logs/**
 *.hprof
 hs_err_pid*
 replay_pid*

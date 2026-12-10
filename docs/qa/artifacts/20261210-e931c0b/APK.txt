@@ -1,0 +1,44 @@
+StowNest Android 签名 release APK 元数据（层 1 闸门用包）
+=========================================================
+
+package        : com.stownest.app
+versionName    : 0.1.0
+versionCode    : 1
+minSdkVersion  : 29
+targetSdkVersion: 35
+compileSdkVersion: 37
+分支            : asahouse/stage3-pkg-09-android
+提交            : e931c0b (feat(android): daily 09:00 reminder channel and POST_NOTIFICATIONS handling)
+文件            : app-release.apk（4,233,485 bytes；*.apk 已被 .gitignore 排除，不入库，仅本地留档）
+SHA-256         : e623f4d7e41da342417f3a6a0dcf366824c4c128364889714052cc4cbd9e9d4f
+
+构建命令（apps/mobile）
+-----------------------
+export STOWNEST_KEYSTORE_FILE="C:/Users/Benjamin/.gradle/keys/stownest-release.jks"
+export STOWNEST_KEYSTORE_PASSWORD="<local only>"
+export STOWNEST_KEYSTORE_ALIAS=stownest
+export STOWNEST_KEYSTORE_ALIAS_PASSWORD="<local only>"
+node scripts/android-build.mjs --variant release
+# 等价裸命令：npx vite build --mode android-release && npx cap sync android
+#             cd android && ./gradlew.bat :app:clean :app:assembleRelease
+
+签名指纹（apksigner verify --print-certs app-release.apk）
+---------------------------------------------------------
+Signer #1 certificate DN: CN=StowNest QA, OU=QA, O=StowNest, L=Shanghai, ST=Shanghai, C=CN
+Signer #1 certificate SHA-256 digest: e3c1d0f8aee9829b4ae99fc8970ebbe806e4054ccb9873c880d1cbd620907cd0
+Signer #1 certificate SHA-1 digest: 2d3423c07d1a727377f0247b9635fd510095bb24
+Signer #1 certificate MD5 digest: 502af7a61891072240496d31b21b83d5
+
+keystore 位置（不入库，本机私有）
+---------------------------------
+C:/Users/Benjamin/.gradle/keys/stownest-release.jks（alias=stownest, RSA 4096, validity 10000 天）
+口令仅在本机环境变量中传递，未写入仓库任何文件。
+
+权限（aapt2 dump badging）
+-------------------------
+uses-permission: android.permission.INTERNET
+uses-permission: android.permission.POST_NOTIFICATIONS
+uses-permission: android.permission.SCHEDULE_EXACT_ALARM
+uses-permission: android.permission.VIBRATE
+uses-permission: android.permission.RECEIVE_BOOT_COMPLETED
+uses-permission: android.permission.WAKE_LOCK

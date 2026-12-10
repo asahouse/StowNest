@@ -1,0 +1,22 @@
+层 1 闸门设备信息（2026-12-10）
+================================
+
+AVD 名称              : Medium_Phone_API_37.0
+设备序列号            : emulator-5554
+设备型号              : sdk_gphone64_x86_64
+ABI                   : x86_64
+ro.build.version.sdk  : 37
+ro.build.version.release: 17
+ro.build.version.codename: REL
+分辨率（wm size）     : Physical size: 1080x2400
+density（wm density） : Physical density: 420
+WebView 版本（logcat）: 145.0.7632.218 (763221809), minSdkVersion=29
+宿主 JDK              : Microsoft OpenJDK 25.0.1 (C:\Program Files\Microsoft\jdk-25.0.1.8-hotspot)
+Gradle / AGP          : 9.8.2 / 9.4.1
+
+启动参数
+--------
+%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe -avd Medium_Phone_API_37.0 \
+  -no-snapshot-save -gpu swiftshader_indirect -no-boot-anim
+
+boot 判定：adb -s emulator-5554 shell getprop sys.boot_completed → 1
