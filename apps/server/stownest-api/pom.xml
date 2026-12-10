@@ -78,6 +78,26 @@
             <artifactId>archunit-junit5</artifactId>
             <scope>test</scope>
         </dependency>
+        <!--
+          Testcontainers 集成测试（*IT.java，仅 test 作用域，不影响生产依赖）：
+          真 PostgreSQL 17 + pgvector 与真 Redis 容器承载 Flyway/HNSW/RRF/媒体台账/限流验证。
+          版本由 spring-boot-dependencies 管理（testcontainers.version）。
+        -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -85,6 +105,30 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!--
+              集成测试隔离：Surefire 默认只跑 *Test/*Tests/*TestCase，*IT.java 不在其 include 内；
+              Failsafe 默认 include **/*IT.java，于 integration-test 阶段运行、verify 阶段校验结果。
+              因此 `mvnw test` 仍只跑既有 63 项单测（不启动 Docker），`mvnw verify` 才执行 Testcontainers IT。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <includes>
+                        <include>**/*IT.java</include>
+                    </includes>
+                    <excludedGroups>none</excludedGroups>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>integration-test</id>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
