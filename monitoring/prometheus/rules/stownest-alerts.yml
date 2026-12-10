@@ -1,0 +1,108 @@
+groups:
+  - name: stownest-api-and-infra
+    rules:
+      - alert: StowNestApiDown
+        expr: up{job="stownest-api"} == 0
+        for: 1m
+        labels:
+          severity: P1
+        annotations:
+          summary: "StowNest API 服务不可达 (>1m)"
+
+      - alert: StowNestApiHigh5xxRate
+        expr: (sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 1)) > 0.02
+        for: 3m
+        labels:
+          severity: P1
+        annotations:
+          summary: "StowNest API 5xx 错误率超过 2%"
+
+      - alert: StowNestApiLatencyP95High
+        expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[5m])) by (le)) > 0.5
+        for: 5m
+        labels:
+          severity: P2
+        annotations:
+          summary: "StowNest API P95 延迟超过 500ms"
+
+      - alert: StowNestS3Down
+        expr: stownest_s3_up == 0
+        for: 2m
+        labels:
+          severity: P1
+        annotations:
+          summary: "RustFS S3 存储健康探针异常"
+
+      - alert: StowNestPostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: P1
+        annotations:
+          summary: "PostgreSQL 数据库不可达"
+
+      - alert: StowNestRedisDownOrMemoryHigh
+        expr: redis_up == 0 or (redis_memory_used_bytes / clamp_min(redis_memory_max_bytes, 1)) > 0.85
+        for: 3m
+        labels:
+          severity: P1
+        annotations:
+          summary: "Redis 不可达或内存使用率超过 85%"
+
+      - alert: StowNestRbacAttackSpike
+        expr: increase(stownest_rbac_denied_total[5m]) > 30
+        for: 2m
+        labels:
+          severity: P2
+        annotations:
+          summary: "5分钟内检测到高频跨屋企越权访问拦截 (>30次)"
+
+      - alert: StowNestFrontend3DFrameLag
+        expr: histogram_quantile(0.95, sum(rate(stownest_frontend_frame_ms_dist_bucket[5m])) by (le)) > 33
+        for: 5m
+        labels:
+          severity: P2
+        annotations:
+          summary: "客户端 3D 渲染 P95 帧耗时超过 33ms (<30fps)"
+
+      - alert: StowNestWebGlContextLostSpike
+        expr: increase(stownest_frontend_errors_total{kind="WEBGL_CONTEXT_LOST"}[5m]) > 10
+        for: 2m
+        labels:
+          severity: P2
+        annotations:
+          summary: "5分钟内 WebGL 上下文丢失事件超过 10 次"
+
+  - name: stownest-selfhosted-ops
+    rules:
+      - alert: StowNestPgBackupStaleOrFailed
+        expr: (time() - stownest_pg_backup_last_success_timestamp) > 93600 or stownest_pg_backup_verify_success == 0
+        for: 5m
+        labels:
+          severity: P1
+        annotations:
+          summary: "PostgreSQL 每日备份或恢复校验失败/超时 (>26h)"
+
+      - alert: StowNestS3BackupStale
+        expr: (time() - stownest_s3_backup_last_success_timestamp) > 93600
+        for: 10m
+        labels:
+          severity: P2
+        annotations:
+          summary: "RustFS 媒体库异机增量备份超过 26 小时未成功"
+
+      - alert: StowNestHostDiskUsageHigh
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint=~"/|/data.*"} / clamp_min(node_filesystem_size_bytes{mountpoint=~"/|/data.*"}, 1))) > 0.85
+        for: 5m
+        labels:
+          severity: P1
+        annotations:
+          summary: "全自建宿主机磁盘使用率超过 85% ({{ $labels.mountpoint }})"
+
+      - alert: StowNestAiRateLimitSpike
+        expr: increase(stownest_ai_rate_limited_total[5m]) > 20
+        for: 2m
+        labels:
+          severity: P2
+        annotations:
+          summary: "5分钟内 AI 识物触发 429 限流超过 20 次，请评估配额或异常刷量"

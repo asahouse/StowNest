@@ -1,0 +1,169 @@
+services:
+  banyandb:
+    image: apache/skywalking-banyandb:0.8.0
+    container_name: stownest-mon-banyandb
+    restart: unless-stopped
+    command: ["standalone", "--stream-root-path=/tmp/banyandb/stream", "--measure-root-path=/tmp/banyandb/measure", "--property-root-path=/tmp/banyandb/property"]
+    volumes:
+      - ${BANYANDB_DATA_DIR:?BANYANDB_DATA_DIR is required}:/tmp/banyandb
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:17913/api/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - stownest_monitoring
+
+  skywalking-oap:
+    image: apache/skywalking-oap-server:10.3.0
+    container_name: stownest-mon-oap
+    restart: unless-stopped
+    depends_on:
+      banyandb:
+        condition: service_healthy
+    environment:
+      # 独立监控存储（BanyanDB），严禁与业务 PostgreSQL 共用库
+      SW_STORAGE: banyandb
+      SW_STORAGE_BANYANDB_TARGETS: "banyandb:17912"
+      SW_CORE_RECORD_DATA_TTL: "3"
+      SW_CORE_METRICS_DATA_TTL: "7"
+      SW_TELEMETRY: prometheus
+      JAVA_OPTS: "-Xms512m -Xmx1024m"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/12800'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks:
+      - stownest_monitoring
+
+  skywalking-ui:
+    image: apache/skywalking-ui:10.3.0
+    container_name: stownest-mon-sw-ui
+    restart: unless-stopped
+    depends_on:
+      skywalking-oap:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8088:8080"
+    environment:
+      SW_OAP_ADDRESS: http://skywalking-oap:12800
+    networks:
+      - stownest_monitoring
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    container_name: stownest-mon-prometheus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9091:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./monitoring/prometheus.prod.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/prometheus/rules:/etc/prometheus/rules:ro
+      - ${PROMETHEUS_DATA_DIR:?PROMETHEUS_DATA_DIR is required}:/prometheus
+    networks:
+      - stownest_monitoring
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: stownest-mon-alertmanager
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9093:9093"
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ${ALERTMANAGER_DATA_DIR:?ALERTMANAGER_DATA_DIR is required}:/alertmanager
+    networks:
+      - stownest_monitoring
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: stownest-mon-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+      - loki
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:?GRAFANA_ADMIN_USER is required}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/var/lib/grafana/dashboards/stownest-overview.json"
+    volumes:
+      - ./monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ../monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ${GRAFANA_DATA_DIR:?GRAFANA_DATA_DIR is required}:/var/lib/grafana
+    networks:
+      - stownest_monitoring
+
+  loki:
+    image: grafana/loki:3.4.2
+    container_name: stownest-mon-loki
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes:
+      - ./monitoring/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - ${LOKI_DATA_DIR:?LOKI_DATA_DIR is required}:/loki
+    networks:
+      - stownest_monitoring
+
+  alloy:
+    image: grafana/alloy:v1.7.1
+    container_name: stownest-mon-alloy
+    restart: unless-stopped
+    depends_on:
+      - loki
+    command: ["run", "/etc/alloy/config.alloy", "--storage.path=/var/lib/alloy/data"]
+    volumes:
+      - ./monitoring/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - stownest_monitoring
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.16.0
+    container_name: stownest-mon-pg-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is required}?sslmode=disable"
+    networks:
+      - stownest_monitoring
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.67.0-alpine
+    container_name: stownest-mon-redis-exporter
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: "redis://redis:6379"
+      REDIS_PASSWORD: "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"
+    networks:
+      - stownest_monitoring
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.0
+    container_name: stownest-mon-node-exporter
+    restart: unless-stopped
+    command:
+      - "--collector.textfile.directory=/var/lib/node_exporter/textfile"
+      - "--path.rootfs=/host"
+    volumes:
+      - /:/host:ro,rslave
+      - ${NODE_TEXTFILE_DIR:?NODE_TEXTFILE_DIR is required}:/var/lib/node_exporter/textfile:ro
+    networks:
+      - stownest_monitoring
+
+networks:
+  stownest_monitoring:
+    name: stownest_monitoring
+    driver: bridge

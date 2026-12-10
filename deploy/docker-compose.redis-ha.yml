@@ -1,0 +1,117 @@
+# 阶段 B 高可用预案：Redis 7 主从 + 3 哨兵（Sentinel）编排模板
+# 启用方式：docker compose --env-file deploy/.env.prod -f deploy/docker-compose.redis-ha.yml up -d
+
+services:
+  redis-master:
+    image: redis:7.4-alpine
+    container_name: stownest-redis-master
+    restart: unless-stopped
+    command:
+      - redis-server
+      - /usr/local/etc/redis/redis.conf
+      - --requirepass
+      - "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"
+      - --masterauth
+      - "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis_master_data:/data
+    networks:
+      - stownest_internal
+
+  redis-replica:
+    image: redis:7.4-alpine
+    container_name: stownest-redis-replica
+    restart: unless-stopped
+    depends_on:
+      - redis-master
+    command:
+      - redis-server
+      - /usr/local/etc/redis/redis.conf
+      - --replicaof
+      - redis-master
+      - "6379"
+      - --requirepass
+      - "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"
+      - --masterauth
+      - "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - redis_replica_data:/data
+    networks:
+      - stownest_internal
+
+  redis-sentinel-1:
+    image: redis:7.4-alpine
+    container_name: stownest-redis-sentinel-1
+    restart: unless-stopped
+    depends_on:
+      - redis-master
+    command:
+      - sh
+      - -c
+      - |
+        cat <<EOF > /tmp/sentinel.conf
+        port 26379
+        sentinel monitor mymaster redis-master 6379 2
+        sentinel auth-pass mymaster ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 15000
+        sentinel parallel-syncs mymaster 1
+        EOF
+        exec redis-sentinel /tmp/sentinel.conf
+    networks:
+      - stownest_internal
+
+  redis-sentinel-2:
+    image: redis:7.4-alpine
+    container_name: stownest-redis-sentinel-2
+    restart: unless-stopped
+    depends_on:
+      - redis-master
+    command:
+      - sh
+      - -c
+      - |
+        cat <<EOF > /tmp/sentinel.conf
+        port 26379
+        sentinel monitor mymaster redis-master 6379 2
+        sentinel auth-pass mymaster ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 15000
+        sentinel parallel-syncs mymaster 1
+        EOF
+        exec redis-sentinel /tmp/sentinel.conf
+    networks:
+      - stownest_internal
+
+  redis-sentinel-3:
+    image: redis:7.4-alpine
+    container_name: stownest-redis-sentinel-3
+    restart: unless-stopped
+    depends_on:
+      - redis-master
+    command:
+      - sh
+      - -c
+      - |
+        cat <<EOF > /tmp/sentinel.conf
+        port 26379
+        sentinel monitor mymaster redis-master 6379 2
+        sentinel auth-pass mymaster ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+        sentinel down-after-milliseconds mymaster 5000
+        sentinel failover-timeout mymaster 15000
+        sentinel parallel-syncs mymaster 1
+        EOF
+        exec redis-sentinel /tmp/sentinel.conf
+    networks:
+      - stownest_internal
+
+volumes:
+  redis_master_data:
+  redis_replica_data:
+
+networks:
+  stownest_internal:
+    name: stownest_internal
+    driver: bridge

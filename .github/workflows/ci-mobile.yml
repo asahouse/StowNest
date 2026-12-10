@@ -1,0 +1,70 @@
+name: CI Mobile
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/ci-mobile.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/ci-mobile.yml'
+
+concurrency:
+  group: ci-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-test-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.5
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: apps/mobile/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: pnpm type-check
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Production build & bundle size gate
+        run: |
+          pnpm build
+          MAIN_JS="$(ls -1 dist/assets/index-*.js | head -n 1)"
+          if [[ -z "$MAIN_JS" ]]; then
+            echo "Missing dist/assets/index-*.js chunk" >&2
+            exit 1
+          fi
+          SIZE_BYTES="$(wc -c < "$MAIN_JS")"
+          echo "Main entry chunk ($MAIN_JS): ${SIZE_BYTES} bytes"
+          if (( SIZE_BYTES > 225280 )); then
+            echo "Main entry chunk exceeds 220 KiB budget (${SIZE_BYTES} > 225280)" >&2
+            exit 1
+          fi
+
+      - name: Build mobile web preview Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/mobile
+          file: apps/mobile/Dockerfile
+          push: false
+          load: false
+          tags: stownest-mobile:ci-${{ github.sha }}
