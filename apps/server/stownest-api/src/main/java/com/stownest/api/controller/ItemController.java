@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -50,13 +51,21 @@ public class ItemController {
         this.metrics = metrics;
     }
 
+    /**
+     * 入库请求体。
+     *
+     * <p>{@code seasonal} 使用可空包装类型 {@code Boolean} 并由 {@link StrictBooleanDeserializer} 严格反序列化：
+     * 字段缺失或显式 {@code null} 一律按 {@code false} 落库（见 {@code ItemDomainService#createItem}），
+     * 字符串 {@code "true"}/{@code ""}、数字 {@code 1}/{@code 0} 等形态不再被静默接受，统一返回 400。
+     * 不使用 primitive {@code boolean}，避免「缺省」与「显式 false」在 Jackson 3 标量强制转换下无法区分。
+     */
     public record CreateItemRequest(
             @NotNull Long compartmentId,
             @NotBlank String name,
             String category,
             Integer expireDays,
             LocalDate expireAt,
-            boolean seasonal,
+            @JsonDeserialize(using = StrictBooleanDeserializer.class) Boolean seasonal,
             String photoObjectKey
     ) {
         public CreateItemRequest(
@@ -65,7 +74,7 @@ public class ItemController {
                 String category,
                 Integer expireDays,
                 LocalDate expireAt,
-                boolean seasonal
+                Boolean seasonal
         ) {
             this(compartmentId, name, category, expireDays, expireAt, seasonal, null);
         }

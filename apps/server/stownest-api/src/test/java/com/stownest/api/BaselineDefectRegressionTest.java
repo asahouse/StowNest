@@ -223,7 +223,9 @@ class BaselineDefectRegressionTest {
 
         AuthDomainService authService = new AuthDomainService(
                 userMapper, householdMapper, householdMemberMapper,
-                roomMapper, furnitureMapper, compartmentMapper, householdDomainService
+                roomMapper, furnitureMapper, compartmentMapper, householdDomainService,
+                mock(com.stownest.domain.mapper.PasswordResetTokenMapper.class),
+                mock(com.stownest.auth.spi.SmsCodePort.class)
         );
 
         UserEntity disabledUser = new UserEntity();

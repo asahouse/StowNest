@@ -9,6 +9,11 @@ const mockApiClient = vi.hoisted(() => ({
   setToken: vi.fn(),
   me: vi.fn(),
   login: vi.fn(),
+  register: vi.fn(),
+  logout: vi.fn(),
+  changePassword: vi.fn(),
+  forgotPassword: vi.fn(),
+  resetPassword: vi.fn(),
   getSnapshot: vi.fn(),
   createItem: vi.fn(),
   takeItem: vi.fn(),
@@ -18,6 +23,23 @@ const mockApiClient = vi.hoisted(() => ({
   subscribeHouseholdEvents: vi.fn()
 }));
 
+const mockApiError = vi.hoisted(() => {
+  class ApiError extends Error {
+    readonly status: number;
+    readonly code: string;
+    readonly retryAfterSec: number | null;
+
+    constructor(message: string, status: number, code: string, retryAfterSec: number | null = null) {
+      super(message);
+      this.name = 'ApiError';
+      this.status = status;
+      this.code = code;
+      this.retryAfterSec = retryAfterSec;
+    }
+  }
+  return { ApiError };
+});
+
 const mockNativeBridge = vi.hoisted(() => ({
   isNative: vi.fn(() => false),
   triggerDetentHaptic: vi.fn(async () => undefined),
@@ -26,7 +48,8 @@ const mockNativeBridge = vi.hoisted(() => ({
 }));
 
 vi.mock('@/services/apiClient', () => ({
-  apiClient: mockApiClient
+  apiClient: mockApiClient,
+  ApiError: mockApiError.ApiError
 }));
 
 vi.mock('@/services/nativeBridge', () => ({
@@ -35,6 +58,7 @@ vi.mock('@/services/nativeBridge', () => ({
 
 import { useSpaceStore } from '@/stores/useSpaceStore';
 import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
+
 
 function cloneSnapshot(id: number, overrides: Partial<HouseholdSnapshot> = {}): HouseholdSnapshot {
   const base = MOCK_HOUSEHOLDS.find((h) => h.householdId === id) ?? MOCK_HOUSEHOLDS[0];
@@ -115,30 +139,128 @@ describe('useSpaceStore', () => {
     expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenCalledWith(1001, expect.any(Function));
   });
 
-  it('clears invalid token and falls back to demo login when /auth/me fails', async () => {
+  it('[PKG-01] clears invalid token and enters unauthenticated state without any demo auto-login', async () => {
     mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
     mockApiClient.getToken.mockReturnValue('expired-token');
-    mockApiClient.me.mockRejectedValue(new Error('HTTP 401'));
-    mockApiClient.login.mockResolvedValue(makeAuthResponse({ token: 'fresh-token' }));
-    mockApiClient.getSnapshot.mockImplementation(async (id: number) => cloneSnapshot(id));
+    mockApiClient.me.mockRejectedValue(new mockApiError.ApiError('未登录或 Token 已失效', 401, 'UNAUTHORIZED'));
 
     const store = useSpaceStore();
     await store.bootstrap();
 
     expect(mockApiClient.setToken).toHaveBeenCalledWith(null);
-    expect(mockApiClient.login).toHaveBeenCalledWith('demo', 'stownest123', 'WEB');
+    // 硬性要求：不再回落 demo 自动登录，也不回落 mock 快照
+    expect(mockApiClient.login).not.toHaveBeenCalled();
+    expect(store.authState).toBe('unauthenticated');
     expect(store.backendMode).toBe('online');
+    expect(store.households).toHaveLength(0);
   });
 
-  it('falls back gracefully to mockHousehold when /health is offline', async () => {
+  it('[PKG-01] without any token bootstrap lands on the login panel (AuthPanel) instead of auto-logging in', async () => {
+    mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+    mockApiClient.getToken.mockReturnValue(null);
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+
+    expect(store.authState).toBe('unauthenticated');
+    expect(mockApiClient.me).not.toHaveBeenCalled();
+    expect(mockApiClient.login).not.toHaveBeenCalled();
+    expect(store.households).toHaveLength(0);
+  });
+
+  it('[PKG-01] surfaces an explicit error state (retryable) when /health is offline, never silent mock', async () => {
     mockApiClient.health.mockRejectedValue(new Error('Network offline'));
 
     const store = useSpaceStore();
     await store.bootstrap();
 
+    expect(store.authState).toBe('error');
+    expect(store.bootstrapError).toContain('无法连接服务端');
+    expect(store.backendMode).toBe('online');
+    expect(mockApiClient.login).not.toHaveBeenCalled();
+  });
+
+  it('[PKG-01] surfaces an explicit error state when /auth/me fails with 500 instead of mocking', async () => {
+    mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+    mockApiClient.getToken.mockReturnValue('tok');
+    mockApiClient.me.mockRejectedValue(new mockApiError.ApiError('系统繁忙', 500, 'INTERNAL_ERROR'));
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+
+    expect(store.authState).toBe('error');
+    expect(store.bootstrapError).toContain('会话校验失败');
+    expect(mockApiClient.setToken).not.toHaveBeenCalledWith(null);
+  });
+
+  it('[PKG-01] mock data is only reachable through explicit demo mode, not through bootstrap fallback', async () => {
+    mockApiClient.health.mockRejectedValue(new Error('offline'));
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+    expect(store.authState).toBe('error');
+
+    store.enterDemoMode();
+    expect(store.authState).toBe('mock');
     expect(store.backendMode).toBe('mock');
     expect(store.households).toHaveLength(2);
     expect(store.activeHouseholdId).toBe(1001);
+  });
+
+  it('[PKG-01] login() applies the session, loads snapshots and attaches SSE', async () => {
+    mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+    mockApiClient.getToken.mockReturnValue(null);
+    mockApiClient.login.mockResolvedValue(makeAuthResponse());
+    mockApiClient.getSnapshot.mockImplementation(async (id: number) => cloneSnapshot(id));
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+    expect(store.authState).toBe('unauthenticated');
+
+    await store.login({ account: ' demo ', password: 'stownest123' });
+
+    expect(mockApiClient.login).toHaveBeenCalledWith('demo', 'stownest123', 'WEB');
+    expect(store.authState).toBe('authenticated');
+    expect(store.backendMode).toBe('online');
+    expect(store.currentUser).toMatchObject({ userId: 1, username: 'demo' });
+    expect(store.activeHouseholdId).toBe(1001);
+    expect(store.households).toHaveLength(2);
+    expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenCalledWith(1001, expect.any(Function));
+  });
+
+  it('[PKG-01] logout() clears token, detaches SSE and every household/snapshot, returning to AuthPanel', async () => {
+    mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+    mockApiClient.getToken.mockReturnValue('tok');
+    mockApiClient.me.mockResolvedValue(makeAuthResponse());
+    mockApiClient.getSnapshot.mockImplementation(async (id: number) => cloneSnapshot(id));
+    mockApiClient.logout.mockResolvedValue(undefined);
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+    expect(store.authState).toBe('authenticated');
+
+    await store.logout();
+
+    expect(mockApiClient.logout).toHaveBeenCalledTimes(1);
+    expect(mockApiClient.setToken).toHaveBeenCalledWith(null);
+    expect(sseUnsubscribe).toHaveBeenCalledTimes(1);
+    expect(store.authState).toBe('unauthenticated');
+    expect(store.households).toHaveLength(0);
+    expect(store.currentUser.username).toBe('');
+    expect(store.selectedFurnitureId).toBeNull();
+  });
+
+  it('[PKG-01] logout() still clears local state when the backend is unreachable', async () => {
+    const store = useSpaceStore();
+    store.backendMode = 'online';
+    mockApiClient.getToken.mockReturnValue('tok');
+    mockApiClient.logout.mockRejectedValue(new Error('Network down'));
+
+    await store.logout();
+
+    expect(mockApiClient.setToken).toHaveBeenCalledWith(null);
+    expect(store.authState).toBe('unauthenticated');
+    expect(store.households).toHaveLength(0);
   });
 
   it('switches household, resets focus state, and refreshes snapshot + SSE in online mode', async () => {

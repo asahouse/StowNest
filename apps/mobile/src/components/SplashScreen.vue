@@ -89,8 +89,13 @@ onUnmounted(() => {
         <span>进入我的屋企</span>
         <ArrowRight class="w-3.5 h-3.5" />
       </button>
-      <span class="text-[10px] text-[#A49E95] mt-3">
-        {{ store.sortedRooms.map((r) => r.name).join(' · ') }} · 已同步 {{ store.activeHousehold.members.length }} 位家庭成员
+      <span
+        data-testid="splash-caption"
+        class="text-[10px] text-[#A49E95] mt-3"
+      >
+        {{ store.households.length > 0
+          ? `${store.sortedRooms.map((r) => r.name).join(' · ')} · 已同步 ${store.activeHousehold.members.length} 位家庭成员`
+          : '登录后同步家人的每一格收纳' }}
       </span>
     </div>
   </div>

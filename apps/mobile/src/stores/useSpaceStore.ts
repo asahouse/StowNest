@@ -1,7 +1,12 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
-import { ApiError, apiClient, type PhotoScanResultDto } from '@/services/apiClient';
+import {
+  ApiError,
+  apiClient,
+  type AuthResponseDto,
+  type PhotoScanResultDto
+} from '@/services/apiClient';
 import { nativeBridge } from '@/services/nativeBridge';
 import {
   formatRoleLabel,
@@ -23,6 +28,28 @@ export interface AiScanErrorState {
   retryAfterSec?: number;
 }
 
+/**
+ * 认证/引导态（决定 App.vue 渲染 AuthPanel 还是主界面）：
+ * - `loading`：启动中（SplashScreen 期间、bootstrap 未完成）；
+ * - `unauthenticated`：无 token 或 token 已失效 → 渲染 AuthPanel；
+ * - `authenticated`：token 有效且 house hold 快照已加载；
+ * - `mock`：**仅** `VITE_USE_MOCK=true` 或用户显式点击“进入演示模式”时才会进入；
+ * - `error`：/health 或 /me 出现 500/网络错误，显式报错并允许重试（绝不静默回落 mock）。
+ */
+export type AuthState = 'loading' | 'unauthenticated' | 'authenticated' | 'mock' | 'error';
+
+export interface LoginPayload {
+  account: string;
+  password: string;
+}
+
+export interface RegisterPayload {
+  username: string;
+  password: string;
+  nickname?: string;
+  phone?: string;
+}
+
 export const useSpaceStore = defineStore('space', () => {
   const households = ref<HouseholdSnapshot[]>(structuredClone(MOCK_HOUSEHOLDS));
   const activeHouseholdId = ref<number>(1001);
@@ -32,9 +59,11 @@ export const useSpaceStore = defineStore('space', () => {
   const focusedMode = ref<boolean>(false);
 
   const backendMode = ref<'online' | 'mock'>('mock');
+  const authState = ref<AuthState>('loading');
+  const bootstrapError = ref<string>('');
   const currentUser = ref<{ userId: number; username: string; nickname: string }>({
-    userId: 1,
-    username: 'demo',
+    userId: 0,
+    username: '',
     nickname: '我'
   });
 
@@ -57,10 +86,26 @@ export const useSpaceStore = defineStore('space', () => {
     lastAiScanError.value = null;
   }
 
+  /**
+   * 未登录/登出瞬间 households 会被清空（PKG-01），此时给出一个安全的空快照，
+   * 避免 SplashScreen 等始终挂载的组件在 render 阶段读到 undefined 而整页崩掉。
+   */
+  const EMPTY_HOUSEHOLD: HouseholdSnapshot = {
+    householdId: 0,
+    name: '未登录',
+    myRole: 'VIEWER',
+    snapshotVersion: 0,
+    members: [],
+    rooms: [],
+    items: [],
+    logs: []
+  };
+
   const activeHousehold = computed<HouseholdSnapshot>(() => {
     return (
       households.value.find((h) => h.householdId === activeHouseholdId.value) ??
-      households.value[0]
+      households.value[0] ??
+      EMPTY_HOUSEHOLD
     );
   });
 
@@ -117,8 +162,7 @@ export const useSpaceStore = defineStore('space', () => {
   }
 
   function attachSse(householdId: number): void {
-    unsubscribeSse?.();
-    unsubscribeSse = null;
+    detachSse();
     if (backendMode.value !== 'online') return;
     unsubscribeSse = apiClient.subscribeHouseholdEvents(householdId, (eventName, payload) => {
       if (eventName === 'item-changed' || eventName === 'space-changed') {
@@ -127,6 +171,134 @@ export const useSpaceStore = defineStore('space', () => {
         showToast(`实时同步：${summary}`);
       }
     });
+  }
+
+  /**
+   * 断开实时同步（登出/换账号/进入错误态时必须调用）。
+   * 当前 SSE 基于 fetch ReadableStream + AbortController，unsubscribe 内部即 `controller.abort()`；
+   * 引用清空后可安全重复调用。
+   */
+  function detachSse(): void {
+    unsubscribeSse?.();
+    unsubscribeSse = null;
+  }
+
+  function describeAuthError(err: unknown): string {
+    if (err instanceof ApiError) {
+      if (err.status === 401) {
+        return '登录状态已失效，请重新登录';
+      }
+      if (err.status === 429) {
+        return `请求过于频繁，请 ${err.retryAfterSec ?? 60} 秒后再试`;
+      }
+      return err.message;
+    }
+    if (err instanceof Error && err.message) {
+      return err.message;
+    }
+    return '网络异常，请检查连接后重试';
+  }
+
+  /** 把一次成功登录/注册/me 的会话结果写入 store（包含 house hold 快照与默认屋企选择） */
+  async function applyAuthSession(authData: AuthResponseDto): Promise<void> {
+    currentUser.value = {
+      userId: authData.userId,
+      username: authData.username,
+      nickname: authData.nickname
+    };
+
+    const loaded: HouseholdSnapshot[] = [];
+    for (const hh of authData.households) {
+      // 快照拉取失败不吞掉：上抛后由 login/bootstrap 显式进入错误态（禁止静默 mock）
+      loaded.push(await apiClient.getSnapshot(hh.householdId));
+    }
+    if (loaded.length > 0) {
+      households.value = loaded;
+      activeHouseholdId.value = authData.defaultHouseholdId ?? loaded[0].householdId;
+      const target = loaded.find((h) => h.householdId === activeHouseholdId.value) ?? loaded[0];
+      activeRoomId.value = target.rooms[0]?.id ?? activeRoomId.value;
+    }
+
+    backendMode.value = 'online';
+    bootstrapError.value = '';
+    attachSse(activeHouseholdId.value);
+  }
+
+  /** 登录：失败时显式抛错给 AuthPanel 展示（401/429/503 原样文案） */
+  async function login(payload: LoginPayload): Promise<void> {
+    const authData = await apiClient.login(payload.account.trim(), payload.password, 'WEB');
+    await applyAuthSession(authData);
+    authState.value = 'authenticated';
+  }
+
+  async function register(payload: RegisterPayload): Promise<void> {
+    const authData = await apiClient.register({
+      username: payload.username.trim(),
+      password: payload.password,
+      nickname: payload.nickname?.trim() || undefined,
+      phone: payload.phone?.trim() || undefined,
+      deviceType: 'WEB'
+    });
+    await applyAuthSession(authData);
+    authState.value = 'authenticated';
+  }
+
+  /** 清空用户/屋企/快照等会话级状态（登出与 token 失效时复用） */
+  function resetSessionState(): void {
+    currentUser.value = { userId: 0, username: '', nickname: '我' };
+    households.value = [];
+    activeHouseholdId.value = 0;
+    activeRoomId.value = '';
+    selectedFurnitureId.value = null;
+    selectedCompartmentId.value = null;
+    focusedMode.value = false;
+    activeTab.value = 'space';
+    searchOpen.value = false;
+    alertPopoverOpen.value = false;
+    inventoryFilter.value = 'all';
+    lastAiScanError.value = null;
+  }
+
+  /** 登出：调用后端 → 清 token → 断 SSE → 清 store → 回到 AuthPanel */
+  async function logout(): Promise<void> {
+    try {
+      if (backendMode.value === 'online' && apiClient.getToken()) {
+        await apiClient.logout();
+      }
+    } catch {
+      // 后端不可达也必须完成本地登出，避免“假登录态”
+    }
+    apiClient.setToken(null);
+    detachSse();
+    resetSessionState();
+    backendMode.value = 'mock';
+    bootstrapError.value = '';
+    authState.value = 'unauthenticated';
+  }
+
+  /** 未登录 → 登录态（bootstrap 中 token 失效时使用） */
+  function requireLogin(): void {
+    apiClient.setToken(null);
+    detachSse();
+    resetSessionState();
+    // 服务端可达但无有效会话：属于“已连接但未登录”，不能标记成 mock
+    backendMode.value = 'online';
+    authState.value = 'unauthenticated';
+  }
+
+  /**
+   * 显式进入演示模式（仅开发态按钮或 VITE_USE_MOCK=true 可达）。
+   * 生产构建下 App.vue 不会渲染该入口。
+   */
+  function enterDemoMode(): void {
+    detachSse();
+    backendMode.value = 'mock';
+    households.value = structuredClone(MOCK_HOUSEHOLDS);
+    activeHouseholdId.value = MOCK_HOUSEHOLDS[0].householdId;
+    activeRoomId.value = MOCK_HOUSEHOLDS[0].rooms[0]?.id ?? '';
+    currentUser.value = { userId: 0, username: 'demo', nickname: '我' };
+    bootstrapError.value = '';
+    authState.value = 'mock';
   }
 
   async function refreshActiveSnapshot(): Promise<void> {
@@ -142,46 +314,51 @@ export const useSpaceStore = defineStore('space', () => {
   async function bootstrap(): Promise<void> {
     const useMockOnly = import.meta.env.VITE_USE_MOCK === 'true';
     if (useMockOnly) {
-      backendMode.value = 'mock';
+      enterDemoMode();
       return;
     }
+
+    authState.value = 'loading';
+    bootstrapError.value = '';
     try {
       await apiClient.health();
-      let authData;
-      if (apiClient.getToken()) {
-        try {
-          authData = await apiClient.me();
-        } catch {
-          apiClient.setToken(null);
-          authData = await apiClient.login('demo', 'stownest123', 'WEB');
-        }
-      } else {
-        authData = await apiClient.login('demo', 'stownest123', 'WEB');
-      }
-
-      currentUser.value = {
-        userId: authData.userId,
-        username: authData.username,
-        nickname: authData.nickname
-      };
-
-      const loaded: HouseholdSnapshot[] = [];
-      for (const hh of authData.households) {
-        const snap = await apiClient.getSnapshot(hh.householdId);
-        loaded.push(snap);
-      }
-      if (loaded.length > 0) {
-        households.value = loaded;
-        activeHouseholdId.value = authData.defaultHouseholdId ?? loaded[0].householdId;
-        const firstRoom = loaded.find((h) => h.householdId === activeHouseholdId.value)?.rooms[0];
-        if (firstRoom) activeRoomId.value = firstRoom.id;
-      }
-
+    } catch (err) {
+      // 后端不可达/5xx：显式错误态（可重试），绝不静默回落 mock 预览
       backendMode.value = 'online';
-      attachSse(activeHouseholdId.value);
-    } catch {
-      backendMode.value = 'mock';
+      bootstrapError.value = `无法连接服务端：${describeAuthError(err)}`;
+      authState.value = 'error';
+      return;
     }
+
+    if (!apiClient.getToken()) {
+      // 无 token 视为未登录：清掉本地快照，渲染 AuthPanel，不再硬编码 demo 自动登录
+      requireLogin();
+      return;
+    }
+
+    let authData: AuthResponseDto;
+    try {
+      authData = await apiClient.me();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        requireLogin();
+        return;
+      }
+      backendMode.value = 'online';
+      bootstrapError.value = `会话校验失败：${describeAuthError(err)}`;
+      authState.value = 'error';
+      return;
+    }
+
+    try {
+      await applyAuthSession(authData);
+    } catch (err) {
+      backendMode.value = 'online';
+      bootstrapError.value = `加载屋企数据失败：${describeAuthError(err)}`;
+      authState.value = 'error';
+      return;
+    }
+    authState.value = 'authenticated';
   }
 
   async function switchDemoAccount(username: 'demo' | 'mom' | 'dad'): Promise<void> {
@@ -190,30 +367,14 @@ export const useSpaceStore = defineStore('space', () => {
       return;
     }
     try {
-      const authData = await apiClient.login(username, 'stownest123', 'WEB');
-      currentUser.value = {
-        userId: authData.userId,
-        username: authData.username,
-        nickname: authData.nickname
-      };
-      const loaded: HouseholdSnapshot[] = [];
-      for (const hh of authData.households) {
-        loaded.push(await apiClient.getSnapshot(hh.householdId));
-      }
-      if (loaded.length > 0) {
-        households.value = loaded;
-        if (!loaded.some((h) => h.householdId === activeHouseholdId.value)) {
-          activeHouseholdId.value = loaded[0].householdId;
-        }
-      }
+      await login({ account: username, password: 'stownest123' });
+      const authNickname = currentUser.value.nickname;
       focusedMode.value = false;
       selectedFurnitureId.value = null;
       selectedCompartmentId.value = null;
-      const room = activeHousehold.value.rooms[0];
-      if (room) activeRoomId.value = room.id;
       attachSse(activeHouseholdId.value);
       showToast(
-        `已切换账号：${authData.nickname}（${activeHousehold.value.name}: ${formatRoleLabel(activeHousehold.value.myRole)}）`
+        `已切换账号：${authNickname}（${activeHousehold.value.name}: ${formatRoleLabel(activeHousehold.value.myRole)}）`
       );
     } catch (err) {
       showToast(err instanceof Error ? err.message : '账号切换失败');
@@ -555,6 +716,8 @@ export const useSpaceStore = defineStore('space', () => {
     selectedCompartmentId,
     focusedMode,
     backendMode,
+    authState,
+    bootstrapError,
     currentUser,
     lens,
     xray,
@@ -573,6 +736,11 @@ export const useSpaceStore = defineStore('space', () => {
     seasonalCount,
     showToast,
     bootstrap,
+    login,
+    register,
+    logout,
+    detachSse,
+    enterDemoMode,
     switchDemoAccount,
     getItemsInCompartment,
     getItemsInFurniture,

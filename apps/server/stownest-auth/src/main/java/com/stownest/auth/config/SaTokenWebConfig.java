@@ -50,6 +50,10 @@ public class SaTokenWebConfig implements WebMvcConfigurer {
                         "/api/v1/health",
                         "/api/v1/auth/login",
                         "/api/v1/auth/register",
+                        // 找回/重置密码为未登录场景（凭手机号验证码 + 一次性令牌），必须免登录；
+                        // 改密 /password/change 仍需登录，不在此白名单内。
+                        "/api/v1/auth/password/forgot",
+                        "/api/v1/auth/password/reset",
                         "/api/v1/telemetry/frontend",
                         "/swagger-ui/**",
                         "/swagger-ui.html",

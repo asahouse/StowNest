@@ -109,7 +109,10 @@
             <!--
               集成测试隔离：Surefire 默认只跑 *Test/*Tests/*TestCase，*IT.java 不在其 include 内；
               Failsafe 默认 include **/*IT.java，于 integration-test 阶段运行、verify 阶段校验结果。
-              因此 `mvnw test` 仍只跑既有 63 项单测（不启动 Docker），`mvnw verify` 才执行 Testcontainers IT。
+              因此 `mvnw test` 仍只跑既有单元测试（不启动 Docker），`mvnw verify` 才执行 Testcontainers IT。
+
+              failIfNoTests=true：一旦 IT 源码/包含规则失配导致 0 例被执行，构建直接失败，
+              而不是「verify 通过但一个集成测试都没跑」的假绿（CI server-integration job 亦会二次校验）。
             -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -119,6 +122,7 @@
                         <include>**/*IT.java</include>
                     </includes>
                     <excludedGroups>none</excludedGroups>
+                    <failIfNoTests>true</failIfNoTests>
                 </configuration>
                 <executions>
                     <execution>

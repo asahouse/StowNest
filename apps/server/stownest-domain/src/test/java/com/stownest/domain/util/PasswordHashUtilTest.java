@@ -39,6 +39,8 @@ class PasswordHashUtilTest {
     void validatePasswordPolicyEnforcesLengthAndLetterDigitMix() {
         assertThatCode(() -> PasswordHashUtil.validatePasswordPolicy("Stownest123")).doesNotThrowAnyException();
         assertThatCode(() -> PasswordHashUtil.validatePasswordPolicy("abcd1234")).doesNotThrowAnyException();
+        // PKG-01：密码长度上限由 32 放宽到 64（与改密/重置接口保持一致）
+        assertThatCode(() -> PasswordHashUtil.validatePasswordPolicy("a1".repeat(32))).doesNotThrowAnyException();
 
         assertThatThrownBy(() -> PasswordHashUtil.validatePasswordPolicy(null))
                 .isInstanceOf(BizException.class)
@@ -52,7 +54,7 @@ class PasswordHashUtilTest {
         assertThatThrownBy(() -> PasswordHashUtil.validatePasswordPolicy("12345678"))
                 .isInstanceOf(BizException.class)
                 .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
-        assertThatThrownBy(() -> PasswordHashUtil.validatePasswordPolicy("a1".repeat(17)))
+        assertThatThrownBy(() -> PasswordHashUtil.validatePasswordPolicy("a1".repeat(33)))
                 .isInstanceOf(BizException.class)
                 .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
     }

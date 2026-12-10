@@ -53,8 +53,8 @@ public final class PasswordHashUtil {
     }
 
     public static void validatePasswordPolicy(String rawPassword) {
-        if (rawPassword == null || rawPassword.length() < 8 || rawPassword.length() > 32) {
-            throw new BizException(ErrorCode.BAD_REQUEST, "密码需为 8-32 位且同时包含字母和数字");
+        if (rawPassword == null || rawPassword.length() < 8 || rawPassword.length() > 64) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "密码需为 8-64 位且同时包含字母和数字");
         }
         boolean hasLetter = false;
         boolean hasDigit = false;
@@ -67,7 +67,19 @@ public final class PasswordHashUtil {
             }
         }
         if (!hasLetter || !hasDigit) {
-            throw new BizException(ErrorCode.BAD_REQUEST, "密码需为 8-32 位且同时包含字母和数字");
+            throw new BizException(ErrorCode.BAD_REQUEST, "密码需为 8-64 位且同时包含字母和数字");
+        }
+    }
+
+    /**
+     * 一次性令牌摘要：不加盐的 SHA-256 十六进制（64 字符），用于“原始令牌只给通道、库内只存摘要”的场景。
+     */
+    public static String sha256Hex(String raw) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(md.digest(raw.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
         }
     }
 

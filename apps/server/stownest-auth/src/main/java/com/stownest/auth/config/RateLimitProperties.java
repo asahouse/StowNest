@@ -16,6 +16,11 @@ public class RateLimitProperties {
     private int aiHouseholdPerDay = 100;
     private int aiUserPerMinute = 5;
     private int telemetryIpPerMinute = 30;
+    private int passwordChangePerUser = 5;
+    private int passwordChangeWindowSeconds = 900;
+    private int passwordForgotPerIp = 5;
+    private int passwordForgotPerAccount = 3;
+    private int passwordForgotWindowSeconds = 900;
     private String quotaZoneId = "Asia/Shanghai";
 
     public boolean isEnabled() {
@@ -88,6 +93,46 @@ public class RateLimitProperties {
 
     public void setTelemetryIpPerMinute(int telemetryIpPerMinute) {
         this.telemetryIpPerMinute = telemetryIpPerMinute;
+    }
+
+    public int getPasswordChangePerUser() {
+        return passwordChangePerUser;
+    }
+
+    public void setPasswordChangePerUser(int passwordChangePerUser) {
+        this.passwordChangePerUser = passwordChangePerUser;
+    }
+
+    public int getPasswordChangeWindowSeconds() {
+        return passwordChangeWindowSeconds;
+    }
+
+    public void setPasswordChangeWindowSeconds(int passwordChangeWindowSeconds) {
+        this.passwordChangeWindowSeconds = passwordChangeWindowSeconds;
+    }
+
+    public int getPasswordForgotPerIp() {
+        return passwordForgotPerIp;
+    }
+
+    public void setPasswordForgotPerIp(int passwordForgotPerIp) {
+        this.passwordForgotPerIp = passwordForgotPerIp;
+    }
+
+    public int getPasswordForgotPerAccount() {
+        return passwordForgotPerAccount;
+    }
+
+    public void setPasswordForgotPerAccount(int passwordForgotPerAccount) {
+        this.passwordForgotPerAccount = passwordForgotPerAccount;
+    }
+
+    public int getPasswordForgotWindowSeconds() {
+        return passwordForgotWindowSeconds;
+    }
+
+    public void setPasswordForgotWindowSeconds(int passwordForgotWindowSeconds) {
+        this.passwordForgotWindowSeconds = passwordForgotWindowSeconds;
     }
 
     public String getQuotaZoneId() {

@@ -12,9 +12,13 @@
    cd apps/mobile
    pnpm dev
    ```
-3. 全栈 E2E / CI 后端启动环境变量约定：启动后端前须设置 `STOWNEST_LOGIN_IP_LIMIT=400`（默认 `20 次 / 300 秒 / IP` 会在本地回环多上下文 Playwright E2E 自动登录时被打满，触发 429 并导致前端回退 mock 模式，影响全栈 SSE 用例）：
+3. 全栈 E2E / CI 后端启动环境变量约定（阈值外部化，避免被测环境自身的限流把剧本打成 429）：
+   - `STOWNEST_LOGIN_IP_LIMIT=400`：默认 `20 次 / 300 秒 / IP` 会在本地回环多上下文 Playwright E2E 登录时被打满，触发 429 并影响全栈 SSE 用例；
+   - `STOWNEST_PASSWORD_FORGOT_PER_IP=400`、`STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT=400`：PKG-01 找回密码默认 `5 次 / 15 分钟 / IP`、`3 次 / 15 分钟 / 账号`，全量剧本（5 档视口 × 多次运行）会命中该保护。
    ```powershell
    $env:STOWNEST_LOGIN_IP_LIMIT = "400"
+   $env:STOWNEST_PASSWORD_FORGOT_PER_IP = "400"
+   $env:STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT = "400"
    ```
 
 ## 核心命令
