@@ -1,0 +1,171 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ItemMutationResultDto } from '@/services/apiClient';
+import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
+
+const mockApiClient = vi.hoisted(() => ({
+  health: vi.fn(),
+  getToken: vi.fn(),
+  setToken: vi.fn(),
+  me: vi.fn(),
+  login: vi.fn(),
+  getSnapshot: vi.fn(),
+  createItem: vi.fn(),
+  takeItem: vi.fn(),
+  returnItem: vi.fn(),
+  photoScan: vi.fn(),
+  createInvite: vi.fn(),
+  subscribeHouseholdEvents: vi.fn(() => () => undefined)
+}));
+
+const mockNativeBridge = vi.hoisted(() => ({
+  isNative: vi.fn(() => false),
+  triggerDetentHaptic: vi.fn(async () => undefined),
+  captureCompartmentPhoto: vi.fn<() => Promise<string | null>>(async () => null),
+  scheduleExpiryReminder: vi.fn(async () => undefined)
+}));
+
+vi.mock('@/services/apiClient', () => ({
+  apiClient: mockApiClient
+}));
+
+vi.mock('@/services/nativeBridge', () => ({
+  nativeBridge: mockNativeBridge
+}));
+
+import PhotoScanModal from '@/components/PhotoScanModal.vue';
+import { useSpaceStore } from '@/stores/useSpaceStore';
+
+describe('PhotoScanModal.vue', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    mockNativeBridge.isNative.mockReturnValue(false);
+    mockNativeBridge.captureCompartmentPhoto.mockResolvedValue(null);
+  });
+
+  it('locks default compartment when opened and applies AI candidate presets', async () => {
+    const store = useSpaceStore();
+    store.selectedCompartmentId = 'comp_med_bottom';
+    const wrapper = mount(PhotoScanModal);
+
+    store.addModalOpen = true;
+    await flushPromises();
+
+    const select = wrapper.find('select');
+    expect((select.element as HTMLSelectElement).value).toBe('comp_med_bottom');
+    expect(wrapper.text()).toContain('下层护理囤货格');
+
+    const scarfPreset = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('羊绒围巾'));
+    expect(scarfPreset).toBeDefined();
+    await scarfPreset!.trigger('click');
+
+    const nameInput = wrapper.find('input[type="text"]').element as HTMLInputElement;
+    const seasonalCheckbox = wrapper.find('input[type="checkbox"]').element as HTMLInputElement;
+    expect(nameInput.value).toBe('羊绒围巾 (燕麦色)');
+    expect(seasonalCheckbox.checked).toBe(true);
+  });
+
+  it('submits new item, resets form fields, and closes modal', async () => {
+    const store = useSpaceStore();
+    store.selectedCompartmentId = 'comp_med_top';
+    const wrapper = mount(PhotoScanModal);
+
+    store.addModalOpen = true;
+    await flushPromises();
+
+    mockNativeBridge.captureCompartmentPhoto.mockResolvedValue('data:image/jpeg;base64,VALID_PHOTO');
+
+    const captureBtn = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('模拟拍照触发 AI 识物'));
+    await captureBtn!.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('img[alt="抽屉拍照预览"]').exists()).toBe(true);
+
+    await wrapper.find('input[type="text"]').setValue('便携体温枪');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(store.addModalOpen).toBe(false);
+    expect(store.activeItems[0].name).toBe('便携体温枪');
+
+    // Re-open to verify state reset
+    store.addModalOpen = true;
+    await flushPromises();
+    expect((wrapper.find('input[type="text"]').element as HTMLInputElement).value).toBe('');
+    expect((wrapper.find('input[type="number"]').element as HTMLInputElement).value).toBe('');
+    expect(wrapper.find('img[alt="抽屉拍照预览"]').exists()).toBe(false);
+  });
+
+  it('preserves captured photo and allows manual submit on HTTP 429 minute/daily rate limits or null AI result (AC-3.4)', async () => {
+    const capturedPhoto = 'data:image/jpeg;base64,DRAWER_SNAPSHOT_AC_3_4';
+    mockNativeBridge.captureCompartmentPhoto.mockResolvedValue(capturedPhoto);
+
+    const store = useSpaceStore();
+    store.backendMode = 'online';
+    store.selectedCompartmentId = 'comp_med_top';
+    const wrapper = mount(PhotoScanModal);
+    store.addModalOpen = true;
+    await flushPromises();
+
+    // Case 1: 429 minute rate limit
+    mockApiClient.photoScan.mockRejectedValueOnce(new Error('HTTP 429: 每分钟限 10 次'));
+    const captureBtn = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('模拟拍照触发 AI 识物'));
+    await captureBtn!.trigger('click');
+    await flushPromises();
+
+    const imgAfterMinuteLimit = wrapper.find('img[alt="抽屉拍照预览"]');
+    expect(imgAfterMinuteLimit.exists()).toBe(true);
+    expect(imgAfterMinuteLimit.attributes('src')).toBe(capturedPhoto);
+    expect(store.addModalOpen).toBe(true);
+
+    // Case 2: 429 daily quota exhausted
+    mockApiClient.photoScan.mockRejectedValueOnce(new Error('HTTP 429: 今日限额 100/100'));
+    await captureBtn!.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('img[alt="抽屉拍照预览"]').attributes('src')).toBe(capturedPhoto);
+
+    // Case 3: Manual override submit succeeds without losing photo workflow
+    mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);
+    mockApiClient.getSnapshot.mockResolvedValue(structuredClone(MOCK_HOUSEHOLDS[0]));
+
+    await wrapper.find('input[type="text"]').setValue('手动补录感冒灵');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(mockApiClient.createItem).toHaveBeenCalledWith(1001, {
+      compartmentId: Number.NaN,
+      name: '手动补录感冒灵',
+      category: '药品',
+      expireDays: 28,
+      seasonal: false
+    });
+    expect(store.addModalOpen).toBe(false);
+
+    // Case 4: scanPhotoWithAi returns null in mock mode
+    store.backendMode = 'mock';
+    store.addModalOpen = true;
+    await flushPromises();
+    const scanSpy = vi.spyOn(store, 'scanPhotoWithAi').mockResolvedValueOnce(null);
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('模拟拍照触发 AI 识物'))!
+      .trigger('click');
+    await flushPromises();
+
+    expect(scanSpy).toHaveBeenCalled();
+    expect(wrapper.find('img[alt="抽屉拍照预览"]').attributes('src')).toBe(capturedPhoto);
+    await wrapper.find('input[type="text"]').setValue('离线手动入库棉签');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(store.activeItems[0].name).toBe('离线手动入库棉签');
+  });
+});

@@ -1,0 +1,17 @@
+{
+  "name": "@stownest/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:visual": "playwright test specs/05-visual-golden-screenshots.spec.ts",
+    "test:visual:update": "playwright test specs/05-visual-golden-screenshots.spec.ts --update-snapshots",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.10.0",
+    "typescript": "~5.8.3"
+  }
+}

@@ -1,0 +1,322 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthResponseDto, ItemMutationResultDto } from '@/services/apiClient';
+import type { HouseholdSnapshot } from '@/types/spatial';
+
+const mockApiClient = vi.hoisted(() => ({
+  health: vi.fn(),
+  getToken: vi.fn(),
+  setToken: vi.fn(),
+  me: vi.fn(),
+  login: vi.fn(),
+  getSnapshot: vi.fn(),
+  createItem: vi.fn(),
+  takeItem: vi.fn(),
+  returnItem: vi.fn(),
+  photoScan: vi.fn(),
+  createInvite: vi.fn(),
+  subscribeHouseholdEvents: vi.fn()
+}));
+
+const mockNativeBridge = vi.hoisted(() => ({
+  isNative: vi.fn(() => false),
+  triggerDetentHaptic: vi.fn(async () => undefined),
+  captureCompartmentPhoto: vi.fn(async () => null),
+  scheduleExpiryReminder: vi.fn(async () => undefined)
+}));
+
+vi.mock('@/services/apiClient', () => ({
+  apiClient: mockApiClient
+}));
+
+vi.mock('@/services/nativeBridge', () => ({
+  nativeBridge: mockNativeBridge
+}));
+
+import { useSpaceStore } from '@/stores/useSpaceStore';
+import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
+
+function cloneSnapshot(id: number, overrides: Partial<HouseholdSnapshot> = {}): HouseholdSnapshot {
+  const base = MOCK_HOUSEHOLDS.find((h) => h.householdId === id) ?? MOCK_HOUSEHOLDS[0];
+  return {
+    ...structuredClone(base),
+    ...overrides
+  };
+}
+
+function makeAuthResponse(overrides: Partial<AuthResponseDto> = {}): AuthResponseDto {
+  return {
+    token: 'tok-demo-123',
+    userId: 1,
+    username: 'demo',
+    nickname: '我',
+    avatarBg: '#D46B43',
+    deviceType: 'WEB',
+    defaultHouseholdId: 1001,
+    households: [
+      { householdId: 1001, name: '我的屋企', role: 'OWNER', snapshotVersion: 12 },
+      { householdId: 1002, name: '父母家', role: 'MEMBER', snapshotVersion: 5 }
+    ],
+    ...overrides
+  };
+}
+
+describe('useSpaceStore', () => {
+  let sseUnsubscribe: ReturnType<typeof vi.fn<() => void>>;
+  let sseCallback: ((eventName: string, data: Record<string, unknown>) => void) | null;
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+    sseUnsubscribe = vi.fn<() => void>();
+    sseCallback = null;
+    mockApiClient.subscribeHouseholdEvents.mockImplementation(
+      (_hhId: number, cb: (eventName: string, data: Record<string, unknown>) => void) => {
+        sseCallback = cb;
+        return sseUnsubscribe;
+      }
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('stays in mock mode when VITE_USE_MOCK is true without calling health', async () => {
+    vi.stubEnv('VITE_USE_MOCK', 'true');
+    const store = useSpaceStore();
+
+    await store.bootstrap();
+
+    expect(store.backendMode).toBe('mock');
+    expect(mockApiClient.health).not.toHaveBeenCalled();
+    expect(store.households).toHaveLength(2);
+  });
+
+  it('recovers online session via existing token on bootstrap and attaches SSE', async () => {
+    const snap1001 = cloneSnapshot(1001, { snapshotVersion: 21 });
+    const snap1002 = cloneSnapshot(1002, { snapshotVersion: 8 });
+    mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+    mockApiClient.getToken.mockReturnValue('existing-token');
+    mockApiClient.me.mockResolvedValue(makeAuthResponse());
+    mockApiClient.getSnapshot.mockImplementation(async (id: number) =>
+      id === 1001 ? snap1001 : snap1002
+    );
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+
+    expect(store.backendMode).toBe('online');
+    expect(mockApiClient.me).toHaveBeenCalledTimes(1);
+    expect(mockApiClient.login).not.toHaveBeenCalled();
+    expect(store.activeHouseholdId).toBe(1001);
+    expect(store.activeHousehold.snapshotVersion).toBe(21);
+    expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenCalledWith(1001, expect.any(Function));
+  });
+
+  it('clears invalid token and falls back to demo login when /auth/me fails', async () => {
+    mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+    mockApiClient.getToken.mockReturnValue('expired-token');
+    mockApiClient.me.mockRejectedValue(new Error('HTTP 401'));
+    mockApiClient.login.mockResolvedValue(makeAuthResponse({ token: 'fresh-token' }));
+    mockApiClient.getSnapshot.mockImplementation(async (id: number) => cloneSnapshot(id));
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+
+    expect(mockApiClient.setToken).toHaveBeenCalledWith(null);
+    expect(mockApiClient.login).toHaveBeenCalledWith('demo', 'stownest123', 'WEB');
+    expect(store.backendMode).toBe('online');
+  });
+
+  it('falls back gracefully to mockHousehold when /health is offline', async () => {
+    mockApiClient.health.mockRejectedValue(new Error('Network offline'));
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+
+    expect(store.backendMode).toBe('mock');
+    expect(store.households).toHaveLength(2);
+    expect(store.activeHouseholdId).toBe(1001);
+  });
+
+  it('switches household, resets focus state, and refreshes snapshot + SSE in online mode', async () => {
+    mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+    mockApiClient.getToken.mockReturnValue('existing-token');
+    mockApiClient.me.mockResolvedValue(makeAuthResponse());
+    mockApiClient.getSnapshot.mockImplementation(async (id: number) => cloneSnapshot(id));
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+    store.focusFurniture('bed_medicine_drawer', 'comp_med_top');
+    expect(store.focusedMode).toBe(true);
+
+    await store.switchHousehold(1002);
+
+    expect(store.activeHouseholdId).toBe(1002);
+    expect(store.focusedMode).toBe(false);
+    expect(store.selectedFurnitureId).toBeNull();
+    expect(store.selectedCompartmentId).toBeNull();
+    expect(store.activeRoomId).toBe('parents_living');
+    expect(sseUnsubscribe).toHaveBeenCalledTimes(1);
+    expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenLastCalledWith(1002, expect.any(Function));
+  });
+
+  it('switches room, clears focus, and triggers detent haptic only when triggered from scrubber', () => {
+    const store = useSpaceStore();
+    store.focusFurniture('bed_medicine_drawer', 'comp_med_top');
+
+    store.switchRoom('living', true);
+    expect(store.activeRoomId).toBe('living');
+    expect(store.focusedMode).toBe(false);
+    expect(store.selectedFurnitureId).toBeNull();
+    expect(mockNativeBridge.triggerDetentHaptic).toHaveBeenCalledTimes(1);
+
+    store.switchRoom('kitchen', false);
+    expect(store.activeRoomId).toBe('kitchen');
+    expect(mockNativeBridge.triggerDetentHaptic).toHaveBeenCalledTimes(1);
+    expect(store.toastMessage).toContain('厨房');
+  });
+
+  it('focuses furniture across rooms and expands collapsed bottom sheet to half', () => {
+    const store = useSpaceStore();
+    store.sheetSnap = 'collapsed';
+    store.activeTab = 'inventory';
+
+    store.focusFurniture('liv_tv_console', 'comp_tv_tools');
+
+    expect(store.activeRoomId).toBe('living');
+    expect(store.focusedMode).toBe(true);
+    expect(store.selectedFurnitureId).toBe('liv_tv_console');
+    expect(store.selectedCompartmentId).toBe('comp_tv_tools');
+    expect(store.activeTab).toBe('space');
+    expect(store.sheetSnap).toBe('half');
+  });
+
+  it('blocks VIEWER role in toggleTakeItem and handles offline and online item mutations', async () => {
+    const store = useSpaceStore();
+    store.activeHousehold.myRole = 'VIEWER';
+
+    await store.toggleTakeItem('i1');
+    expect(store.toastMessage).toContain('VIEWER');
+    expect(store.activeItems.find((i) => i.id === 'i1')?.takenByName).toBeNull();
+
+    store.activeHousehold.myRole = 'OWNER';
+    await store.toggleTakeItem('i1');
+    const itemOffline = store.activeItems.find((i) => i.id === 'i1');
+    expect(itemOffline?.takenByName).toBe('我');
+    expect(itemOffline?.version).toBe(2);
+
+    await store.toggleTakeItem('i1');
+    expect(itemOffline?.takenByName).toBeNull();
+    expect(itemOffline?.version).toBe(3);
+
+    store.backendMode = 'online';
+    const mutationResult: ItemMutationResultDto = {
+      item: itemOffline!,
+      snapshotVersion: 15,
+      actorName: '我',
+      summary: '拿走了「布洛芬缓释胶囊」'
+    };
+    mockApiClient.takeItem.mockResolvedValue(mutationResult);
+    mockApiClient.returnItem.mockResolvedValue(mutationResult);
+    mockApiClient.getSnapshot.mockResolvedValue(cloneSnapshot(1001, { snapshotVersion: 15 }));
+
+    await store.toggleTakeItem('i1');
+    expect(mockApiClient.takeItem).toHaveBeenCalledWith(1001, 'i1');
+    expect(mockApiClient.getSnapshot).toHaveBeenCalledWith(1001);
+  });
+
+  it('adds items offline with expiry reminder and adds items online via API', async () => {
+    const store = useSpaceStore();
+    const initialCount = store.activeItems.length;
+
+    await store.addItem({
+      compartmentId: 'comp_med_top',
+      name: '体温计',
+      category: '药品',
+      expireDays: 10,
+      seasonal: false
+    });
+
+    expect(store.activeItems).toHaveLength(initialCount + 1);
+    expect(store.activeItems[0].name).toBe('体温计');
+    expect(store.focusedMode).toBe(true);
+    expect(mockNativeBridge.scheduleExpiryReminder).toHaveBeenCalledWith(
+      expect.stringMatching(/^item_/),
+      '体温计',
+      10
+    );
+
+    store.backendMode = 'online';
+    mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);
+    mockApiClient.getSnapshot.mockResolvedValue(cloneSnapshot(1001, { snapshotVersion: 16 }));
+
+    await store.addItem({
+      compartmentId: '10003',
+      name: '退热贴',
+      category: '药品',
+      expireDays: 20,
+      seasonal: false
+    });
+
+    expect(mockApiClient.createItem).toHaveBeenCalledWith(1001, {
+      compartmentId: 10003,
+      name: '退热贴',
+      category: '药品',
+      expireDays: 20,
+      seasonal: false
+    });
+    expect(mockApiClient.getSnapshot).toHaveBeenCalledWith(1001);
+  });
+
+  it.fails('[QA-BUG-015] online addItem with expiring item should also schedule local expiry reminder', async () => {
+    const store = useSpaceStore();
+    store.backendMode = 'online';
+    mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);
+    mockApiClient.getSnapshot.mockResolvedValue(cloneSnapshot(1001, { snapshotVersion: 16 }));
+
+    await store.addItem({
+      compartmentId: '10003',
+      name: '线上临期眼药水',
+      category: '药品',
+      expireDays: 15,
+      seasonal: false
+    });
+
+    expect(mockNativeBridge.scheduleExpiryReminder).toHaveBeenCalledWith(
+      expect.any(String),
+      '线上临期眼药水',
+      15
+    );
+  });
+
+  it('refreshes snapshot and shows real-time sync toast when SSE item-changed or space-changed arrives', async () => {
+    mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+    mockApiClient.getToken.mockReturnValue('tok');
+    mockApiClient.me.mockResolvedValue(makeAuthResponse());
+    mockApiClient.getSnapshot.mockImplementation(async (id: number) => cloneSnapshot(id));
+
+    const store = useSpaceStore();
+    await store.bootstrap();
+    mockApiClient.getSnapshot.mockClear();
+
+    expect(sseCallback).not.toBeNull();
+    sseCallback?.('connected', { householdId: 1001 });
+    expect(mockApiClient.getSnapshot).not.toHaveBeenCalled();
+
+    sseCallback?.('item-changed', { summary: '妈妈拿走了「布洛芬缓释胶囊」' });
+    await vi.waitFor(() => {
+      expect(mockApiClient.getSnapshot).toHaveBeenCalledWith(1001);
+    });
+    expect(store.toastMessage).toBe('实时同步：妈妈拿走了「布洛芬缓释胶囊」');
+
+    mockApiClient.getSnapshot.mockClear();
+    sseCallback?.('space-changed', { summary: '新增房间「书房」' });
+    await vi.waitFor(() => {
+      expect(mockApiClient.getSnapshot).toHaveBeenCalledWith(1001);
+    });
+    expect(store.toastMessage).toBe('实时同步：新增房间「书房」');
+  });
+});
