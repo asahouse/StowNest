@@ -54,12 +54,13 @@ jobs:
           echo "Infra containers failed to become ready" >&2
           exit 1
 
-      - name: Build and start StowNest API (dev profile with STOWNEST_LOGIN_IP_LIMIT=400)
+      - name: Build and start StowNest API (dev profile with E2E rate-limit overrides)
         env:
           SPRING_PROFILES_ACTIVE: dev
           STOWNEST_LOGIN_IP_LIMIT: '400'
           STOWNEST_PASSWORD_FORGOT_PER_IP: '400'
           STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT: '400'
+          STOWNEST_INVITE_JOIN_PER_USER: '400'
         run: |
           cd apps/server
           chmod +x mvnw
@@ -67,6 +68,7 @@ jobs:
           STOWNEST_LOGIN_IP_LIMIT=400 \
             STOWNEST_PASSWORD_FORGOT_PER_IP=400 \
             STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT=400 \
+            STOWNEST_INVITE_JOIN_PER_USER=400 \
             nohup java -jar stownest-api/target/stownest-api-*.jar --spring.profiles.active=dev > /tmp/stownest-api.log 2>&1 &
           echo $! > /tmp/stownest-api.pid
           for i in $(seq 1 45); do
