@@ -450,3 +450,25 @@ mCurrentFocus=Window{79206f7 u0 com.google.android.permissioncontroller/…Grant
 
 见 `tests/e2e-android/README.md`（含后端前置环境变量、8443 反代、APK 构建命令、AVD 名、按组跑法、
 以及 11 条「必须知道的坑」）。
+
+---
+
+## 10. 证据清单
+
+`docs/qa/artifacts/20261210-839905b/`
+
+| 文件 | 说明 |
+| --- | --- |
+| `APK.txt` | 被测 debug APK 元数据（包名/版本/权限/构建命令/为什么覆盖 API base/对照包 sha256） |
+| `APK.sha256` | `83cb08b8…5fd1a3  app-debug.apk`（APK 本体不入库） |
+| `devices.txt` | AVD / API 37 / x86_64 / 1080x2400 / 420dpi / 时区 / WebView 版本 / 启动与 forward 命令 |
+| `screens/A2-02-logged-in.png` | A2 正确密码进入主界面（真机壳） |
+| `screens/A5-01-item-created.png` | A5 真机输入入库后主界面 |
+| `screens/A5-02-zero-days-blocked.png` | A5「0 天」被原生 `min=1` 拦下（弹窗不关闭） |
+| `screens/A6-01-chinese-search.png` | A6 中文搜索命中「感冒药」 |
+| `screens/A9-03-viewer-side.png` / `VIEWER-01-readonly.png` | VIEWER 只读态（访客·只读徽章 + 只读横幅 + 灰色「+」） |
+| `screens/VIEWER-02-attribution.png` | 只读态元素归因（同视口下的 DOM 盘点现场） |
+| `screens/WIDE-1600x2560-02-viewer.png` / `WIDE-2560x1600-02-viewer.png` | 宽屏/平板两档视口下的只读态 |
+| `screens/A11-01-permission.png` | 首轮 POST_NOTIFICATIONS 系统权限弹窗（`adb exec-out screencap`） |
+
+本机临时证据（不入库）：`.qa-artifacts/layer2/`（全部 24 张截图、`proxy.log`、`report.json`）。
