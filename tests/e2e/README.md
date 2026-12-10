@@ -12,6 +12,10 @@
    cd apps/mobile
    pnpm dev
    ```
+3. 全栈 E2E / CI 后端启动环境变量约定：启动后端前须设置 `STOWNEST_LOGIN_IP_LIMIT=400`（默认 `20 次 / 300 秒 / IP` 会在本地回环多上下文 Playwright E2E 自动登录时被打满，触发 429 并导致前端回退 mock 模式，影响全栈 SSE 用例）：
+   ```powershell
+   $env:STOWNEST_LOGIN_IP_LIMIT = "400"
+   ```
 
 ## 核心命令
 - 类型检查：`npx tsc --noEmit`

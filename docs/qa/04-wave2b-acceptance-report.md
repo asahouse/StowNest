@@ -32,8 +32,8 @@
 | :--- | :--- |
 | `ce0a020` | `test(mobile)`: 10 项 it.fails 翻转 + 3 处测试桩对齐 |
 | `6a3159b` | `test(server)`: 8 项 expected-red-baseline 翻转 + PR-A1 签名对齐 |
-| `见 git log` | `test(e2e)`: E2E 页对象/剧本对齐、Golden Screenshots 建档、Playwright 稳定性配置 |
-| `见 git log` | `docs(qa)`: 本报告 |
+| `df24706` | `test(e2e)`: E2E 页对象/剧本对齐、Golden Screenshots 建档、Playwright 稳定性配置 |
+| `df24706` | `docs(qa)`: 本报告（与 `test(e2e)` 同提交合入） |
 
 ---
 
@@ -281,7 +281,7 @@ stownest_frontend_errors_total → 仅 kind="OTHER"（随机 errorKind 被白名
 | `tests/e2e/playwright.config.ts` | `channel: 'chromium'` | Playwright 默认的 headless-shell 在 SwiftShader 下执行重负载 WebGL 序列后 GPU 进程退化，下一个用例必然冻结；切到官方 Chromium 新 headless 后稳定复现 → 稳定通过 |
 | `tests/e2e/playwright.config.ts` | `workers: 1` | 无 GPU 环境并发多个 WebGL 页面导致浏览器崩溃；串行化仅影响调度，不改动视口/截图参数 |
 
-> 运行环境补充：E2E 期间后端以 `STOWNEST_LOGIN_IP_LIMIT=400` 启动。默认 `20 次/300 秒/IP` 在「单回环 IP + 多浏览器上下文自动登录」的场景下必然触发 429，前端随即回退 mock 模式，导致 `02-sse-dual-context-sync` 假红（页面显示「离线预览」）。这是限流策略的正确行为，属测试环境配置问题，非产品缺陷。
+> E2E / CI 后端启动环境变量约定：执行全栈 Playwright E2E（本地或 CI）时，后端须以 `STOWNEST_LOGIN_IP_LIMIT=400` 启动（对应 `application.yml` 中 `stownest.rate-limit.login-ip-limit`）。默认 `20 次 / 300 秒 / IP` 在本地回环多浏览器上下文自动登录时会被打满并触发 429，前端随即回退 mock 模式，导致 `02-sse-dual-context-sync` 假红（页面显示「离线预览」）。这是限流策略的正确行为，属测试环境配置约定，非产品缺陷。
 
 ---
 

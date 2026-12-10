@@ -192,6 +192,7 @@ tests/e2e/
   - `android-standard`：`412 × 915`, `deviceScaleFactor: 2.625`, `hasTouch: true`（主流 Pixel / Android 旗舰比例）
   - `tablet-portrait`：`768 × 1024`, `deviceScaleFactor: 2`, `hasTouch: true`（大屏断点 `md:`）
   - `desktop-preview`：`1440 × 900`, `hasTouch: false`（Web 预览分栏）
+- **全栈 E2E / CI 后端启动环境变量约定**：启动后端服务前须显式设置 `STOWNEST_LOGIN_IP_LIMIT=400`（默认 `20 次 / 300 秒 / IP` 会在本地回环多上下文 Playwright 自动登录时被打满，触发 429 并使前端回退 mock 模式）。
 
 ### 4.2 建议前端补充的稳定 `data-testid` 契约清单
 为消除中文文案微调或 Tailwind 类名变动导致的 E2E 脆弱性，建议架构师在下一轮迭代给关键组件加入以下 `data-testid` 属性（零视觉影响）：
@@ -293,5 +294,5 @@ tests/perf/
 | 流水线类型 | 触发条件 | 执行流水线阶段 | 失败策略 |
 | :--- | :--- | :--- | :--- |
 | **PR Gate 流水线** | Pull Request 创建 / 更新 | 1. 后端：`./mvnw test`（含 ArchUnit + `@WebMvcTest` + Domain 单测）<br>2. 前端：`pnpm type-check && pnpm test && pnpm build`<br>3. 集成：`./mvnw verify -Dgroups=rbac-it`（仅跑核心 Testcontainers RBAC 矩阵） | 任一失败即阻断合并（Blocking） |
-| **Nightly 夜间回归** | 每日 `02:00` 定时 | 1. 后端全量 `./mvnw verify`（含并发锁/SSE/pgvector 真库测试）<br>2. 启动完整 `docker-compose` + 前后端服务<br>3. 运行全量 Playwright 多视口 E2E + 视觉 Diff | 失败自动归档 HTML 报告、Playwright Trace/截图并通知团队 |
+| **Nightly 夜间回归** | 每日 `02:00` 定时 | 1. 后端全量 `./mvnw verify`（含并发锁/SSE/pgvector 真库测试）<br>2. 启动完整 `docker-compose` + 前后端服务（后端设置 `STOWNEST_LOGIN_IP_LIMIT=400`，避免回环多上下文自动登录触发 429 回退 mock）<br>3. 运行全量 Playwright 多视口 E2E + 视觉 Diff | 失败自动归档 HTML 报告、Playwright Trace/截图并通知团队 |
 | **Release Candidate 门禁** | 发布 Tag / 提测分支 | 1. 全量 E2E 通过<br>2. 运行 k6 `hybrid-search-load` & `sse-fanout` 性能基线校验<br>3. Android Debug/Release APK 构建 + Appium 核心原生冒烟 | 产出测试报告，提交《Go/No-Go 版本发布验收报告》审批 |
