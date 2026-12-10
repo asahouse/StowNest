@@ -601,6 +601,10 @@ export const useSpaceStore = defineStore('space', () => {
     category: string;
     expireDays: number | null;
     seasonal: boolean;
+    /** 扫描候选的图标键（可选）；缺省/非法时由服务端回退到既有派生规则。 */
+    iconKey?: string | null;
+    /** 扫描候选的数量（可选）；缺省落 1，越界由服务端 400。 */
+    quantity?: number | null;
   }): Promise<void> {
     if (activeHousehold.value.myRole === 'VIEWER') {
       showToast('当前为访客只读身份，无法新增物品');
@@ -615,7 +619,10 @@ export const useSpaceStore = defineStore('space', () => {
           name: payload.name,
           category: payload.category,
           expireDays: payload.expireDays,
-          seasonal: payload.seasonal
+          seasonal: payload.seasonal,
+          // 未指定时保持字段缺省（JSON.stringify 丢弃 undefined）——旧路径请求体与历史版本逐字节一致
+          iconKey: payload.iconKey ?? undefined,
+          quantity: payload.quantity ?? undefined
         });
         if (payload.expireDays && payload.expireDays <= 30) {
           void nativeBridge
@@ -651,8 +658,8 @@ export const useSpaceStore = defineStore('space', () => {
       compartmentId: payload.compartmentId,
       name: payload.name,
       category: payload.category || (payload.seasonal ? '换季' : '日用'),
-      icon: expireAt ? 'sparkles' : 'package',
-      quantity: 1,
+      icon: payload.iconKey ?? (expireAt ? 'sparkles' : 'package'),
+      quantity: payload.quantity ?? 1,
       expireAt,
       seasonal: payload.seasonal,
       takenByName: null,

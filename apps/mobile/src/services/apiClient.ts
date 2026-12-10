@@ -275,6 +275,14 @@ class ApiClient {
     });
   }
 
+  /**
+   * 入库新物品。
+   *
+   * <p>`iconKey` / `quantity` 是扫描结果落库字段（P0-1 OBS-1/OBS-2，可选）：
+   * 不传时服务端行为与历史版本完全一致（`icon = expireAt ? 'sparkles' : 'package'`、`quantity = 1`），
+   * 旧调用点因此零回归。`iconKey` 必须是 `ITEM_ICON_WHITELIST`（20 核心键）或扩展色板键；
+   * 越界 `quantity`（<1 或 >999）由服务端返回 400。
+   */
   createItem(
     householdId: number,
     payload: {
@@ -283,6 +291,8 @@ class ApiClient {
       category: string;
       expireDays: number | null;
       seasonal: boolean;
+      iconKey?: string;
+      quantity?: number;
     }
   ): Promise<ItemMutationResultDto> {
     return this.request(`/households/${householdId}/items`, {

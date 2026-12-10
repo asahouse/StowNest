@@ -9,18 +9,19 @@
  *       桩只替换 `Capacitor.nativePromise` 的 `Camera.getPhoto`，业务源码零改动）；
  *   3. 走**真实** `POST /api/v1/households/{id}/ai/photo-scan`（后端 `STOWNEST_AI_MODE=mock` 的
  *      MockVisionScanAdapter 返回确定性候选集合），断言响应含 `candidates[].name` 与 `bbox`；
- *   4. 候选回填表单（名称/分类/过期天数/换季）→ 提交 → 抓 `POST /items` 请求体 → 回读 `GET /items`
- *      与快照，断言落库真值（compartmentId / expireAt / category / seasonal）；
+ *   4. 候选回填表单（名称/分类/过期天数/换季/图标/数量）→ 提交 → 抓 `POST /items` 请求体 → 回读
+ *      `GET /items` 与快照，断言落库真值（compartmentId / expireAt / category / seasonal / **icon / quantity**）；
  *   5. 入库后引擎 `focusFurniture(furniture, compartment)` 自动聚焦目标柜体：断言被选中的 pin、
  *      储物格胶囊计数、抽屉内 `item-row-<id>`；再重载页面（等价冷启动）在「清单」里用
  *      `locateItemIn3D` 重新定位，证明定位来自后端快照而不是内存里的乐观态；
  *   6. 截图 5 张 + APK sha256/AVD/logcat 一并打印，供报告留档。
  *
- * 口径说明（如实记录，不做"为变绿"的放宽）：
- * - `bbox` 只存在于接口/前端 DTO，UI 没有把它画出来（产品现状，见报告缺陷清单 OBS-1）；
- * - `POST /items` 请求体**不带** `icon`/`quantity`（后端 `CreateItemRequest` 没有这两个字段），
- *   服务端固定 `icon = expireAt ? 'sparkles' : 'package'`、`quantity = 1`，与候选里的 `icon='pill'` 不一致
- *   （见报告 OBS-2）。用例按**现状**断言，并把差异写进日志与报告，不静默忽略。
+ * 口径说明（P0-1 OBS-1/OBS-2 已收口为**强断言**，不再"按产品现状断言"）：
+ * - OBS-1（bbox 呈现）：候选卡片缩略图上必须有 DOM 框选高亮元素（`[data-testid="ai-candidate-<i>-bbox"]`），
+ *   且其 left/top/width/height 百分比必须由接口 bbox 线性换算而来（不是写死的占位框）；
+ * - OBS-2（icon/quantity 落库）：`POST /items` 请求体必须带 `iconKey`/`quantity` 且与候选一致，
+ *   `GET /items` 回读的 `icon`/`quantity` 也必须与候选一致（服务端不再按 `expireAt` 改写 icon、不再固定 1）。
+ *   契约见 `docs/04-api-contract.md` §5.2；AVD 上的复现/取证步骤见 `tests/e2e-android/README.md` §6.4。
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -241,11 +242,61 @@ test.describe('P0-1 扫描闭环（端侧：扫描 → 识别 → 入库 → 3D 
       .isChecked();
     expect(seasonalChecked, '「换季物品」勾选态应跟随候选').toBe(candidate.seasonal);
 
+    // OBS-2 强断言（UI 侧）：候选的 icon/quantity 必须回填到表单
+    const quantityInput = ui.page.getByTestId('quantity-input');
+    await expect(quantityInput).toHaveValue(String(candidate.quantity));
+    const iconOption = ui.page.getByTestId(`icon-option-${candidate.icon}`);
+    await expect(iconOption, `候选 icon=${candidate.icon} 必须在图标选择器里可选中`).toBeVisible({
+      timeout: 10_000
+    });
+    expect((await iconOption.getAttribute('class')) ?? '', '候选 icon 应为选中态').toContain('border-[#D46B43]');
+
+    // OBS-1 强断言：候选卡片缩略图上必须有 DOM 框选高亮，且坐标来自接口 bbox 的线性换算
+    const candidateCard = ui.page.getByTestId('ai-candidate-0');
+    await expect(candidateCard, '真候选卡片必须渲染（含缩略图 + bbox 框）').toBeVisible({ timeout: 15_000 });
+    const bboxOverlay = ui.page.getByTestId('ai-candidate-0-bbox');
+    await expect(bboxOverlay, '候选缩略图上必须渲染 bbox 框选高亮元素').toBeVisible({ timeout: 10_000 });
+    // 坐标契约：框的百分比必须由接口 bbox 线性换算而来（读 inline style 原值，不是浏览器换算后的 px）
+    const bboxStyle = await bboxOverlay.evaluate((el) => {
+      const style = (el as HTMLElement).style;
+      return { left: style.left, top: style.top, width: style.width, height: style.height };
+    });
+    const toPercent = (value: string): number => Number.parseFloat(value);
+    const [bx1, by1, bx2, by2] = candidate.bbox;
+    const expectPct = {
+      left: Math.min(bx1, bx2) * 100,
+      top: Math.min(by1, by2) * 100,
+      width: Math.abs(bx2 - bx1) * 100,
+      height: Math.abs(by2 - by1) * 100
+    };
+    // 容差 0.5 个百分点：覆盖前端百分比取整（保留 1 位小数）
+    for (const key of ['left', 'top', 'width', 'height'] as const) {
+      expect(
+        Math.abs(toPercent(bboxStyle[key]) - expectPct[key]),
+        `bbox ${key}：渲染=${bboxStyle[key]} 期望=${expectPct[key].toFixed(2)}%（接口 bbox=[${candidate.bbox.join(',')}]）`
+      ).toBeLessThanOrEqual(0.5);
+    }
+    // 几何契约：框在缩略图上的实际占位比例与 bbox 一致（证明框真的画在图上，不是零尺寸占位）
+    const thumbBox = await ui.page.getByTestId('ai-candidate-0-thumb').boundingBox();
+    const overlayBox = await bboxOverlay.boundingBox();
+    expect(thumbBox, '候选缩略图必须可见（bbox 的参照坐标系）').toBeTruthy();
+    expect(overlayBox, 'bbox 框必须可见').toBeTruthy();
+    expect(overlayBox!.width / thumbBox!.width).toBeCloseTo(expectPct.width / 100, 1);
+    expect(overlayBox!.height / thumbBox!.height).toBeCloseTo(expectPct.height / 100, 1);
+    console.log(
+      `[SCAN] 候选卡片 bbox 渲染：left=${bboxStyle.left} top=${bboxStyle.top} width=${bboxStyle.width} ` +
+        `height=${bboxStyle.height}；缩略图=${Math.round(thumbBox!.width)}x${Math.round(thumbBox!.height)} ` +
+        `框=${Math.round(overlayBox!.width)}x${Math.round(overlayBox!.height)}（接口 bbox=[${candidate.bbox.join(',')}]）`
+    );
+
     const recognizeToast = await waitForBodyMatch(
       ui,
       new RegExp(`${escapeRegExp(scanEnvelope.data.provider)}.*识别到「${escapeRegExp(candidate.name)}」`)
     );
-    console.log(`[SCAN] UI 回填：name="${candidate.name}" expireDays="${candidate.suggestedExpireDays ?? ''}" seasonal=${seasonalChecked}`);
+    console.log(
+      `[SCAN] UI 回填：name="${candidate.name}" expireDays="${candidate.suggestedExpireDays ?? ''}" ` +
+        `seasonal=${seasonalChecked} icon=${candidate.icon} quantity=${candidate.quantity}`
+    );
     console.log(`[SCAN] toast="${recognizeToast}"`);
     const candidateShot = await ui.screenshot('SCAN-02-ai-candidates');
     console.log(`[SCAN] 识别候选截图=${candidateShot}（图片 naturalWidth=${preview.naturalWidth}）`);
@@ -267,6 +318,8 @@ test.describe('P0-1 扫描闭环（端侧：扫描 → 识别 → 入库 → 3D 
       category?: string;
       expireDays?: number | null;
       seasonal?: boolean;
+      iconKey?: string;
+      quantity?: number;
     };
     const itemStatus = itemResponse.status();
     const itemEnvelope = (await itemResponse.json()) as ApiEnvelope<MutationPayload>;
@@ -280,6 +333,9 @@ test.describe('P0-1 扫描闭环（端侧：扫描 → 识别 → 入库 → 3D 
     expect(itemRequestBody.category).toBe(candidate.category);
     expect(itemRequestBody.expireDays).toBe(candidate.suggestedExpireDays);
     expect(itemRequestBody.seasonal).toBe(candidate.seasonal);
+    // OBS-2 强断言（请求体侧）：候选 icon/quantity 必须随请求一起入库，而不是留给服务端派生
+    expect(itemRequestBody.iconKey, '入库请求体必须带候选 iconKey').toBe(candidate.icon);
+    expect(itemRequestBody.quantity, '入库请求体必须带候选 quantity').toBe(candidate.quantity);
 
     // 后端真值：GET /items 回读（只看 UI 文案不算通过）
     const itemsAfter = await api.listItems(qa.owner.token, qa.householdId);
@@ -296,12 +352,14 @@ test.describe('P0-1 扫描闭环（端侧：扫描 → 识别 → 入库 → 3D 
     expect(created!.category).toBe(candidate.category);
     expect(created!.seasonal).toBe(candidate.seasonal);
     expect(created!.expireAt ?? null).toBe(expectedExpireAt);
-    // 现状口径（OBS-2）：候选的 icon/quantity 不落库，服务端按 expireAt 派生 icon、quantity 固定 1
-    expect(created!.icon).toBe(expectedExpireAt ? 'sparkles' : 'package');
-    expect(created!.quantity).toBe(1);
-    if (created!.icon !== candidate.icon) {
-      console.log(`[SCAN][OBS-2] 候选 icon=${candidate.icon} 未落库，后端派生 icon=${created!.icon}（产品现状，见报告）`);
-    }
+    // OBS-2 强断言（落库侧）：GET /items 回读的 icon/quantity 必须与候选完全一致
+    expect(created!.icon, `候选 icon=${candidate.icon} 必须落库（不再按 expireAt 派生）`).toBe(candidate.icon);
+    expect(created!.quantity, `候选 quantity=${candidate.quantity} 必须落库（不再固定 1）`).toBe(
+      candidate.quantity
+    );
+    expect(itemEnvelope.data.item.icon, 'POST 响应回显 icon 也必须是候选值').toBe(candidate.icon);
+    expect(itemEnvelope.data.item.quantity, 'POST 响应回显 quantity 也必须是候选值').toBe(candidate.quantity);
+    console.log(`[SCAN][OBS-2] icon=${created!.icon} quantity=${created!.quantity} 与候选一致（落库 + 回读 + 响应三处一致）`);
 
     const snapshotAfter = await api.snapshotT(qa.owner.token, qa.householdId);
     const inCompartment = (snapshotAfter.items ?? []).filter(

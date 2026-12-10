@@ -1,0 +1,142 @@
+# 扫描结果落库口径补齐（P0-1 OBS-1 / OBS-2）· 实现与验证记录
+
+| 项目 | 值 |
+| --- | --- |
+| 角色 | StowNest 实现 worker（补齐产品定义要求：识别结果落到物品 + 看得见） |
+| 基线 | `origin/master 8e88f66`（含 PR #27/#28/#29） |
+| 交付分支 | `asahouse/scan-result-fields` |
+| 来源 | `docs/qa/10-stage3-scan-flow-android-verify.md` §2/§3 的 OBS-1 / OBS-2 |
+| PO 判定 | 产品定义要求（icon/bbox/数量/过期落库），**只要求「落下去 + 看得见」，不追识别精度** |
+| 结论 | 后端契约 + 前端带值 + 候选 bbox 框选呈现 + 端侧强断言全部实现，本地全量绿，AVD 上 spec 实跑 **连续 2 轮 1 passed**（APK `sha256=17c7211d…1cce` 两次构建字节相同） |
+
+---
+
+## 1. 改了什么（口径一句话：候选的 `icon`/`quantity` 现在会跟着入库请求落库，候选 `bbox` 在候选缩略图上以 DOM 框呈现）
+
+### 1.1 后端（`stownest-api` / `stownest-domain`）
+
+| 文件 | 变更 |
+| --- | --- |
+| `api/controller/ItemController.java` | `CreateItemRequest` 追加可选 `iconKey`、`quantity`（`@Min(1) @Max(999)` 走既有 `BAD_REQUEST` 400），并透传给领域服务；既有 6 参构造器保留 |
+| `domain/util/ItemIconKeys.java`（新增） | 图标键白名单**服务端唯一真源**：核心 20 键（`ITEM_ICON_WHITELIST`）+ 扩展 17 键（`EXTENDED_ICON_PALETTE`）= **37 键**；`normalize()` 只放行白名单内键，其余返回 `null` |
+| `domain/service/ItemDomainService.java` | 新增 11 参 `createItem(...)`；`icon = 白名单命中 ? 候选值 : (expireAt != null ? 'sparkles' : 'package')`，`quantity = clamp(候选值 ?? 1, 1, 999)`；8/9 参旧签名全部委托到新签名（旧调用点零改动） |
+
+**零 DDL**：`items.icon VARCHAR(32) NOT NULL DEFAULT 'package'`、`items.quantity INT NOT NULL DEFAULT 1` 在 `V1__init_schema.sql` 已存在，`ai_bbox_json` 列也已在库（本期不写入），因此**迁移号不动**（当前最高仍为 `V7__activity_logs_audit_retention.sql`）。
+
+### 1.2 前端（`apps/mobile`）
+
+| 文件 | 变更 |
+| --- | --- |
+| `services/apiClient.ts` | `createItem` 载荷追加可选 `iconKey` / `quantity`（文档化缺省语义） |
+| `stores/useSpaceStore.ts` | `addItem` 载荷追加 `iconKey?` / `quantity?`；online 路径只在有值时透传（`undefined` 被 `JSON.stringify` 丢弃 → 旧路径请求体逐字节不变）；mock/offline 路径用候选值落内存模型，缺省仍 `expireAt ? 'sparkles' : 'package'` / `1` |
+| `constants/itemIconRegistry.ts` | 新增 `ITEM_ICON_EXTENDED_KEYS` / `ITEM_ICON_ACCEPTED_KEYS`（37 键）/ `isAcceptedItemIconKey()`；`resolveItemIconKey` 等既有导出**未改语义** |
+| `components/PhotoScanModal.vue` | ① 真候选列表（`ai-candidate-<i>`）：缩略图 + **DOM 层 bbox 框选高亮**（绝对定位百分比，零 WebGL，不可点击编辑）；`bbox` 缺失/长度≠4/越界/零面积 → **不渲染任何框**；② 表单新增「数量」输入（`quantity-input`）与图标选择器（`icon-option-<key>`，20 核心键）；③ 点选候选一次性回填名称/分类/过期天数/换季/图标/数量，用户改后**以输入为准**；④ 未选图标/数量则**不传**这两个字段（旧路径零回归）；⑤ 无真候选时回退原有静态预设，行为不变 |
+
+### 1.3 契约与端侧
+
+| 文件 | 变更 |
+| --- | --- |
+| `docs/04-api-contract.md` | 新增 §5.2「入库请求体 `CreateItemRequest`」字段表（类型/必填/缺省值/校验与落库口径）、白名单口径、`bbox` 不入库说明、零回归说明；§6 候选字段补 `icon` 与「bbox 仅前端渲染」 |
+| `tests/e2e-android/specs/14-scan-flow.spec.ts` | OBS-1/OBS-2 从「按产品现状断言」改为**强断言**（详见 §4） |
+| `tests/e2e-android/README.md` | 新增 §6：AVD 上如何验证（前置、一条命令、期望日志、三条真值链路、强断言清单） |
+
+---
+
+## 2. 后端证据（`apps/server`）
+
+```console
+$ ./mvnw.cmd -pl stownest-api -am verify
+[INFO] Building StowNest Server 0.1.0-SNAPSHOT                            [1/7]
+...
+[INFO] Building StowNest API 0.1.0-SNAPSHOT                               [7/7]
+[INFO] Results:  Tests run: 46, Failures: 0, Errors: 0, Skipped: 0        # stownest-api 单测
+[INFO] Running com.stownest.domain.util.ItemIconKeysTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.stownest.domain.service.ItemCreateIconQuantityTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 61, Failures: 0, Errors: 0, Skipped: 0                  # stownest-domain 单测
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 -- in com.stownest.api.it.ItemCreateIconQuantityContractIT
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 -- in com.stownest.api.it.ItemCreateSeasonalContractIT   # 既有契约用例仍绿
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0 -- in com.stownest.api.it.PhotoScanAiIT
+[INFO] Results:  Tests run: 55, Failures: 0, Errors: 0, Skipped: 0        # 全部 IT（Testcontainers: PG17+pgvector / Redis7）
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:09 min
+```
+
+新增用例覆盖：
+
+- `ItemIconKeysTest`：白名单规模（20+17=37、无重叠、kebab-case）、`normalize` 边界（空白/大小写/未收录/超长 200 字符 → `null`）、**与前端 `itemIconRegistry.ts` 同源校验**（核心键顺序一致、扩展键集合一致，前端文件不在时 `assumeTrue` 跳过）。
+- `ItemCreateIconQuantityTest`：白名单命中 → 原样落库并在 DTO 回显；非法 iconKey → 回退派生且不抛错；`quantity` 缺省/0/负数/1000 → 夹到 `[1, 999]`；**8/9 参旧签名 → `icon` 派生 + `quantity=1`（零回归）**。
+- `ItemCreateIconQuantityContractIT`（真 HTTP + 真 PG）：落库值 / `GET /items` 回读 / `POST` 响应三处一致；不传新字段 → `package|sparkles` + `1`；非法 iconKey（未收录/`PILL`/空串/空白/200 字符/数字/布尔）→ **200 回退，不 500**；`quantity` ∈ {0, -1, 1000, 99999, "abc"} → **400 `BAD_REQUEST` 且不落库**；边界 1/999 → 200 且回读一致。
+
+## 3. 前端证据（`apps/mobile`）
+
+```console
+$ pnpm type-check        # vue-tsc --noEmit
+$ pnpm build             # dist/assets/index-*.js = 168.45 kB（预算 220 KiB 以内）
+$ npx vitest run
+ Test Files  8 passed (8)
+      Tests  79 passed (79)
+```
+
+新增/加强用例：
+
+- `__tests__/components/PhotoScanModal.spec.ts`（11 passed，**原有 5 条一字未改仍绿**）：候选 icon/quantity 回填并随入库提交；用户改数量/换图标后以输入为准；未选时不带 `iconKey`/`quantity`（`JSON.stringify(payload)` 里根本不出现）；bbox 框渲染且百分比 = `[0.18,0.22,0.44,0.51] → 18/22/26/29`（且无 `canvas`）；无 bbox/零面积/越界 → **一个框都不渲染**；候选图标键不在白名单 → 不传 `iconKey`。
+- `__tests__/stores/useSpaceStore.spec.ts`（21 passed）：online 透传 `iconKey`/`quantity`；offline 缺省仍 `sparkles`/`1`；offline 带候选值则落 `pill`/`4`。
+- `__tests__/constants/itemIconRegistry.spec.ts`（新增，4 passed）：37 键规模、核心键均有 `<svg>` 与配色、`isAcceptedItemIconKey` 边界、渲染回退口径不变。
+
+## 4. 端侧证据（AVD `Medium_Phone_API_37.0`，真机壳 + 真后端 `STOWNEST_AI_MODE=mock`）
+
+```console
+$ cd tests/e2e-android
+$ node ../e2e/node_modules/.pnpm/@playwright+test@1.65.2/node_modules/playwright/cli.js \
+      test specs/14-scan-flow.spec.ts --reporter=list
+[SCAN] APK=...\app-debug.apk sha256=17c7211d65ea2ee814d538dbf23200082a7786524d1cf01db89f5e14ba181cce AVD=Medium_Phone_API_37.0
+[SCAN] photo-scan：status=200 provider=mock-agentscope-user candidates=2
+       [0]={name=日式退烧贴 (6片),category=药品,icon=pill,qty=1,expireDays=28,seasonal=false,confidence=0.96,bbox=[0.18,0.22,0.44,0.51]}
+[SCAN] 候选卡片 bbox 渲染：left=18% top=22% width=26% height=29%；缩略图=177x133 框=46x38（接口 bbox=[0.18,0.22,0.44,0.51]）
+[SCAN] UI 回填：name="日式退烧贴 (6片)" expireDays="28" seasonal=false icon=pill quantity=1
+[SCAN] 入库请求体={"compartmentId":20239,"name":"日式退烧贴 (6片)","category":"药品","expireDays":28,"seasonal":false,"iconKey":"pill","quantity":1}
+[SCAN] 回读真值 itemId=40115 compartmentId=20239 category=药品 expireAt=2027-01-07（期望 2027-01-07） icon=pill quantity=1 seasonal=false
+[SCAN][OBS-2] icon=pill quantity=1 与候选一致（落库 + 回读 + 响应三处一致）
+[SCAN] 3D 定位：pin 选中=true 胶囊="默认储物格 (1)" 选中=true itemRow=40115
+[SCAN] WebGL canvases=1 alive=1 lost=0；logcat FATAL=0
+  ok 1 specs\14-scan-flow.spec.ts › P0-1 扫描闭环（端侧：扫描 → 识别 → 入库 → 3D 定位） (1.0m)
+  1 passed (1.0m)
+```
+
+OBS-1 / OBS-2 的强断言（原「按产品现状断言」已删除）：
+
+| # | 强断言 | 取证 |
+| :-: | :--- | :--- |
+| OBS-1-a | 候选缩略图上**必须**存在 `[data-testid="ai-candidate-0-bbox"]` 且可见 | `expect(...).toBeVisible()` |
+| OBS-1-b | 框 inline `left/top/width/height` = 接口 bbox×100（±0.5pp），且框/缩略图实际占位比 ≈ bbox 宽高 | `177x133` 缩略图内 `46x38` 的框（0.26×177≈46，0.29×133≈39） |
+| OBS-2-a | 表单 `quantity-input` = 候选 `quantity`，`icon-option-<candidate.icon>` 为选中态 | UI 回填日志 |
+| OBS-2-b | `POST /items` 请求体 `iconKey`/`quantity` = 候选值 | 入库请求体日志 |
+| OBS-2-c | `GET /items` 回读 `icon`/`quantity` = 候选值，且 `POST` 响应回显一致 | 回读真值日志 |
+
+证据截图（不入库，本地 `.qa-artifacts/layer2/`）：`SCAN-01-scan-entry.png`、`SCAN-02-ai-candidates.png`（两枚候选卡片各带框选高亮 + 数量/图标选择器）、`SCAN-03-3d-focus.png`、`SCAN-04-inventory-after-reload.png`、`SCAN-05-3d-locate-after-reload.png`、`SCAN-06-device-screencap.png`。
+
+---
+
+## 5. 硬约束自检
+
+| 约束 | 结果 |
+| --- | --- |
+| 既有行为零回归 | 旧客户端不传新字段 → 后端派生 `package/sparkles` + `1`（`ItemCreateIconQuantityContractIT.omittedFieldsKeepHistoricalDerivation` + `legacySignatureKeepsHistoricalDefaults`）；前端旧路径请求体不含新字段（`PhotoScanModal.spec.ts` 断言 `JSON.stringify` 不含 `iconKey`/`quantity`）；既有 5 条弹窗用例与 `ItemCreateSeasonalContractIT` 未改仍绿 |
+| 不改识别精度 / 不动 AI SPI | `stownest-ai-spi`、`MockVisionScanAdapter` 一行未改 |
+| 不动 `HouseholdEventBroker` / SSE（#21） | `api/sse/HouseholdEventBroker.java`、`HouseholdEventController.java` 未触碰；`ItemController` 只改请求体与 `createItem` 调用行 |
+| 不动 golden 基线 | 未改 `tests/e2e/**`（golden 截图用例与快照未动）；`vitest` 无快照变更 |
+| 不跳安全扫描 | 无新增依赖、无 `--no-verify`、无 CI 跳过开关 |
+| 迁移号连续 | 本次无 DDL 变更，迁移文件集合不变（最高仍 V7） |
+
+## 6. 已知问题（均与本改动无关，如实记录）
+
+1. `tests/e2e-android` 的 `tsc --noEmit` 在 master 上已有 **2 处历史报错**（`specs/02-auth-a2.spec.ts` 调用了已改名的 `waitForViewportSettled`，应为 `waitForViewportIdle`）；本次未触碰该文件，`specs/14-scan-flow.spec.ts` 自身类型干净。
+2. `npx playwright test` 在本机因 `@playwright/test` 双实例（`tests/e2e` 的 pnpm 布局把 `playwright` 同时挂在
+   `@playwright+test@…/node_modules/playwright` 与 `playwright@…/node_modules/playwright`）会报
+   `did not expect test.describe() to be called here`；绕过方式是直接用同一实例的 CLI：
+   `node ../e2e/node_modules/.pnpm/@playwright+test@1.65.2/node_modules/playwright/cli.js test specs/14-scan-flow.spec.ts`。
+   该坑与用例代码无关，已在本文件与 README §6.2 写明。
+3. 候选 `bbox` 目前只用于候选缩略图叠加（按候选图像素比例约束缩略图，保证归一化坐标如实映射）；
+   大图预览保持原 `object-cover` 布局未动，避免改动既有视觉基线。

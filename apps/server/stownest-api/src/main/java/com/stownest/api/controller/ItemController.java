@@ -13,6 +13,7 @@ import com.stownest.domain.service.ItemDomainService.SearchHitDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -58,6 +59,15 @@ public class ItemController {
      * 字段缺失或显式 {@code null} 一律按 {@code false} 落库（见 {@code ItemDomainService#createItem}），
      * 字符串 {@code "true"}/{@code ""}、数字 {@code 1}/{@code 0} 等形态不再被静默接受，统一返回 400。
      * 不使用 primitive {@code boolean}，避免「缺省」与「显式 false」在 Jackson 3 标量强制转换下无法区分。
+     *
+     * <p>扫描结果字段（P0-1 OBS-1/OBS-2，均为可选，旧客户端不传即行为不变）：
+     * <ul>
+     *   <li>{@code iconKey}：物品图标键，仅接受 {@link com.stownest.domain.util.ItemIconKeys} 白名单内的键
+     *       （20 核键 + 17 扩展键，与前端 {@code itemIconRegistry.ts} 同源）；null/缺省/非法值一律回退到
+     *       既有派生规则 {@code expireAt != null ? 'sparkles' : 'package'}，非法值不抛错、不 500。</li>
+     *   <li>{@code quantity}：数量，缺省 {@code 1}；必须是 1~{@value com.stownest.domain.service.ItemDomainService#MAX_ITEM_QUANTITY}
+     *       的正整数，越界/非整数由 Bean Validation 返回既有错误码 {@code BAD_REQUEST}(400)，不会落到 500。</li>
+     * </ul>
      */
     public record CreateItemRequest(
             @NotNull Long compartmentId,
@@ -66,7 +76,9 @@ public class ItemController {
             Integer expireDays,
             LocalDate expireAt,
             @JsonDeserialize(using = StrictBooleanDeserializer.class) Boolean seasonal,
-            String photoObjectKey
+            String photoObjectKey,
+            String iconKey,
+            @Min(1) @Max(ItemDomainService.MAX_ITEM_QUANTITY) Integer quantity
     ) {
         public CreateItemRequest(
                 Long compartmentId,
@@ -76,7 +88,7 @@ public class ItemController {
                 LocalDate expireAt,
                 Boolean seasonal
         ) {
-            this(compartmentId, name, category, expireDays, expireAt, seasonal, null);
+            this(compartmentId, name, category, expireDays, expireAt, seasonal, null, null, null);
         }
     }
 
@@ -119,7 +131,9 @@ public class ItemController {
                 req.expireDays(),
                 req.expireAt(),
                 req.seasonal(),
-                req.photoObjectKey()
+                req.photoObjectKey(),
+                req.iconKey(),
+                req.quantity()
         );
         metrics.recordItemMutation("add");
         broadcastItemChange(householdId, res);

@@ -110,6 +110,26 @@ export function resolveItemIconKey(rawKey?: string | null): ItemIconKey {
     : 'package';
 }
 
+/** 扩展品类键（暂无独立 SVG，用 `package.svg` 轮廓 + 独立配色呈现）。 */
+export const ITEM_ICON_EXTENDED_KEYS = Object.keys(EXTENDED_ICON_PALETTE) as readonly string[];
+
+/**
+ * 服务端 `items.icon` 可接受的全部键（核心 20 + 扩展 17 = 37 键）。
+ *
+ * 与 `apps/server/stownest-domain/.../util/ItemIconKeys.java` 同源：入库时（`CreateItemRequest.iconKey`）
+ * 只有这个集合内的键会原样传给后端，其余键一律不传，由后端沿用既有派生规则（`expireAt ? sparkles : package`）。
+ */
+export const ITEM_ICON_ACCEPTED_KEYS: readonly string[] = [
+  ...ITEM_ICON_WHITELIST,
+  ...ITEM_ICON_EXTENDED_KEYS
+];
+
+/** 是否为服务端可接受的图标键（不做大小写折叠：图标键是小写 kebab-case 契约值）。 */
+export function isAcceptedItemIconKey(rawKey?: string | null): boolean {
+  const normalized = rawKey?.trim();
+  return Boolean(normalized) && ITEM_ICON_ACCEPTED_KEYS.includes(normalized as string);
+}
+
 /** 按 5 级业务状态优先级解析物品 SVG 图标与 WCAG AA 徽章配色 */
 export function resolveItemBadgeVisual(
   item: Pick<StorageItem, 'icon' | 'takenByName' | 'expireAt' | 'seasonal'>

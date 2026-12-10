@@ -487,4 +487,70 @@ describe('useSpaceStore', () => {
     });
     expect(store.toastMessage).toBe('实时同步：新增房间「书房」');
   });
+
+  // ---- P0-1 OBS-2：扫描结果字段（iconKey / quantity）必须透传到入库接口并在离线态落进内存模型 ----
+  it('passes scan candidate iconKey and quantity through to createItem (online)', async () => {
+    const store = useSpaceStore();
+    store.backendMode = 'online';
+    mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);
+    mockApiClient.getSnapshot.mockResolvedValue(cloneSnapshot(1001, { snapshotVersion: 16 }));
+
+    await store.addItem({
+      compartmentId: '10003',
+      name: '日式退烧贴 (6片)',
+      category: '药品',
+      expireDays: 28,
+      seasonal: false,
+      iconKey: 'pill',
+      quantity: 3
+    });
+
+    expect(mockApiClient.createItem).toHaveBeenCalledWith(1001, {
+      compartmentId: 10003,
+      name: '日式退烧贴 (6片)',
+      category: '药品',
+      expireDays: 28,
+      seasonal: false,
+      iconKey: 'pill',
+      quantity: 3
+    });
+  });
+
+  it('defaults icon/quantity exactly as before when scan fields are absent (offline mock mode)', async () => {
+    const store = useSpaceStore();
+    store.backendMode = 'mock';
+
+    await store.addItem({
+      compartmentId: store.activeItems[0].compartmentId,
+      name: '离线无候选棉签',
+      category: '日用',
+      expireDays: 10,
+      seasonal: false
+    });
+
+    const created = store.activeItems.find((it) => it.name === '离线无候选棉签');
+    expect(created).toBeTruthy();
+    // 既有派生：有 expireAt → sparkles；数量恒 1
+    expect(created!.icon).toBe('sparkles');
+    expect(created!.quantity).toBe(1);
+  });
+
+  it('persists candidate icon/quantity into the offline model instead of the derived defaults', async () => {
+    const store = useSpaceStore();
+    store.backendMode = 'mock';
+
+    await store.addItem({
+      compartmentId: store.activeItems[0].compartmentId,
+      name: '离线候选退烧贴',
+      category: '药品',
+      expireDays: 28,
+      seasonal: false,
+      iconKey: 'pill',
+      quantity: 4
+    });
+
+    const created = store.activeItems.find((it) => it.name === '离线候选退烧贴');
+    expect(created!.icon).toBe('pill');
+    expect(created!.quantity).toBe(4);
+  });
 });

@@ -1,17 +1,36 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch, type CSSProperties } from 'vue';
 import { AlertTriangle, Camera, Clock, Sparkles, X } from 'lucide-vue-next';
 import illuPhotoFallback from '@/assets/illustrations/illu-photo-fallback.svg';
+import {
+  ITEM_ICON_REGISTRY,
+  ITEM_ICON_WHITELIST,
+  isAcceptedItemIconKey,
+  type ItemIconKey
+} from '@/constants/itemIconRegistry';
+import type { ScannedItemCandidateDto } from '@/services/apiClient';
 import { nativeBridge } from '@/services/nativeBridge';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 
 const store = useSpaceStore();
+
+/** 数量业务上限（与后端 `CreateItemRequest.quantity @Max` / `items.quantity` 口径一致）。 */
+const MAX_ITEM_QUANTITY = 999;
 
 const itemName = ref('');
 const itemCategory = ref('日用');
 const compartmentId = ref('');
 const expireDays = ref<string | number | null>('');
 const seasonal = ref(false);
+/** 扫描候选数量：缺省（空串）时不传后端，由后端落 1。 */
+const quantity = ref<string | number>('');
+/** 扫描候选图标：null = 跟随后端既有派生（`expireAt ? sparkles : package`），不传后端。 */
+const iconKey = ref<ItemIconKey | null>(null);
+/** 真 photo-scan 候选（含 bbox），空数组 = 未识别，回退下面的静态预设。 */
+const scanCandidates = ref<ScannedItemCandidateDto[]>([]);
+const activeCandidateIndex = ref<number | null>(null);
+/** 预览图原始像素尺寸：bbox 是归一化坐标，缩略图按原图比例约束后才能如实映射。 */
+const photoNaturalSize = ref<{ width: number; height: number } | null>(null);
 const previewPhotoUrl = ref<string | null>(null);
 const photoLoadFailed = ref(false);
 const cooldownSec = ref(0);
@@ -87,9 +106,11 @@ watch(
         store.activeRoom.furnitures[0]?.compartments[0]?.id ??
         compartmentOptions.value[0]?.id ??
         '';
+      resetCandidateState();
     } else {
       stopCooldownTimer();
       cooldownSec.value = 0;
+      resetCandidateState();
     }
   }
 );
@@ -98,17 +119,101 @@ onUnmounted(() => {
   stopCooldownTimer();
 });
 
+/** 清空扫描候选与相关选择态（不开弹窗/关闭弹窗/提交成功后均调用，避免上一轮候选残留）。 */
+function resetCandidateState(): void {
+  scanCandidates.value = [];
+  activeCandidateIndex.value = null;
+  iconKey.value = null;
+  quantity.value = '';
+  photoNaturalSize.value = null;
+}
+
+/** 候选缩略图盒子：按原图像素比例约束，归一化 bbox 才能如实对应到可见图像上。 */
+const candidateThumbAspect = computed(() =>
+  photoNaturalSize.value
+    ? `${photoNaturalSize.value.width} / ${photoNaturalSize.value.height}`
+    : '4 / 3'
+);
+
+function onPreviewLoad(event: Event): void {
+  const img = event.target as HTMLImageElement | null;
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    photoNaturalSize.value = { width: img.naturalWidth, height: img.naturalHeight };
+  }
+}
+
+interface BboxBoxStyle extends CSSProperties {
+  left: string;
+  top: string;
+  width: string;
+  height: string;
+}
+
+/**
+ * 候选 bbox → DOM 绝对定位样式（DOM 层叠加，无 WebGL）。
+ *
+ * 入参为 SPI 契约的归一化四元组 `[x1, y1, x2, y2]`（0~1）。任何非法形态（缺字段/长度不足/超界/零面积）
+ * 一律返回 `null`，模板据此 **不渲染** 任何框——不允许留一个空白框表示「识别失败」。
+ */
+function bboxStyle(bbox?: readonly number[] | null): BboxBoxStyle | null {
+  if (!Array.isArray(bbox) || bbox.length !== 4) return null;
+  const [x1, y1, x2, y2] = bbox;
+  if (![x1, y1, x2, y2].every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1)) {
+    return null;
+  }
+  const left = Math.min(x1, x2);
+  const top = Math.min(y1, y2);
+  const width = Math.abs(x2 - x1);
+  const height = Math.abs(y2 - y1);
+  if (width <= 0 || height <= 0) return null;
+  return {
+    left: percent(left),
+    top: percent(top),
+    width: percent(width),
+    height: percent(height)
+  };
+}
+
+/** 归一化坐标 → 百分比字符串（保留一位小数，避免 0.44-0.18 的浮点尾巴污染样式字符串）。 */
+function percent(value: number): string {
+  return `${Math.round(value * 1000) / 10}%`;
+}
+
 function applyPreset(preset: {
   name: string;
   category: string;
   expireDays: string;
   seasonal: boolean;
+  iconKey?: string | null;
+  quantity?: number | null;
 }): void {
   itemName.value = preset.name;
   itemCategory.value = preset.category;
   expireDays.value = preset.expireDays;
   seasonal.value = preset.seasonal;
+  iconKey.value = toAcceptedIconKey(preset.iconKey);
+  quantity.value = preset.quantity && preset.quantity > 0 ? String(preset.quantity) : '';
   store.showToast('已填入 AI 识别结果，确认即可入库');
+}
+
+/** 候选图标键 → 可入库的图标键；未收录键返回 null（保持后端既有派生，不污染 icon）。 */
+function toAcceptedIconKey(raw?: string | null): ItemIconKey | null {
+  return isAcceptedItemIconKey(raw) ? (raw!.trim() as ItemIconKey) : null;
+}
+
+/** 点选第 idx 条扫描候选（名称/分类/过期/换季/图标/数量 一并回填，用户后续可手动改）。 */
+function applyCandidate(index: number): void {
+  const candidate = scanCandidates.value[index];
+  if (!candidate) return;
+  activeCandidateIndex.value = index;
+  applyPreset({
+    name: candidate.name,
+    category: candidate.category,
+    expireDays: candidate.suggestedExpireDays ? String(candidate.suggestedExpireDays) : '',
+    seasonal: candidate.seasonal,
+    iconKey: candidate.icon,
+    quantity: candidate.quantity
+  });
 }
 
 async function takeRealPhoto(): Promise<void> {
@@ -117,17 +222,17 @@ async function takeRealPhoto(): Promise<void> {
   if (dataUrl) {
     previewPhotoUrl.value = dataUrl;
     photoLoadFailed.value = false;
+    photoNaturalSize.value = null;
   }
   const aiRes = await store.scanPhotoWithAi(compartmentId.value, itemName.value || '药箱抽屉');
-  const first = aiRes?.candidates[0];
+  const candidates = aiRes?.candidates ?? [];
+  const first = candidates[0];
   if (first) {
-    applyPreset({
-      name: first.name,
-      category: first.category,
-      expireDays: first.suggestedExpireDays ? String(first.suggestedExpireDays) : '',
-      seasonal: first.seasonal
-    });
-    store.showToast(`AI (${aiRes.provider}) 识别到「${first.name}」`);
+    // 真候选入列表（含 bbox）→ 缩略图上渲染框选高亮，同时回填表单
+    scanCandidates.value = candidates;
+    activeCandidateIndex.value = 0;
+    applyCandidate(0);
+    store.showToast(`AI (${aiRes!.provider}) 识别到「${first.name}」`);
     return;
   }
 
@@ -157,6 +262,21 @@ function parseExpireDays(raw: string | number | null | undefined): number | null
   return days >= 1 ? days : null;
 }
 
+/**
+ * 数量解析：空值→ undefined（不传后端，落缺省 1）；非数字/小于 1 → undefined；超上限 → 夹到 999。
+ * 不传时不带字段，旧路径请求体与历史版本逐字节一致。
+ */
+function parseQuantity(raw: string | number | null | undefined): number | undefined {
+  if (raw === null || raw === undefined) return undefined;
+  const normalized = String(raw).trim();
+  if (!normalized) return undefined;
+  const numeric = Number(normalized);
+  if (!Number.isFinite(numeric)) return undefined;
+  const qty = Math.trunc(numeric);
+  if (qty < 1) return undefined;
+  return Math.min(qty, MAX_ITEM_QUANTITY);
+}
+
 function submitForm(): void {
   const name = itemName.value.trim();
   if (!name || !compartmentId.value) return;
@@ -166,13 +286,17 @@ function submitForm(): void {
     name,
     category: itemCategory.value,
     expireDays: parsedDays,
-    seasonal: seasonal.value
+    seasonal: seasonal.value,
+    // 用户在表单里改过的值以输入为准；未选图标/数量就不传，由后端沿用既有派生（零回归）
+    iconKey: iconKey.value ?? undefined,
+    quantity: parseQuantity(quantity.value)
   });
 
   itemName.value = '';
   itemCategory.value = '日用';
   expireDays.value = '';
   seasonal.value = false;
+  resetCandidateState();
   previewPhotoUrl.value = null;
   photoLoadFailed.value = false;
   store.clearAiScanError();
@@ -266,12 +390,68 @@ function submitForm(): void {
           :src="previewPhotoUrl"
           alt="抽屉拍照预览"
           class="w-full h-28 object-cover rounded-xl border border-[#E6E1D8]"
+          @load="onPreviewLoad"
           @error="photoLoadFailed = true"
         />
 
         <div>
-          <div class="text-xs font-medium text-[#756F67] mb-2">点选 AI 自动识别候选结果</div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="text-xs font-medium text-[#756F67] mb-2">
+            {{ scanCandidates.length ? 'AI 识别候选（框选处为识别位置，点选可切换）' : '点选 AI 自动识别候选结果' }}
+          </div>
+
+          <!--
+            真 photo-scan 候选：缩略图 + bbox 框选高亮。
+            框是 DOM 层绝对定位（百分比坐标，零 WebGL），只表达「识别到哪里」，不可点击/拖拽编辑；
+            bbox 缺失或非法时 bboxStyle() 返回 null，模板不渲染任何框（不留空白框）。
+          -->
+          <div
+            v-if="scanCandidates.length"
+            data-testid="ai-candidate-list"
+            class="grid grid-cols-2 gap-2"
+          >
+            <button
+              v-for="(candidate, idx) in scanCandidates"
+              :key="`${candidate.name}-${idx}`"
+              :data-testid="`ai-candidate-${idx}`"
+              type="button"
+              class="text-left rounded-xl border overflow-hidden transition"
+              :class="
+                idx === activeCandidateIndex
+                  ? 'border-[#D46B43] bg-[#FBF0EB]/60'
+                  : 'border-[#EAE5DC] hover:border-[#D46B43] hover:bg-[#FBF0EB]/50'
+              "
+              @click="applyCandidate(idx)"
+            >
+              <div
+                class="relative w-full overflow-hidden bg-[#F3F1EC]"
+                :data-testid="`ai-candidate-${idx}-thumb`"
+                :style="{ aspectRatio: candidateThumbAspect }"
+              >
+                <img
+                  v-if="previewPhotoUrl"
+                  :src="previewPhotoUrl"
+                  alt=""
+                  class="absolute inset-0 w-full h-full object-cover"
+                />
+                <div
+                  v-if="bboxStyle(candidate.bbox)"
+                  :data-testid="`ai-candidate-${idx}-bbox`"
+                  :style="bboxStyle(candidate.bbox)!"
+                  class="absolute border-2 border-[#D46B43] rounded-[3px] shadow-[0_0_0_9999px_rgba(43,40,37,0.28)]"
+                ></div>
+              </div>
+              <div class="p-2">
+                <div class="text-xs font-medium text-[#2B2825] truncate">{{ candidate.name }}</div>
+                <div class="text-[10px] mt-0.5 text-[#756F67] truncate">
+                  {{ candidate.category }} · 置信 {{ Math.round(candidate.confidence * 100) }}%
+                  <span v-if="candidate.quantity > 1"> · ×{{ candidate.quantity }}</span>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <!-- 离线/识别降级时的人工参照预设（与既有行为一致） -->
+          <div v-else class="grid grid-cols-2 gap-2">
             <button
               v-for="(preset, idx) in presets"
               :key="preset.name"
@@ -325,6 +505,56 @@ function submitForm(): void {
                 placeholder="如 15"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-xs focus:outline-none focus:border-[#D46B43]"
               />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-[#756F67] mb-1">数量（可选，默认 1）</label>
+              <input
+                v-model="quantity"
+                data-testid="quantity-input"
+                type="number"
+                min="1"
+                :max="MAX_ITEM_QUANTITY"
+                placeholder="1"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-xs focus:outline-none focus:border-[#D46B43]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium text-[#756F67]">图标（可选，默认按到期自动选）</span>
+              <button
+                v-if="iconKey"
+                type="button"
+                data-testid="icon-reset"
+                class="text-[10px] text-[#AE4722] underline decoration-dotted"
+                @click="iconKey = null"
+              >
+                恢复默认
+              </button>
+            </div>
+            <div data-testid="icon-picker" class="grid grid-cols-10 gap-1">
+              <button
+                v-for="key in ITEM_ICON_WHITELIST"
+                :key="key"
+                :data-testid="`icon-option-${key}`"
+                :title="key"
+                type="button"
+                class="aspect-square rounded-lg border flex items-center justify-center transition"
+                :class="
+                  iconKey === key
+                    ? 'border-[#D46B43] bg-[#FBF0EB] ring-1 ring-[#D46B43]/40'
+                    : 'border-[#EAE5DC] hover:border-[#D46B43]'
+                "
+                @click="iconKey = key"
+              >
+                <span
+                  class="w-4 h-4 flex items-center justify-center"
+                  :style="{ color: ITEM_ICON_REGISTRY[key].color }"
+                  v-html="ITEM_ICON_REGISTRY[key].svg"
+                ></span>
+              </button>
             </div>
           </div>
 

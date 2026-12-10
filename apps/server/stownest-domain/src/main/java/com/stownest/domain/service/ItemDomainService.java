@@ -20,6 +20,7 @@ import com.stownest.domain.mapper.HouseholdMemberMapper;
 import com.stownest.domain.mapper.ItemMapper;
 import com.stownest.domain.mapper.ItemMapper.HybridSearchRow;
 import com.stownest.domain.mapper.RoomMapper;
+import com.stownest.domain.util.ItemIconKeys;
 import com.stownest.domain.util.PgVectorUtils;
 import org.apache.skywalking.apm.toolkit.trace.Tag;
 import org.apache.skywalking.apm.toolkit.trace.Trace;
@@ -44,6 +45,12 @@ import java.util.stream.Collectors;
 public class ItemDomainService {
 
     private static final Logger log = LoggerFactory.getLogger(ItemDomainService.class);
+
+    /** 入库数量缺省值（与 API 契约、{@code items.quantity DEFAULT 1} 一致）。 */
+    public static final int DEFAULT_ITEM_QUANTITY = 1;
+
+    /** 入库数量业务上限（与 {@code CreateItemRequest} 的 {@code @Max} 同源）。 */
+    public static final int MAX_ITEM_QUANTITY = 999;
 
     private final ItemMapper itemMapper;
     private final CompartmentMapper compartmentMapper;
@@ -227,6 +234,9 @@ public class ItemDomainService {
 
     /**
      * 入库新物品。{@code seasonal} 为可空布尔（与 API 契约一致）：null/缺省一律按 {@code false} 落库。
+     *
+     * <p>不传 {@code iconKey}/{@code quantity} 的调用点（旧客户端语义）行为与历史版本逐字节一致：
+     * {@code icon = expireAt ? 'sparkles' : 'package'}、{@code quantity = 1}。
      */
     @Transactional
     public MutationResult createItem(
@@ -239,9 +249,12 @@ public class ItemDomainService {
             LocalDate expireAt,
             Boolean seasonal
     ) {
-        return createItem(householdId, userId, compartmentId, name, category, expireDays, expireAt, seasonal, null);
+        return createItem(householdId, userId, compartmentId, name, category, expireDays, expireAt, seasonal, null, null, null);
     }
 
+    /**
+     * 带照片对象的入库（{@code iconKey}/{@code quantity} 走缺省口径）。
+     */
     @Transactional
     public MutationResult createItem(
             Long householdId,
@@ -253,6 +266,37 @@ public class ItemDomainService {
             LocalDate expireAt,
             Boolean seasonal,
             String photoObjectKey
+    ) {
+        return createItem(householdId, userId, compartmentId, name, category, expireDays, expireAt, seasonal,
+                photoObjectKey, null, null);
+    }
+
+    /**
+     * 入库新物品（含扫描结果字段落库）。
+     *
+     * <p>扫描候选字段口径（P0-1 OBS-1/OBS-2）：
+     * <ul>
+     *   <li>{@code iconKey}：命中 {@link com.stownest.domain.util.ItemIconKeys} 白名单才落库；
+     *       null/空白/未收录键一律回退既有派生规则 {@code expireAt != null ? 'sparkles' : 'package'}，
+     *       不抛异常、不 500（非法值不得阻断入库）；</li>
+     *   <li>{@code quantity}：null/缺省落库 {@value #DEFAULT_ITEM_QUANTITY}；越界值防御性夹到
+     *       [{@value #DEFAULT_ITEM_QUANTITY}, {@value #MAX_ITEM_QUANTITY}]（HTTP 入参越界已由
+     *       {@code @Min/@Max} 提前返回 400，这里的夹取只兜内部调用点，保证 {@code items.quantity} 恒定合法）。</li>
+     * </ul>
+     */
+    @Transactional
+    public MutationResult createItem(
+            Long householdId,
+            Long userId,
+            Long compartmentId,
+            String name,
+            String category,
+            Integer expireDays,
+            LocalDate expireAt,
+            Boolean seasonal,
+            String photoObjectKey,
+            String iconKey,
+            Integer quantity
     ) {
         boolean seasonFlag = Boolean.TRUE.equals(seasonal);
         CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
@@ -269,8 +313,11 @@ public class ItemDomainService {
         item.setCompartmentId(compartmentId);
         item.setName(name.trim());
         item.setCategory(category != null && !category.isBlank() ? category.trim() : (seasonFlag ? "换季" : "日用"));
-        item.setIcon(resolvedExpireAt != null ? "sparkles" : "package");
-        item.setQuantity(1);
+        String whitelistedIcon = ItemIconKeys.normalize(iconKey);
+        item.setIcon(whitelistedIcon != null
+                ? whitelistedIcon
+                : (resolvedExpireAt != null ? "sparkles" : "package"));
+        item.setQuantity(normalizeQuantity(quantity));
         item.setExpireAt(resolvedExpireAt);
         item.setSeasonal(seasonFlag);
         item.setUpdatedBy(userId);
@@ -597,6 +644,14 @@ public class ItemDomainService {
         log.setSummary(summary);
         log.setLocationLabel(loc);
         activityLogMapper.insert(log);
+    }
+
+    /** 数量规范化：null/缺省 → 缺省值；越界 → 夹到 [1, 999]（见 {@code createItem} 口径说明）。 */
+    private static int normalizeQuantity(Integer quantity) {
+        if (quantity == null) {
+            return DEFAULT_ITEM_QUANTITY;
+        }
+        return Math.max(DEFAULT_ITEM_QUANTITY, Math.min(quantity, MAX_ITEM_QUANTITY));
     }
 
     private static ItemDto toDto(ItemEntity it, Map<Long, String> memberNames) {
