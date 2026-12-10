@@ -1,7 +1,10 @@
 package com.stownest.api.sse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -21,6 +24,8 @@ import java.util.concurrent.CopyOnWriteArraySet;
  */
 @Service
 public class HouseholdEventBroker {
+
+    private static final Logger log = LoggerFactory.getLogger(HouseholdEventBroker.class);
 
     public static final long EMITTER_TIMEOUT_MS = 30 * 60 * 1000L;
     public static final int MAX_USER_CONNECTIONS_PER_HOUSEHOLD = 3;
@@ -67,9 +72,13 @@ public class HouseholdEventBroker {
             emitter.send(SseEmitter.event()
                     .name("connected")
                     .data(Map.of("householdId", householdId)));
-        } catch (IOException | IllegalStateException ex) {
+        } catch (AsyncRequestNotUsableException ex) {
+            log.debug("SSE client disconnected before initial event: householdId={}, userId={}", householdId, safeUserId);
             removeEmitter(householdId, userKey, emitter);
-            safeCompleteWithError(emitter, ex);
+        } catch (IOException | IllegalStateException ex) {
+            log.debug("SSE initial send failed, detaching emitter: householdId={}, userId={}, msg={}",
+                    householdId, safeUserId, ex.getMessage());
+            removeEmitter(householdId, userKey, emitter);
         }
         return emitter;
     }
@@ -82,8 +91,13 @@ public class HouseholdEventBroker {
         for (SseEmitter emitter : group) {
             try {
                 emitter.send(SseEmitter.event().name(eventName).data(payload));
+            } catch (AsyncRequestNotUsableException ex) {
+                log.debug("SSE stream unusable during broadcast, detaching silently: householdId={}", householdId);
+                detachDeadEmitter(householdId, group, emitter);
             } catch (IOException | IllegalStateException ex) {
-                cleanupDeadEmitter(householdId, group, emitter);
+                log.debug("SSE broadcast failed on closed emitter, detaching silently: householdId={}, reason={}",
+                        householdId, ex.getMessage());
+                detachDeadEmitter(householdId, group, emitter);
             }
         }
     }
@@ -99,8 +113,13 @@ public class HouseholdEventBroker {
             for (SseEmitter emitter : group) {
                 try {
                     emitter.send(SseEmitter.event().comment("heartbeat"));
+                } catch (AsyncRequestNotUsableException ex) {
+                    log.debug("SSE stream unusable during heartbeat, detaching silently: householdId={}", householdId);
+                    detachDeadEmitter(householdId, group, emitter);
                 } catch (IOException | IllegalStateException ex) {
-                    cleanupDeadEmitter(householdId, group, emitter);
+                    log.debug("SSE heartbeat failed on dead emitter, detaching silently: householdId={}, reason={}",
+                            householdId, ex.getMessage());
+                    detachDeadEmitter(householdId, group, emitter);
                 }
             }
         }
@@ -143,8 +162,11 @@ public class HouseholdEventBroker {
         }
     }
 
-    private void cleanupDeadEmitter(Long householdId, Set<SseEmitter> group, SseEmitter emitter) {
+    private void detachDeadEmitter(Long householdId, Set<SseEmitter> group, SseEmitter emitter) {
         group.remove(emitter);
+        if (group.isEmpty()) {
+            channels.remove(householdId, group);
+        }
         for (Map.Entry<ChannelUserKey, Deque<SseEmitter>> entry : userStreams.entrySet()) {
             if (!householdId.equals(entry.getKey().householdId())) {
                 continue;
@@ -157,20 +179,13 @@ public class HouseholdEventBroker {
                 }
             }
         }
-        safeComplete(emitter);
     }
 
     private static void safeComplete(SseEmitter emitter) {
         try {
             emitter.complete();
-        } catch (Exception ignored) {
-        }
-    }
-
-    private static void safeCompleteWithError(SseEmitter emitter, Throwable ex) {
-        try {
-            emitter.completeWithError(ex);
-        } catch (Exception ignored) {
+        } catch (Exception ex) {
+            log.debug("Ignoring exception while completing evicted SSE emitter: {}", ex.getMessage());
         }
     }
 }
