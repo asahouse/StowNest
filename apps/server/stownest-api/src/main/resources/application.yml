@@ -54,6 +54,10 @@ stownest:
     mode: ${STOWNEST_AI_MODE:mock}
     provider: ${STOWNEST_AI_PROVIDER:dashscope}
     embedding-dimensions: ${STOWNEST_AI_EMBEDDING_DIM:1024}
+  # SSE 心跳（具名事件 `heartbeat`，默认 25s）：全局唯一真值，客户端看门狗默认 45s（= 25s × 1.8）。
+  # 改这里必须同时看 apps/mobile/src/services/sseWatchdog.ts，耦合断言见 tests/e2e/scripts/assert-sse-coupling.mjs。
+  sse:
+    heartbeat-ms: ${STOWNEST_SSE_HEARTBEAT_MS:25000}
   rate-limit:
     enabled: ${STOWNEST_RATE_LIMIT_ENABLED:true}
     login-ip-limit: ${STOWNEST_LOGIN_IP_LIMIT:20}
