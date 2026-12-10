@@ -132,8 +132,23 @@ erDiagram
 | `member_remove` | `DELETE /households/{id}/members/{memberUserId}` | `家庭管理 · 成员` | 管理员/屋主移除成员 |
 | `member_leave` | `POST /households/{id}/leave` | `家庭管理 · 成员` | 成员主动退出 |
 | `owner_transfer` | `POST /households/{id}/transfer-owner` | `家庭管理 · 屋企设置` | 屋主转让（原屋主降为 `ADMIN`） |
-| `household_dissolve` | `DELETE /households/{id}` | `家庭管理 · 屋企设置` | 解散屋企，`DELETE` 前先落审计 |
+| `household_dissolve` | `DELETE /households/{id}` | `家庭管理 · 屋企设置` | 解散屋企，`DELETE` 前先落审计（**见下方「解散审计的持久化限制」**） |
 | `invite_redeem` | `POST /households/join` | `家庭管理 · 邀请码` | 邀请码兑换成功 |
 
 迁移说明：`V6__household_invite_revocation.sql` 只新增一列 `household_invites.revoked_at TIMESTAMPTZ`（可空）与一个
 `(household_id, revoked_at, expires_at)` 索引，用于撤销状态；不新增表、不留 V1~V5 空洞。
+
+### 3.1 解散审计的持久化限制（已知边界，非本包回归）
+
+`activity_logs.household_id` 自 `V1__init_schema.sql` 起即为
+`BIGINT NOT NULL REFERENCES households(id) ON DELETE CASCADE`。因此 `dissolveHousehold` 虽然在
+`DELETE` 之前按约定插入 `action_type = 'household_dissolve'` 的审计行，但随后删除屋企会把这行**同事务级联删除**：
+解散动作**执行过写审计**，却不会留下可供事后取证的记录（`HouseholdLifecycleIT#dissolveRequiresExactNameAndRevokesAllAccess`
+以 `COUNT(*) = 0` 显式锁定该现状，避免被误判为「有留痕」）。
+
+`member_remove` / `member_leave` / `owner_transfer` / `invite_redeem` 四类动作的审计行不受影响，随屋企存活期持久保留。
+
+若 PO 要求「解散后仍可倒查」，最小改动是新增一笔迁移（例如 `V7`）：
+`ALTER TABLE activity_logs ALTER COLUMN household_id DROP NOT NULL;` +
+`DROP CONSTRAINT` / `ADD CONSTRAINT ... ON DELETE SET NULL`，并在 `recordLog` 中支持 `household_id = NULL`；
+或单独建 `household_dissolution_audits` 表。本包按「不擅自改 V1~V5、不新增计划外迁移」约束，仅记录为遗留项。
