@@ -307,10 +307,6 @@ public class ItemDomainService {
                 ? mediaAssetDomainService.confirmAndBindToItem(householdId, itemId, newPhotoObjectKey)
                 : MediaAssetDomainService.normalizeAndVerifyHouseholdKey(householdId, newPhotoObjectKey);
 
-        if (mediaAssetDomainService != null && oldPhotoUrl != null && !oldPhotoUrl.isBlank() && !oldPhotoUrl.equals(confirmedKey)) {
-            mediaAssetDomainService.markItemMediaDeleted(householdId, itemId, oldPhotoUrl);
-        }
-
         int currentVer = item.getVersion() == null ? 1 : item.getVersion();
         Instant now = Instant.now();
         int updated = itemMapper.update(
@@ -328,6 +324,12 @@ public class ItemDomainService {
             throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
         }
 
+        // 乐观锁通过后再淘汰旧图：仅按旧 object_key 单行置 DELETED，并清理该物品残留绑定，
+        // 刚转正的 confirmedKey 始终保持 ACTIVE（换图不再误删新图台账、不再触发 72h 物理删除）。
+        if (mediaAssetDomainService != null) {
+            retirePreviousPhoto(householdId, itemId, oldPhotoUrl, confirmedKey);
+        }
+
         item.setPhotoUrl(confirmedKey);
         item.setUpdatedBy(userId);
         item.setUpdatedAt(now);
@@ -340,6 +342,13 @@ public class ItemDomainService {
         recordLog(householdId, userId, actorName, "UPDATE", summary, resolveLocationLabel(comp));
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
+    }
+
+    private void retirePreviousPhoto(Long householdId, Long itemId, String oldPhotoUrl, String confirmedKey) {
+        if (oldPhotoUrl != null && !oldPhotoUrl.isBlank() && !oldPhotoUrl.equals(confirmedKey)) {
+            mediaAssetDomainService.markObjectDeleted(householdId, oldPhotoUrl);
+        }
+        mediaAssetDomainService.markItemMediaDeletedExcluding(householdId, itemId, confirmedKey);
     }
 
     @Transactional
