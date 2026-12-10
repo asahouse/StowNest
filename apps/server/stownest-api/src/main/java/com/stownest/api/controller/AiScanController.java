@@ -10,6 +10,7 @@ import com.stownest.auth.service.RedisRateLimitService.AiQuotaDecision;
 import com.stownest.auth.service.RedisRateLimitService.AiQuotaStatus;
 import com.stownest.common.api.ApiResponse;
 import com.stownest.common.context.HouseholdContext;
+import com.stownest.common.exception.BizException;
 import com.stownest.common.exception.ErrorCode;
 import com.stownest.common.exception.RateLimitException;
 import com.stownest.common.security.HouseholdRole;
@@ -19,6 +20,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.apache.skywalking.apm.toolkit.trace.Trace;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,6 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/households/{householdId}/ai")
 public class AiScanController {
+
+    private static final Logger log = LoggerFactory.getLogger(AiScanController.class);
 
     private final VisionScanPort visionScanPort;
     private final StowNestMetrics metrics;
@@ -103,7 +108,7 @@ public class AiScanController {
                 body.imageUrl(),
                 body.hintText()
         );
-        PhotoScanResult result = visionScanPort.scanCompartmentPhoto(req);
+        PhotoScanResult result = callVisionProvider(req);
         long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
         metrics.recordAiScan(result.provider(), elapsedMs);
 
@@ -111,5 +116,30 @@ public class AiScanController {
                 .header("X-RateLimit-Remaining", String.valueOf(decision.minuteRemaining()))
                 .header("X-RateLimit-Daily-Remaining", String.valueOf(decision.dailyRemaining()))
                 .body(ApiResponse.ok(result));
+    }
+
+    /**
+     * 经 SPI 单一接缝调用视觉供应商，并把「未配置供应商 / 供应商不可达」收敛为契约内的降级响应。
+     *
+     * <p>为什么在这里兜：{@code 04-api-contract} 与前端的降级分支（{@code PhotoScanModal} 的
+     * {@code service_unavailable}）约定的语义是 {@code 503 AI_SERVICE_UNAVAILABLE}。若让供应商异常裸奔到
+     * {@code GlobalExceptionHandler} 的兜底分支，客户端会收到 {@code 500 INTERNAL_ERROR}（用户看到「系统繁忙」
+     * 而不是「AI 暂不可用，可手动录入」），且日志会整段打印供应商堆栈。
+     *
+     * <p>日志只记录适配器名与异常类型名，不回显供应商原始异常消息：真实供应商的异常串里常带端点 URL、
+     * 请求 ID，个别 SDK 甚至会把密钥拼进 message，落盘即泄密。
+     */
+    private PhotoScanResult callVisionProvider(PhotoScanRequest req) {
+        try {
+            return visionScanPort.scanCompartmentPhoto(req);
+        } catch (BizException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            log.warn("AI vision scan failed on SPI seam: adapter={} cause={} -> 503 AI_SERVICE_UNAVAILABLE",
+                    visionScanPort.getClass().getSimpleName(), ex.getClass().getName());
+            throw new BizException(
+                    ErrorCode.AI_SERVICE_UNAVAILABLE,
+                    ErrorCode.AI_SERVICE_UNAVAILABLE.defaultMessage());
+        }
     }
 }
