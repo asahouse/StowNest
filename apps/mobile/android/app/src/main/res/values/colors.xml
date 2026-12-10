@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lane D 冻结色板（与 capacitor.config.ts 的 iconColor #D46B43、SVG 美术资产同源） -->
+<resources>
+    <color name="colorPrimary">#D46B43</color>
+    <color name="colorPrimaryDark">#B95631</color>
+    <color name="colorAccent">#E68A66</color>
+    <color name="splash_background">#FAF7F2</color>
+</resources>

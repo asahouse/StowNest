@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source: Lane D Android art kit ic_launcher_foreground.svg (SVG -> Android VectorDrawable, geometry/colors preserved) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+    <path
+        android:pathData="M216 106L311.3 161V271L216 326L120.7 271V161L216 106Z"
+        android:fillColor="#FAF7F2"
+        android:strokeColor="#D1C9BC"
+        android:strokeWidth="4"
+        android:strokeLineJoin="round"
+        />
+    <path
+        android:pathData="M216 106L311.3 161L216 216L120.7 161L216 106Z"
+        android:fillColor="#EFEAE0"
+        />
+    <path
+        android:pathData="M216 216L311.3 161V271L216 326V216Z"
+        android:fillColor="#DFC49D"
+        />
+    <path
+        android:pathData="M120.7 161L216 216V326L120.7 271V161Z"
+        android:fillColor="#EFE8DC"
+        />
+    <path
+        android:pathData="M216 106L311.3 161L216 216L120.7 161"
+        android:strokeColor="#FAF7F2"
+        android:strokeWidth="2.5"
+        android:strokeLineJoin="round"
+        />
+    <path
+        android:pathData="M232 240L294 204V240L232 276V240Z"
+        android:fillColor="#8C6E4A"
+        />
+    <path
+        android:pathData="M232 240L294 204L312 214.4L250 250.4L232 240Z"
+        android:fillColor="#E68A66"
+        />
+    <path
+        android:pathData="M232 240L250 250.4V286.4L232 276V240Z"
+        android:fillColor="#B95631"
+        />
+    <path
+        android:pathData="M250 250.4L312 214.4V250.4L250 286.4V250.4Z"
+        android:fillColor="#D46B43"
+        />
+    <path
+        android:pathData="M270 256.8L292 244"
+        android:strokeColor="#FFF7F2"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        />
+</vector>
