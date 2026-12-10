@@ -12,7 +12,11 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "cap:add:android": "npx cap add android",
-    "cap:sync": "npx cap sync"
+    "cap:sync": "npx cap sync",
+    "build:android": "vite build --mode android",
+    "build:android:release": "vite build --mode android-release",
+    "android:assemble:debug": "node scripts/android-build.mjs --variant debug",
+    "android:assemble:release": "node scripts/android-build.mjs --variant release"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",

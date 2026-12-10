@@ -1,5 +1,51 @@
 apply plugin: 'com.android.application'
 
+// ---------------------------------------------------------------------------
+// Release 签名配置（口令与 keystore 永不入库）
+// 取值顺序：Gradle 属性（-P 或 ~/.gradle/gradle.properties） > 环境变量，
+// 四个键：STOWNEST_KEYSTORE_FILE / STOWNEST_KEYSTORE_PASSWORD /
+//         STOWNEST_KEYSTORE_ALIAS / STOWNEST_KEYSTORE_ALIAS_PASSWORD
+// ---------------------------------------------------------------------------
+def signingValue = { String key ->
+    def value = project.findProperty(key)
+    if (value == null || value.toString().trim().isEmpty()) {
+        value = System.getenv(key)
+    }
+    return (value == null || value.toString().trim().isEmpty()) ? null : value.toString().trim()
+}
+
+def releaseKeystoreFile = signingValue('STOWNEST_KEYSTORE_FILE')
+def releaseKeystorePassword = signingValue('STOWNEST_KEYSTORE_PASSWORD')
+def releaseKeyAlias = signingValue('STOWNEST_KEYSTORE_ALIAS')
+def releaseKeyPassword = signingValue('STOWNEST_KEYSTORE_ALIAS_PASSWORD')
+
+def missingSigningKeys = [
+    'STOWNEST_KEYSTORE_FILE': releaseKeystoreFile,
+    'STOWNEST_KEYSTORE_PASSWORD': releaseKeystorePassword,
+    'STOWNEST_KEYSTORE_ALIAS': releaseKeyAlias,
+    'STOWNEST_KEYSTORE_ALIAS_PASSWORD': releaseKeyPassword
+].findAll { key, value -> value == null }.keySet()
+
+def hasReleaseSigning = missingSigningKeys.isEmpty()
+
+// 缺签名时必须显式失败：release 产物绝不能静默回落到 debug key 签名。
+gradle.taskGraph.whenReady { graph ->
+    def releasePackagingTasks = graph.allTasks.findAll { task ->
+        def name = task.name.toLowerCase()
+        name.contains('release') &&
+            (name.startsWith('assemble') || name.startsWith('bundle') ||
+                name.startsWith('package') || name.startsWith('install'))
+    }.collect { it.path }
+    if (!hasReleaseSigning && !releasePackagingTasks.isEmpty()) {
+        throw new GradleException(
+            "release 构建缺少签名配置，已中止（不会回落 debug key）。缺少: ${missingSigningKeys.join(', ')}。" +
+                " 生成 keystore: keytool -genkeypair -v -keystore <path>.jks -alias stownest -keyalg RSA -keysize 4096 -validity 10000" +
+                " 然后通过 ~/.gradle/gradle.properties 或环境变量提供上述四个 STOWNEST_KEYSTORE_* 键。" +
+                " 详见 apps/mobile/android/README.md。"
+        )
+    }
+}
+
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
@@ -25,10 +71,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    buildFeatures {
+        // MainActivity 的 WebView 调试开关依赖 BuildConfig.DEBUG（release 恒 false）。
+        buildConfig = true
+    }
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseKeystoreFile)
+                storePassword releaseKeystorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

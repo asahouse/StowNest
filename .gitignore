@@ -15,6 +15,8 @@ desktop.ini
 !apps/mobile/.env.development
 !apps/mobile/.env.staging
 !apps/mobile/.env.production
+!apps/mobile/.env.android
+!apps/mobile/.env.android-release
 *.keystore
 *.jks
 *.p12
