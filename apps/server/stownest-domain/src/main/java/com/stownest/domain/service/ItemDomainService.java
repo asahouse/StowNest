@@ -12,25 +12,38 @@ import com.stownest.domain.entity.FurnitureEntity;
 import com.stownest.domain.entity.HouseholdMemberEntity;
 import com.stownest.domain.entity.ItemEntity;
 import com.stownest.domain.entity.RoomEntity;
+import com.stownest.domain.event.ItemEmbeddingRequestedEvent;
 import com.stownest.domain.mapper.ActivityLogMapper;
 import com.stownest.domain.mapper.CompartmentMapper;
 import com.stownest.domain.mapper.FurnitureMapper;
 import com.stownest.domain.mapper.HouseholdMemberMapper;
 import com.stownest.domain.mapper.ItemMapper;
+import com.stownest.domain.mapper.ItemMapper.HybridSearchRow;
 import com.stownest.domain.mapper.RoomMapper;
+import com.stownest.domain.util.PgVectorUtils;
 import org.apache.skywalking.apm.toolkit.trace.Tag;
 import org.apache.skywalking.apm.toolkit.trace.Trace;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
 public class ItemDomainService {
+
+    private static final Logger log = LoggerFactory.getLogger(ItemDomainService.class);
 
     private final ItemMapper itemMapper;
     private final CompartmentMapper compartmentMapper;
@@ -40,6 +53,8 @@ public class ItemDomainService {
     private final ActivityLogMapper activityLogMapper;
     private final SpaceDomainService spaceDomainService;
     private final EmbeddingPort embeddingPort;
+    private final ApplicationEventPublisher eventPublisher;
+    private final TransactionTemplate readOnlyTxTemplate;
 
     public ItemDomainService(
             ItemMapper itemMapper,
@@ -51,6 +66,33 @@ public class ItemDomainService {
             SpaceDomainService spaceDomainService,
             EmbeddingPort embeddingPort
     ) {
+        this(
+                itemMapper,
+                compartmentMapper,
+                furnitureMapper,
+                roomMapper,
+                householdMemberMapper,
+                activityLogMapper,
+                spaceDomainService,
+                embeddingPort,
+                null,
+                null
+        );
+    }
+
+    @Autowired
+    public ItemDomainService(
+            ItemMapper itemMapper,
+            CompartmentMapper compartmentMapper,
+            FurnitureMapper furnitureMapper,
+            RoomMapper roomMapper,
+            HouseholdMemberMapper householdMemberMapper,
+            ActivityLogMapper activityLogMapper,
+            SpaceDomainService spaceDomainService,
+            EmbeddingPort embeddingPort,
+            @Autowired(required = false) ApplicationEventPublisher eventPublisher,
+            @Autowired(required = false) PlatformTransactionManager transactionManager
+    ) {
         this.itemMapper = itemMapper;
         this.compartmentMapper = compartmentMapper;
         this.furnitureMapper = furnitureMapper;
@@ -59,6 +101,15 @@ public class ItemDomainService {
         this.activityLogMapper = activityLogMapper;
         this.spaceDomainService = spaceDomainService;
         this.embeddingPort = embeddingPort;
+        this.eventPublisher = eventPublisher;
+        if (transactionManager != null) {
+            TransactionTemplate tpl = new TransactionTemplate(transactionManager);
+            tpl.setReadOnly(true);
+            tpl.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
+            this.readOnlyTxTemplate = tpl;
+        } else {
+            this.readOnlyTxTemplate = null;
+        }
     }
 
     public record SearchHitDto(
@@ -104,37 +155,43 @@ public class ItemDomainService {
     @Trace(operationName = "DomainHybridSearch")
     @Tag(key = "householdId", value = "arg[0]")
     public List<SearchHitDto> searchItems(Long householdId, String query) {
-        var emb = embeddingPort.embedText(householdId, query);
-        String vectorLiteral = toPgVectorLiteral(emb.vector());
-        List<ItemEntity> hits = itemMapper.hybridSearch(householdId, query.trim(), vectorLiteral, 20);
-        if (hits.isEmpty()) {
+        if (query == null || query.isBlank()) {
             return List.of();
         }
-        Map<Long, CompartmentEntity> compMap = compartmentMapper.selectList(
-                new LambdaQueryWrapper<CompartmentEntity>().eq(CompartmentEntity::getHouseholdId, householdId)
-        ).stream().collect(Collectors.toMap(CompartmentEntity::getId, c -> c));
-        Map<Long, FurnitureEntity> furMap = furnitureMapper.selectList(
-                new LambdaQueryWrapper<FurnitureEntity>().eq(FurnitureEntity::getHouseholdId, householdId)
-        ).stream().collect(Collectors.toMap(FurnitureEntity::getId, f -> f));
-        Map<Long, RoomEntity> roomMap = roomMapper.selectList(
-                new LambdaQueryWrapper<RoomEntity>().eq(RoomEntity::getHouseholdId, householdId)
-        ).stream().collect(Collectors.toMap(RoomEntity::getId, r -> r));
+        String trimmed = query.trim();
+        String vectorLiteral = resolveSearchVectorLiteral(householdId, trimmed);
+        List<HybridSearchRow> rows = readOnlyTxTemplate != null
+                ? readOnlyTxTemplate.execute(status -> executeHybridSearch(householdId, trimmed, vectorLiteral))
+                : executeHybridSearch(householdId, trimmed, vectorLiteral);
+        if (rows == null || rows.isEmpty()) {
+            return List.of();
+        }
+        return rows.stream().map(row -> new SearchHitDto(
+                String.valueOf(row.getId()),
+                String.valueOf(row.getCompartmentId()),
+                row.getName(),
+                row.getCategory(),
+                row.getExpireAt(),
+                Boolean.TRUE.equals(row.getSeasonal()),
+                row.getRoomName() != null ? row.getRoomName() : "",
+                row.getFurnitureName() != null ? row.getFurnitureName() : ""
+        )).toList();
+    }
 
-        return hits.stream().map(it -> {
-            CompartmentEntity comp = compMap.get(it.getCompartmentId());
-            FurnitureEntity fur = comp != null ? furMap.get(comp.getFurnitureId()) : null;
-            RoomEntity room = fur != null ? roomMap.get(fur.getRoomId()) : null;
-            return new SearchHitDto(
-                    String.valueOf(it.getId()),
-                    String.valueOf(it.getCompartmentId()),
-                    it.getName(),
-                    it.getCategory(),
-                    it.getExpireAt(),
-                    Boolean.TRUE.equals(it.getSeasonal()),
-                    room != null ? room.getName() : "",
-                    fur != null ? fur.getShortName() : ""
-            );
-        }).toList();
+    private String resolveSearchVectorLiteral(Long householdId, String query) {
+        try {
+            var emb = embeddingPort.embedText(householdId, query);
+            return emb != null ? PgVectorUtils.toPgVectorLiteral(emb.vector()) : null;
+        } catch (Exception ex) {
+            log.warn("Embedding failed for search query in household {}, falling back to keyword-only search: {}",
+                    householdId, ex.getMessage());
+            return null;
+        }
+    }
+
+    private List<HybridSearchRow> executeHybridSearch(Long householdId, String query, String vectorLiteral) {
+        itemMapper.enableHnswIterativeScan();
+        return itemMapper.hybridSearch(householdId, query, vectorLiteral, 20);
     }
 
     @Transactional
@@ -170,8 +227,7 @@ public class ItemDomainService {
         item.setVersion(1);
         itemMapper.insert(item);
 
-        var emb = embeddingPort.embedText(householdId, item.getName() + " " + item.getCategory());
-        itemMapper.updateEmbedding(item.getId(), householdId, toPgVectorLiteral(emb.vector()));
+        publishEmbeddingRequest(householdId, item);
 
         Map<Long, String> memberNames = loadMemberNames(householdId);
         String actorName = memberNames.getOrDefault(userId, "我");
@@ -181,6 +237,88 @@ public class ItemDomainService {
         recordLog(householdId, userId, actorName, "ADD", summary, locationLabel);
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
+    }
+
+    @Transactional
+    public MutationResult updateItem(
+            Long householdId,
+            Long itemId,
+            Long userId,
+            String name,
+            String category,
+            LocalDate expireAt,
+            Boolean seasonal,
+            Long compartmentId,
+            Integer expectedVersion
+    ) {
+        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        int currentVer = item.getVersion() == null ? 1 : item.getVersion();
+        if (expectedVersion != null && !expectedVersion.equals(currentVer)) {
+            throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
+        }
+
+        Long targetCompId = compartmentId != null ? compartmentId : item.getCompartmentId();
+        CompartmentEntity comp = compartmentMapper.selectById(targetCompId);
+        if (comp == null || !householdId.equals(comp.getHouseholdId())) {
+            throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
+        }
+
+        String nextName = (name != null && !name.isBlank()) ? name.trim() : item.getName();
+        String nextCategory = (category != null && !category.isBlank()) ? category.trim() : item.getCategory();
+        boolean nextSeasonal = seasonal != null ? seasonal : Boolean.TRUE.equals(item.getSeasonal());
+        boolean textChanged = !Objects.equals(nextName, item.getName()) || !Objects.equals(nextCategory, item.getCategory());
+        Instant now = Instant.now();
+
+        LambdaUpdateWrapper<ItemEntity> uw = new LambdaUpdateWrapper<ItemEntity>()
+                .eq(ItemEntity::getId, itemId)
+                .eq(ItemEntity::getHouseholdId, householdId)
+                .eq(ItemEntity::getVersion, currentVer)
+                .set(ItemEntity::getName, nextName)
+                .set(ItemEntity::getCategory, nextCategory)
+                .set(ItemEntity::getCompartmentId, targetCompId)
+                .set(ItemEntity::getExpireAt, expireAt)
+                .set(ItemEntity::getSeasonal, nextSeasonal)
+                .set(ItemEntity::getUpdatedBy, userId)
+                .set(ItemEntity::getUpdatedAt, now)
+                .set(ItemEntity::getVersion, currentVer + 1);
+        if (textChanged) {
+            uw.set(ItemEntity::getEmbeddingModelVersion, null);
+        }
+
+        int updated = itemMapper.update(null, uw);
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
+        }
+
+        item.setName(nextName);
+        item.setCategory(nextCategory);
+        item.setCompartmentId(targetCompId);
+        item.setExpireAt(expireAt);
+        item.setSeasonal(nextSeasonal);
+        item.setUpdatedBy(userId);
+        item.setUpdatedAt(now);
+        item.setVersion(currentVer + 1);
+
+        if (textChanged) {
+            publishEmbeddingRequest(householdId, item);
+        }
+
+        Map<Long, String> memberNames = loadMemberNames(householdId);
+        String actorName = memberNames.getOrDefault(userId, "我");
+        String summary = "更新了「" + item.getName() + "」";
+        recordLog(householdId, userId, actorName, "UPDATE", summary, resolveLocationLabel(comp));
+        int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
+        return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
+    }
+
+    private void publishEmbeddingRequest(Long householdId, ItemEntity item) {
+        if (eventPublisher != null && item.getId() != null) {
+            eventPublisher.publishEvent(new ItemEmbeddingRequestedEvent(
+                    householdId,
+                    item.getId(),
+                    item.getName() + " " + item.getCategory()
+            ));
+        }
     }
 
     @Transactional
@@ -334,17 +472,5 @@ public class ItemDomainService {
                 memberNames.getOrDefault(it.getUpdatedBy(), "成员"),
                 it.getVersion() == null ? 1 : it.getVersion()
         );
-    }
-
-    private static String toPgVectorLiteral(float[] vec) {
-        if (vec == null || vec.length == 0) return null;
-        StringBuilder sb = new StringBuilder(vec.length * 8);
-        sb.append('[');
-        for (int i = 0; i < vec.length; i++) {
-            if (i > 0) sb.append(',');
-            sb.append(vec[i]);
-        }
-        sb.append(']');
-        return sb.toString();
     }
 }
