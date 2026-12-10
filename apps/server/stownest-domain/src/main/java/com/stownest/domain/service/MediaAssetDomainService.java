@@ -120,40 +120,63 @@ public class MediaAssetDomainService {
         return targetKey;
     }
 
+    /**
+     * 删物语义：该物品绑定的全部活跃媒体均置 DELETED（含 photo_url 对应的那一行）。
+     * 换图请用 {@link #markObjectDeleted(Long, String)}；切勿用本方法，否则会误删刚转正的新图。
+     */
     public void markItemMediaDeleted(Long householdId, Long itemId, String rawObjectKey) {
         Instant now = Instant.now();
         if (rawObjectKey != null && !rawObjectKey.isBlank()) {
-            String safeKey = normalizeAndVerifyHouseholdKey(householdId, rawObjectKey);
-            int updated = mediaAssetMapper.update(
-                    null,
-                    new LambdaUpdateWrapper<MediaAssetEntity>()
-                            .eq(MediaAssetEntity::getHouseholdId, householdId)
-                            .eq(MediaAssetEntity::getObjectKey, safeKey)
-                            .ne(MediaAssetEntity::getStatus, STATUS_DELETED)
-                            .set(MediaAssetEntity::getStatus, STATUS_DELETED)
-                            .set(MediaAssetEntity::getDeletedAt, now)
-            );
-            if (updated == 0 && mediaAssetMapper.findByObjectKey(safeKey) == null) {
-                MediaAssetEntity tombstone = new MediaAssetEntity();
-                tombstone.setObjectKey(safeKey);
-                tombstone.setHouseholdId(householdId);
-                tombstone.setRefItemId(itemId);
-                tombstone.setStatus(STATUS_DELETED);
-                tombstone.setCreatedAt(now);
-                tombstone.setDeletedAt(now);
-                mediaAssetMapper.insert(tombstone);
-            }
+            softDeleteObjectKey(householdId, itemId, rawObjectKey, now);
         }
         if (itemId != null) {
-            mediaAssetMapper.update(
-                    null,
-                    new LambdaUpdateWrapper<MediaAssetEntity>()
-                            .eq(MediaAssetEntity::getHouseholdId, householdId)
-                            .eq(MediaAssetEntity::getRefItemId, itemId)
-                            .ne(MediaAssetEntity::getStatus, STATUS_DELETED)
-                            .set(MediaAssetEntity::getStatus, STATUS_DELETED)
-                            .set(MediaAssetEntity::getDeletedAt, now)
-            );
+            // 删物语义：该物品绑定的全部活跃媒体一并淘汰
+            mediaAssetMapper.markItemMediaDeleted(householdId, itemId, now);
+        }
+    }
+
+    /**
+     * 换图语义：只淘汰旧图单行，不影响同一物品新绑定的图片。
+     * 旧图台账不存在时补一条 DELETED tombstone，交由 72h GC 物理清理。
+     */
+    public void markObjectDeleted(Long householdId, String rawObjectKey) {
+        softDeleteObjectKey(householdId, null, rawObjectKey, Instant.now());
+    }
+
+    /**
+     * 换图收尾：淘汰该物品除 {@code keepObjectKey}（刚转正的新图）之外的全部活跃绑定媒体，
+     * 保证新图始终为 ACTIVE。
+     */
+    public void markItemMediaDeletedExcluding(Long householdId, Long itemId, String keepObjectKey) {
+        if (itemId == null) {
+            return;
+        }
+        Instant now = Instant.now();
+        if (keepObjectKey == null || keepObjectKey.isBlank()) {
+            // 防御：无保留对象时不猜测要删哪些行（误删新图代价远高于漏删）
+            log.warn("Skip media exclusion sweep for item {}: keepObjectKey is blank", itemId);
+            return;
+        }
+        String keepKey = normalizeAndVerifyHouseholdKey(householdId, keepObjectKey);
+        mediaAssetMapper.markItemMediaDeletedExcluding(householdId, itemId, keepKey, now);
+    }
+
+    private void softDeleteObjectKey(Long householdId, Long itemId, String rawObjectKey, Instant now) {
+        if (rawObjectKey == null || rawObjectKey.isBlank()) {
+            // 边界：无旧图时不做任何删除，也不报错
+            return;
+        }
+        String safeKey = normalizeAndVerifyHouseholdKey(householdId, rawObjectKey);
+        int updated = mediaAssetMapper.markObjectDeleted(householdId, safeKey, now);
+        if (updated == 0 && mediaAssetMapper.findByObjectKey(safeKey) == null) {
+            MediaAssetEntity tombstone = new MediaAssetEntity();
+            tombstone.setObjectKey(safeKey);
+            tombstone.setHouseholdId(householdId);
+            tombstone.setRefItemId(itemId);
+            tombstone.setStatus(STATUS_DELETED);
+            tombstone.setCreatedAt(now);
+            tombstone.setDeletedAt(now);
+            mediaAssetMapper.insert(tombstone);
         }
     }
 

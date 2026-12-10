@@ -85,6 +85,104 @@ class MediaLifecycleAndGcTest {
     }
 
     @Test
+    void replacePhotoKeepsNewlyBoundObjectActiveAndSoftDeletesOnlyPreviousPhoto() {
+        InMemoryMediaAssetLedger ledger = new InMemoryMediaAssetLedger();
+        MediaAssetDomainService service = new MediaAssetDomainService(ledger.mapper(), mock(MediaObjectStoragePort.class));
+        String oldKey = "confirmed/households/1001/202611/uuid-old-lamp.jpg";
+        String newKey = "confirmed/households/1001/202612/uuid-new-lamp.jpg";
+        ledger.seed(oldKey, 1001L, 88L, MediaAssetDomainService.STATUS_ACTIVE);
+
+        // 1. 新图转正绑定到同一物品（P1 回归：随后淘汰旧图不得把新图也置 DELETED）
+        assertThat(service.confirmAndBindToItem(1001L, 88L, newKey)).isEqualTo(newKey);
+        assertThat(ledger.status(newKey)).isEqualTo(MediaAssetDomainService.STATUS_ACTIVE);
+
+        service.markObjectDeleted(1001L, oldKey);
+        service.markItemMediaDeletedExcluding(1001L, 88L, newKey);
+
+        // 2. 旧图 DELETED，新图仍为 ACTIVE
+        assertThat(ledger.status(oldKey)).isEqualTo(MediaAssetDomainService.STATUS_DELETED);
+        assertThat(ledger.deletedAt(oldKey)).isNotNull();
+        assertThat(ledger.status(newKey)).isEqualTo(MediaAssetDomainService.STATUS_ACTIVE);
+        assertThat(ledger.deletedAt(newKey)).isNull();
+
+        // 3. verifyReadable 行为：新图可读，旧图 404
+        assertThat(service.verifyReadable(1001L, newKey)).isEqualTo(newKey);
+        assertThatThrownBy(() -> service.verifyReadable(1001L, oldKey))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    @Test
+    void excludingSweepSoftDeletesStaleItemBindingsButKeepsCurrentPhotoActive() {
+        InMemoryMediaAssetLedger ledger = new InMemoryMediaAssetLedger();
+        MediaAssetDomainService service = new MediaAssetDomainService(ledger.mapper(), mock(MediaObjectStoragePort.class));
+        String keepKey = "confirmed/households/1001/202612/uuid-keep.jpg";
+        String staleKey = "confirmed/households/1001/202611/uuid-stale.jpg";
+        String otherItemKey = "confirmed/households/1001/202611/uuid-other-item.jpg";
+        ledger.seed(keepKey, 1001L, 88L, MediaAssetDomainService.STATUS_ACTIVE);
+        ledger.seed(staleKey, 1001L, 88L, MediaAssetDomainService.STATUS_ACTIVE);
+        ledger.seed(otherItemKey, 1001L, 99L, MediaAssetDomainService.STATUS_ACTIVE);
+
+        service.markItemMediaDeletedExcluding(1001L, 88L, keepKey);
+
+        assertThat(ledger.status(keepKey)).isEqualTo(MediaAssetDomainService.STATUS_ACTIVE);
+        assertThat(ledger.status(staleKey)).isEqualTo(MediaAssetDomainService.STATUS_DELETED);
+        // 其它物品的媒体不受影响
+        assertThat(ledger.status(otherItemKey)).isEqualTo(MediaAssetDomainService.STATUS_ACTIVE);
+    }
+
+    @Test
+    void deleteItemSemanticsSoftDeletesEveryBoundMediaAndKeepsOthersIntact() {
+        InMemoryMediaAssetLedger ledger = new InMemoryMediaAssetLedger();
+        MediaAssetDomainService service = new MediaAssetDomainService(ledger.mapper(), mock(MediaObjectStoragePort.class));
+        String photoKey = "confirmed/households/1001/202612/uuid-photo.jpg";
+        String extraKey = "confirmed/households/1001/202611/uuid-extra.jpg";
+        String otherItemKey = "confirmed/households/1001/202611/uuid-other-item.jpg";
+        ledger.seed(photoKey, 1001L, 88L, MediaAssetDomainService.STATUS_ACTIVE);
+        ledger.seed(extraKey, 1001L, 88L, MediaAssetDomainService.STATUS_ACTIVE);
+        ledger.seed(otherItemKey, 1001L, 99L, MediaAssetDomainService.STATUS_ACTIVE);
+
+        // 删物：photo_url 已不在台账时补 DELETED tombstone，同时该物品全部绑定媒体均置 DELETED
+        String legacyKey = "confirmed/households/1001/202510/uuid-legacy-photo.jpg";
+        service.markItemMediaDeleted(1001L, 88L, legacyKey);
+
+        assertThat(ledger.status(photoKey)).isEqualTo(MediaAssetDomainService.STATUS_DELETED);
+        assertThat(ledger.status(extraKey)).isEqualTo(MediaAssetDomainService.STATUS_DELETED);
+        assertThat(ledger.status(legacyKey)).isEqualTo(MediaAssetDomainService.STATUS_DELETED);
+        assertThat(ledger.refItemId(legacyKey)).isEqualTo(88L);
+        assertThat(ledger.status(otherItemKey)).isEqualTo(MediaAssetDomainService.STATUS_ACTIVE);
+        assertThatThrownBy(() -> service.verifyReadable(1001L, photoKey))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    @Test
+    void blankObjectKeyIsIgnoredWithoutErrorAndForeignHouseholdKeyIsRejected() {
+        InMemoryMediaAssetLedger ledger = new InMemoryMediaAssetLedger();
+        MediaAssetDomainService service = new MediaAssetDomainService(ledger.mapper(), mock(MediaObjectStoragePort.class));
+        String keepKey = "confirmed/households/1001/202612/uuid-keep.jpg";
+        ledger.seed(keepKey, 1001L, 88L, MediaAssetDomainService.STATUS_ACTIVE);
+
+        // 边界：oldPhotoUrl 为 null / 空白 → 不做任何删除，也不报错，保留图不受影响
+        service.markObjectDeleted(1001L, null);
+        service.markObjectDeleted(1001L, "   ");
+        // keep 为空时不猜测删除范围（误删新图代价远高于漏删）
+        service.markItemMediaDeletedExcluding(1001L, 88L, "  ");
+        assertThat(ledger.status(keepKey)).isEqualTo(MediaAssetDomainService.STATUS_ACTIVE);
+        verify(ledger.mapper(), never()).markObjectDeleted(any(), any(), any());
+        verify(ledger.mapper(), never()).markItemMediaDeleted(any(), any(), any());
+        verify(ledger.mapper(), never()).markItemMediaDeletedExcluding(any(), any(), any(), any());
+
+        // 越权屋企对象仍拒绝
+        assertThatThrownBy(() -> service.markObjectDeleted(1001L, "confirmed/households/1002/202612/uuid-x.jpg"))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.HOUSEHOLD_ACCESS_DENIED));
+        assertThatThrownBy(() -> service.markItemMediaDeletedExcluding(1001L, 88L, "confirmed/households/1002/202612/uuid-x.jpg"))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.HOUSEHOLD_ACCESS_DENIED));
+    }
+
+    @Test
     void orphanGcJobEnforcesRedisDistributedLockAndCleans24hTmpAnd72hDeletedBatches() {
         MediaAssetMapper mapper = mock(MediaAssetMapper.class);
         MediaObjectStoragePort storage = mock(MediaObjectStoragePort.class);
