@@ -1,0 +1,89 @@
++ SDK='C:\Users\Benjamin\AppData\Local/Android/Sdk'
++ ADB='C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe'
++ EMU='C:\Users\Benjamin\AppData\Local/Android/Sdk/emulator/emulator.exe'
++ ART=docs/qa/artifacts/20261210-e931c0b
++ sha256sum docs/qa/artifacts/20261210-e931c0b/app-release.apk
+sha256sum: docs/qa/artifacts/20261210-e931c0b/app-release.apk: No such file or directory
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 wait-for-device
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/emulator/emulator.exe' -avd Medium_Phone_API_37.0 -no-snapshot-save -gpu swiftshader_indirect -no-boot-anim
+INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+INFO         | Found systemPath C:\Users\Benjamin\AppData\Local\Android\Sdk\system-images\android-37.0\google_apis_playstore\x86_64\
+++ seq 1 60
++ for i in $(seq 1 60)
+++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 shell getprop sys.boot_completed
+++ tr -d '\r'
++ '[' 1 = 1 ']'
++ break
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 install -r docs/qa/artifacts/20261210-e931c0b/app-release.apk
+Performing Streamed Install
+adb.exe: failed to stat docs/qa/artifacts/20261210-e931c0b/app-release.apk: No such file or directory
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
++ sleep 5
+INFO         | Guest usage of host flag 'VulkanVirtualQueue' will be ignored.
+INFO         | Increasing RAM size to 4096MB
+INFO         | IPv4 server found: 172.18.0.2
+INFO         | Ignore IPv6 address: 38e5:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 38e5:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 38e5:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 90f2:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 90f2:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 90f2:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 80f8:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 80f8:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 80f8:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 28ff:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 28ff:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 28ff:152:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 5807:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 5807:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 5807:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 880f:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 880f:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 880f:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 8815:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 8815:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 8815:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 701b:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 701b:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 701b:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 823:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 823:252:e601:0:d4:152:e601:0
+INFO         | Ignore IPv6 address: 823:252:e601:0:d4:152:e601:0
+INFO         | Guest GLES Driver: Auto (ext controls)
+INFO         | emuglConfig_init: vulkan_mode_selected:swiftshader gles_mode_selected:swiftshader
+INFO         | Checking system compatibility:
+INFO         |   Checking: hasCompatibleHypervisor
+INFO         |      Ok: Hypervisor compatibility to run avd: `Medium_Phone_API_37.0` are met
+INFO         |   Checking: hasSufficientSystem
+INFO         |      Ok: System requirements to run avd: `Medium_Phone_API_37.0` are met
+INFO         |   Checking: hasSufficientHwGpu
+INFO         |      Ok: Hardware GPU compatibility checks are not required
+INFO         |   Checking: hasSufficientDiskSpace
+INFO         |      Ok: Disk space requirements to run avd: `Medium_Phone_API_37.0` are met
+FATAL        | Running multiple emulators with the same AVD is an experimental feature.Please use -read-only flag to enable this feature.
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 shell pidof com.stownest.app
+3677
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 logcat -d
++ grep -c 'FATAL EXCEPTION'
+0
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 logcat -d
++ grep -c 'chromium: ERROR'
+0
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 exec-out screencap -p
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 shell uiautomator dump /sdcard/ui.xml
+UI hierchary dumped to: /Files/Git/sdcard/ui.xml
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 pull /sdcard/ui.xml /tmp/ui.xml
+adb: error: failed to stat remote object 'C:/Program Files/Git/sdcard/ui.xml': No such file or directory
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 shell cat /proc/net/unix
++ grep -c webview_devtools
+0
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' -s emulator-5554 emu kill
+OK: killing emulator, bye bye
+OK
++ 'C:\Users\Benjamin\AppData\Local/Android/Sdk/platform-tools/adb.exe' devices
+List of devices attached
+emulator-5554	device
+

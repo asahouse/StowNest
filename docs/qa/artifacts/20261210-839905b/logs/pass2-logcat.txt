@@ -1,0 +1,429 @@
+--------- beginning of main
+12-10 09:21:06.309   578   578 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color,raw:am start -W -n com.stownest.app/.MainActivity'
+--------- beginning of system
+12-10 09:21:06.327   728  1051 W ActivityTaskManager: callingPackage for (uid=2000, pid=3674) has no WPC
+12-10 09:21:06.328   728  1051 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@4d4e79cb does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 09:21:06.333  1152  1152 D RecentsView: onTaskDisplayChanged: 12, new displayId = 0
+12-10 09:21:06.335   559   574 I libbinder.BpBinder: onLastStrongRef automatically unlinking death recipients for binder (0x759774c24650) with descriptor: '(not cached)'
+12-10 09:21:06.337   728  1975 D CompatChangeReporter: Compat change id reported: 309578419; UID 10235; state: ENABLED
+12-10 09:21:06.337   728  1051 V ActivityTaskManager: TaskLaunchParamsModifier: phase=3 task=Task{2d98a9b #12 type=standard A=10235:com.stownest.app} activity=ActivityRecord{42639018 u0 com.stownest.app/.MainActivity t-1} display-from-task=0 display-id=0 task-display-area-windowing-mode=1 suggested-display-area=DefaultTaskDisplayArea@253127836 inherit-from-task=fullscreen non-freeform-task-display-area display-area=DefaultTaskDisplayArea@253127836 skip-bounds-fullscreen
+12-10 09:21:06.337   728  1051 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=com.stownest.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (com.android.shell) (BAL_ALLOW_PERMISSION) result code=0
+12-10 09:21:06.337  1152  1152 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused|state_user_active] -[]
+12-10 09:21:06.337   998  1053 V WindowManagerShell: Transition requested (#9): android.os.BinderProxy@2a45ba TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 effectiveUid=10235 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.stownest.app/.MainActivity } baseActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} topActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} realActivityIsAppLockEnabled=false numActivities=1 lastActiveTime=74218 supportsMultiWindow=true supportsMultiWindowWithoutConstraints=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.os.BinderProxy@b1a8c6b} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{6d893c8 com.stownest.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isInteractive=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=null leafTaskBoundsFromOptions= false capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=503 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false isLeafTask= true eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null topNonResizableActivityAspectRatio=-1.0} topActivityMainWindowFrame=null isAppBubble=false}, pipChange = null, remoteTransitionInfo = null, displayChanges = null, requestedLocation = null, userChange = null, windowingLayerChange = null, fullscreenRequestChange = null, flags = 0, debugId = 9 }
+12-10 09:21:06.337   998  1053 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-10 09:21:06.337   998  1053 V ShellDesktopMode: DesktopTasksController: skipping handleRequest reason=triggerTask's display doesn't support desktop mode
+12-10 09:21:06.337   998  1053 D ShellSplitScreen: logExit: no-op, mLoggerSessionId is null
+12-10 09:21:06.338   728   750 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@4d4e79cb does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 09:21:06.338  1152  1152 D BaseActivity: Launcher flags updated: [state_started|state_resumed|state_deferred_resumed|state_window_focused] -[state_user_active]
+12-10 09:21:06.338  1152  1152 D BaseActivity: Launcher flags updated: [state_started|state_window_focused] -[state_resumed|state_deferred_resumed]
+12-10 09:21:06.338  1152  1152 W SplitSelectStateCtor: Missing session instanceIds
+12-10 09:21:06.338  1152  1152 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-10 09:21:06.340   728   742 W InputChannel-JNI: Channel already disposed.
+12-10 09:21:06.340   998  1053 V RecentTasksController: Notify recent tasks changed
+12-10 09:21:06.340   998  1053 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=false, height=495
+12-10 09:21:06.344   728  1216 V WindowManager: Defer transition id=9 for TaskFragmentTransaction=android.os.Binder@ff45902
+12-10 09:21:06.346  1152  1152 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-10 09:21:06.347   496   496 D Zygote  : Forked child process 3677
+12-10 09:21:06.348   728  1216 V WindowManager: Continue transition id=9 for TaskFragmentTransaction=android.os.Binder@ff45902
+12-10 09:21:06.349   728   757 I ActivityManager: Start proc 3677:com.stownest.app/u0a235 for next-top-activity {com.stownest.app/com.stownest.app.MainActivity}
+12-10 09:21:06.350   998  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@36c13e0
+12-10 09:21:06.350  3677  3677 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10235/pid_3677
+12-10 09:21:06.351   728  1216 D CoreBackPreview: Window{ef735e4 u0 Splash Screen com.stownest.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3e3cc50, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-10 09:21:06.353  3677  3677 I Zygote  : Process 3677 created for com.stownest.app
+12-10 09:21:06.353  3677  3677 I om.stownest.app: Using generational CollectorTypeCMC GC.
+12-10 09:21:06.353  3677  3677 W om.stownest.app: Unexpected CPU variant for x86: x86_64.
+12-10 09:21:06.353  3677  3677 W om.stownest.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-10 09:21:06.359  3677  3677 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-10 09:21:06.359   728  1746 D WindowManager: setClientSurface Surface(name=VRI-Splash Screen com.stownest.app#121)/@0x61e8e49 for ef735e4 Splash Screen com.stownest.app
+12-10 09:21:06.362   998  1100 I Surface : Creating surface for consumer unnamed-998-4 with slotExpansion=1 for 64 slots
+12-10 09:21:06.362   998  1100 I Surface : Creating surface for consumer VRI[app]#4(BLAST Consumer)4 with slotExpansion=1 for 64 slots
+12-10 09:21:06.391  3677  3677 D nativeloader: Configuring clns-9 for other apk /data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/lib/x86_64:/data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.stownest.app
+12-10 09:21:06.392  3677  3677 D CompatChangeReporter: Compat change id reported: 202956589; UID 10235; state: ENABLED
+12-10 09:21:06.395  3677  3677 V GraphicsEnvironment: Currently set values for:
+12-10 09:21:06.395  3677  3677 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-10 09:21:06.395  3677  3677 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-10 09:21:06.395  3677  3677 V GraphicsEnvironment: com.stownest.app is not listed in per-application setting
+12-10 09:21:06.396  3677  3677 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+12-10 09:21:06.396   998  1363 V WindowManagerShell: onTransitionReady(transaction=3126736192228)
+12-10 09:21:06.396   728   747 V WindowManager: Sent Transition (#9) createdAt=12-10 09:21:06.330 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 effectiveUid=10235 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.stownest.app/.MainActivity } baseActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} topActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.stownest.app/com.stownest.app.MainActivity} realActivityIsAppLockEnabled=false numActivities=1 lastActiveTime=74218 supportsMultiWindow=true supportsMultiWindowWithoutConstraints=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{104bd81 Task{2d98a9b #12 type=standard A=10235:com.stownest.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=ActivityInfo{3882e26 com.stownest.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isInteractive=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=false lastNonFullscreenBounds=null leafTaskBoundsFromOptions= false capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=503 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false isLeafTask= true eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null topNonResizableActivityAspectRatio=-1.0} topActivityMainWindowFrame=null isAppBubble=false}, pipChange = null, remoteTransitionInfo = null, displayChanges = null, requestedLocation = null, userChange = null, windowingLayerChange = null, fullscreenRequestChange = null, flags = 0, debugId = 9 }
+12-10 09:21:06.396   728   747 V WindowManager:     startWCT=WindowContainerTransaction { changes= {} hops= [] flags= 0 errorCallbackToken=null taskFragmentOrganizer=null }
+12-10 09:21:06.397   728   747 V WindowManager:     info={id=9 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-10 09:21:06.397   728   747 V WindowManager:         {WCT{RemoteToken{104bd81 Task{2d98a9b #12 type=standard A=10235:com.stownest.app}}} m=OPEN f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=12#118)/@0xab8c605 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},
+12-10 09:21:06.397   728   747 V WindowManager:         {WCT{RemoteToken{df295ce Task{66f970c #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=1#33)/@0xf21ecd sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},
+12-10 09:21:06.397   728   747 V WindowManager:         {m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{db8cdaf}#37)/@0x6a4fc60 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0}
+12-10 09:21:06.397   728   747 V WindowManager:     ]}
+12-10 09:21:06.397   998  1053 V WindowManagerShell: onTransitionReady (#9) android.os.BinderProxy@2a45ba: {id=9 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-10 09:21:06.397   998  1053 V WindowManagerShell:         {m=OPEN f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=12#118)/@0x9c1cfd1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},
+12-10 09:21:06.397   998  1053 V WindowManagerShell:         {m=TO_BACK f=SHOW_WALLPAPER|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=1#33)/@0x17d5a36 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},
+12-10 09:21:06.397   998  1053 V WindowManagerShell:         {m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{db8cdaf}#37)/@0xfa00d37 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0}
+12-10 09:21:06.397   998  1053 V WindowManagerShell:     ]}
+12-10 09:21:06.398  3677  3677 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-10 09:21:06.398   998  1053 V WindowManagerShell: Playing animation for (#9) android.os.BinderProxy@2a45ba@0
+12-10 09:21:06.399   998  1053 D ShellSplitScreen: startAnimation: transition=9 isSplitActive=false
+12-10 09:21:06.399   998  1053 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-10 09:21:06.399   998  1053 V ShellDesktopMode: DesktopMixedTransitionHandler: No pending desktop transition
+12-10 09:21:06.400   998  1053 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=9 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=12#118)/@0x9c1cfd1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},{m=TO_BACK f=SHOW_WALLPAPER|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=1#33)/@0x17d5a36 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},{m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{db8cdaf}#37)/@0xfa00d37 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0}]}
+12-10 09:21:06.400   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0 notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null taskFragmentToken=android.os.BinderProxy@9f97be windowingMode=undefined isCrossDisplayMove=false}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@f23b01f, appThread = android.app.IApplicationThread$Stub$Proxy@8d59f6c, debugName = overlayBackTransition, filter = {types=[] flags=0x0 notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null taskFragmentToken=android.os.BinderProxy@9f97be windowingMode=undefined isCrossDisplayMove=false}]} }}
+12-10 09:21:06.400   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0 notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@30ff935, appThread = android.app.IApplicationThread$Stub$Proxy@fb971ca, debugName = LauncherToDream, filter = {types=[] flags=0x0 notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false}]} }}
+12-10 09:21:06.400   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0 notFlags=0x0 checks=[{atype=standard independent=false modes=[CHANGE] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=true}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@edd2f3b, appThread = android.app.IApplicationThread$Stub$Proxy@b334658, debugName = QuickstepDisplayMove, filter = {types=[] flags=0x0 notFlags=0x0 checks=[{atype=standard independent=false modes=[CHANGE] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=true}]} }}
+12-10 09:21:06.400   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0 notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined isCrossDisplayMove=false}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@453f3b1, appThread = android.app.IApplicationThread$Stub$Proxy@7e4e096, debugName = QuickstepLaunchHome, filter = {types=[] flags=0x0 notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined isCrossDisplayMove=false},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined isCrossDisplayMove=false}]} }}
+12-10 09:21:06.400   998  1053 V WindowManagerShell:  Checking filter Pair{{types=[OPEN,TO_FRONT] flags=0x0 notFlags=0x0 checks=[{atype=standard independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null windowingMode=freeform isCrossDisplayMove=false}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@2e58417, appThread = null, debugName = DesktopWindowLimitUnminimize, filter = {types=[OPEN,TO_FRONT] flags=0x0 notFlags=0x0 checks=[{atype=standard independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null windowingMode=freeform isCrossDisplayMove=false}]} }}
+12-10 09:21:06.400   998  1053 V WindowManagerShell:  Delegate animation for (#9) to null
+12-10 09:21:06.400   998  1053 V WindowManagerShell: start default transition animation, info = {id=9 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=12#118)/@0x9c1cfd1 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},{m=TO_BACK f=SHOW_WALLPAPER|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=1#33)/@0x17d5a36 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1 winMode=1 userId=0},{m=TO_BACK f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{db8cdaf}#37)/@0xfa00d37 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0}]}
+12-10 09:21:06.400   998  1053 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@bce3c2 animAttr=0x13 type=OPEN isEntrance=false
+12-10 09:21:06.401   998  1053 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@7de45d3 animAttr=0x12 type=OPEN isEntrance=true
+12-10 09:21:06.402   998  1053 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@627ef3
+12-10 09:21:06.402   998  1053 V ShellTaskOrganizer: Task appeared taskId=12 listener=FullscreenTaskListener
+12-10 09:21:06.402   998  1053 V ShellTaskOrganizer: Fullscreen Task Appeared: #12
+12-10 09:21:06.402   998  1053 D ShellPackageUpdate: PackageUpdateController: Setting handlePackageUpdate for task: 12
+12-10 09:21:06.402   728   742 E TransitionChain: Can't collect into a chain with no transition
+12-10 09:21:06.403   998  1053 V RecentTasksController: Notify recent tasks changed
+12-10 09:21:06.418   728   742 D CorePackageUpdate: Couldn't find a persistent state for task= 12
+12-10 09:21:06.418   728   742 D CompatChangeReporter: Compat change id reported: 324203798; UID 10235; state: ENABLED
+12-10 09:21:06.422  3677  3690 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+12-10 09:21:06.426  1152  1152 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-10 09:21:06.427  1152  1152 D BaseActivity: Launcher flags updated: [state_started] -[state_window_focused]
+12-10 09:21:06.443   998  1053 V RecentTasksController: Notify recent tasks changed
+12-10 09:21:06.448   998  1053 V RecentTasksController: generateList(getRecentTasks)
+12-10 09:21:06.448   998  1053 V RecentTasksController: initializeDesksMap - allDeskIds: []
+12-10 09:21:06.448   998  1053 V RecentTasksController: Task 12 is not an active desktop task
+12-10 09:21:06.449   998  1053 V RecentTasksController: Added fullscreen task: 12
+12-10 09:21:06.449   998  1053 V RecentTasksController: generateList - complete
+12-10 09:21:06.450  1152  1219 D PreloadThumbnailUseCase: Preloading thumbnails for task ids: [[id=12 windowingMode=1 user=0 lastActiveTime=74300] null]
+12-10 09:21:06.459  3677  3690 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+12-10 09:21:06.459  3677  3690 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+12-10 09:21:06.460  3677  3690 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.462  1152  1152 D RecentTasksList: invalidateLoadedTasks - previous requestLoadId: -1
+12-10 09:21:06.467  3677  3690 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-10 09:21:06.522   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:06.522   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:06.717   998  1053 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#9) android.os.BinderProxy@2a45ba@0
+12-10 09:21:06.719   728   747 V WindowManager: Finish Transition (#9): created at 12-10 09:21:06.330 collect-started=0.491ms request-sent=6.402ms started=9.859ms ready=61.139ms sent=64.392ms commit=9.271ms finished=388.36ms
+12-10 09:21:06.720  1152  1152 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-10 09:21:06.720   998  1235 D WallpaperService: onVisibilityChanged(false): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@c7927fb
+12-10 09:21:06.721   998  1053 V WindowManagerShell: Track 0 became idle
+12-10 09:21:06.721   998  1053 V WindowManagerShell: All active transition animations finished
+12-10 09:21:06.725   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:06.725   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:06.725   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:06.739  1152  1152 D SmartspaceInteractor: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-10 09:21:06.760  3677  3677 D DesktopExperienceFlags: Toggle override initialized to: false
+12-10 09:21:06.761  3677  3677 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-10 09:21:06.769  3677  3677 I WebViewFactory: Loading com.google.android.webview version 145.0.7632.218 (code 763221809)
+12-10 09:21:06.771  3677  3677 V ResourcesManager: The following library key has been added: ResourcesKey{ mHash=a7974c68 mResDir=null mSplitDirs=[] mOverlayDirs=[/product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk,/data/resource-cache/com.android.systemui-neutral-uesr.frro,/data/resource-cache/com.android.systemui-accent-zTSC.frro,/data/resource-cache/com.android.systemui-dynamic-3yvt.frro] mLibDirs=[/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk,/system/framework/android.test.base.jar,/system_ext/framework/androidx.window.extensions.jar] mDisplayId=0 mOverrideConfig=v37 mCompatInfo={420dpi always-compat} mLoaders=[]}
+12-10 09:21:06.772  3677  3677 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-10 09:21:06.772  3677  3677 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-10 09:21:06.773  3677  3677 D nativeloader: Configuring clns-10 for other apk /data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/lib/x86_64:/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-10 09:21:06.791  3677  3677 I cr_WVCFactoryProvider: version=145.0.7632.218 (763221809) minSdkVersion=29 multiprocess=true packageId=2 splits=<none>
+12-10 09:21:06.796  3677  3677 D nativeloader: Load /data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk!/lib/x86_64/libwebviewchromium.so using class loader ns clns-10 (caller=/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk): ok
+12-10 09:21:06.797  3677  3677 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-10 (caller=/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk): ok
+12-10 09:21:06.801  3677  3697 I chromium: [1210/092106.800702:INFO:android_webview/browser/variations/variations_seed_loader.cc:67] Failed to open file for reading.: No such file or directory (2)
+12-10 09:21:06.801  3677  3697 I chromium: [1210/092106.801406:INFO:android_webview/browser/variations/variations_seed_loader.cc:67] Failed to open file for reading.: No such file or directory (2)
+12-10 09:21:06.807  3677  3677 I cr_LibraryLoader: Successfully loaded native library
+12-10 09:21:06.808  3677  3677 I cr_CachingUmaRecorder: Flushed 18 samples from 18 histograms, 0 samples were dropped.
+12-10 09:21:06.810  3677  3677 I cr_ChildProcLH: ScopedServiceBindingBatch.tryActivate: false
+12-10 09:21:06.811  3677  3677 I cr_CombinedPProvider: #registerProvider() provider:WV.qk@fb117b0 isPolicyCacheEnabled:false policyProvidersSize:0
+12-10 09:21:06.812  3677  3677 I cr_PolicyProvider: #setManagerAndSource() 0
+12-10 09:21:06.815  3677  3677 I cr_DisplayManager: Is Display Topology available: false
+12-10 09:21:06.818   728  1216 V GrammaticalInflectionUtils: AttributionSource: android.content.AttributionSource@fe4e25cd does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-10 09:21:06.824  3677  3677 I cr_CombinedPProvider: #linkNativeInternal() 1
+12-10 09:21:06.825  3677  3677 I cr_AppResProvider: #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-10 09:21:06.825  3677  3677 I cr_PolicyProvider: #notifySettingsAvailable() 0
+12-10 09:21:06.825  3677  3677 I cr_CombinedPProvider: #onSettingsAvailable() 0
+12-10 09:21:06.825  3677  3677 I cr_CombinedPProvider: #flushPolicies()
+12-10 09:21:06.830  1102  1102 D Zygote  : Forked child process 3709
+12-10 09:21:06.832   728   757 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99001
+12-10 09:21:06.833   728   757 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_99001/pid_3709
+12-10 09:21:06.836  3709  3709 I Zygote  : Process 3709 created for com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-10 09:21:06.836  3709  3709 I ocessService0:0: Using generational CollectorTypeCMC GC.
+12-10 09:21:06.837  3709  3709 W ocessService0:0: Unexpected CPU variant for x86: x86_64.
+12-10 09:21:06.837  3709  3709 W ocessService0:0: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+12-10 09:21:06.845  1286  1286 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.safetynet.service.START xflg=0x4 pkg=com.google.android.gms }
+12-10 09:21:06.845  1286  1286 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.safetynet.service.START xflg=0x4 pkg=com.google.android.gms }
+12-10 09:21:06.845  3709  3709 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-10 09:21:06.854   728   757 I ActivityManager: Start proc 3709:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for bound-service {com.stownest.app/org.chromium.content.app.SandboxedProcessService0:0}
+12-10 09:21:06.855  3677  3704 W chromium: [WARNING:net/dns/dns_config_service_android.cc:69] Failed to read DnsConfig.
+12-10 09:21:06.865  3677  3677 W chromium: [WARNING:android_webview/browser/network_service/net_helpers.cc:137] HTTP Cache size is: 20971520
+12-10 09:21:06.891  1286  1286 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.safebrowsing.SafeBrowsingService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:21:06.891  1286  1286 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.safebrowsing.SafeBrowsingService.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsApiService }
+12-10 09:21:06.896  3709  3709 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-10 09:21:06.896  3709  3709 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-10 09:21:06.906  3709  3709 E ActivityThread: ConnectivityService is null in handleBindApplication!
+12-10 09:21:06.907  3677  3677 D CompatChangeReporter: Compat change id reported: 309578419; UID 10235; state: ENABLED
+12-10 09:21:06.909  3709  3709 I cr_WebViewApkApp: version=145.0.7632.218 (763221809) minSdkVersion=29 processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 splits=<none>
+12-10 09:21:06.916  3709  3709 I cr_ChildProcessService: Creating new ChildProcessService pid=3709
+12-10 09:21:06.931   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:06.949  3677  3677 D Capacitor: Starting BridgeActivity
+12-10 09:21:06.969  3677  3717 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-10 09:21:06.970  3677  3717 W cr_media: getBluetoothAdapter() requires BLUETOOTH permission
+12-10 09:21:06.970  3677  3717 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-10 09:21:06.975  3677  3717 D AudioSystem: onNewService: media.audio_policy service obtained 0x71b0aec1fd90
+12-10 09:21:06.977  3709  3729 I cr_LibraryLoader: Successfully loaded native library
+12-10 09:21:06.977  3709  3729 I cr_CachingUmaRecorder: Flushed 2 samples from 2 histograms, 0 samples were dropped.
+12-10 09:21:06.978  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.978  3677  3732 W libc    : Access denied finding property "vendor.mesa.log"
+12-10 09:21:06.978  3677  3732 W libc    : Access denied finding property "vendor.mesa.log.level"
+12-10 09:21:06.978  3677  3732 W libc    : Access denied finding property "vendor.mesa.log.prefix"
+12-10 09:21:06.978  3677  3732 W libc    : Access denied finding property "vendor.mesa.gallium.print.options"
+12-10 09:21:06.978  3677  3732 W libc    : Access denied finding property "vendor.mesa.log.file.auto"
+12-10 09:21:06.978  3677  3732 W libc    : Access denied finding property "vendor.mesa.log.file"
+12-10 09:21:06.978  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:06.978  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.978  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:06.978  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.984  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.984  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:06.985  3677  3717 D AudioSystem: getService: IAudioPolicyService retrieved: 0x71b0aec1fd90  cached: 0x71b0aec1fd90
+12-10 09:21:06.987  3677  3677 D CompatChangeReporter: Compat change id reported: 349153669; UID 10235; state: ENABLED
+12-10 09:21:06.988  3677  3677 W HWUI    : Unknown dataspace 0
+12-10 09:21:06.989  3709  3729 W chromium: [WARNING:content/child/runtime_features.cc:564] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+12-10 09:21:06.989  3709  3729 W chromium: [WARNING:content/child/runtime_features.cc:589] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+12-10 09:21:06.989  3709  3729 W chromium: [WARNING:content/child/runtime_features.cc:610] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+12-10 09:21:06.991  3677  3732 D vulkan  : searching for layers in '/data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/lib/x86_64'
+12-10 09:21:06.991  3677  3732 D vulkan  : searching for layers in '/data/app/~~xBXrCsb9n5PZAvzOqh40LQ==/com.stownest.app-CuuYJXuOJG2iIhxyQ4T7rg==/base.apk!/lib/x86_64'
+12-10 09:21:06.991  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.991  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:06.991  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.991  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:06.992  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.992  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:06.992  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.992  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:06.992  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.992  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:06.992  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.992  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:06.993  3677  3732 W libc    : Access denied finding property "vendor.mesa.vk.trace"
+12-10 09:21:06.993  3677  3732 W libc    : Access denied finding property "vendor.mesa.vk.trace.per.submit"
+12-10 09:21:06.993  3677  3732 W libc    : Access denied finding property "vendor.mesa.vk.trace.frame"
+12-10 09:21:06.993  3677  3732 W libc    : Access denied finding property "vendor.mesa.vk.trace.trigger"
+12-10 09:21:06.996   728   742 W InputChannel-JNI: Channel already disposed.
+12-10 09:21:06.999  3677  3732 W libc    : Access denied finding property "vendor.mesa.vk.wsi.debug"
+12-10 09:21:06.999  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:06.999  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:07.012  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:21:07.012  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:21:07.028  1286  1298 I FontLog : (REDACTED) Font PFD returned from cache for %s
+12-10 09:21:07.028  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:21:07.030  3677  3677 D VRI[MainActivity]: WindowInsets changed: 1080x2400 statusBars:[0,63,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,63,0,84] 
+12-10 09:21:07.030  3677  3677 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.view.ViewRootImpl$$ExternalSyntheticLambda14@c72841e
+12-10 09:21:07.033  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:07.033  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:07.033   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.034   728   742 D CoreBackPreview: Window{ea30704 u0 com.stownest.app/com.stownest.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f344a5, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-10 09:21:07.034  3677  3732 W libc    : Access denied finding property "vendor.mesa.vk.wsi.present.mode"
+12-10 09:21:07.034  3677  3732 W libc    : Access denied finding property "vendor.mesa.vk.wsi.headless.swapchain"
+12-10 09:21:07.036   728  1975 D WindowManager: setClientSurface Surface(name=VRI-com.stownest.app/com.stownest.app.MainActivity#127)/@0x31cb07a for ea30704 com.stownest.app/com.stownest.app.MainActivity
+12-10 09:21:07.037  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:07.037  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:07.037  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:07.037  3677  3732 E MESA    : Failed to open rendernode: No such file or directory
+12-10 09:21:07.044  3677  3738 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:07.044  3677  3732 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+12-10 09:21:07.046  3677  3748 I CameraManagerGlobal: Connecting to camera service
+12-10 09:21:07.048  3677  3677 I Surface : Creating surface for consumer unnamed-3677-0 with slotExpansion=1 for 64 slots
+12-10 09:21:07.048  1286  1732 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:21:07.048  3677  3677 I Surface : Creating surface for consumer VRI[MainActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-10 09:21:07.054  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:21:07.054  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:21:07.054  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:21:07.061  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:21:07.063  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:21:07.063  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:21:07.064  1286  1298 I FontLog : (REDACTED) Font PFD returned from cache for %s
+12-10 09:21:07.064  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:21:07.065  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:21:07.068  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:21:07.068  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:21:07.068  1286  1298 I FontLog : (REDACTED) Font PFD returned from cache for %s
+12-10 09:21:07.068  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:21:07.070  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:21:07.071  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:21:07.071  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:21:07.072  1286  1298 I FontLog : (REDACTED) Font PFD returned from cache for %s
+12-10 09:21:07.072  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:21:07.073  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:21:07.136   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.232   728   747 I ActivityTaskManager: Displayed com.stownest.app/.MainActivity for user 0: +903ms
+12-10 09:21:07.244  1152  1152 D BaseActivity: Launcher flags updated: [] -[state_started]
+12-10 09:21:07.244  1152  1152 D BaseDepthController: setSurface:
+12-10 09:21:07.244  1152  1152 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-10 09:21:07.244  1152  1152 D BaseDepthController: 	mBaseSurface: null
+12-10 09:21:07.244  1152  1152 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-10 09:21:07.245  1152  1152 D LauncherStateManager: StateManager.goToState: fromState: Normal, toState: Normal, partial trace:
+12-10 09:21:07.245  1152  1152 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 9bf9d747b28c192bd799fb0161a08498ac2b938f666e7966c0095b4da2c9b843:26)
+12-10 09:21:07.245  1152  1152 D LauncherStateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 9bf9d747b28c192bd799fb0161a08498ac2b938f666e7966c0095b4da2c9b843:35)
+12-10 09:21:07.245  1152  1152 D LauncherStateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme 9bf9d747b28c192bd799fb0161a08498ac2b938f666e7966c0095b4da2c9b843:31)
+12-10 09:21:07.246  1152  1152 D LauncherStateManager: StateManager.onRepeatStateSetAborted: state: Normal
+12-10 09:21:07.246  1152  1152 D KeyboardStateManager: hideKeyboard
+12-10 09:21:07.246  1152  1152 D KeyboardStateManager: isImeShown: false
+12-10 09:21:07.246  1152  1152 D StatsLog: LAUNCHER_ONSTOP
+12-10 09:21:07.249  1152  1152 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-10 09:21:07.397   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.397   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.477   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.477   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.585   728  1582 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-10 09:21:07.611   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.611   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.697   998  1100 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-10 09:21:07.697   728  1051 D CoreBackPreview: Window{ef735e4 u0 Splash Screen com.stownest.app EXITING}: Setting back callback null
+12-10 09:21:07.837   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.837   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:07.916   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:08.773  3677  3677 I Choreographer: Skipped 86 frames!  The application may be doing too much work on its main thread.
+12-10 09:21:08.774   728   853 I ImeTracker: com.stownest.app:b63c69b9: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false userId 0 displayId 0
+12-10 09:21:08.776   728  1051 W InputChannel-JNI: Channel already disposed.
+12-10 09:21:08.777  1474  1474 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2259 
+12-10 09:21:08.778  1474  1474 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 0, locked = false
+12-10 09:21:08.778   728  1216 I ImeTracker: system_server:f542a89e: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false displayId 0
+12-10 09:21:08.779  1474  1474 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1446 onStartInput(EditorInfo{EditorInfo{packageName=com.stownest.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-10 09:21:08.779  1474  1474 W AndroidIME: LatinIMEBase.updateInputViewCoverNavigation():327 Null input view, cannot update padding!
+12-10 09:21:08.779  1474  1474 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():103 repeatCheckTimes = 1, locked = false
+12-10 09:21:08.779   728   750 I ImeTracker: system_server:f542a89e: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-10 09:21:08.780   728  1051 W PackageConfigPersister: App-specific configuration not found for packageName: com.stownest.app and userId: 0
+12-10 09:21:08.832  3677  3766 I HWUI    : Davey! duration=1470ms; Flags=0, FrameTimelineVsyncId=21236, IntendedVsync=75180280730, Vsync=75180280730, InputEventId=0, HandleInputStart=75182617985, AnimationStart=75182626138, PerformTraversalsStart=75183439455, DrawStart=75184396266, FrameDeadline=75196947396, FrameStartTime=75182606086, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=75180280730, SyncQueued=75195534933, SyncStart=75196368659, IssueDrawCommandsStart=75196469510, SwapBuffers=76610453735, FrameCompleted=76651758250, DequeueBufferDuration=8479, QueueBufferDuration=296030, GpuCompleted=76651655740, SwapBuffersCompleted=76651758250, DisplayPresentTime=0, CommandSubmissionCompleted=76610453735, 
+12-10 09:21:08.832   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:08.843   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:08.843   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:08.843   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10168} in 1ms
+12-10 09:21:08.844   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:08.844   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:08.844   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20168} in 1ms
+12-10 09:21:08.851   728   891 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-10 09:21:08.902  3677  3677 D InsetsController: hide(ime())
+12-10 09:21:08.902  3677  3677 I ImeTracker: com.stownest.app:b63c69b9: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-10 09:21:08.908  1286  1298 I FontLog : (REDACTED) Received query %s, URI %s
+12-10 09:21:08.908  1286  1298 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-10 09:21:08.908  1286  1298 I FontLog : (REDACTED) Fetch %s end status %s
+12-10 09:21:08.910  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:21:08.912  3677  3767 I HWUI    : Using FreeType backend (prop=Auto)
+12-10 09:21:08.914  1286  1298 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-10 09:21:08.948   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:09.040   728   974 D OomAdjuster: Not killing cached processes
+12-10 09:21:09.049  1402  2948 I PermissionControllerServiceImpl: Updating user sensitive for user 0
+12-10 09:21:09.050   728  1975 I PackageManager: getInstalledPackages: callingUid=10230 flags=2147618816 updatedFlags=2148405248 userId=0
+12-10 09:21:09.059   728  1975 W PackageInfo: Large parcel: size=17488 pkg=com.google.android.googlequicksearchbox uid=10163 perm=2976(13) reqPerm=5468(149) attr=7144(120) prevAllowSquashing=false
+12-10 09:21:09.063   728  1975 W PackageInfo: Large parcel: size=162456 pkg=android uid=1000 perm=160896(1104) reqPerm=156(38) attr=520(9) prevAllowSquashing=false
+12-10 09:21:09.063   728  1975 W ParceledListSlice: Element #70 is 162456 bytes.
+12-10 09:21:09.063   728  1975 W ParceledListSlice: Overly large reply size: 219140
+12-10 09:21:09.070   728  1975 W PackageInfo: Large parcel: size=54192 pkg=com.google.android.gms uid=10219 perm=14760(92) reqPerm=4564(392) attr=29316(336) prevAllowSquashing=false
+12-10 09:21:09.070   728  1975 W ParceledListSlice: Element #149 is 54192 bytes.
+12-10 09:21:09.070   728  1975 W ParceledListSlice: Overly large reply size: 89940
+12-10 09:21:09.075   728  1975 W PackageInfo: Large parcel: size=49940 pkg=com.google.android.healthconnect.controller uid=10220 perm=48352(344) reqPerm=68(16) prevAllowSquashing=false
+12-10 09:21:09.076   728  1975 W ParceledListSlice: Element #201 is 49940 bytes.
+12-10 09:21:09.112   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:09.317   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:09.338   728   742 D ActivityManager: sync unfroze 3488 com.google.android.webview:webview_service for 6
+12-10 09:21:09.346   728  1975 W ProcessStats: Tracking association SourceState{34a74f5 com.stownest.app/10235 BTop #1416} whose proc state 2 is better than process ProcessState{475d1a3 com.google.android.webview:webview_service/10185 pkg=com.google.android.webview} proc state 14 (0 skipped)
+12-10 09:21:09.420   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:09.522   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:09.747   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:09.869   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:10.007   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:10.108   559   583 W skia    : AGTM parsing failed flags.readFromStream(s) at 159
+12-10 09:21:10.484   578   578 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color,raw:dumpsys package com.google.android.gms'
+12-10 09:21:10.553  2778  2782 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/oat/x86_64/base.odex) is kOatUpToDate with filter 'speed-profile' executable 'false'
+12-10 09:21:10.555  2778  2782 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_AdsDynamite_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:21:10.556  2778  2782 I artd    : GetBestInfo: odex next to the dex file (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/oat/x86_64/split_CronetDynamite_installtime.odex) is kOatUpToDate with filter 'speed-profile' executable 'false'
+12-10 09:21:10.557  2778  2782 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_DynamiteLoader_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:21:10.558  2778  2782 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_DynamiteModulesA_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:21:10.559  2778  2782 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_DynamiteModulesC_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:21:10.560  2778  2782 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_GoogleCertificates_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:21:10.561  2778  2782 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_MapsDynamite_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:21:10.562  2778  2782 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_MeasurementDynamite_installtime.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:21:10.563  2778  2782 I artd    : GetBestInfo: dm (/data/app/~~KRcEZapnx8jh7-6ZvZZPYg==/com.google.android.gms-UQdiQX48oTOwVsXgjqYXlA==/split_all_locale_splits.dm) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:21:10.564  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000014/dl-Appsearch.optional_264832100800.apk has no usable artifacts
+12-10 09:21:10.566  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000a/dl-MlkitBarcodeUi.optional_261136100800.apk has no usable artifacts
+12-10 09:21:10.567  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000f/dl-VisionOcr.optional_261136100000.apk has no usable artifacts
+12-10 09:21:10.568  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000001/CronetDynamite.apk has no usable artifacts
+12-10 09:21:10.569  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000e/dl-MlkitOcrCommon.optional_261136100800.apk has no usable artifacts
+12-10 09:21:10.570  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000002/DynamiteLoader.apk has no usable artifacts
+12-10 09:21:10.571  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000017/dl-IdentityCredentialsPlatform.optional_264832100800.apk has no usable artifacts
+12-10 09:21:10.571  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000005/GoogleCertificates.apk has no usable artifacts
+12-10 09:21:10.573  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000010/dl-PlayCloudSearch.optional_261136100000.apk has no usable artifacts
+12-10 09:21:10.575  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000c/dl-Appsearch.optional_261136100800.apk has no usable artifacts
+12-10 09:21:10.576  2778  2782 I artd    : GetBestInfo: vdex next to the dex file (/data/user/0/com.google.android.gms/app_dg_cache/7D265222389F40542CEBB97FCBF4DF9F52A2F8C3/oat/x86_64/the.vdex) is kOatUpToDate with filter 'verify' executable 'false'
+12-10 09:21:10.577  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/0000000b/dl-IdentityCredentialsPlatform.optional_261136100800.apk has no usable artifacts
+12-10 09:21:10.578  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000009/dl-TfliteDynamiteDynamite.integ_264010405100800.apk has no usable artifacts
+12-10 09:21:10.579  2778  2782 I artd    : GetBestInfo: /data/user_de/0/com.google.android.gms/app_chimera/m/00000007/MeasurementDynamite.apk has no usable artifacts
+12-10 09:21:10.688   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:10.688   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:10.688   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10176} in 1ms
+12-10 09:21:10.688   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:10.688   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:10.689   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20176} in 0ms
+12-10 09:21:11.144  1146  1272 D SatelliteController: evaluateESOSProfilesPrioritization: allSubInfos.size()=0
+12-10 09:21:11.144  1146  1272 D SatelliteController: evaluateESOSProfilesPrioritization: newSubsInfoListPerPriority.size()=0
+12-10 09:21:11.145  1146  1272 D SatelliteController: evaluateESOSProfilesPrioritization: no satellite subscription available
+12-10 09:21:11.509  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.presencemanager.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-10 09:21:11.510  1286  1286 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.presencemanager.service.INTERNAL_IDENTITY dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-10 09:21:11.856   728   891 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-10 09:21:12.029  3677  3774 D ProfileInstaller: Installing profile for com.stownest.app
+12-10 09:21:13.407   728   829 D ActivityManager: freezing 1709 android.process.media
+12-10 09:21:13.410   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:13.410   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:13.410   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10114} in 1ms
+12-10 09:21:13.841   728   829 D ActivityManager: freezing 3166 com.android.chrome
+12-10 09:21:13.842   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:13.842   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:13.842   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10168} in 1ms
+12-10 09:21:13.964   728   829 D ActivityManager: freezing 3625 com.google.android.documentsui
+12-10 09:21:13.964   728   829 D ActivityManager: freezing 3023 com.android.externalstorage
+12-10 09:21:13.965   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:13.966   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:13.966   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10113} in 1ms
+12-10 09:21:13.982   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:13.982   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:13.982   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10115} in 1ms
+12-10 09:21:14.119   728   829 D ActivityManager: freezing 3120 com.android.vending:background
+12-10 09:21:14.121   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:14.121   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:14.121   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10157} in 1ms
+12-10 09:21:14.260   356  3620 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+12-10 09:21:14.396   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:14.396   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:14.396   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10185} in 1ms
+12-10 09:21:14.397   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:14.397   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:14.397   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={20185} in 1ms
+12-10 09:21:14.862   728   891 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+12-10 09:21:14.862   728  1975 D OomAdjuster: Not killing cached processes
+12-10 09:21:14.867  1286  3775 I GmscoreIpa: Starting mediastore instant index [CONTEXT service_id=255 ]
+12-10 09:21:14.907  1533  1533 D WM-DelayedWorkTracker: Scheduling work a527933b-17ab-45f9-9fcf-f283a8d88c5e
+12-10 09:21:14.907  1533  1533 D WM-GreedyScheduler: Starting work for a527933b-17ab-45f9-9fcf-f283a8d88c5e
+12-10 09:21:14.908  1533  1671 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=a527933b-17ab-45f9-9fcf-f283a8d88c5e, generation=0)
+12-10 09:21:14.909   728  1811 I AppSearchIcing: icing-search-engine.cc:2487: Persisting data to disk with mode 3
+12-10 09:21:14.910  1533  1533 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
+12-10 09:21:14.911  1533  3777 I MediaServiceV2: Work initiated for action [ com.android.providers.media.action.SCAN_VOLUME ]
+12-10 09:21:14.911  1533  3777 I MediaServiceV2: Starting scan volume for external_primary
+12-10 09:21:14.911  1533  3777 V MediaProvider: attachVolume() called for internal with state:null
+12-10 09:21:14.912   728  1811 I AppSearchIcing: icing-search-engine.cc:2502: PersistToDisk completed.
+12-10 09:21:14.912  1533  3777 W ModernMediaScanner: Failed to visit /system/media: java.nio.file.NoSuchFileException: /system/media
+12-10 09:21:14.913  1533  3777 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 0 items in 1ms, 0 inserts 0 updates 0 deletes
+12-10 09:21:14.914  1533  3777 W ModernMediaScanner: Failed to visit /oem/media: java.nio.file.NoSuchFileException: /oem/media
+12-10 09:21:14.914  1533  3777 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 0 items in 0ms, 0 inserts 0 updates 0 deletes
+12-10 09:21:15.128  1533  3777 I MediaProvider: Scanned internal due to REASON_MOUNTED, found 227 items in 214ms, 0 inserts 7 updates 0 deletes
+12-10 09:21:15.129  1533  3777 V MediaProvider: attachVolume() called for external_primary with state:null
+12-10 09:21:15.141  1533  3777 V ProcessingUtils: Media processing feature flag is not enabled.
+12-10 09:21:15.141  1533  3777 E ProcessingUtils: Media processing is disabled.
+12-10 09:21:15.141  1533  3777 I ProcessingUtils: OEM defined SearchMediaService is used or SearchMediaService is not enabled. Skip media processing.
+12-10 09:21:15.148  1533  3777 I MediaProvider: Scanned external_primary due to REASON_MOUNTED, found 18 items in 17ms, 0 inserts 2 updates 0 deletes
+12-10 09:21:15.149  1533  3777 I MediaServiceV2: Work ended for action [ com.android.providers.media.action.SCAN_VOLUME ]
+12-10 09:21:15.151  1533  1670 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=a527933b-17ab-45f9-9fcf-f283a8d88c5e, tags={ com.android.providers.media.MediaServiceV2 } ]
+12-10 09:21:15.152  1533  1670 I WM-WorkerWrapper: Setting status to enqueued for 36376db0-14ac-4f1d-9e5f-972577c04a95
+12-10 09:21:15.153  1533  1533 D WM-Processor: Processor a527933b-17ab-45f9-9fcf-f283a8d88c5e executed; reschedule = false
+12-10 09:21:15.155  1533  1670 D WM-GreedyScheduler: Cancelling work ID a527933b-17ab-45f9-9fcf-f283a8d88c5e
+12-10 09:21:15.156  1286  1727 I UriTaskContentObserver: (REDACTED) Throttling content uri change event for %s
+12-10 09:21:15.156  1286  1727 I UriTaskContentObserver: (REDACTED) Throttling content uri change event for %s
+12-10 09:21:15.157  1533  1670 D WM-SystemJobScheduler: Scheduling work ID 36376db0-14ac-4f1d-9e5f-972577c04a95Job ID 17
+12-10 09:21:15.158  1533  1670 D WM-GreedyScheduler: Ignoring {WorkSpec: 5a73166b-c5f5-4689-942c-8ab6f2ca6c62}. Requires device idle.
+12-10 09:21:15.158  1533  1670 D WM-GreedyScheduler: Ignoring {WorkSpec: f9523939-6dfa-40e4-83b0-6748226daa63}. Requires device idle.
+12-10 09:21:15.158  1533  1670 D WM-GreedyScheduler: Ignoring {WorkSpec: 7e114bc8-9784-4eff-b941-9e8c8feb38ad}. Requires device idle.
+12-10 09:21:15.160  1286  3650 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-10 09:21:15.161  1286  3650 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-10 09:21:15.688   728   829 D ActivityManager: freezing 1672 com.google.android.apps.photos
+12-10 09:21:15.691   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-10 09:21:15.692   728   897 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-10 09:21:15.692   728   897 D InetDiagMessage: Destroyed live tcp sockets for uids={10176} in 1ms
+12-10 09:21:16.617   578   578 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color:export ANDROID_LOG_TAGS=''; exec logcat '-d''
