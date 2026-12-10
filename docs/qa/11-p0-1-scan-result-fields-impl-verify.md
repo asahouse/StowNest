@@ -126,9 +126,26 @@ OBS-1 / OBS-2 的强断言（原「按产品现状断言」已删除）：
 | 既有行为零回归 | 旧客户端不传新字段 → 后端派生 `package/sparkles` + `1`（`ItemCreateIconQuantityContractIT.omittedFieldsKeepHistoricalDerivation` + `legacySignatureKeepsHistoricalDefaults`）；前端旧路径请求体不含新字段（`PhotoScanModal.spec.ts` 断言 `JSON.stringify` 不含 `iconKey`/`quantity`）；既有 5 条弹窗用例与 `ItemCreateSeasonalContractIT` 未改仍绿 |
 | 不改识别精度 / 不动 AI SPI | `stownest-ai-spi`、`MockVisionScanAdapter` 一行未改 |
 | 不动 `HouseholdEventBroker` / SSE（#21） | `api/sse/HouseholdEventBroker.java`、`HouseholdEventController.java` 未触碰；`ItemController` 只改请求体与 `createItem` 调用行 |
-| 不动 golden 基线 | 未改 `tests/e2e/**`（golden 截图用例与快照未动）；`vitest` 无快照变更 |
+| golden 基线 | **仅重定 `05-photo-scan-modal` 一个 state**（android-golden + desktop-preview 两档 win32），原因见 §5.1；其余 16 张快照逐像素未变，`maxDiffPixelRatio` 阈值未放宽（仍 0.015），`vitest` 无快照变更 |
 | 不跳安全扫描 | 无新增依赖、无 `--no-verify`、无 CI 跳过开关 |
 | 迁移号连续 | 本次无 DDL 变更，迁移文件集合不变（最高仍 V7） |
+
+### 5.1 关于 golden 基线的一处重定（必须显式说明）
+
+「不动 golden 基线」在本 PR 里**有一处例外**：`05-photo-scan-modal`。原因是产品要求本身改变了这一屏的 UI——
+`PhotoScanModal` 新增了「数量」输入与 20 键图标选择器（扫描结果落库的可编辑入口），像素必然变化：
+
+```
+[e2e-visual-golden] 05-photo-scan-modal: 66581 pixels (ratio 0.21 of all image pixels) are different.
+```
+
+处理方式（最小化重定，不放宽门槛）：
+
+- 用 `--update-snapshots` 本地重跑，`git status` 确认**只有** `05-photo-scan-modal-{android-golden,desktop-preview}-win32.png` 两个文件被重写；
+- 其余 16 张快照（01~04、06~09 × 两档）逐像素未变，未做任何「顺手刷新」；
+- 未改 `maxDiffPixelRatio`（仍 `0.015`）、未改 golden 用例、未改 `assert:golden-report` 的 10 tests / 18 snapshots 门槛；
+- 本地非 update 模式复跑：`10 passed`、`[golden-counts] aggregate captured=18/18 failed=0 missing=0`；
+  CI `e2e-visual-golden` 随后 **pass（3m57s）**。
 
 ## 6. 已知问题（均与本改动无关，如实记录）
 
