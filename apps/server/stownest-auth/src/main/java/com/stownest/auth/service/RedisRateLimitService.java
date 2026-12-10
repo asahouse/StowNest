@@ -248,6 +248,62 @@ public class RedisRateLimitService {
         return new AiQuotaStatus(householdId, dateStr, dailyLimit, used, remaining, minuteLimit);
     }
 
+    /**
+     * 登录态改密限流：按 userId 计数（默认 5 次 / 15 分钟），避免被窃取会话后爆破旧密码。
+     */
+    public void checkPasswordChangeAllowed(Long userId) {
+        if (!isActive() || userId == null) {
+            return;
+        }
+        CounterHit hit = incrementWindow(
+                "stownest:rl:pwd:change:user:" + userId,
+                properties.getPasswordChangeWindowSeconds()
+        );
+        if (hit != null && hit.count() > properties.getPasswordChangePerUser()) {
+            throw new RateLimitException(
+                    ErrorCode.TOO_MANY_REQUESTS,
+                    "改密操作过于频繁，请稍后再试",
+                    hit.ttlSeconds()
+            );
+        }
+    }
+
+    /**
+     * 找回/重置密码限流：IP 与账号双维度计数，避免成为账号枚举与短信轰炸通道。
+     */
+    public void checkPasswordResetAllowed(String scope, String clientIp, String accountKey) {
+        if (!isActive()) {
+            return;
+        }
+        if (clientIp != null && !clientIp.isBlank()) {
+            CounterHit ipHit = incrementWindow(
+                    "stownest:rl:pwd:" + scope + ":ip:" + clientIp.trim(),
+                    properties.getPasswordForgotWindowSeconds()
+            );
+            if (ipHit != null && ipHit.count() > properties.getPasswordForgotPerIp()) {
+                throw new RateLimitException(
+                        ErrorCode.TOO_MANY_REQUESTS,
+                        "请求过于频繁，请稍后再试",
+                        ipHit.ttlSeconds()
+                );
+            }
+        }
+        String normalizedAccount = normalizeAccount(accountKey);
+        if (normalizedAccount != null) {
+            CounterHit accHit = incrementWindow(
+                    "stownest:rl:pwd:" + scope + ":account:" + normalizedAccount,
+                    properties.getPasswordForgotWindowSeconds()
+            );
+            if (accHit != null && accHit.count() > properties.getPasswordForgotPerAccount()) {
+                throw new RateLimitException(
+                        ErrorCode.TOO_MANY_REQUESTS,
+                        "请求过于频繁，请稍后再试",
+                        accHit.ttlSeconds()
+                );
+            }
+        }
+    }
+
     public void checkTelemetryAllowed(String clientIp) {
         if (!isActive() || clientIp == null || clientIp.isBlank()) {
             return;

@@ -69,6 +69,22 @@ public class AuthController {
     ) {
     }
 
+    public record ChangePasswordRequest(@NotBlank String oldPassword, @NotBlank String newPassword) {
+    }
+
+    public record ForgotPasswordRequest(@NotBlank String account) {
+    }
+
+    public record ResetPasswordRequest(
+            @NotBlank String account,
+            @NotBlank String code,
+            @NotBlank String newPassword
+    ) {
+    }
+
+    public record PasswordMessageResponse(String message, boolean sessionsRevoked) {
+    }
+
     @Operation(summary = "跨端账号登录（支持用户名或手机号，带防爆破限流与 Argon2id 惰性升级）")
     @PostMapping("/login")
     public ApiResponse<AuthResponse> login(
@@ -131,6 +147,41 @@ public class AuthController {
     public ApiResponse<Void> logout() {
         StpUtil.logout();
         return ApiResponse.ok();
+    }
+
+    @Operation(summary = "登录态改密（校验旧密码 + Argon2id 重哈希 + 吊销全部会话，需用新密码重新登录）")
+    @PostMapping("/password/change")
+    public ApiResponse<PasswordMessageResponse> changePassword(
+            @Valid @RequestBody ChangePasswordRequest req) {
+        long userId = StpUtil.getLoginIdAsLong();
+        rateLimitService.checkPasswordChangeAllowed(userId);
+
+        authDomainService.changePassword(userId, req.oldPassword(), req.newPassword());
+        // 取舍：改密后吊销该账号全部会话（含当前会话），前端回到登录页强制用新密码重登，
+        // 避免旧设备上已泄露的 Token 继续有效。
+        StpUtil.logout(userId);
+        return ApiResponse.ok(new PasswordMessageResponse("密码已更新，请使用新密码重新登录", true));
+    }
+
+    @Operation(summary = "找回密码（发码；账号存在与否返回同一中性提示，短信通道未开通时返回 503）")
+    @PostMapping("/password/forgot")
+    public ApiResponse<PasswordMessageResponse> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest req,
+            HttpServletRequest request) {
+        rateLimitService.checkPasswordResetAllowed("forgot", resolveClientIp(request), req.account());
+        String message = authDomainService.requestPasswordReset(req.account());
+        return ApiResponse.ok(new PasswordMessageResponse(message, false));
+    }
+
+    @Operation(summary = "重置密码（短信验证码 + 一次性令牌双校验，成功后吊销全部会话）")
+    @PostMapping("/password/reset")
+    public ApiResponse<PasswordMessageResponse> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest req,
+            HttpServletRequest request) {
+        rateLimitService.checkPasswordResetAllowed("reset", resolveClientIp(request), req.account());
+        Long userId = authDomainService.resetPassword(req.account(), req.code(), req.newPassword());
+        StpUtil.logout(userId);
+        return ApiResponse.ok(new PasswordMessageResponse("密码已重置，请使用新密码登录", true));
     }
 
     @Operation(summary = "获取当前账号信息及所属屋企摘要")
