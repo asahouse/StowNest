@@ -1,0 +1,228 @@
+{
+  "deviceApiBase": "https://10.0.2.2:8443/api/v1",
+  "device": {
+    "cdpPort": 9222,
+    "adb": "C:\\Users\\Benjamin\\AppData\\Local\\Android\\Sdk\\platform-tools\\adb",
+    "outDir": "C:\\Users\\Benjamin\\orca\\workspaces\\StowNest\\3d-visibility\\tests\\e2e-android\\.probe-3d"
+  },
+  "canvas": {
+    "attrSize": [
+      822,
+      988
+    ],
+    "cssSize": [
+      411,
+      494
+    ],
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 411,
+      "h": 494
+    },
+    "viewport": [
+      411,
+      914
+    ],
+    "dpr": 2.625,
+    "glVersion": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "glRenderer": "Android Emulator OpenGL ES Translator (Intel(R) Arc(TM) 140T GPU (48GB))",
+    "contextLost": false,
+    "contextAttributes": {
+      "alpha": true,
+      "antialias": true,
+      "depth": true,
+      "desynchronized": false,
+      "failIfMajorPerformanceCaveat": false,
+      "powerPreference": "default",
+      "premultipliedAlpha": true,
+      "preserveDrawingBuffer": false,
+      "stencil": false
+    },
+    "canvasVisible": "visible",
+    "computedStyle": {
+      "display": "block",
+      "visibility": "visible",
+      "opacity": "1",
+      "transform": "none",
+      "position": "static",
+      "zIndex": "auto",
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "topOfStackAtCenter": [
+      "canvas.w-full.h-full.block bg=rgba(0, 0, 0, 0) z=auto",
+      "div.absolute.inset-0.z-10 bg=rgba(0, 0, 0, 0) z=10",
+      "div.relative.flex-1.min-h-[18vh] bg=rgb(243, 241, 236) z=auto",
+      "div.flex.flex-col.md:flex-row bg=rgb(243, 241, 236) z=auto"
+    ]
+  },
+  "inPageEvidence": {
+    "drawsObserved": 2080,
+    "naiveRafReadPixels": {
+      "bufferSize": [
+        822,
+        988
+      ],
+      "clearColorRGBA": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "alphaNonZeroPercent": 0,
+      "distinctColorsSampled": 1,
+      "centerPixel": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "corners": {
+        "tl": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tr": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bl": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "br": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "readPixelsAfterDraw": {
+      "bufferSize": [
+        822,
+        988
+      ],
+      "clearColorRGBA": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "alphaNonZeroPercent": 39.095,
+      "distinctColorsSampled": 50,
+      "centerPixel": [
+        132,
+        122,
+        106,
+        255
+      ],
+      "corners": {
+        "tl": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "tr": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bl": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "br": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "drawImageReadback": {
+      "alphaNonZeroPercent": 39.095,
+      "distinctColorsSampled": 44,
+      "centerPixel": [
+        132,
+        122,
+        106,
+        255
+      ]
+    },
+    "toDataURL": {
+      "chars": 55034,
+      "approxBytes": 41276,
+      "pngBytes": 41257,
+      "sha1_12": "fbe6b818dfeb"
+    }
+  },
+  "compositing": {
+    "captureChannel": "adb exec-out screencap -p",
+    "clip": {
+      "x": 0,
+      "y": 0,
+      "width": 411,
+      "height": 494
+    },
+    "withCanvasHash": "1334ad71a145",
+    "withoutCanvasHash": "70e643dfae66",
+    "imageSize": [
+      1080,
+      2400
+    ],
+    "outsideCanvasRegion": {
+      "total": 1191240,
+      "diff": 166,
+      "diffPercent": 0.0139
+    },
+    "total": 1400760,
+    "diff": 593825,
+    "diffRatioPercent": 42.393,
+    "control": {
+      "captureChannel": "CDP Page.captureScreenshot fromSurface:true（Playwright page.screenshot）",
+      "imageSize": [
+        1082,
+        2402
+      ],
+      "outsideCanvasRegion": {
+        "total": 1194528,
+        "diff": 0,
+        "diffPercent": 0
+      },
+      "total": 1404436,
+      "diff": 0,
+      "diffRatioPercent": 0
+    }
+  },
+  "verdict": {
+    "userCanSee3d": true,
+    "canvasContributesPixels": true,
+    "screenshotPathShowsContribution": false,
+    "note": "canvasContributesPixels 取自设备帧缓冲（adb screencap）；screenshotPathShowsContribution 恒为 false 是抓屏通道限制，不代表渲染失败。"
+  },
+  "renderMetrics": [
+    {
+      "frameMs": 0.4,
+      "drawCalls": 20,
+      "geometries": 14,
+      "textures": 3
+    },
+    {
+      "frameMs": 0.3,
+      "drawCalls": 20,
+      "geometries": 14,
+      "textures": 3
+    }
+  ]
+}

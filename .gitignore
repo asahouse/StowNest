@@ -37,6 +37,8 @@ apps/mobile/.vite/
 tests/e2e/test-results/
 tests/e2e/playwright-report/
 tests/e2e/blob-report/
+# 端侧 3D 探针（tools/probe-3d-compositing.mjs）的截图落地目录
+tests/e2e-android/.probe-3d/
 apps/mobile/android/.gradle/
 apps/mobile/android/build/
 apps/mobile/android/app/build/

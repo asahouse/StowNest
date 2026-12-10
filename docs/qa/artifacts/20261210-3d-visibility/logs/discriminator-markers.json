@@ -1,0 +1,156 @@
+{
+  "viewport": [
+    411,
+    914
+  ],
+  "dpr": 2.625,
+  "inPageReadPixels": [
+    {
+      "kind": "2d",
+      "hasGl": false,
+      "centerPixel": [
+        0,
+        0,
+        255,
+        255
+      ]
+    },
+    {
+      "kind": "gl-alpha-true",
+      "hasGl": true,
+      "centerPixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "contextAttributes": {
+        "alpha": true,
+        "antialias": true,
+        "depth": true,
+        "desynchronized": false,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      }
+    },
+    {
+      "kind": "gl-alpha-false",
+      "hasGl": true,
+      "centerPixel": [
+        0,
+        255,
+        0,
+        255
+      ],
+      "contextAttributes": {
+        "alpha": false,
+        "antialias": true,
+        "depth": true,
+        "desynchronized": false,
+        "failIfMajorPerformanceCaveat": false,
+        "powerPreference": "default",
+        "premultipliedAlpha": true,
+        "preserveDrawingBuffer": false,
+        "stencil": false
+      }
+    }
+  ],
+  "captureChannels": {
+    "cdpFromSurfaceTrue": {
+      "bytes": 157143,
+      "sha1_12": "838b55af553a"
+    },
+    "cdpFromSurfaceFalse": {
+      "bytes": 200696,
+      "sha1_12": "ec2c1cc81503"
+    },
+    "adbScreencap": {
+      "bytes": 225128,
+      "sha1_12": "c91617dbd31e"
+    }
+  },
+  "sampledMarkers": {
+    "cdpFromSurfaceTrue": {
+      "imageSize": [
+        1082,
+        2402
+      ],
+      "samples": {
+        "2d": [
+          0,
+          0,
+          255,
+          255
+        ],
+        "gl-alpha-true": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gl-alpha-false": [
+          0,
+          0,
+          0,
+          255
+        ]
+      }
+    },
+    "cdpFromSurfaceFalse": {
+      "imageSize": [
+        1080,
+        2400
+      ],
+      "samples": {
+        "2d": [
+          0,
+          0,
+          255,
+          255
+        ],
+        "gl-alpha-true": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "gl-alpha-false": [
+          0,
+          255,
+          0,
+          255
+        ]
+      }
+    },
+    "adbScreencap": {
+      "imageSize": [
+        1080,
+        2400
+      ],
+      "samples": {
+        "2d": [
+          0,
+          0,
+          255,
+          255
+        ],
+        "gl-alpha-true": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "gl-alpha-false": [
+          0,
+          255,
+          0,
+          255
+        ]
+      }
+    }
+  },
+  "note": "M1 蓝=2D、M2 红=WebGL alpha:true、M3 绿=WebGL alpha:false；采样点=(left+50, 50) CSS px × dpr"
+}

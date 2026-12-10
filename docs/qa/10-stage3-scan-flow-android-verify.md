@@ -249,6 +249,13 @@ ok 1 … › 扫描入口 → 真 photo-scan → 候选回填 → 入库 → 3D 
 
 ## 5. ⚠ 端侧 3D 渲染：画布无可见像素（QA-BUG-040，P1，需开发方确认）
 
+> **⚠ 已定性（2026-12-10，见 [`docs/qa/11-qa-bug-040-capture-path-artifact.md`](./11-qa-bug-040-capture-path-artifact.md)）**：
+> 本节结论**不成立**，是**抓屏路径假象**——`page.screenshot()` / `Page.captureScreenshot fromSurface:true`
+> 在 Android WebView 上不含 GPU 合成的 WebGL 层，2D 内容照常可见，所以「可见 vs 隐藏」必然 `diff=0`。
+> 换用设备帧缓冲 `adb exec-out screencap -p` 后，画布区域差值为 **42%（39%–51%）**，画布外仅 0.014%；
+> 页内 `gl.readPixels` / `toDataURL` / `drawImage` 三条通道同样证明画布在渲染。**产品代码无需修改**，
+> `pnpm probe:3d` 已就地修正（详见 §11 §6）。下面 §5.1–§5.3 保留原始记录，仅作过程留档。
+
 这是本轮**唯一的功能级发现**，也是本报告要重点讲清「3D 定位证据边界」的原因。
 
 ### 5.1 读数（`pnpm probe:3d`，可复现）
