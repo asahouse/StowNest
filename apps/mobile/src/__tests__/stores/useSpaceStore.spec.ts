@@ -199,7 +199,7 @@ describe('useSpaceStore', () => {
     store.activeHousehold.myRole = 'VIEWER';
 
     await store.toggleTakeItem('i1');
-    expect(store.toastMessage).toContain('VIEWER');
+    expect(store.toastMessage).toContain('当前为访客只读身份，仅可查看与找物');
     expect(store.activeItems.find((i) => i.id === 'i1')?.takenByName).toBeNull();
 
     store.activeHousehold.myRole = 'OWNER';
@@ -224,7 +224,8 @@ describe('useSpaceStore', () => {
     mockApiClient.getSnapshot.mockResolvedValue(cloneSnapshot(1001, { snapshotVersion: 15 }));
 
     await store.toggleTakeItem('i1');
-    expect(mockApiClient.takeItem).toHaveBeenCalledWith(1001, 'i1');
+    // PR-A2 乐观锁：takeItem 需携带 expectedVersion
+    expect(mockApiClient.takeItem).toHaveBeenCalledWith(1001, 'i1', 3);
     expect(mockApiClient.getSnapshot).toHaveBeenCalledWith(1001);
   });
 
@@ -271,7 +272,7 @@ describe('useSpaceStore', () => {
     expect(mockApiClient.getSnapshot).toHaveBeenCalledWith(1001);
   });
 
-  it.fails('[QA-BUG-015] online addItem with expiring item should also schedule local expiry reminder', async () => {
+  it('[QA-BUG-015] online addItem with expiring item should also schedule local expiry reminder', async () => {
     const store = useSpaceStore();
     store.backendMode = 'online';
     mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);

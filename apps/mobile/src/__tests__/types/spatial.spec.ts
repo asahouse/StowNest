@@ -84,7 +84,7 @@ describe('spatial expiry helpers', () => {
     expect(formatExpiryBadgeText('2027-01-09')).toEqual({ text: '余 31 天', tone: 'normal' });
   });
 
-  it.fails('[QA-BUG-009] futureIsoDate(1) at UTC+8 02:30 should use local date instead of UTC previous day', () => {
+  it('[QA-BUG-009] futureIsoDate(1) at UTC+8 02:30 should use local date instead of UTC previous day', () => {
     vi.setSystemTime(new Date('2026-12-09T02:30:00+08:00'));
     // In UTC+8, 2026-12-09T02:30:00+08:00 is 2026-12-08T18:30:00Z.
     // Adding 1 day yields 2026-12-10 local, but baseline toISOString().slice(0, 10) yields 2026-12-09.

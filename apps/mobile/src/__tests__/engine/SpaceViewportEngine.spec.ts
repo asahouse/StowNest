@@ -343,7 +343,7 @@ describe('SpaceViewportEngine', () => {
     const lostEvent = new Event('webglcontextlost', { cancelable: true });
     canvas.dispatchEvent(lostEvent);
     expect(lostEvent.defaultPrevented).toBe(true);
-    expect(callbacks.onWebGlError).toHaveBeenCalledWith('WebGL context lost');
+    expect(callbacks.onWebGlError).toHaveBeenCalledWith('WEBGL_CONTEXT_LOST', 'WebGL context lost');
 
     engine.dispose();
     expect(threeMockState.lastRenderer?.dispose).toHaveBeenCalledTimes(1);
@@ -378,7 +378,7 @@ describe('SpaceViewportEngine', () => {
     engine.dispose();
   });
 
-  it.fails('[QA-BUG-018] applies rotationY=180 on living room TV console group', () => {
+  it('[QA-BUG-018] applies rotationY=180 on living room TV console group', () => {
     const { engine } = createEngine();
     const livingRoom = MOCK_HOUSEHOLDS[0].rooms.find((r) => r.id === 'living')!;
 
@@ -400,7 +400,7 @@ describe('SpaceViewportEngine', () => {
     engine.dispose();
   });
 
-  it.fails('[QA-BUG-019] disposes temporary BoxGeometry used for EdgesGeometry on dispose()', () => {
+  it('[QA-BUG-019] disposes temporary BoxGeometry used for EdgesGeometry on dispose()', () => {
     const { engine } = createEngine();
     engine.syncState({
       room: MOCK_HOUSEHOLDS[0].rooms[0],
@@ -416,7 +416,7 @@ describe('SpaceViewportEngine', () => {
     expect(threeMockState.boxGeoDisposed).toBe(threeMockState.boxGeoCreated);
   });
 
-  it.fails('[Lane-D ToneMapping Freeze] locks SRGBColorSpace, NoToneMapping, and toneMappingExposure=1.0', () => {
+  it('[Lane-D ToneMapping Freeze] locks SRGBColorSpace, NoToneMapping, and toneMappingExposure=1.0', () => {
     const { engine } = createEngine();
     const renderer = threeMockState.lastRenderer!;
 
