@@ -107,22 +107,105 @@ export interface ProjectedPin {
   dotColor: string;
 }
 
+export type ExpiryBadgeStatus = 'expired' | 'today' | 'soon' | 'normal';
+
+export interface ExpiryBadgeInfo {
+  status: ExpiryBadgeStatus;
+  days: number;
+  label: string;
+  badgeClass: string;
+}
+
+export const ROLE_LABELS: Record<HouseholdRole, string> = {
+  OWNER: '主理人',
+  ADMIN: '管理员',
+  MEMBER: '成员',
+  VIEWER: '访客'
+};
+
+export function formatRoleLabel(role: HouseholdRole | string, verboseViewer = false): string {
+  if (role === 'VIEWER') {
+    return verboseViewer ? '访客 · 只读' : '访客';
+  }
+  return ROLE_LABELS[role as HouseholdRole] ?? role;
+}
+
+export function getRoleBadgeClass(role: HouseholdRole | string): string {
+  switch (role) {
+    case 'OWNER':
+      return 'bg-[#FBF0EB] text-[#AE4722]';
+    case 'ADMIN':
+      return 'bg-[#EEF5EE] text-[#3F6B42]';
+    case 'MEMBER':
+      return 'bg-[#EEF2F6] text-[#4A6178]';
+    case 'VIEWER':
+    default:
+      return 'bg-[#EAE6DE] text-[#5E5850]';
+  }
+}
+
 export function futureIsoDate(daysFromNow: number): string {
   const d = new Date();
   d.setDate(d.getDate() + daysFromNow);
-  return d.toISOString().slice(0, 10);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
 }
 
-/** 计算距过期天数（实时基于绝对日期 expireAt 计算，避免静态天数漂移） */
+/** 计算距过期天数（基于本地日历日差值，避免跨时区零点漂移） */
 export function getDaysUntilExpiry(expireAt: string | null): number | null {
   if (!expireAt) return null;
-  const target = new Date(`${expireAt}T23:59:59`);
   const now = new Date();
-  const diffMs = target.getTime() - now.getTime();
-  return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(expireAt.trim());
+  if (match) {
+    const targetDay = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return Math.round((targetDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  }
+  const fallback = new Date(expireAt);
+  if (Number.isNaN(fallback.getTime())) return null;
+  const targetDay = new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+  return Math.round((targetDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
 export function isExpiringSoon(item: StorageItem, thresholdDays = 30): boolean {
   const days = getDaysUntilExpiry(item.expireAt);
   return days !== null && days <= thresholdDays;
+}
+
+/** 生成满足 WCAG AA 对比度与正数文案规范的效期标签 */
+export function formatExpiryBadge(expireAt: string | null): ExpiryBadgeInfo | null {
+  const days = getDaysUntilExpiry(expireAt);
+  if (days === null) return null;
+  if (days < 0) {
+    return {
+      status: 'expired',
+      days,
+      label: `已过期 ${Math.abs(days)} 天`,
+      badgeClass: 'bg-[#FDECE8] text-[#B03720] border border-[#C84B31]/30'
+    };
+  }
+  if (days === 0) {
+    return {
+      status: 'today',
+      days: 0,
+      label: '今日到期',
+      badgeClass: 'bg-[#FDECE8] text-[#B03720] border border-[#C84B31]/45'
+    };
+  }
+  if (days <= 30) {
+    return {
+      status: 'soon',
+      days,
+      label: `余 ${days} 天`,
+      badgeClass: 'bg-[#FDF5E6] text-[#8E5D09] border border-[#D99B26]/35'
+    };
+  }
+  return {
+    status: 'normal',
+    days,
+    label: `余 ${days} 天`,
+    badgeClass: 'bg-[#F3F1EC] text-[#5E5850]'
+  };
 }

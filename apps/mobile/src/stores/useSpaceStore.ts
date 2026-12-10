@@ -1,9 +1,10 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
-import { apiClient, type PhotoScanResultDto } from '@/services/apiClient';
+import { ApiError, apiClient, type PhotoScanResultDto } from '@/services/apiClient';
 import { nativeBridge } from '@/services/nativeBridge';
 import {
+  formatRoleLabel,
   futureIsoDate,
   isExpiringSoon,
   type BottomSheetSnap,
@@ -15,6 +16,12 @@ import {
   type SpaceLens,
   type StorageItem
 } from '@/types/spatial';
+
+export interface AiScanErrorState {
+  kind: 'rate_limit_minute' | 'quota_daily' | 'service_unavailable' | 'unknown';
+  message: string;
+  retryAfterSec?: number;
+}
 
 export const useSpaceStore = defineStore('space', () => {
   const households = ref<HouseholdSnapshot[]>(structuredClone(MOCK_HOUSEHOLDS));
@@ -42,8 +49,13 @@ export const useSpaceStore = defineStore('space', () => {
   const addModalOpen = ref<boolean>(false);
   const splashVisible = ref<boolean>(true);
   const toastMessage = ref<string>('');
+  const lastAiScanError = ref<AiScanErrorState | null>(null);
   let toastTimer: number | null = null;
   let unsubscribeSse: (() => void) | null = null;
+
+  function clearAiScanError(): void {
+    lastAiScanError.value = null;
+  }
 
   const activeHousehold = computed<HouseholdSnapshot>(() => {
     return (
@@ -174,7 +186,7 @@ export const useSpaceStore = defineStore('space', () => {
 
   async function switchDemoAccount(username: 'demo' | 'mom' | 'dad'): Promise<void> {
     if (backendMode.value !== 'online') {
-      showToast('当前处于本地 Mock 模式，启动后端后可切换真实账号');
+      showToast('当前处于离线预览模式，连接服务后可切换真实账号');
       return;
     }
     try {
@@ -200,7 +212,9 @@ export const useSpaceStore = defineStore('space', () => {
       const room = activeHousehold.value.rooms[0];
       if (room) activeRoomId.value = room.id;
       attachSse(activeHouseholdId.value);
-      showToast(`已切换账号：${authData.nickname}（${activeHousehold.value.name}: ${activeHousehold.value.myRole}）`);
+      showToast(
+        `已切换账号：${authData.nickname}（${activeHousehold.value.name}: ${formatRoleLabel(activeHousehold.value.myRole)}）`
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : '账号切换失败');
     }
@@ -261,7 +275,7 @@ export const useSpaceStore = defineStore('space', () => {
         showToast(err instanceof Error ? err.message : '切换屋企失败');
       }
     }
-    showToast(`已切换至「${activeHousehold.value.name}」(${activeHousehold.value.myRole})`);
+    showToast(`已切换至「${activeHousehold.value.name}」（${formatRoleLabel(activeHousehold.value.myRole)}）`);
   }
 
   function switchRoom(roomId: string, fromScrubber = false): void {
@@ -331,7 +345,7 @@ export const useSpaceStore = defineStore('space', () => {
 
   async function toggleTakeItem(itemId: string): Promise<void> {
     if (activeHousehold.value.myRole === 'VIEWER') {
-      showToast('当前屋企权限为只读访客 (VIEWER)，无法修改拿取状态');
+      showToast('当前为访客只读身份，仅可查看与找物');
       return;
     }
     const it = activeItems.value.find((x) => x.id === itemId);
@@ -340,15 +354,20 @@ export const useSpaceStore = defineStore('space', () => {
     if (backendMode.value === 'online') {
       try {
         if (it.takenByName) {
-          await apiClient.returnItem(activeHouseholdId.value, itemId);
+          await apiClient.returnItem(activeHouseholdId.value, itemId, it.version);
           showToast(`已将「${it.name}」放回原位并同步家庭成员`);
         } else {
-          await apiClient.takeItem(activeHouseholdId.value, itemId);
+          await apiClient.takeItem(activeHouseholdId.value, itemId, it.version);
           showToast(`已标记「${it.name}」为使用中，家人实时可见`);
         }
         await refreshActiveSnapshot();
       } catch (err) {
-        showToast(err instanceof Error ? err.message : '状态同步失败');
+        if (err instanceof ApiError && (err.status === 409 || err.code === 'CONFLICT')) {
+          await refreshActiveSnapshot();
+          showToast('刚被家人更新了状态，已为你刷新最新记录');
+        } else {
+          showToast(err instanceof Error ? err.message : '状态同步失败');
+        }
       }
       return;
     }
@@ -388,25 +407,32 @@ export const useSpaceStore = defineStore('space', () => {
     seasonal: boolean;
   }): Promise<void> {
     if (activeHousehold.value.myRole === 'VIEWER') {
-      showToast('当前屋企权限为只读访客 (VIEWER)，无法入库');
+      showToast('当前为访客只读身份，无法新增物品');
       return;
     }
 
     if (backendMode.value === 'online') {
       try {
         const compNum = Number.parseInt(payload.compartmentId, 10);
-        await apiClient.createItem(activeHouseholdId.value, {
+        const res = await apiClient.createItem(activeHouseholdId.value, {
           compartmentId: compNum,
           name: payload.name,
           category: payload.category,
           expireDays: payload.expireDays,
           seasonal: payload.seasonal
         });
+        if (payload.expireDays && payload.expireDays <= 30) {
+          void nativeBridge.scheduleExpiryReminder(
+            String(res.item?.id ?? `item_${Date.now()}`),
+            payload.name,
+            payload.expireDays
+          );
+        }
         await refreshActiveSnapshot();
         const path = locatePathForCompartment(payload.compartmentId);
         if (path) {
           focusFurniture(path.furniture.id, path.compartment.id);
-          showToast(`已持久化入库「${payload.name}」并生成向量索引`);
+          showToast(`已入库「${payload.name}」并同步给家庭成员`);
         }
       } catch (err) {
         showToast(err instanceof Error ? err.message : '入库失败');
@@ -456,6 +482,7 @@ export const useSpaceStore = defineStore('space', () => {
     compartmentId: string,
     hintText?: string
   ): Promise<PhotoScanResultDto | null> {
+    lastAiScanError.value = null;
     if (backendMode.value !== 'online') return null;
     try {
       const compNum = Number.parseInt(compartmentId, 10);
@@ -464,19 +491,51 @@ export const useSpaceStore = defineStore('space', () => {
         hintText
       });
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'AI 识物请求失败');
+      if (err instanceof ApiError && err.status === 429) {
+        const isDailyQuota =
+          err.code === 'AI_QUOTA_DAILY_EXHAUSTED' ||
+          /日|今日|每日|daily|100/i.test(err.message);
+        if (isDailyQuota) {
+          lastAiScanError.value = {
+            kind: 'quota_daily',
+            message:
+              '今日智能识物次数已达上限（100/100），明日 00:00 重置；已为你保留照片，可直接手动填写入库'
+          };
+        } else {
+          const sec = err.retryAfterSec ?? 15;
+          lastAiScanError.value = {
+            kind: 'rate_limit_minute',
+            retryAfterSec: sec,
+            message: `拍得太快啦，AI 正在稍作休息（每分钟限 10 次），约 ${sec} 秒后再试或直接手动录入`
+          };
+        }
+      } else if (
+        err instanceof ApiError &&
+        (err.status === 503 || err.code === 'AI_SERVICE_UNAVAILABLE')
+      ) {
+        lastAiScanError.value = {
+          kind: 'service_unavailable',
+          message: '智能识别暂时繁忙，已为你保留照片，可直接手动填写清单入库'
+        };
+      } else {
+        lastAiScanError.value = {
+          kind: 'unknown',
+          message: '智能识物暂未成功，已为你保留照片，可直接手动录入'
+        };
+      }
+      showToast(lastAiScanError.value.message);
       return null;
     }
   }
 
   async function createInviteCode(): Promise<void> {
     if (backendMode.value !== 'online') {
-      showToast('已生成演示邀请码「STW829」（离线 Mock）');
+      showToast('已生成演示邀请码「STW829」（离线预览）');
       return;
     }
     try {
       const res = await apiClient.createInvite(activeHouseholdId.value, 'MEMBER');
-      showToast(`已生成邀请码「${res.inviteCode}」，默认角色 ${res.defaultRole}`);
+      showToast(`已生成邀请码「${res.inviteCode}」，默认身份：${formatRoleLabel(res.defaultRole)}`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : '无权限生成邀请码');
     }
@@ -507,6 +566,8 @@ export const useSpaceStore = defineStore('space', () => {
     addModalOpen,
     splashVisible,
     toastMessage,
+    lastAiScanError,
+    clearAiScanError,
     activeItems,
     expiringCount,
     seasonalCount,
