@@ -38,6 +38,7 @@
         <pgvector.version>0.1.6</pgvector.version>
         <aws-sdk.version>2.60.2</aws-sdk.version>
         <skywalking-toolkit.version>9.8.0</skywalking-toolkit.version>
+        <archunit.version>1.5.1</archunit.version>
     </properties>
 
     <dependencyManagement>
@@ -122,6 +123,13 @@
                 <groupId>org.apache.skywalking</groupId>
                 <artifactId>apm-toolkit-logback-1.x</artifactId>
                 <version>${skywalking-toolkit.version}</version>
+            </dependency>
+
+            <!-- Architecture Guardrails (Test Only) -->
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

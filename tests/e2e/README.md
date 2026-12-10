@@ -1,0 +1,32 @@
+# StowNest Playwright E2E 与视觉 Golden Screenshots 工程
+
+## 运行前置条件
+1. 安装依赖与 Chromium：
+   ```powershell
+   cd tests/e2e
+   pnpm install
+   npx playwright install chromium
+   ```
+2. 启动前端预览（默认 `http://localhost:5173`，如已启动后端与 Docker Compose 可跑全栈 SSE 同步；若仅跑离线与 Mock 拦截剧本则仅需前端 Vite 服务）：
+   ```powershell
+   cd apps/mobile
+   pnpm dev
+   ```
+
+## 核心命令
+- 类型检查：`npx tsc --noEmit`
+- 全量 E2E 回归：`pnpm test`
+- 视觉 Golden Screenshots（`390x844` & `1440x900`）：`pnpm test:visual`
+- 首轮或视觉变更后刷新基准图：`pnpm test:visual:update`
+
+## WebGL 无头与稳态策略（对齐 Lane D 冻结基准）
+- Chromium 强制启用 `--use-gl=angle --use-angle=swiftshader --enable-webgl --ignore-gpu-blocklist`，确保无独立 GPU 的 CI 环境下 Three.js 稳定渲染。
+- `toHaveScreenshot` 全局锁定 `maxDiffPixelRatio: 0.015` 与 `animations: 'disabled'`，冻结 `.cube-float`、`.splash-progress-fill` 与 `.amber-pulse` 动画。
+- 每次镜头或抽屉状态变更后，调用 `SpaceShellPage.waitForViewportSettled(500)` 等待 `400ms~600ms` 至 `SpaceViewportEngine` Dirty-Flag 动画收敛停帧再抓图。
+
+## 5 档视口矩阵
+- `android-compact`: `360 x 640`（`dpr=2`, touch）
+- `android-golden`: `390 x 844`（`dpr=2`, touch，Lane D PO 冻结移动端 Golden 视口）
+- `android-standard`: `412 x 915`（`dpr=2.625`, touch）
+- `tablet-portrait`: `768 x 1024`（`dpr=2`, touch）
+- `desktop-preview`: `1440 x 900`（desktop，Lane D PO 冻结桌面端 Golden 视口）
