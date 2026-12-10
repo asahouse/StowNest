@@ -7,6 +7,8 @@
     "test": "playwright test",
     "test:visual": "playwright test specs/05-visual-golden-screenshots.spec.ts",
     "test:visual:update": "playwright test specs/05-visual-golden-screenshots.spec.ts --update-snapshots",
+    "test:visual:ci": "playwright test specs/05-visual-golden-screenshots.spec.ts --project=android-golden --project=desktop-preview",
+    "assert:golden-report": "node scripts/assert-golden-report.mjs",
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {
