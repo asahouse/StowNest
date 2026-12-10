@@ -33,7 +33,8 @@ apps/mobile/node_modules/
 apps/mobile/dist/
 apps/mobile/.vite/
 
-# Playwright / E2E 产物（Golden Screenshots 基线需入库，运行产物不入库）tests/e2e/test-results/
+# Playwright / E2E 产物（Golden Screenshots 基线需入库，运行产物不入库）
+tests/e2e/test-results/
 tests/e2e/playwright-report/
 tests/e2e/blob-report/
 apps/mobile/android/.gradle/
