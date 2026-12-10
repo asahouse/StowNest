@@ -149,36 +149,44 @@ OBS-1 / OBS-2 的强断言（原「按产品现状断言」已删除）：
 
 **三图 + 区域统计（前置 1 / 前置 3 要求的取证，已入库可复核）**：
 `docs/qa/artifacts/20261210-golden-05-photo-scan-modal/`
-（`<project>-expected.png` 旧基线 / `<project>-actual.png` 新基线 / `<project>-diff.png` 像素差可视化，
-外加 Playwright 自己的 `*-playwright-actual|diff.png` 与 toast 取证图、统计脚本、原始输出）。
+（`<project>-expected.png` 旧基线 / `<project>-actual.png` 最终新基线 / `<project>-diff.png` 像素差可视化，
+外加 Playwright 自己的 `*-playwright-diff.png`、统计脚本与原始输出 `region-diff-stats.txt`、`README.md`）。
 
-两套口径（**不要混着说**）：
+本轮（最终 UI 定稿）已重做三图与统计；两套口径（**不要混着说**）：
 
 | 口径 | 判定函数 | 本次数字 |
 | --- | --- | --- |
-| Playwright / pixelmatch（门禁口径，`maxDiffPixelRatio=0.015`） | `threshold=0.2`（YIQ）+ anti-alias 检测，分母=视口像素 | CI attempt 1：`android-golden` 66,581（0.21）、`desktop-preview` 99,439（0.08）；retry：70,960（0.22）/ 103,823（0.09） |
-| 区域统计（回答「变化落在哪」，不计入门禁） | 单像素 `\|ΔR\|+\|ΔG\|+\|ΔB\| > 60`，分母同上 | `android-golden` 93,063 / 329,160 = **0.2827**；`desktop-preview` 125,512 / 1,296,000 = **0.0968** |
+| Playwright / pixelmatch（门禁口径，`maxDiffPixelRatio=0.015`） | `threshold=0.2`（YIQ）+ anti-alias 检测，分母=视口像素 | 旧基线 vs 最终渲染：`android-golden` 109,313（0.34）、`desktop-preview` 148,959（0.12）；最终基线 vs 重渲染：**0（两档都是 0）** |
+| 区域统计（回答「变化落在哪」，不计入门禁） | 单像素 `\|ΔR\|+\|ΔG\|+\|ΔB\| > 60`，分母同上 | `android-golden` 136,137 / 329,160 = **0.4136**；`desktop-preview` 178,834 / 1,296,000 = **0.1380** |
 
-区域统计（canonical pair = 旧基线 `8e88f66` → 已提交新基线 `00f1ab3`）：
+区域统计（canonical pair = 旧基线 `8e88f66` → 最终新基线）：
 
-| project | 区域 | 变化像素 | 结论 |
-| --- | --- | ---: | --- |
-| `desktop-preview` (1440×900) | 3D 画布 / 左栏（x < 480） | **0** | 3D 画布零变化 |
-| `desktop-preview` | 右栏（x > 1050） | **0** | 右侧清单/动态零变化 |
-| `desktop-preview` | 顶栏（y < 100） | **0** | 顶栏零变化 |
-| `desktop-preview` | 底部（y ≥ 800） | **0** | 底部零变化 |
-| `desktop-preview` | 模态列（x 453~987） | 125,512 | 变化 **100% 落在正中模态列**（包围盒 x 496–943 / y 114–785） |
-| `android-golden` (390×844) | 模态区（y 160~758） | 87,944 | 变化集中在模态区 |
-| `android-golden` | 底部导航（y ≥ 759） | **0** | 底部导航零变化 |
-| `android-golden` | 顶栏（y < 160） | 5,119 | **全部是瞬时 toast**（见下），不是模态变化 |
+| project | 区域 | 变化像素 |
+| --- | --- | ---: |
+| `desktop-preview` (1440×900) | 3D 画布 / 左栏（x < 480） | **0** |
+| `desktop-preview` | 右栏（x > 1050） | **0** |
+| `desktop-preview` | 模态列（x 453~987） | 178,834（= 全部变化） |
+| `desktop-preview` | 顶栏（y < 100） | 20,039（全都在模态列 x 496~943 内；列外 0） |
+| `desktop-preview` | 底部（y ≥ 800） | 20,605（同上；列外 0） |
+| `desktop-preview` | **模态矩形外（x 496~943 / y 54~859 之外）** | **0** |
+| `android-golden` (390×844) | 顶栏（y < 160） | 22,373（模态自身上移覆盖） |
+| `android-golden` | 模态区（y 160~758） | 97,866 |
+| `android-golden` | 底部导航（y ≥ 759） | 15,898（模态自身下探覆盖） |
+| `android-golden` | **模态矩形外（x 0~389 / y 101~842 之外）** | **0** |
 
-与 PM 复核的逐条对照：`desktop-preview` 的 4 条（变化在 x 453–987 / y 100–799；右栏 0；3D 画布 0；y<100 与 y≥800 = 0）
-**全部一致**；`android-golden` 的「底部导航 0」「模态区 y 160–759」**一致**，只有「顶栏 y<160 变化 0」不一致——
-原因是本 PR 提交的 `android-golden` 新基线**恰好抓到了**切换主题的瞬时 toast
-「已切换回暖木实体质感」（证据：`toast-evidence-top-band.png` 第 1 行右图；`desktop-preview` 的新基线没有它）。
-该 toast 在 pixelmatch 口径下约 4,38x 像素 ≈ **1.33%**（`android-golden` 分母 329,160），
-低于 1.5% 阈值但余量只剩约 0.17pp：**门禁不会误判，但若该 state 日后偶发判红，请先看 diff 是否只落在顶栏药丸区**。
-彻底消除需改 golden 用例（等 toast 消失再截图 / 对 toast 区加 mask），属测试策略变更，本次**未改**，建议单开 ticket。
+判读方式（比上一轮更准）：最终 UI 的模态变高了（`android-golden` 旧模态 y≈160~758 → 新 y 101~842；
+`desktop-preview` 旧 y 114~785 → 新 y 54~859），所以「顶栏带 / 底部带」里出现的变化全部是模态本体覆盖上去的，
+不是顶栏或底部导航被改——证据是两档的**模态矩形外变化都是 0**，且 `android-golden` 的变化行集恰好是 `y 101~842`
+（`y<101`、`y>842` 均为 0）、`desktop-preview` 顶栏/底部带内**模态列以外**的变化也都是 0。
+上一轮报告里「顶栏 y<100 = 0 / 底部 y≥800 = 0」的判断只对上一版（更矮的）基线成立，本轮已按「模态矩形外 = 0」口径改写。
+
+**本轮同时修掉了上一轮暴露的 future flake（工程决策，已不再是「已知风险」）**：上一版 `android-golden` 基线把 lens 切换的
+瞬时 toast「已切换回暖木实体质感」烤进了图里（≈ viewport 1.33%，距离 1.5% 阈值只剩 0.17pp，等于自己造偶发红）。
+修法是给该 state 加稳定条件 `waitForToastGone()`（等 toast 文案清空且 `opacity=0` 再截图），口径写进
+`tests/e2e/specs/05-visual-golden-screenshots.spec.ts` 的注释：**只影响这一张的截图时机，不改其它 state、
+不改 `maxDiffPixelRatio`、不减断言**；`apps/mobile/src/App.vue` 的 toast 容器补了 `data-testid="toast"`（不改渲染）。
+修复后实测：重渲染 actual 与提交基线**差 0 像素**、顶栏带（y<60）变化 0，基线只含稳定 UI。
+
 
 ## 6. 已知问题（均与本改动无关，如实记录）
 
@@ -190,3 +198,59 @@ OBS-1 / OBS-2 的强断言（原「按产品现状断言」已删除）：
    该坑与用例代码无关，已在本文件与 README §6.2 写明。
 3. 候选 `bbox` 目前只用于候选缩略图叠加（按候选图像素比例约束缩略图，保证归一化坐标如实映射）；
    大图预览保持原 `object-cover` 布局未动，避免改动既有视觉基线。
+
+---
+
+## 7. 「可用」门槛与无障碍（项目负责人 A 项）
+
+| # | 要求 | 实现 | 证据 |
+| :-: | :--- | :--- | :--- |
+| A1 | 触控 ≥44dp | 图标选择器 `grid-cols-5` + 单格 `min-h-[44px] min-w-[44px]`；数量输入 `min-h-[44px]`；「恢复默认」按钮 `min-h-[44px]` | `PhotoScanModal.vue`；vitest 断言 class 含 `min-h-[44px]/min-w-[44px]` 与 `grid-cols-5`；端侧 spec 用 `boundingBox()` 实测每个按钮 w/h ≥44 与数量输入 h ≥44 |
+| A2 | 数量输入 `type=number` + `inputmode=numeric` + 可见「1–999」 | `<input type="number" inputmode="numeric" min=1 max=999 aria-describedby="quantity-hint">`，下方常驻 `data-testid="quantity-hint"`「可填 1–999，留空按 1 件入库」 | vitest 断言 type/inputmode/min/max/hint 文案与 `aria-describedby`；端侧 spec 在真机 WebView 里读同一组属性并要求提示可见 |
+| A3 | 选中项可辨识 + 无障碍 | 新增 `ITEM_ICON_LABELS`（37 键中文名）；按钮 `aria-label="药品"`、`aria-pressed`；容器 `role="group" aria-label="图标选择"`；选择器下方 `data-testid="icon-selected-label"`「已选：药品」（含 `aria-live="polite"`） | vitest：组名/aria-label 非空且为中文/aria-pressed 切换/「已选：药品」；端侧 spec 在真机读 `aria-label`=「药品」、`aria-pressed`=true、可见文案「已选：药品」 |
+
+端侧实机日志（AVD `Medium_Phone_API_37.0`，debug APK `sha256=f619e8f7…6f24`）：
+
+```
+[SCAN] 图标选择器：20 个按钮（= RENDERABLE_ICON_KEYS.length） 组名="图标选择" 选中「药品」aria-pressed=true
+       数量输入 inputmode=numeric 提示="可填 1–999，留空按 1 件入库"
+[SCAN] UI 回填：name="日式退烧贴 (6片)" expireDays="28" seasonal=false icon=pill quantity=1
+  ok 1 specs\14-scan-flow.spec.ts › P0-1 扫描闭环 (1.1m)   1 passed (1.1m)
+```
+
+## 8. 标签守卫（项目负责人 B 项：做成不靠人记得）
+
+| 要求 | 落点 | 失败时的表现 |
+| :--- | :--- | :--- |
+| `ITEM_ICON_LABELS` 覆盖服务端白名单全部 37 键 | `ITEM_ICON_LABELS: Record<ItemIconAnyKey, string>`（**Record 类型在编译期就卡住缺键**）+ vitest 守卫 ①（键集 == `ITEM_ICON_ACCEPTED_KEYS`，值非空、不等于键名、含中文字符） | `pnpm type-check` 或 `pnpm test` 直接红 |
+| 渲染集合常量化 | `RENDERABLE_ICON_KEYS = ITEM_ICON_WHITELIST`（当前 = 有独立 SVG 的核心 20 键；扩展 17 键渲出会同形误导用户，先不渲染） | — |
+| 守卫 ②（组件级） | vitest：`RENDERABLE_ICON_KEYS ⊆` 标签表；渲染按钮数 == 常量长度；每个按钮 `aria-label` 非空且为中文；`grid-cols-5` | `pnpm test` 红 |
+| 守卫 ③（跨端，Node 脚本） | `apps/mobile/scripts/guard-item-icon-keys.mjs`：解析前端 `ITEM_ICON_WHITELIST` / `EXTENDED_ICON_PALETTE` / `RENDERABLE_ICON_KEYS` / `ITEM_ICON_LABELS` 与 Java `ItemIconKeys.CORE/EXTENDED`，双向比集合 + 规模（20/17/37）+ 可渲染 ⊆ 白名单 + 标签全覆盖 | CI `lint-test-build` 的 `Icon key parity guard` 步骤红（`apps/mobile/package.json` 的 `pnpm guard:icon-keys`） |
+
+守卫 ③ 的反向验证（确认真能红）：临时给前端白名单塞一个 `fake-bug-key` →
+
+```
+[icon-keys] 图标键集漂移：
+  - 核心键：前端 ITEM_ICON_WHITELIST 多出 fake-bug-key（服务端 ItemIconKeys.CORE 没有这些键）
+  - 核心键数量：前端 21 ≠ 期望 20
+  - 前端可接受键去重后 38 ≠ 37（核心/扩展有重叠）
+  - ITEM_ICON_LABELS 缺少中文名：fake-bug-key
+exit=1
+```
+
+移除后恢复 `exit=0`（`[icon-keys] 核心键：20 键一致 ✓ / 扩展键：17 键一致 ✓ / 可渲染集合：20 键 ⊆ 核心 20 键 ✓ / 标签表：37 键全覆盖 ✓`）。
+
+## 9. 端侧断言补强（项目负责人 E 项）
+
+`tests/e2e-android/specs/14-scan-flow.spec.ts` 新增（真机 WebView 内断言，不是单测）：
+
+| 断言 | 方式 |
+| :--- | :--- |
+| 数量输入 `type=number` / `inputmode=numeric` / `min=1` / `max=999` | 读 DOM 属性 |
+| 「1–999」提示存在且可见 | `[data-testid="quantity-hint"]` 可见 + `toContainText('1–999')` |
+| 数量输入触控高度 ≥44dp | `boundingBox().height ≥ 44` |
+| 选择器 `role="group"` + `aria-label="图标选择"` | 读 DOM 属性 |
+| 按钮数 == `RENDERABLE_ICON_KEYS.length` | 用例在 Node 侧解析 `itemIconRegistry.ts` 取该常量长度（内联字面量或别名到核心白名单两种写法都支持），再 `toHaveCount()` |
+| 每个按钮 `aria-label` 为非空中文、触控 w/h ≥44dp | 逐按钮 `getAttribute('aria-label')` + `boundingBox()` |
+| 候选 icon 对应按钮 `aria-label="药品"`、`aria-pressed="true"`，另有 `aria-pressed="false"` 的未选中项 | 读 DOM 属性 |
+| 选择器下方可见「已选：药品」 | `[data-testid="icon-selected-label"]` 文案 |

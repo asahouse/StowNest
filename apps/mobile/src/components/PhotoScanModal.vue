@@ -3,8 +3,9 @@ import { computed, onUnmounted, ref, watch, type CSSProperties } from 'vue';
 import { AlertTriangle, Camera, Clock, Sparkles, X } from 'lucide-vue-next';
 import illuPhotoFallback from '@/assets/illustrations/illu-photo-fallback.svg';
 import {
+  ITEM_ICON_LABELS,
   ITEM_ICON_REGISTRY,
-  ITEM_ICON_WHITELIST,
+  RENDERABLE_ICON_KEYS,
   isAcceptedItemIconKey,
   type ItemIconKey
 } from '@/constants/itemIconRegistry';
@@ -508,16 +509,22 @@ function submitForm(): void {
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-[#756F67] mb-1">数量（可选，默认 1）</label>
+              <label class="block text-xs font-medium text-[#756F67] mb-1" for="quantity-input">数量</label>
               <input
+                id="quantity-input"
                 v-model="quantity"
                 data-testid="quantity-input"
                 type="number"
+                inputmode="numeric"
                 min="1"
                 :max="MAX_ITEM_QUANTITY"
                 placeholder="1"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-xs focus:outline-none focus:border-[#D46B43]"
+                aria-describedby="quantity-hint"
+                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-xs focus:outline-none focus:border-[#D46B43]"
               />
+              <p id="quantity-hint" data-testid="quantity-hint" class="mt-1 text-[10px] text-[#827B72]">
+                可填 1–999，留空按 1 件入库
+              </p>
             </div>
           </div>
 
@@ -528,20 +535,28 @@ function submitForm(): void {
                 v-if="iconKey"
                 type="button"
                 data-testid="icon-reset"
-                class="text-[10px] text-[#AE4722] underline decoration-dotted"
+                aria-label="恢复默认图标（按到期自动选）"
+                class="text-[10px] min-h-[44px] px-2 text-[#AE4722] underline decoration-dotted"
                 @click="iconKey = null"
               >
                 恢复默认
               </button>
             </div>
-            <div data-testid="icon-picker" class="grid grid-cols-10 gap-1">
+            <div
+              data-testid="icon-picker"
+              role="group"
+              aria-label="图标选择"
+              class="grid grid-cols-5 gap-2"
+            >
               <button
-                v-for="key in ITEM_ICON_WHITELIST"
+                v-for="key in RENDERABLE_ICON_KEYS"
                 :key="key"
                 :data-testid="`icon-option-${key}`"
-                :title="key"
+                :title="ITEM_ICON_LABELS[key]"
+                :aria-label="ITEM_ICON_LABELS[key]"
+                :aria-pressed="iconKey === key"
                 type="button"
-                class="aspect-square rounded-lg border flex items-center justify-center transition"
+                class="min-h-[44px] min-w-[44px] rounded-lg border flex items-center justify-center transition"
                 :class="
                   iconKey === key
                     ? 'border-[#D46B43] bg-[#FBF0EB] ring-1 ring-[#D46B43]/40'
@@ -550,12 +565,19 @@ function submitForm(): void {
                 @click="iconKey = key"
               >
                 <span
-                  class="w-4 h-4 flex items-center justify-center"
+                  class="w-5 h-5 flex items-center justify-center"
                   :style="{ color: ITEM_ICON_REGISTRY[key].color }"
                   v-html="ITEM_ICON_REGISTRY[key].svg"
                 ></span>
               </button>
             </div>
+            <p
+              data-testid="icon-selected-label"
+              class="mt-1.5 text-[11px] text-[#2B2825]"
+              aria-live="polite"
+            >
+              已选：{{ iconKey ? ITEM_ICON_LABELS[iconKey] : '默认（按到期自动选）' }}
+            </p>
           </div>
 
           <label class="flex items-center gap-2 text-xs text-[#2B2825] cursor-pointer select-none pt-1">

@@ -97,8 +97,9 @@ function handleViewportBackgroundClick(): void {
       <PhotoScanModal />
     </template>
 
-    <!-- Toast 轻提示 -->
+    <!-- Toast 轻提示（data-testid 供 golden 用例等「瞬态提示消失」再截图，不改变任何渲染） -->
     <div
+      data-testid="toast"
       class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] bg-[#2B2825] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl pointer-events-none transition-all duration-300"
       :class="
         store.toastMessage

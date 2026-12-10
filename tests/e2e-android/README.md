@@ -247,5 +247,9 @@ npx playwright test specs/14-scan-flow.spec.ts --reporter=list
 | OBS-2-a | 表单里 `quantity-input` 值 = `candidate.quantity`，`icon-option-<candidate.icon>` 为选中态 | 步骤 3b |
 | OBS-2-b | `POST /items` 请求体 `iconKey` / `quantity` = 候选值 | 步骤 4 |
 | OBS-2-c | `GET /items` 回读 `icon` / `quantity` = 候选值，且 `POST` 响应回显一致 | 步骤 4 |
+| A1 | 图标按钮与数量输入的实测触控尺寸 ≥44dp（`boundingBox()`），选择器 5 列 | 步骤 3b |
+| A2 | 数量输入 `type=number` + `inputmode=numeric` + `min/max`，且「可填 1–999」提示可见 | 步骤 3b |
+| A3 | 选择器 `role=group` + `aria-label=图标选择`，每个按钮 `aria-label` 为中文、选中项 `aria-pressed=true`，下方可见「已选：药品」 | 步骤 3b |
+| B | 图标按钮数 == `RENDERABLE_ICON_KEYS.length`（用例在 Node 侧解析 `apps/mobile/src/constants/itemIconRegistry.ts` 取常量长度，防漂移） | 步骤 3b |
 
 > 这些断言只证明「落下去 + 看得见」，**不追识别精度**（候选本身仍由 `MockVisionScanAdapter` 给）。

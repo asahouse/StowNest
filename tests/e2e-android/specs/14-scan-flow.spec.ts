@@ -25,6 +25,7 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { expect, test } from '../src/fixtures';
 import type { UiSession } from '../src/fixtures';
@@ -42,13 +43,24 @@ import {
 } from '../src/flows';
 import { createOwnerHousehold } from '../src/qa-data';
 import { buildCameraStub, cameraStubCalls, installCameraStub } from '../src/camera-stub';
-import { APK_PATH, AVD_NAME, DEVICE_API_BASE } from '../src/env';
+import { APK_PATH, AVD_NAME, DEVICE_API_BASE, REPO_ROOT } from '../src/env';
 
 interface ApiEnvelope<T> {
   code: string;
   message: string;
   data: T;
 }
+
+/**
+ * 候选 icon 键 → 中文名（镜像 `apps/mobile/src/constants/itemIconRegistry.ts` 的 `ITEM_ICON_LABELS`）。
+ * 只覆盖本用例可能拿到的候选键；未收录时测试直接失败（逼迫同步），不静默兜底。
+ */
+const ICON_LABELS: Record<string, string> = {
+  pill: '药品',
+  sparkles: '清洁用品',
+  snowflake: '冷冻食品',
+  package: '包裹'
+};
 
 interface ScanCandidate {
   name: string;
@@ -82,6 +94,27 @@ function sha1(buf: Buffer): string {
 async function canvasFrameHash(ui: UiSession): Promise<string> {
   const shot = await ui.page.screenshot({ clip: CANVAS_CLIP, animations: 'disabled', timeout: 15_000 });
   return sha1(shot);
+}
+
+/**
+ * 从 `apps/mobile/src/constants/itemIconRegistry.ts` 解析「选择器实际渲染的图标键」数量。
+ *
+ * 端侧用例不 import 前端源码（`@/assets/*.svg?raw` 只在 Vite 里能解析），但按钮数必须与
+ * `RENDERABLE_ICON_KEYS` 对齐，所以直接读源码解析（该常量允许两种写法：内联字面量 / 别名到核心白名单）。
+ * 另有 `apps/mobile/scripts/guard-item-icon-keys.mjs` 在 `lint-test-build` 里守前后端 37 键同源。
+ */
+function renderableIconKeyCount(): number {
+  const registryPath = join(REPO_ROOT, 'apps', 'mobile', 'src', 'constants', 'itemIconRegistry.ts');
+  const source = readFileSync(registryPath, 'utf8');
+  const start = source.indexOf('export const RENDERABLE_ICON_KEYS');
+  if (start < 0) throw new Error('前端常量 RENDERABLE_ICON_KEYS 不存在');
+  const declaration = source.slice(start, source.indexOf(';', start));
+  if (/=\s*ITEM_ICON_WHITELIST\s*$/.test(declaration.trim())) {
+    const coreStart = source.indexOf('export const ITEM_ICON_WHITELIST = [');
+    const coreBlock = source.slice(coreStart, source.indexOf('] as const', coreStart));
+    return [...coreBlock.matchAll(/'([a-z][a-z-]*)'/g)].length;
+  }
+  return [...declaration.matchAll(/'([a-z][a-z-]*)'/g)].length;
 }
 
 function escapeRegExp(text: string): string {
@@ -250,6 +283,71 @@ test.describe('P0-1 扫描闭环（端侧：扫描 → 识别 → 入库 → 3D 
       timeout: 10_000
     });
     expect((await iconOption.getAttribute('class')) ?? '', '候选 icon 应为选中态').toContain('border-[#D46B43]');
+
+    // 候选 icon 的中文名（选择器按钮 aria-label 与「已选：…」文案都必须用它）
+    const iconLabelOfCandidate = ICON_LABELS[candidate.icon];
+    expect(
+      iconLabelOfCandidate,
+      `候选 icon=${candidate.icon} 未收录到 ICON_LABELS（请与 ITEM_ICON_LABELS 同步）`
+    ).toBeTruthy();
+
+    // ---- A/无障碍强断言：数量输入的可输入性强约束 + 可见范围提示 ----
+    expect(await quantityInput.getAttribute('type'), '数量输入必须是 type=number').toBe('number');
+    expect(await quantityInput.getAttribute('inputmode'), '数量输入必须声明 inputmode=numeric（唤起数字键盘）').toBe(
+      'numeric'
+    );
+    expect(await quantityInput.getAttribute('min')).toBe('1');
+    expect(await quantityInput.getAttribute('max')).toBe('999');
+    const quantityHint = ui.page.getByTestId('quantity-hint');
+    await expect(quantityHint, '界面必须有可见的 1–999 范围提示（不只是 min/max 属性）').toBeVisible({
+      timeout: 10_000
+    });
+    await expect(quantityHint).toContainText('1–999');
+    const quantityBox = await quantityInput.boundingBox();
+    expect(quantityBox, '数量输入必须可见').toBeTruthy();
+    expect(Math.round(quantityBox!.height), '数量输入触控高度必须 ≥44dp').toBeGreaterThanOrEqual(44);
+
+    // ---- A/无障碍强断言：图标选择器（role=group + 中文 aria-label + aria-pressed + 44dp 触控 + 按钮数） ----
+    const iconPicker = ui.page.getByTestId('icon-picker');
+    await expect(iconPicker).toBeVisible({ timeout: 10_000 });
+    expect(await iconPicker.getAttribute('role'), '图标选择器必须是 role=group').toBe('group');
+    expect(await iconPicker.getAttribute('aria-label'), '图标选择器必须有中文组名').toBe('图标选择');
+    const iconButtons = iconPicker.locator('button');
+    const expectedIconCount = renderableIconKeyCount();
+    expect(expectedIconCount, '渲染集合常量应解析出非空键数').toBeGreaterThan(0);
+    await expect(
+      iconButtons,
+      `图标按钮数必须等于 RENDERABLE_ICON_KEYS.length（${expectedIconCount}）`
+    ).toHaveCount(expectedIconCount);
+    for (let i = 0; i < expectedIconCount; i += 1) {
+      const button = iconButtons.nth(i);
+      const label = await button.getAttribute('aria-label');
+      expect(label ?? '', `第 ${i} 个图标按钮缺少 aria-label`).not.toBe('');
+      // 念中文名，不念英文键
+      expect(/[^\x00-\x7F]/.test(label ?? ''), `第 ${i} 个图标按钮的 aria-label 应为中文：${label}`).toBe(true);
+      const box = await button.boundingBox();
+      expect(box, `第 ${i} 个图标按钮必须可见`).toBeTruthy();
+      expect(Math.round(box!.width), `第 ${i} 个图标按钮触控宽 ≥44dp`).toBeGreaterThanOrEqual(44);
+      expect(Math.round(box!.height), `第 ${i} 个图标按钮触控高 ≥44dp`).toBeGreaterThanOrEqual(44);
+    }
+    // 选中项可辨识：aria-pressed=true + 可见中文名（不是英文键）
+    expect(await iconOption.getAttribute('aria-label'), '候选 icon 的按钮必须有中文 aria-label').toBe(
+      iconLabelOfCandidate
+    );
+    expect(await iconOption.getAttribute('aria-pressed'), '候选 icon 的按钮应为 aria-pressed=true').toBe('true');
+    const selectedIconText = ui.page.getByTestId('icon-selected-label');
+    await expect(selectedIconText, '选择器下方必须有「已选：<中文名>」可见文字').toContainText(
+      `已选：${iconLabelOfCandidate}`
+    );
+    const nonSelectedButton = iconPicker.locator('button[aria-pressed="false"]').first();
+    await expect(nonSelectedButton, '未选中项必须 aria-pressed=false').toHaveCount(1);
+    console.log(
+      `[SCAN] 图标选择器：${expectedIconCount} 个按钮（= RENDERABLE_ICON_KEYS.length）` +
+        ` 组名="${await iconPicker.getAttribute('aria-label')}"` +
+        ` 选中「${iconLabelOfCandidate}」aria-pressed=true` +
+        ` 数量输入 inputmode=${await quantityInput.getAttribute('inputmode')}` +
+        ` 提示="${(await quantityHint.textContent())?.trim()}"`
+    );
 
     // OBS-1 强断言：候选卡片缩略图上必须有 DOM 框选高亮，且坐标来自接口 bbox 的线性换算
     const candidateCard = ui.page.getByTestId('ai-candidate-0');

@@ -25,6 +25,14 @@ from PIL import Image, ImageChops
 
 DIFF_THRESHOLD = 60  # 单像素 |ΔR|+|ΔG|+|ΔB| 阈值
 
+# 模态矩形（右开区间）：从 actual 里量出来的「弹窗本体」外框。用于回答最关键的一句话：
+# 「变化是不是只发生在弹窗自己身上」。最终 UI 的弹窗比旧基线更高，会覆盖顶栏/底部导航所在的带区，
+# 所以固定带区的变化数本身没有说服力，必须看「矩形外」是否为 0。
+MODAL_RECT: dict[str, tuple[int, int, int, int]] = {
+    "desktop-preview": (496, 54, 944, 860),
+    "android-golden": (0, 101, 390, 843),
+}
+
 # 每个视口的「关注区域」：名称 -> (x0, y0, x1, y1)（右开区间；None 表示到边界）
 REGIONS: dict[str, dict[str, tuple[int | None, int | None, int | None, int | None]]] = {
     "desktop-preview": {
@@ -111,6 +119,12 @@ def main() -> int:
             print(f"   包围盒: x {x1}~{x2} / y {y1}~{y2}（宽 {x2 - x1 + 1} × 高 {y2 - y1 + 1}）")
         for name, region in REGIONS[project].items():
             print(f"   区域「{name}」变化像素: {count_in_region(mask, region, width, height):,}")
+
+        x0, y0, x1, y1 = MODAL_RECT[project]
+        inside = sum(
+            sum(row[x0:min(x1, width)]) for row in mask[max(0, y0):min(y1, height)]
+        )
+        print(f"   模态矩形 x {x0}~{x1 - 1} / y {y0}~{y1 - 1}：矩形内变化 {inside:,} / 矩形外变化 {changed - inside:,}")
         print()
     return 0
 

@@ -45,6 +45,12 @@ jobs:
       - name: Run unit tests
         run: pnpm test
 
+      # 图标键跨端同源守卫：前端 ITEM_ICON_ACCEPTED_KEYS / ITEM_ICON_LABELS 必须与服务端
+      # ItemIconKeys.java 的 37 键完全一致（含 RENDERABLE_ICON_KEYS ⊆ 白名单、标签全覆盖）。
+      # 漂移只在真机联调时才暴露，所以放在构建门禁里，不靠人记得。
+      - name: Icon key parity guard (frontend ⇄ server whitelist)
+        run: pnpm guard:icon-keys
+
       - name: Production build & bundle size gate
         run: |
           pnpm build

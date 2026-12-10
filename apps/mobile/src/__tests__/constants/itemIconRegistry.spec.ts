@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   ITEM_ICON_ACCEPTED_KEYS,
   ITEM_ICON_EXTENDED_KEYS,
+  ITEM_ICON_LABELS,
   ITEM_ICON_REGISTRY,
   ITEM_ICON_WHITELIST,
+  RENDERABLE_ICON_KEYS,
   isAcceptedItemIconKey,
+  itemIconLabel,
   resolveItemIconKey
 } from '@/constants/itemIconRegistry';
 
@@ -51,5 +54,47 @@ describe('item icon registry contract', () => {
     expect(resolveItemIconKey('smartphone')).toBe('package');
     expect(resolveItemIconKey(undefined)).toBe('package');
     expect(resolveItemIconKey('not-a-real-icon')).toBe('package');
+  });
+
+  // ---- 标签守卫（项目负责人要求：做成不靠人记得） ----
+  it('守卫 ①：ITEM_ICON_LABELS 覆盖服务端白名单全部 37 键，且都是有效中文名', () => {
+    const labelKeys = Object.keys(ITEM_ICON_LABELS);
+    expect(labelKeys).toHaveLength(37);
+    // 反向也成立：标签表里不许出现白名单以外的键（防止删键后残留）
+    expect([...labelKeys].sort()).toEqual([...ITEM_ICON_ACCEPTED_KEYS].sort());
+
+    for (const key of ITEM_ICON_ACCEPTED_KEYS) {
+      const label = ITEM_ICON_LABELS[key as keyof typeof ITEM_ICON_LABELS];
+      expect(label, `缺少 ${key} 的中文名`).toBeTruthy();
+      expect(label.trim().length, `${key} 的中文名为空串`).toBeGreaterThan(0);
+      // 直接复用 kebab-case 键名等于没翻译
+      expect(label, `${key} 的中文名不能等于键名本身`).not.toBe(key);
+      // 至少包含一个非 ASCII 字符（中文/全角），避免「翻译」成英文缩写
+      expect(/[^\x00-\x7F]/.test(label), `${key} 的中文名应包含中文字符，实际="${label}"`).toBe(true);
+    }
+  });
+
+  it('守卫 ②：RENDERABLE_ICON_KEYS ⊆ 标签表，且当前等于核心 20 键', () => {
+    expect(RENDERABLE_ICON_KEYS).toHaveLength(ITEM_ICON_WHITELIST.length);
+    expect([...RENDERABLE_ICON_KEYS]).toEqual([...ITEM_ICON_WHITELIST]);
+    for (const key of RENDERABLE_ICON_KEYS) {
+      expect(ITEM_ICON_LABELS[key], `可渲染键 ${key} 缺少中文名`).toBeTruthy();
+      expect(ITEM_ICON_REGISTRY[key]?.svg, `可渲染键 ${key} 缺少 SVG`).toContain('<svg');
+      // 可渲染键必须同时是服务端可接受键（否则选了也存不进去）
+      expect(ITEM_ICON_ACCEPTED_KEYS).toContain(key);
+    }
+    // 扩展键不渲染：它们没有自己的切图，渲出来会同形误导用户
+    for (const key of ITEM_ICON_EXTENDED_KEYS) {
+      expect(RENDERABLE_ICON_KEYS as readonly string[]).not.toContain(key);
+    }
+  });
+
+  it('守卫 ②（文案）：itemIconLabel 返回中文名，未知键退化为键本身而不是空串', () => {
+    expect(itemIconLabel('pill')).toBe('药品');
+    expect(itemIconLabel('paw-print')).toBe('宠物用品');
+    expect(itemIconLabel('  pill  ')).toBe('药品');
+    expect(itemIconLabel('')).toBe('未指定');
+    expect(itemIconLabel(null)).toBe('未指定');
+    expect(itemIconLabel('not-a-real-icon')).toBe('not-a-real-icon');
   });
 });

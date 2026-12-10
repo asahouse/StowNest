@@ -80,6 +80,31 @@ function recordGoldenState(state: GoldenState, status: GoldenCountStatus): void 
  * 落盘而不是进程内 ++：worker 因 retry 重启不会归零，多 worker 并发也不会互相覆盖。
  * 基线缺失时 Playwright 自身会写 actual 并失败，本封装不会吞掉任何失败（照旧 rethrow）。
  */
+/**
+ * 等全局 toast 完全消失（文本清空 + 过渡结束 opacity=0）再截图。
+ *
+ * 为什么必须等：lens 切换 / 主题切换这类操作会弹 2.6s 的瞬时 toast（`store.showToast`），
+ * 它是否还在屏幕上取决于抓图时机（新 UI 模态更高 → `waitForViewportIdle` 收敛帧数变化），
+ * 于是同一个 state 会在「有 toast / 无 toast」之间随机摇摆。把瞬态提示烤进基线 = 人为制造偶发红
+ * （实测该 toast 占 viewport 的 1.33%，而门禁阈值是 1.5%，余量只剩 0.17pp）。
+ *
+ * 因此对受影响的 state 加稳定条件：先等 toast 消失，再走原有的 `waitForViewportIdle` 与截图断言。
+ * 只影响该 state 的**截图时机**——不改其它 state、不改 `maxDiffPixelRatio`、不减任何断言。
+ */
+async function waitForToastGone(page: Page, timeoutMs = 15_000): Promise<void> {
+  const toast = page.getByTestId('toast');
+  await expect(toast, 'golden 截图前必须能定位到全局 toast 容器').toHaveCount(1);
+  await expect(toast, 'golden 截图前 toast 文案必须已清空（瞬时提示不进基线）').toHaveText('', {
+    timeout: timeoutMs
+  });
+  await expect
+    .poll(
+      async () => Number(await toast.evaluate((el) => getComputedStyle(el as HTMLElement).opacity)),
+      { timeout: timeoutMs, message: 'golden 截图前 toast 必须已完成淡出（opacity=0）' }
+    )
+    .toBe(0);
+}
+
 async function expectGolden(page: Page, name: string): Promise<void> {
   const state = name.replace(/\.png$/, '');
   try {
@@ -280,6 +305,9 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await shell.xrayToggleBtn.click();
     await shell.selectLens('normal');
     await sheet.openPhotoScanModal();
+    // 稳定条件：切 lens 的瞬时 toast（「已切换回暖木实体质感」）必须先消失，
+    // 基线只收稳定 UI；见 waitForToastGone 的注释（本改动只作用于这一张的截图时机）。
+    await waitForToastGone(page);
     await shell.waitForViewportIdle();
     await expectGolden(page, '05-photo-scan-modal.png');
   });

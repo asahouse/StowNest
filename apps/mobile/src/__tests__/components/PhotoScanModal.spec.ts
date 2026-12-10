@@ -39,6 +39,10 @@ vi.mock('@/services/nativeBridge', () => ({
 }));
 
 import PhotoScanModal from '@/components/PhotoScanModal.vue';
+import {
+  ITEM_ICON_LABELS,
+  RENDERABLE_ICON_KEYS
+} from '@/constants/itemIconRegistry';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 
 describe('PhotoScanModal.vue', () => {
@@ -473,6 +477,105 @@ describe('PhotoScanModal.vue', () => {
       const [, payload] = mockApiClient.createItem.mock.calls.at(-1)! as [number, Record<string, unknown>];
       expect(payload.iconKey).toBeUndefined();
       expect(payload.quantity).toBe(3);
+    });
+  });
+
+  // ---- 项目负责人「可用」门槛：触控 ≥44dp / 数量范围可见 / 选中项可辨识 + 无障碍 ----
+  describe('usable & accessible icon picker / quantity input', () => {
+    function mountModal() {
+      const store = useSpaceStore();
+      store.selectedCompartmentId = 'comp_med_top';
+      const wrapper = mount(PhotoScanModal);
+      store.addModalOpen = true;
+      return { store, wrapper };
+    }
+
+    it('守卫 ②（组件）：渲染按钮数 == RENDERABLE_ICON_KEYS.length，且每个按钮有中文 aria-label', async () => {
+      const { wrapper } = mountModal();
+      await flushPromises();
+
+      const picker = wrapper.find('[data-testid="icon-picker"]');
+      expect(picker.exists()).toBe(true);
+      // role=group + 中文组名（屏幕阅读器念「图标选择」）
+      expect(picker.attributes('role')).toBe('group');
+      expect(picker.attributes('aria-label')).toBe('图标选择');
+
+      const buttons = picker.findAll('button');
+      expect(buttons).toHaveLength(RENDERABLE_ICON_KEYS.length);
+      for (const [index, button] of buttons.entries()) {
+        const key = RENDERABLE_ICON_KEYS[index];
+        const label = button.attributes('aria-label') ?? '';
+        expect(label.trim().length, `${key} 的 aria-label 为空`).toBeGreaterThan(0);
+        expect(label).toBe(ITEM_ICON_LABELS[key]);
+        // 不许把英文键名念给用户
+        expect(label).not.toBe(key);
+        expect(button.attributes('aria-pressed')).toBe('false');
+        // 触控目标 ≥44dp
+        expect(button.attributes('class') ?? '').toContain('min-h-[44px]');
+        expect(button.attributes('class') ?? '').toContain('min-w-[44px]');
+      }
+      // 5 列网格（触控格数变少、单格变大）
+      expect(picker.attributes('class') ?? '').toContain('grid-cols-5');
+    });
+
+    it('点选图标后 aria-pressed / 「已选：<中文名>」同步，恢复默认后回到默认文案', async () => {
+      const { wrapper } = mountModal();
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="icon-selected-label"]').text()).toBe('已选：默认（按到期自动选）');
+
+      await wrapper.find('[data-testid="icon-option-pill"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="icon-option-pill"]').attributes('aria-pressed')).toBe('true');
+      expect(wrapper.find('[data-testid="icon-option-bandage"]').attributes('aria-pressed')).toBe('false');
+      const selectedLabel = wrapper.find('[data-testid="icon-selected-label"]').text();
+      expect(selectedLabel).toBe('已选：药品');
+      // 选择器旁边的可见图标名也不能是英文键
+      expect(selectedLabel).not.toContain('pill');
+
+      await wrapper.find('[data-testid="icon-reset"]').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="icon-selected-label"]').text()).toBe('已选：默认（按到期自动选）');
+      expect(wrapper.find('[data-testid="icon-option-pill"]').attributes('aria-pressed')).toBe('false');
+    });
+
+    it('数量输入：type=number + inputmode=numeric + 44dp 高 + 可见「1–999」提示', async () => {
+      const { wrapper } = mountModal();
+      await flushPromises();
+
+      const quantity = wrapper.find('[data-testid="quantity-input"]');
+      expect(quantity.exists()).toBe(true);
+      expect(quantity.attributes('type')).toBe('number');
+      expect(quantity.attributes('inputmode')).toBe('numeric');
+      expect(quantity.attributes('min')).toBe('1');
+      expect(quantity.attributes('max')).toBe('999');
+      expect(quantity.attributes('class') ?? '').toContain('min-h-[44px]');
+
+      // 范围提示必须是**界面上看得见的文字**（不是只有 min/max 属性）
+      const hint = wrapper.find('[data-testid="quantity-hint"]');
+      expect(hint.exists()).toBe(true);
+      expect(hint.text()).toContain('1–999');
+      expect(quantity.attributes('aria-describedby')).toBe(hint.attributes('id'));
+    });
+
+    it('数量越界/非法值仍按既有口径落库（UI 提示不改变 parseQuantity 语义）', async () => {
+      const store = useSpaceStore();
+      store.backendMode = 'online';
+      store.selectedCompartmentId = 'comp_med_top';
+      const wrapper = mount(PhotoScanModal);
+      mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);
+      mockApiClient.getSnapshot.mockResolvedValue(structuredClone(MOCK_HOUSEHOLDS[0]));
+
+      store.addModalOpen = true;
+      await flushPromises();
+      await wrapper.find('input[type="text"]').setValue('数量守卫棉签');
+      await wrapper.find('[data-testid="quantity-input"]').setValue('1200');
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+
+      const [, payload] = mockApiClient.createItem.mock.calls.at(-1)! as [number, Record<string, unknown>];
+      expect(payload.quantity).toBe(999);
     });
   });
 });
