@@ -12,6 +12,9 @@ export default defineConfig({
   testDir: './specs',
   timeout: 45_000,
   fullyParallel: false,
+  // SwiftShader 软件渲染环境下并发多个 WebGL 页面会导致浏览器 GPU 进程崩溃/页面冻结，
+  // 故串行执行，保证 Golden Screenshots 与全栈 E2E 的可复现性（仅影响测试调度，不改变视口与截图参数）。
+  workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
@@ -24,6 +27,7 @@ export default defineConfig({
   },
   use: {
     baseURL,
+    channel: 'chromium',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     launchOptions: {

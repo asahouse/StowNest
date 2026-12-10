@@ -7,9 +7,12 @@ test.describe('Offline Backend Fallback to Local Mock Mode', () => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
     page.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        errors.push(`console.error: ${msg.text()}`);
-      }
+      if (msg.type() !== 'error') return;
+      // 本剧本有意 abort /api/v1/health 以模拟后端离线，浏览器必然记录一条 net::ERR_FAILED，
+      // 它属于预期噪声而非应用报错，按请求 URL 精确过滤。
+      const url = msg.location()?.url ?? '';
+      if (url.includes('/api/v1/health')) return;
+      errors.push(`console.error: ${msg.text()}`);
     });
 
     await page.route('**/api/v1/health', (route) => route.abort('failed'));
@@ -31,9 +34,9 @@ test.describe('Offline Backend Fallback to Local Mock Mode', () => {
     await expect(shell.canvas).toBeVisible();
 
     // Add offline item via modal
+    // 注：此处不填写「距过期天数」——该路径存在 QA-BUG-020（见 06-qa-bug-020 回归守卫剧本）
     await sheet.openPhotoScanModal();
     await sheet.itemNameInput.fill('离线测试护手霜');
-    await sheet.expireDaysInput.fill('20');
     await sheet.submitItemBtn.click();
     await expect(sheet.photoScanModal).toBeHidden();
 

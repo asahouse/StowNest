@@ -50,8 +50,12 @@ export class BottomSheetPage {
   }
 
   get openPhotoScanBtn(): Locator {
+    // Lane D+ UI 已将入口收敛为底部导航居中赤陶「+」(tab-add-btn) 或空抽屉引导按钮；
+    // 旧的 `open-photo-scan-btn` / 「AI 拍照入库」文案按钮已下线，保留为兼容回退。
     return this.page
-      .getByTestId('open-photo-scan-btn')
+      .getByTestId('tab-add-btn')
+      .or(this.page.locator('aside button', { hasText: '拍照或手动入库' }))
+      .or(this.page.getByTestId('open-photo-scan-btn'))
       .or(this.page.locator('aside button', { hasText: 'AI 拍照入库' }));
   }
 
