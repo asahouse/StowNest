@@ -22,7 +22,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <ul>
  *   <li>字段缺失 / 显式 {@code null} → 落库 {@code false}（缺省即 false，不需要 primitive boolean）；</li>
  *   <li>显式 {@code true} → 落库 {@code true}（正向用例，防止「一律 false」的伪修复）；</li>
- *   <li>{@code "true"}/{@code ""}/{@code 1} 等 JSON 标量强制转换形态 → 400，不再被静默接受。</li>
+ *   <li>{@code "true"}/{@code ""}/{@code 1} 等 JSON 标量强制转换形态 → 400，不再被静默接受；</li>
+ *   <li>显式 {@code false} → 落库 {@code false}（正向回归），字符串 {@code "false"} → 400，
+ *       且 400 时不落库（行数不变）。</li>
  * </ul>
  */
 class ItemCreateSeasonalContractIT extends AbstractStownestIT {
@@ -88,6 +90,49 @@ class ItemCreateSeasonalContractIT extends AbstractStownestIT {
     }
 
     @Test
+    @DisplayName("显式 seasonal=false → 200 且落库 f（显式 false 正向回归）")
+    void seasonalExplicitFalseIsPersistedAsFalse() {
+        String token = login();
+
+        HttpResponse<String> explicitFalse = createItem(token, bodyWithSeasonal(Boolean.FALSE));
+        assertThat(explicitFalse.statusCode())
+                .as("显式 false 响应=%s", explicitFalse.body())
+                .isEqualTo(200);
+        JsonNode item = json(explicitFalse).path("data").path("item");
+        long falseId = Long.parseLong(item.path("id").asText());
+        assertThat(item.path("seasonal").asBoolean()).as("响应回显的 seasonal").isFalse();
+        assertThat(seasonalOf(falseId)).as("显式 false 应落库 false").isFalse();
+    }
+
+    @Test
+    @DisplayName("seasonal 传字符串 \"false\" → 400（字符串形态一律拒绝，不做宽松转换）")
+    void seasonalRejectsStringFalse() {
+        String token = login();
+
+        HttpResponse<String> res = createItem(token, bodyWithSeasonal("false"));
+        assertThat(res.statusCode())
+                .as("seasonal=\"false\" 应被拒绝，响应=%s", res.body())
+                .isEqualTo(400);
+        assertThat(json(res).path("code").asText()).isEqualTo("BAD_REQUEST");
+    }
+
+    @Test
+    @DisplayName("seasonal 被拒绝返回 400 时不落库（items 行数不变）")
+    void seasonalRejectionHasNoSideEffect() {
+        String token = login();
+        long before = itemCountOfHousehold();
+
+        for (Object illegal : new Object[]{"false", "true", ""}) {
+            HttpResponse<String> res = createItem(token, bodyWithSeasonal(illegal));
+            assertThat(res.statusCode())
+                    .as("seasonal=%s 应被拒绝，响应=%s", illegal, res.body())
+                    .isEqualTo(400);
+        }
+
+        assertThat(itemCountOfHousehold()).as("400 之后 items 行数不应变化").isEqualTo(before);
+    }
+
+    @Test
     @DisplayName("seasonal 传字符串/空串/数字 → 400（不再静默强制转换）")
     void seasonalRejectsNonBooleanJsonScalars() {
         String token = login();
@@ -128,6 +173,13 @@ class ItemCreateSeasonalContractIT extends AbstractStownestIT {
 
     private String itemsPath() {
         return "/api/v1/households/" + HOUSEHOLD_ID + "/items";
+    }
+
+    private long itemCountOfHousehold() {
+        Long count = jdbc.queryForObject(
+                "SELECT count(*) FROM items WHERE household_id = ?", Long.class, HOUSEHOLD_ID);
+        assertThat(count).as("count(*) 不应为 null").isNotNull();
+        return count;
     }
 
     private boolean seasonalOf(long itemId) {

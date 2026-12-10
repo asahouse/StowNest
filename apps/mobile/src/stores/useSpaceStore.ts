@@ -259,6 +259,15 @@ export const useSpaceStore = defineStore('space', () => {
     lastAiScanError.value = null;
   }
 
+  /**
+   * 体验账号（demo/mom/dad）共用口令。
+   *
+   * 只存在于开发态：`import.meta.env.DEV` 在 Vite 生产构建里被替换成常量 `false`，
+   * 整个三元表达式随之被常量折叠/摇树成 `''`，生产 bundle 里不留明文口令（QA-N3）。
+   * 对应 UI 入口（BottomSheetPanel 的「切换体验成员」）同样由 `import.meta.env.DEV` 门控。
+   */
+  const DEMO_ACCOUNT_PASSWORD = import.meta.env.DEV ? 'stownest123' : '';
+
   /** 登出：调用后端 → 清 token → 断 SSE → 清 store → 回到 AuthPanel */
   async function logout(): Promise<void> {
     try {
@@ -271,7 +280,8 @@ export const useSpaceStore = defineStore('space', () => {
     apiClient.setToken(null);
     detachSse();
     resetSessionState();
-    backendMode.value = 'mock';
+    // 已连接但已登出：与 requireLogin() 保持一致，不能标记成 mock（QA-N2）
+    backendMode.value = 'online';
     bootstrapError.value = '';
     authState.value = 'unauthenticated';
   }
@@ -366,8 +376,13 @@ export const useSpaceStore = defineStore('space', () => {
       showToast('当前处于离线预览模式，连接服务后可切换真实账号');
       return;
     }
+    // 生产构建下 DEMO_ACCOUNT_PASSWORD 已被折叠为空串，这里显式短路，避免用空口令发起登录。
+    if (!DEMO_ACCOUNT_PASSWORD) {
+      showToast('体验账号切换仅在开发态可用');
+      return;
+    }
     try {
-      await login({ account: username, password: 'stownest123' });
+      await login({ account: username, password: DEMO_ACCOUNT_PASSWORD });
       const authNickname = currentUser.value.nickname;
       focusedMode.value = false;
       selectedFurnitureId.value = null;

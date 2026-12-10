@@ -245,6 +245,7 @@ describe('useSpaceStore', () => {
     expect(mockApiClient.setToken).toHaveBeenCalledWith(null);
     expect(sseUnsubscribe).toHaveBeenCalledTimes(1);
     expect(store.authState).toBe('unauthenticated');
+    expect(store.backendMode).toBe('online');
     expect(store.households).toHaveLength(0);
     expect(store.currentUser.username).toBe('');
     expect(store.selectedFurnitureId).toBeNull();
