@@ -113,6 +113,14 @@ async function setupMockedOnlineSnapshot(
 }
 
 test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
+  /**
+   * 单用例上限从全局 45s 提到 120s：只给「自适应等待」留够窗口，不改任何断言/容差。
+   * 根据：windows-latest + SwiftShader 实测 110~130ms/帧，聚焦缩放的缓动需要 ~50 帧（≈6s），
+   * Core-5 用例里有多处镜头/抽屉过渡，45s 会被这些真实耗时吃掉（PR #18 首轮失败日志：
+   * viewport 在 5000ms 内未静止（引擎 idle=false, zoomResidual=0.0057, frameDiff=3.6%, maxRafGap=313ms））。
+   * 单次等待仍有 20000ms 硬上限且超时必抛错，截图次数与跳过数不变。
+   */
+  test.describe.configure({ timeout: 120_000 });
   test.beforeAll(({}, workerInfo) => {
     capturedSnapshots = 0;
     // 计数文件由首个 Golden project 的 worker 清理（worker 进程按 project 划分，顺序由 config 决定）

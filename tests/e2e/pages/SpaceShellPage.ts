@@ -6,8 +6,18 @@ const IDLE_POLL_INTERVAL_MS = 50;
 const IDLE_QUIET_WINDOW_MS = 400;
 /** 第三道判据的几何/样式比对精度（px 小数位） */
 const IDLE_RECT_PRECISION = 2;
-/** 默认总等待上限（ms） */
-const DEFAULT_VIEWPORT_IDLE_TIMEOUT_MS = 5000;
+/**
+ * 默认总等待上限（ms）。
+ *
+ * 为何是 20000 而不是 5000：SpaceViewportEngine 的缓动是**按帧**收敛的（zoom 每帧只走 13%），
+ * 从总览缩放到聚焦（1.0 → 1.85）需要约 ln(0.0008/0.85)/ln(0.87) ≈ 50 帧才能落到引擎自己的
+ * 吸附门限 0.0008 以下。windows-latest + SwiftShader 的实测帧间隔是 110~130ms/帧
+ * （PR #18 首轮 golden 失败日志：lastFrameAge=113ms、maxRafGap=313ms），50 帧≈ 5.5~6.5s，
+ * 已超过 5000ms；localhost 快帧（17ms/帧）下同样过程只要 ~0.9s。
+ * 所以这里给的是自适应等待的**天花板**（静止即返回，不会白等），不充当固定时长；
+ * 它仍远小于单用例 45s 超时（golden 剧本另将上限提到 120s），且超时依然抛错。
+ */
+const DEFAULT_VIEWPORT_IDLE_TIMEOUT_MS = 20_000;
 /** 第三道判据采样的 [data-testid] 节点上限（按 DOM 顺序） */
 const IDLE_SAMPLE_NODE_LIMIT = 80;
 /** 三道判据需连续通过的最小轮数（额外 50ms 观察，避免单帧巧合） */
