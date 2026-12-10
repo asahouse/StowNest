@@ -16,6 +16,25 @@ const webglDegraded = ref(false);
 let engine: SpaceViewportEngine | null = null;
 let resizeObserver: ResizeObserver | null = null;
 
+/**
+ * E2E 只读探针开关：`vite dev`（含 CI 的 golden job）或显式 VITE_E2E_HOOKS=true 时启用，
+ * 生产构建默认关闭（import.meta.env.DEV 为 false 且未设 VITE_E2E_HOOKS）。
+ */
+const E2E_VIEWPORT_PROBE_ENABLED =
+  import.meta.env.DEV || import.meta.env.VITE_E2E_HOOKS === 'true';
+
+function exposeViewportProbe(target: SpaceViewportEngine | null): void {
+  if (!E2E_VIEWPORT_PROBE_ENABLED) return;
+  const host = window as unknown as { __STOWNEST_VIEWPORT__?: SpaceViewportEngine | null };
+  if (target) {
+    // 只读探针：给 tests/e2e 的 SpaceShellPage.waitForViewportIdle 读取 isIdle()/getMotionSnapshot()，
+    // 用于替代定长等待。**禁止**在产品代码里读取它来驱动任何行为（它只是 Debug 观察面）。
+    host.__STOWNEST_VIEWPORT__ = target;
+  } else {
+    delete host.__STOWNEST_VIEWPORT__;
+  }
+}
+
 function syncEngine(): void {
   if (!engine) return;
   engine.syncState({
@@ -51,6 +70,7 @@ onMounted(() => {
       }
     });
     syncEngine();
+    exposeViewportProbe(engine);
   } catch (err) {
     webglDegraded.value = true;
     reportFrontendError('WEBGL_CONTEXT_LOST', err instanceof Error ? err.message : 'WebGL init failed');
@@ -83,6 +103,7 @@ watch(
 
 onUnmounted(() => {
   resizeObserver?.disconnect();
+  exposeViewportProbe(null);
   engine?.dispose();
   engine = null;
 });

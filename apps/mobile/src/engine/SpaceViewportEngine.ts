@@ -57,6 +57,21 @@ export interface RenderTelemetrySample {
   triangles: number;
 }
 
+/**
+ * 只读运动快照：仅用于 E2E 的稳定等待与超时诊断（tests/e2e 的 SpaceShellPage.waitForViewportIdle）。
+ * 不参与、也不影响任何渲染与动画决策。
+ */
+export interface ViewportMotionSnapshot {
+  /** Dirty-Flag 循环已停帧（rafId === null）且无拖拽重绘请求 */
+  idle: boolean;
+  /** 最近一次渲染帧的时间戳（performance.now()，0 表示尚未渲染过） */
+  lastFrameAt: number;
+  /** 是否已有下一帧在调度（rafId !== null） */
+  rafScheduled: boolean;
+  /** 当前参与缓动的量与其目标值的残差（超时诊断用，越小越接近静止） */
+  residuals: Record<string, number>;
+}
+
 export interface ViewportCallbacks {
   onSelectFurniture: (furnitureId: string, compartmentId?: string) => void;
   onPinsUpdated: (pins: ProjectedPin[]) => void;
@@ -112,6 +127,8 @@ export class SpaceViewportEngine {
   private disposed = false;
   private contextLost = false;
   private lastMetricsEmitAt = 0;
+  /** 最近一次真正渲染出帧的时间戳（只读探针 getMotionSnapshot().lastFrameAt 的数据源） */
+  private lastFrameAt = 0;
 
   constructor(canvas: HTMLCanvasElement, container: HTMLElement, callbacks: ViewportCallbacks) {
     this.canvas = canvas;
@@ -265,6 +282,56 @@ export class SpaceViewportEngine {
     this.rafId = window.requestAnimationFrame(this.tick);
   }
 
+  /**
+   * 只读探针：当前是否静止。
+   * 语义 = Dirty-Flag 渲染循环已停帧（rafId === null）且没有拖拽造成的连续重绘请求。
+   * 只读：不调度、不取消任何帧，调用它不会改变渲染/动画行为。
+   */
+  public isIdle(): boolean {
+    return this.rafId === null && !this.isDragging;
+  }
+
+  /**
+   * 只读探针：镜头/抽屉缓动的运动快照，供 E2E 等待超时打印残差（区分「动画停不下来」与「机器慢」）。
+   * 只读：仅取当前状态做算术，不写任何字段、不触发 invalidate。
+   */
+  public getMotionSnapshot(): ViewportMotionSnapshot {
+    let drawerSlide = 0;
+    const s = this.latestState;
+    if (s) {
+      // 与 tick() 里的 shouldOpen 判定保持一致（此处仅用于算出抽屉残差，不参与渲染决策）
+      for (const furHandle of this.handles) {
+        const isFurFocused = s.focusedMode && furHandle.furniture.id === s.selectedFurnitureId;
+        for (const comp of furHandle.compartments) {
+          const stat = this.compartmentStats.get(comp.compartmentId);
+          const hasExp = stat?.hasExp ?? false;
+          const hasSeas = stat?.hasSeas ?? false;
+          const shouldOpen =
+            (isFurFocused &&
+              (s.selectedCompartmentId === null ||
+                s.selectedCompartmentId === comp.compartmentId)) ||
+            (s.lens === 'expiry' && hasExp) ||
+            (s.lens === 'seasonal' && hasSeas);
+          const residual = Math.abs((shouldOpen ? 1 : 0) - comp.slideProgress);
+          if (residual > drawerSlide) drawerSlide = residual;
+        }
+      }
+    }
+
+    return {
+      idle: this.isIdle(),
+      lastFrameAt: this.lastFrameAt,
+      rafScheduled: this.rafId !== null,
+      residuals: {
+        zoom: Math.abs(this.targetZoom - this.currentZoom),
+        yaw: Math.abs(this.targetYaw - this.currentYaw),
+        pitch: Math.abs(this.targetPitch - this.currentPitch),
+        lookAt: Math.sqrt(this.currentLookAt.distanceToSquared(this.targetLookAt)),
+        drawerSlide
+      }
+    };
+  }
+
   public dispose(): void {
     this.disposed = true;
     if (this.rafId !== null) {
@@ -341,6 +408,7 @@ export class SpaceViewportEngine {
 
     const renderStart = performance.now();
     this.renderer.render(this.scene, this.camera);
+    this.lastFrameAt = performance.now();
     const frameMs = Math.round((performance.now() - renderStart) * 100) / 100;
     this.emitPins();
 

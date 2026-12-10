@@ -39,13 +39,13 @@ test.describe('StowNest 4 Core UX Baselines', () => {
 
     // Focus a furniture card -> Room label turns inverted "返回客厅"
     await sheet.furnitureCard('餐边囤货柜').click();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
     const activeLabel = shell.roomLabel('living', '返回客厅');
     await expect(activeLabel).toContainText('返回客厅');
 
     // Clicking inverted label exits focus mode back to room overview
     await activeLabel.click();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
     await expect(sheet.sheet).toContainText('客厅空间概览');
   });
 
@@ -61,7 +61,7 @@ test.describe('StowNest 4 Core UX Baselines', () => {
 
     await shell.searchInput.fill('布洛芬');
     await page.locator('button', { hasText: '布洛芬缓释胶囊' }).first().click();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
     await expect(shell.searchInput).toBeHidden();
 
     await shell.searchToggleBtn.click();
@@ -79,15 +79,15 @@ test.describe('StowNest 4 Core UX Baselines', () => {
     await expect(shell.alertPopover).toBeVisible();
 
     await shell.lensBtn('expiry').click();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
     await expect(shell.alertPopover).toBeHidden();
 
     await shell.alertToggleBtn.click();
     await shell.lensBtn('seasonal').click();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
 
     await shell.alertToggleBtn.click();
     await shell.lensBtn('normal').click();
-    await shell.waitForViewportSettled(450);
+    await shell.waitForViewportIdle();
   });
 });

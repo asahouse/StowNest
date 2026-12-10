@@ -74,7 +74,15 @@
 ## WebGL 无头与稳态策略（对齐 Lane D 冻结基准）
 - Chromium 强制启用 `--use-gl=angle --use-angle=swiftshader --enable-webgl --ignore-gpu-blocklist`，确保无独立 GPU 的 CI 环境下 Three.js 稳定渲染。
 - `toHaveScreenshot` 全局锁定 `maxDiffPixelRatio: 0.015` 与 `animations: 'disabled'`，冻结 `.cube-float`、`.splash-progress-fill` 与 `.amber-pulse` 动画。
-- 每次镜头或抽屉状态变更后，调用 `SpaceShellPage.waitForViewportSettled(500)` 等待 `400ms~600ms` 至 `SpaceViewportEngine` Dirty-Flag 动画收敛停帧再抓图。
+- 每次镜头或抽屉状态变更后，调用 `SpaceShellPage.waitForViewportIdle()`（默认 5000ms 上限）等到视口真正静止再抓图。
+  静止 = 三道判据同时通过：① `SpaceViewportEngine.isIdle()`（`rafId === null`，Dirty-Flag 循环停帧）；
+  ② 400ms 静默窗口（rAF ticker 证明帧循环仍在跑 + MutationObserver 证明 400ms 内无 DOM/样式变更）；
+  ③ `[data-testid]` 节点的 rect + 关键计算样式 + 文本前缀连续两帧完全一致。
+  引擎只读探针（`isIdle()` / `getMotionSnapshot()`）只在 dev / `VITE_E2E_HOOKS=true` 时挂到 `window.__STOWNEST_VIEWPORT__`，生产构建不暴露。
+  超时**必抛错**并打印 `引擎 idle`、`lastRafAge`、`zoomResidual`、`frameDiff` 等诊断字段——不静默降级、不「截了就走」。
+  **无进展早停**：每 500ms 采一次残差 + `frameDiff`，若连续 3 次（≈1.5s）没有任何下降（相对改善 < 0.1% 视为无波动）
+  则立即失败并打印 `viewport 停在未收敛状态：residual <名字> 已 <N>ms 无改善（最近：zoom=…→…→…, frameDiff=…）`；
+  正常慢帧下残差单调下降（CI 128ms/帧时每 500ms ≈ 4 帧 ≈ 下降 43%），不会误杀。
 
 ## 5 档视口矩阵
 - `android-compact`: `360 x 640`（`dpr=2`, touch）
