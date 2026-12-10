@@ -269,7 +269,9 @@ export async function waitForViewportIdle(
   let samples = 0;
 
   while (Date.now() - started < timeoutMs) {
-    const shot = await ui.page.screenshot({ animations: 'disabled' });
+    // 截图必须带超时：一旦系统页/权限弹窗抢到前台，WebView 会停止合成，`screenshot()` 无超时会一直挂到
+    // 用例级超时（5 分钟白等，且拿不到任何定位信息）。这里显式超时，让它报错而不是挂死。
+    const shot = await ui.page.screenshot({ animations: 'disabled', timeout: 15_000 });
     const hash = createHash('sha1').update(shot).digest('hex').slice(0, 12);
     samples += 1;
     hashes.push(hash);

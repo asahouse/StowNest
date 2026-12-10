@@ -236,7 +236,6 @@ export class DeviceController {
   grantNotifications(): void {
     this.adbSafe(['shell', 'pm', 'grant', APP_ID, 'android.permission.POST_NOTIFICATIONS'], 30_000);
   }
-
   revokeNotifications(): void {
     this.adbSafe(['shell', 'pm', 'revoke', APP_ID, 'android.permission.POST_NOTIFICATIONS'], 30_000);
   }
@@ -267,6 +266,38 @@ export class DeviceController {
     const focus = this.currentFocus();
     if (focus.includes(APP_ID)) return;
     this.adbSafe(['shell', 'am', 'start', '-n', APP_ACTIVITY], 60_000);
+  }
+
+  /**
+   * Android 12+ 的 `SCHEDULE_EXACT_ALARM` 默认是「拒绝」：入库带 `expireDays<=30` 的物品会排每日 09:00
+   * 临期提醒，`@capacitor/local-notifications` 在精确闹钟未授权时会**跳到系统「闹钟和提醒」设置页**
+   * （`com.android.settings/.spa.SpaActivity`）——那会抢焦点、让 WebView 停止合成，CDP 截图直接挂死。
+   * 这里用 appops 预授权（等价用户在系统设置里打开开关），是设备环境准备，不改产品代码。
+   */
+  grantExactAlarms(): string {
+    const set = this.adbSafe(
+      ['shell', 'appops', 'set', APP_ID, 'SCHEDULE_EXACT_ALARM', 'allow'],
+      30_000
+    );
+    return `${set.stdout.trim()}${set.stderr.trim()}`.trim();
+  }
+
+  exactAlarmsState(): string {
+    return this.adbSafe(['shell', 'appops', 'get', APP_ID, 'SCHEDULE_EXACT_ALARM'], 30_000).stdout.trim();
+  }
+
+  /**
+   * 系统设置页/权限页抢到前台时按返回键退回 App（幂等）。
+   * 说明：`ensureAppForeground()` 只是重新拉起 MainActivity，遇到「设置页在前台同进程栈」时
+   * 仍可能被设置页盖住，所以先 BACK 再检查一次前台 Activity。
+   */
+  dismissSettingsPage(): boolean {
+    const focus = this.currentFocus();
+    if (!/com\.android\.settings|permissioncontroller|GrantPermissions/i.test(focus)) return false;
+    this.adbSafe(['shell', 'input', 'keyevent', '4'], 30_000);
+    sleepSync(600);
+    this.ensureAppForeground();
+    return true;
   }
 
   /** 断网/恢复：飞行模式开关（模拟器上比 svc wifi/data 更彻底）。 */

@@ -21,6 +21,8 @@ export interface ItemDto {
   compartmentId: string;
   name: string;
   category: string | null;
+  icon: string;
+  quantity: number;
   expireAt: string | null;
   seasonal: boolean;
   taken: boolean;
@@ -43,6 +45,16 @@ export interface SnapshotDto {
       templateType: string;
       compartments: Array<{ id: string; name: string; kind: string }>;
     }>;
+  }>;
+  /** 快照里内嵌的物品清单（端侧 3D / 抽屉列表的数据源，扫码闭环用来自证「目标储物格是否有物品」）。 */
+  items?: Array<{
+    id: string;
+    compartmentId: string;
+    name: string;
+    category?: string | null;
+    expireAt?: string | null;
+    seasonal?: boolean;
+    takenByName?: string | null;
   }>;
 }
 

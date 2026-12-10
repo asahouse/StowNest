@@ -18,8 +18,10 @@
     "test:viewer": "playwright test specs/11-viewer-readonly.spec.ts",
     "test:widescreen": "playwright test specs/12-widescreen.spec.ts",
     "test:notify-live": "playwright test specs/13-notification-live.spec.ts",
+    "test:scan": "playwright test specs/14-scan-flow.spec.ts",
     "type-check": "tsc --noEmit",
     "gen:tls-cert": "node tools/gen-tls-cert.mjs",
+    "probe:3d": "node tools/probe-3d-compositing.mjs",
     "proxy": "node tools/https-api-proxy.mjs"
   },
   "devDependencies": {

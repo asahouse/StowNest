@@ -14,11 +14,13 @@ tests/e2e-android/
 │   ├── flows.ts         会话重置 / 登录 / 启动页处理 / 3D 视口收敛 / 真机输入封装
 │   ├── fixtures.ts      Playwright fixture：CDP 连真机壳 WebView（含证书忽略与句柄自愈）
 │   ├── proxy.ts         宿主机 HTTPS 反代起停（断网注入 + 日常联调）
+│   ├── camera-stub.ts   相机测试栓（Capacitor `Camera.getPhoto` → 确定性图片，见 §6）
 │   └── fs-utils.ts      APK 留档用的 size / sha256
-├── specs/               01 通路 → 02..10 为 A2~A11 → 11..13 为三项新增
+├── specs/               01 通路 → 02..10 为 A2~A11 → 11..13 为三项新增 → 14 为扫描闭环
 ├── tools/
-│   ├── gen-tls-cert.mjs     生成自签 PKCS12（SAN: 10.0.2.2 / localhost）
-│   └── https-api-proxy.mjs  自签 TLS 反代：https://0.0.0.0:8443 → http://127.0.0.1:8080
+│   ├── gen-tls-cert.mjs          生成自签 PKCS12（SAN: 10.0.2.2 / localhost）
+│   ├── https-api-proxy.mjs       自签 TLS 反代：https://0.0.0.0:8443 → http://127.0.0.1:8080
+│   └── probe-3d-compositing.mjs  端侧 3D 合成探针（画布是否有可见像素 + drawCalls 读数，见 §8）
 ├── playwright.config.ts
 └── package.json
 ```
@@ -108,7 +110,9 @@ pnpm android:assemble:debug
 
 ```powershell
 & "$env:ANDROID_HOME\emulator\emulator.exe" -avd Medium_Phone_API_37.0 -no-snapshot-save `
-    -gpu swiftshader_indirect -no-boot-anim -no-audio
+    -gpu host -no-boot-anim -no-audio
+# 注：`-gpu swiftshader_indirect`（层 2 报告里的写法）在本机同样跑得通，但 3D 画布在两种 GPU 后端下
+# 都拿不到可见像素（引擎 drawCalls=20，截图 diff=0），见 §6.2 与 `docs/qa/10-...` §5。
 adb -s emulator-5554 wait-for-device
 # 轮询 sys.boot_completed=1（脚手架内最多等 180s，不用长 sleep 循环）
 
@@ -145,6 +149,8 @@ npx playwright test specs/02-auth-a2.spec.ts   # 单条（建议按组加，别�
 | `pnpm test:viewer` | 新增 #1 VIEWER 只读态 + 归因 |
 | `pnpm test:widescreen` | 新增 #2 宽屏 / 平板（`wm size` 两档） |
 | `pnpm test:notify-live` | 新增 #3 通知（真后端临期提醒） |
+| `pnpm test:scan` | P0-1 扫描闭环（扫描入口 → 真 photo-scan → 入库 → 3D 定位） |
+| `pnpm probe:3d` | 端侧 3D 合成探针（诊断用，不是用例） |
 
 可选环境变量：`ANDROID_HOME`、`STOWNEST_AVD`、`STOWNEST_APK`、`STOWNEST_CDP_PORT`、
 `STOWNEST_HOST_API_BASE`、`STOWNEST_DEVICE_API_BASE`、`STOWNEST_EVIDENCE_DIR`、`STOWNEST_TLS_P12`。
@@ -166,6 +172,8 @@ npx playwright test specs/02-auth-a2.spec.ts   # 单条（建议按组加，别�
 | `adb shell input text` 不支持中文 | `NullPointerException: Attempt to get length of null array` | 中文走 CDP IME（`Input.imeSetComposition` + `Input.insertText`）并如实记录平台限制 |
 | `pidof` 非 0 退出码 | App 未启动时 `adb shell pidof` 抛错 | 统一按「查不到=0」处理，`startApp()` 轮询等 pid |
 | `wm size` 后 App 重启 | 旧 WebView target 失效 | 改完分辨率重启 App 后 `reattach(ui)` |
+| `-gpu swiftshader_indirect` 下 3D 不可见 | 画布隐藏/显示的两张截图逐像素相同（`diff=0`），但 `/telemetry/frontend` 上报 `drawCalls=20` —— 引擎在画、合成没上屏；`-gpu host` 下同一读数仍是 `diff=0` | 与业务无关，是本机模拟器 GPU 翻译层问题；用 `pnpm probe:3d` 复现。端侧 3D 证据不要只靠截图，见报告 §5 |
+| Android 12+ 精确闹钟默认拒绝 | 入库带 `expireDays<=30` 的物品会排临期提醒，插件在 `SCHEDULE_EXACT_ALARM` 未授权时**跳到系统「闹钟和提醒」设置页**抢焦点，之后 CDP 截图直接挂死（实测 5 分钟用例超时） | 用例开头 `device.grantExactAlarms()` + 失败路径 `device.dismissSettingsPage()`；`waitForViewportIdle` 的截图已加 15s 超时，挂死会报错而不是白等 |
 
 ---
 
