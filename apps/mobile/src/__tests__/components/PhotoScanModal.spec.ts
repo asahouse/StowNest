@@ -216,13 +216,20 @@ describe('PhotoScanModal.vue', () => {
     expect(store.activeItems[0].expireAt).toBeTruthy();
 
     // 3. 边界值：小数截断、0/负数/非数字归零为 null、空白归零为 null
+    //    下限 1 / 上限 1000（模板 min="1" max="1000"）与混合空白串一并纳入，
+    //    覆盖 QA-BUG-020 漏网根因：happy-dom 不做 type="number" 的数值转换，只有显式喂数值才能守住。
     const cases: Array<{ label: string; raw: string; expected: number | null }> = [
+      { label: 'one', raw: '1', expected: 1 },
       { label: 'decimal', raw: '14.9', expected: 14 },
+      { label: 'max', raw: '1000', expected: 1000 },
       { label: 'subone', raw: '0.5', expected: null },
       { label: 'zero', raw: '0', expected: null },
       { label: 'negative', raw: '-5', expected: null },
       { label: 'blank', raw: '   ', expected: null },
-      { label: 'invalid', raw: 'abc', expected: null }
+      { label: 'padded', raw: ' 30 ', expected: 30 },
+      { label: 'invalid', raw: 'abc', expected: null },
+      { label: 'nan', raw: 'NaN', expected: null },
+      { label: 'infinity', raw: 'Infinity', expected: null }
     ];
     store.backendMode = 'online';
     for (const tc of cases) {
@@ -242,5 +249,53 @@ describe('PhotoScanModal.vue', () => {
       });
       expect(store.addModalOpen).toBe(false);
     }
+  });
+
+  it('submits successfully with expireDays absent (never filled) and with raw numeric ref values (QA-BUG-020)', async () => {
+    const store = useSpaceStore();
+    store.backendMode = 'online';
+    store.selectedCompartmentId = 'comp_med_top';
+    const wrapper = mount(PhotoScanModal);
+
+    mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);
+    mockApiClient.getSnapshot.mockResolvedValue(structuredClone(MOCK_HOUSEHOLDS[0]));
+
+    // 场景 A：完全不填写过期天数（真实用户最常见的路径）→ expireDays 必须为 null 而不是 '' 或 undefined
+    store.addModalOpen = true;
+    await flushPromises();
+    await wrapper.find('input[type="text"]').setValue('未填天数棉签');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(mockApiClient.createItem).toHaveBeenLastCalledWith(1001, {
+      compartmentId: Number.NaN,
+      name: '未填天数棉签',
+      category: '日用',
+      expireDays: null,
+      seasonal: false
+    });
+    expect(store.addModalOpen).toBe(false);
+
+    // 场景 B：直接向组件 ref 塞真实 number（等价于浏览器 v-model.number 的结果），
+    // 断言 parseExpireDays 不再对 number 调用字符串方法
+    store.addModalOpen = true;
+    await flushPromises();
+    const vm = wrapper.vm as unknown as { expireDays?: unknown };
+    if ('expireDays' in vm) {
+      vm.expireDays = 42;
+    } else {
+      await wrapper.find('input[type="number"]').setValue(42 as unknown as string);
+    }
+    await wrapper.find('input[type="text"]').setValue('数值直塞酒精棉');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(mockApiClient.createItem).toHaveBeenLastCalledWith(1001, {
+      compartmentId: Number.NaN,
+      name: '数值直塞酒精棉',
+      category: '日用',
+      expireDays: 42,
+      seasonal: false
+    });
   });
 });
