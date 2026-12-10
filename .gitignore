@@ -15,6 +15,8 @@ desktop.ini
 !apps/mobile/.env.development
 !apps/mobile/.env.staging
 !apps/mobile/.env.production
+!apps/mobile/.env.android
+!apps/mobile/.env.android-release
 *.keystore
 *.jks
 *.p12
@@ -51,6 +53,9 @@ apps/server/**/target/
 apps/server/target/
 *.log
 logs/
+# Android 层 1 闸门证据：logs/ 里的「裁剪后片段」要入库（完整 logcat 仍不入库）
+!docs/qa/artifacts/**/logs/
+!docs/qa/artifacts/**/logs/**
 *.hprof
 hs_err_pid*
 replay_pid*

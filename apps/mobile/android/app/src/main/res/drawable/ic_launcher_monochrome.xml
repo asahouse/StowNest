@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source: Lane D Android art kit ic_launcher_monochrome.svg (SVG -> Android VectorDrawable, geometry/colors preserved) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="432"
+    android:viewportHeight="432">
+    <path
+        android:pathData="M216 106L308 159L216 212L124 159L216 106Z"
+        android:fillColor="#000000"
+        />
+    <path
+        android:pathData="M121 164L212 216.5V323L121 270.5V164Z"
+        android:fillColor="#000000"
+        />
+    <path
+        android:pathData="M220 216.5L311 164V212L232 257.6V240L294 204L312 214.4V250.4L250 286.4L232 276V271L220 278V216.5ZM220 284L311 231.5V270.5L220 323V284Z"
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        />
+</vector>

@@ -22,3 +22,35 @@
 | Playwright 多视口 E2E & Golden Screenshots | `tests/e2e/` | `npx tsc --noEmit; pnpm test; pnpm test:visual` |
 | k6 性能压测与 5,000 物品向量造数 | `tests/perf/` | `k6 run tests/perf/hybrid-search-load.js` |
 | 全自建 Docker Compose 容灾演练（`DEC-05`） | `tests/perf/dr-compose/` | `pwsh/powershell -File tests/perf/dr-compose/dr-pg-backup-restore.ps1` |
+| Android 外壳 / 签名 APK 构建（层 1） | `apps/mobile/android/` | `pnpm android:assemble:debug` / `pnpm android:assemble:release`（详见 `apps/mobile/android/README.md`） |
+
+## 3. Android 层 1 闸门归档约定（`docs/qa/artifacts/`）
+
+每轮 Android 层 1 闸门（模拟器首帧 + logcat 断言）在 `docs/qa/artifacts/<YYYYMMDD>-<short-sha>/` 下落一份
+证据，`<short-sha>` 是**被构建的那个提交**（不是归档提交自己）。目录结构固定：
+
+```text
+artifacts/20261210-e931c0b/
+  APK.txt          # versionName / versionCode / commit / 构建命令 / apksigner 签名指纹
+  APK.sha256       # APK 校验和
+  devices.txt      # AVD 名、ro.build.version.sdk、ro.build.version.release、density、分辨率
+  report.md        # 层 1 逐项结果（命令 + 实际输出 + 判定）
+  screens/         # 01-first-frame.png（首屏截图）+ ui.xml（uiautomator 导出）
+  logs/            # logcat-head.txt（裁剪后的关键片段，≤200 行）、notification-channel.txt
+  app-release.apk  # 仅本地留档，不入库
+```
+
+**入库 / 不入库边界**
+
+| 内容 | 入库 | 原因 |
+| :--- | :-: | :--- |
+| `APK.txt`、`APK.sha256`、`devices.txt`、`report.md` | ✅ | 可审阅的闸门结论与可复现元数据 |
+| `screens/*.png`、`screens/ui.xml` | ✅ | 首帧与 UI 树的视觉/结构证据 |
+| `logs/logcat-head.txt`（≤200 行） | ✅ | 关键断言片段，体量可控 |
+| `logs/notification-channel.txt` | ✅ | 通知通道/权限的 `dumpsys` 输出（层 1 补充验证） |
+| `*.apk` / `*.aab` | ❌（`.gitignore` 的 `*.apk`） | 二进制体积大，可从 `APK.txt` 的命令重建 |
+| 完整 logcat（通常上千行） | ❌ | 噪声大，仅本地保留，报告里给出断言命令与计数 |
+| keystore（`*.jks`/`*.keystore`）、`keystore.properties`、口令 | ❌ | 安全红线，永不入库；见 `apps/mobile/android/README.md` §5 |
+| `apps/mobile/android/app/build/`、`.gradle/`、`local.properties` | ❌ | 构建产物与本机路径 |
+
+闸门脚本与命令见 `apps/mobile/android/README.md` §9；签名配置见同文件 §5。

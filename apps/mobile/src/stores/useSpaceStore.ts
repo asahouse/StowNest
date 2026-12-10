@@ -618,11 +618,15 @@ export const useSpaceStore = defineStore('space', () => {
           seasonal: payload.seasonal
         });
         if (payload.expireDays && payload.expireDays <= 30) {
-          void nativeBridge.scheduleExpiryReminder(
-            String(res.item?.id ?? `item_${Date.now()}`),
-            payload.name,
-            payload.expireDays
-          );
+          void nativeBridge
+            .scheduleExpiryReminder(
+              String(res.item?.id ?? `item_${Date.now()}`),
+              payload.name,
+              payload.expireDays
+            )
+            .then((hint) => {
+              if (hint) showToast(hint);
+            });
         }
         await refreshActiveSnapshot();
         const path = locatePathForCompartment(payload.compartmentId);
@@ -657,7 +661,11 @@ export const useSpaceStore = defineStore('space', () => {
     });
 
     if (payload.expireDays && payload.expireDays <= 30) {
-      void nativeBridge.scheduleExpiryReminder(newItemId, payload.name, payload.expireDays);
+      void nativeBridge
+        .scheduleExpiryReminder(newItemId, payload.name, payload.expireDays)
+        .then((hint) => {
+          if (hint) showToast(hint);
+        });
     }
 
     const path = locatePathForCompartment(payload.compartmentId);

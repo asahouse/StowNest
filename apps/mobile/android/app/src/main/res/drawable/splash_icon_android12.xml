@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Source: Lane D Android art kit splash_icon_android12.svg (SVG -> Android VectorDrawable, geometry/colors preserved) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path
+        android:pathData="M144 68L210 106V182L144 220L78 182V106L144 68Z"
+        android:fillColor="#FAF7F2"
+        android:strokeColor="#D1C9BC"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        />
+    <path
+        android:pathData="M144 68L210 106L144 144L78 106L144 68Z"
+        android:fillColor="#EFEAE0"
+        />
+    <path
+        android:pathData="M144 144L210 106V182L144 220V144Z"
+        android:fillColor="#DFC49D"
+        />
+    <path
+        android:pathData="M78 106L144 144V220L78 182V106Z"
+        android:fillColor="#EFE8DC"
+        />
+    <path
+        android:pathData="M155 161L198 136V161L155 186V161Z"
+        android:fillColor="#8C6E4A"
+        />
+    <path
+        android:pathData="M155 161L198 136L211 143.5L168 168.5L155 161Z"
+        android:fillColor="#E68A66"
+        />
+    <path
+        android:pathData="M155 161L168 168.5V193.5L155 186V161Z"
+        android:fillColor="#B95631"
+        />
+    <path
+        android:pathData="M168 168.5L211 143.5V168.5L168 193.5V168.5Z"
+        android:fillColor="#D46B43"
+        />
+    <path
+        android:pathData="M182 173L197 164"
+        android:strokeColor="#FFF7F2"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        />
+</vector>
