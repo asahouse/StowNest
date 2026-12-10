@@ -26,9 +26,13 @@ const mockNativeBridge = vi.hoisted(() => ({
   scheduleExpiryReminder: vi.fn(async () => undefined)
 }));
 
-vi.mock('@/services/apiClient', () => ({
-  apiClient: mockApiClient
-}));
+vi.mock('@/services/apiClient', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/apiClient')>();
+  return {
+    ApiError: actual.ApiError,
+    apiClient: mockApiClient
+  };
+});
 
 vi.mock('@/services/nativeBridge', () => ({
   nativeBridge: mockNativeBridge
@@ -144,8 +148,9 @@ describe('PhotoScanModal.vue', () => {
     expect(mockApiClient.createItem).toHaveBeenCalledWith(1001, {
       compartmentId: Number.NaN,
       name: '手动补录感冒灵',
-      category: '药品',
-      expireDays: 28,
+      // 未应用 AI 候选预设时，分类默认为「日用」且过期天数为 null
+      category: '日用',
+      expireDays: null,
       seasonal: false
     });
     expect(store.addModalOpen).toBe(false);

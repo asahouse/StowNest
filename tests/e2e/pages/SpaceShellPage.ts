@@ -20,9 +20,8 @@ export class SpaceShellPage {
   }
 
   get splashProgress(): Locator {
-    return this.page
-      .getByTestId('splash-progress')
-      .or(this.page.locator('.splash-progress-fill'));
+    // 注意：不能用 `.or('.splash-progress-fill')` 回退，命中轨道与子填充条两个不同元素会触发严格模式违例
+    return this.page.getByTestId('splash-progress');
   }
 
   get replaySplashBtn(): Locator {
@@ -32,9 +31,8 @@ export class SpaceShellPage {
   }
 
   get householdSwitcher(): Locator {
-    return this.page
-      .getByTestId('household-switcher')
-      .or(this.page.locator('button', { hasText: /我的屋企|父母家/ }).first());
+    // 仅使用 data-testid：文案回退（/我的屋企|父母家/）会同时命中启动页「进入我的屋企」按钮，导致严格模式违例
+    return this.page.getByTestId('household-switcher');
   }
 
   householdOption(householdId: number, fallbackName: string): Locator {
@@ -123,9 +121,16 @@ export class SpaceShellPage {
   }
 
   async dismissSplashIfVisible(): Promise<void> {
-    if (await this.splashEnterBtn.isVisible().catch(() => false)) {
-      await this.splashEnterBtn.click();
+    const enterBtn = this.splashEnterBtn;
+    if (await enterBtn.isVisible().catch(() => false)) {
+      // SplashScreen 内置 2300ms 自动消失定时器（SplashScreen.vue scheduleAutoDismiss），
+      // 可见性检查与点击之间可能发生自动消失竞态；此处做有界点击容错，避免无意义的 45s 超时。
+      await enterBtn.click({ timeout: 5000 }).catch(() => undefined);
     }
+    await this.page
+      .locator('[data-testid="splash-overlay"]')
+      .waitFor({ state: 'hidden', timeout: 5000 })
+      .catch(() => undefined);
     await this.page.waitForTimeout(350);
   }
 

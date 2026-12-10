@@ -95,13 +95,13 @@ describe('Lane D Visual QA & Token Alignment Contracts', () => {
     expect(styleCssRaw).toContain('--amber: #D99B26');
   });
 
-  it.fails('[Lane-D WCAG Tokens] style.css defines --amber-ink, --terracotta-ink, and --status-expired-ink', () => {
+  it('[Lane-D WCAG Tokens] style.css defines --amber-ink, --terracotta-ink, and --status-expired-ink', () => {
     expect(styleCssRaw).toContain('--amber-ink: #8E5D09');
     expect(styleCssRaw).toContain('--terracotta-ink: #AE4722');
     expect(styleCssRaw).toContain('--status-expired-ink: #B03720');
   });
 
-  it.fails('[Lane-D Morandi Avatars] MOCK_HOUSEHOLDS member avatarBg colors satisfy WCAG AA >= 4.5:1 against white', () => {
+  it('[Lane-D Morandi Avatars] MOCK_HOUSEHOLDS member avatarBg colors satisfy WCAG AA >= 4.5:1 against white', () => {
     for (const household of MOCK_HOUSEHOLDS) {
       for (const member of household.members) {
         expect(contrastRatio('#FFFFFF', member.avatarBg)).toBeGreaterThanOrEqual(4.5);
@@ -109,7 +109,7 @@ describe('Lane D Visual QA & Token Alignment Contracts', () => {
     }
   });
 
-  it.fails('[Lane-D / QA-BUG-016 Dynamic item.icon] BottomSheetPanel renders distinct SVG icons per item.icon', () => {
+  it('[Lane-D / QA-BUG-016 Dynamic item.icon] BottomSheetPanel renders distinct SVG icons per item.icon', () => {
     const store = useSpaceStore();
     store.focusFurniture('bed_medicine_drawer', 'comp_med_top');
     const wrapper = mount(BottomSheetPanel);
@@ -120,7 +120,7 @@ describe('Lane D Visual QA & Token Alignment Contracts', () => {
     expect(svgs[0].html()).not.toBe(svgs[1].html());
   });
 
-  it.fails('[Lane-D / QA-BUG-010 Positive Expired Badge] expired item shows positive "已过期 2 天" instead of "余 -2 天"', () => {
+  it('[Lane-D / QA-BUG-010 Positive Expired Badge] expired item shows positive "已过期 2 天" instead of "余 -2 天"', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 9, 23, 59, 59));
 
@@ -133,7 +133,7 @@ describe('Lane D Visual QA & Token Alignment Contracts', () => {
     expect(wrapper.text()).not.toContain('余 -');
   });
 
-  it.fails('[Lane-D Notification Icon] capacitor.config.ts configures LocalNotifications smallIcon as ic_stat_stownest', () => {
+  it('[Lane-D Notification Icon] capacitor.config.ts configures LocalNotifications smallIcon as ic_stat_stownest', () => {
     expect(capacitorConfig.plugins?.LocalNotifications?.smallIcon).toBe('ic_stat_stownest');
   });
 });

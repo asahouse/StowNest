@@ -12,8 +12,10 @@ import com.stownest.api.controller.TelemetryController;
 import com.stownest.api.observability.StowNestMetrics;
 import com.stownest.api.sse.HouseholdEventBroker;
 import com.stownest.auth.service.HouseholdRoleCacheService;
+import com.stownest.auth.service.RedisRateLimitService;
 import com.stownest.common.context.HouseholdContext;
 import com.stownest.common.exception.BizException;
+import com.stownest.common.exception.ErrorCode;
 import com.stownest.common.security.HouseholdRole;
 import com.stownest.domain.entity.ActivityLogEntity;
 import com.stownest.domain.entity.CompartmentEntity;
@@ -39,6 +41,7 @@ import com.stownest.domain.service.ItemDomainService;
 import com.stownest.domain.service.SpaceDomainService;
 import com.stownest.domain.util.PasswordHashUtil;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import jakarta.servlet.http.HttpServletRequest;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -55,6 +58,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -90,7 +95,19 @@ class BaselineDefectRegressionTest {
         when(visionScanPort.scanCompartmentPhoto(any()))
                 .thenReturn(new PhotoScanResult("mock-agentscope", List.of()));
         StowNestMetrics metrics = mock(StowNestMetrics.class);
-        AiScanController controller = new AiScanController(visionScanPort, metrics);
+        SpaceDomainService spaceDomainService = mock(SpaceDomainService.class);
+        RedisRateLimitService rateLimitService = mock(RedisRateLimitService.class);
+        // PR-A1 签名：AiScanController(VisionScanPort, StowNestMetrics, SpaceDomainService, RedisRateLimitService)
+        AiScanController controller = new AiScanController(
+                visionScanPort, metrics, spaceDomainService, rateLimitService
+        );
+
+        // PR-A1：归属校验已前移至控制器（spaceDomainService.requireHouseholdCompartment）
+        when(spaceDomainService.requireHouseholdCompartment(1001L, 20001L))
+                .thenThrow(new BizException(
+                        ErrorCode.HOUSEHOLD_ACCESS_DENIED,
+                        "目标储物格不存在或不属于当前屋企"
+                ));
 
         HouseholdContext.set(1L, 1001L, HouseholdRole.OWNER);
         AiScanController.ScanBody foreignCompartmentReq =
@@ -98,7 +115,10 @@ class BaselineDefectRegressionTest {
 
         assertThatThrownBy(() -> controller.photoScan(1001L, foreignCompartmentReq))
                 .as("QA-BUG-001: photoScan must reject compartmentId belonging to another household")
-                .isInstanceOf(BizException.class);
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode())
+                        .isEqualTo(ErrorCode.HOUSEHOLD_ACCESS_DENIED));
+        verify(visionScanPort, never()).scanCompartmentPhoto(any());
     }
 
     @Test
@@ -112,11 +132,22 @@ class BaselineDefectRegressionTest {
         );
 
         HouseholdContext.set(2L, 1001L, HouseholdRole.ADMIN);
-        HouseholdInviteEntity invite = service.createInvite(1001L, 2L, HouseholdRole.ADMIN);
 
-        assertThat(invite.getDefaultRole())
+        // PR-A1：ADMIN 不得签发 ADMIN / OWNER 邀请码，直接拒绝（比静默降级更强的拦截）
+        assertThatThrownBy(() -> service.createInvite(1001L, 2L, HouseholdRole.ADMIN))
                 .as("QA-BUG-002: ADMIN must not be allowed to issue ADMIN invite codes")
-                .isIn(HouseholdRole.MEMBER.name(), HouseholdRole.VIEWER.name());
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode())
+                        .isEqualTo(ErrorCode.HOUSEHOLD_ACCESS_DENIED));
+        assertThatThrownBy(() -> service.createInvite(1001L, 2L, HouseholdRole.OWNER))
+                .as("QA-BUG-002: ADMIN must not be allowed to issue OWNER invite codes")
+                .isInstanceOf(BizException.class);
+
+        // 正向对照：ADMIN 仍可正常签发 MEMBER / VIEWER 邀请码
+        HouseholdInviteEntity memberInvite = service.createInvite(1001L, 2L, HouseholdRole.MEMBER);
+        assertThat(memberInvite.getDefaultRole()).isEqualTo(HouseholdRole.MEMBER.name());
+        HouseholdInviteEntity viewerInvite = service.createInvite(1001L, 2L, HouseholdRole.VIEWER);
+        assertThat(viewerInvite.getDefaultRole()).isEqualTo(HouseholdRole.VIEWER.name());
     }
 
     @Test
@@ -150,7 +181,9 @@ class BaselineDefectRegressionTest {
         });
 
         AtomicInteger atomicSlot = new AtomicInteger(1);
-        when(householdInviteMapper.update(isNull(), any())).thenAnswer(inv -> atomicSlot.getAndDecrement() > 0 ? 1 : 0);
+        // PR-A1：原子条件自增 incrementUsedCountIfAvailable（WHERE used_count < max_uses）
+        when(householdInviteMapper.incrementUsedCountIfAvailable(501L))
+                .thenAnswer(inv -> atomicSlot.getAndDecrement() > 0 ? 1 : 0);
         when(householdInviteMapper.updateById(any(HouseholdInviteEntity.class))).thenReturn(1);
         when(householdMemberMapper.selectOne(any())).thenReturn(null);
 
@@ -219,12 +252,17 @@ class BaselineDefectRegressionTest {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         HouseholdEventBroker eventBroker = new HouseholdEventBroker();
         StowNestMetrics metrics = new StowNestMetrics(registry, eventBroker, "http://127.0.0.1:1");
-        TelemetryController controller = new TelemetryController(metrics);
+        RedisRateLimitService rateLimitService = mock(RedisRateLimitService.class);
+        // PR-A1 签名：TelemetryController(StowNestMetrics, RedisRateLimitService)
+        TelemetryController controller = new TelemetryController(metrics, rateLimitService);
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRemoteAddr()).thenReturn("127.0.0.1");
 
         for (int i = 0; i < 100; i++) {
+            // PR-A1 签名：ingestFrontend(FrontendTelemetryPayload, HttpServletRequest)
             controller.ingestFrontend(new TelemetryController.FrontendTelemetryPayload(
                     null, null, null, null, "rand_attack_" + i, "simulated cardinality attack"
-            ));
+            ), request);
         }
 
         int seriesCount = registry.find("stownest_frontend_errors_total").counters().size();

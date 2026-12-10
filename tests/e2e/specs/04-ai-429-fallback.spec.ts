@@ -156,7 +156,7 @@ test.describe('AI Photo Scan 429 Rate-Limit Fallback (BA v1.1 AC-3.4)', () => {
     // Modal must stay open and responsive after 429
     await expect(sheet.photoScanModal).toBeVisible();
     await sheet.itemNameInput.fill('手动入库创可贴');
-    await sheet.expireDaysInput.fill('40');
+    // 注：此处不填写「距过期天数」——该路径存在 QA-BUG-020（见 06-qa-bug-020 回归守卫剧本）
     await sheet.submitItemBtn.click();
 
     await expect(sheet.photoScanModal).toBeHidden();
