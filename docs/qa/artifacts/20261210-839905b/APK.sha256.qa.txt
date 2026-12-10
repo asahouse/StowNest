@@ -1,0 +1,20 @@
+# QA 独立哈希：先用 sha256sum 自己算，再与归档 APK.sha256 比对（顺序不可逆）
+## manifest sha=2026-12-10T17:24:26Z
+
+### 步骤 1：自己算（未参考归档）
+$ sha256sum app-release.apk
+e623f4d7e41da342417f3a6a0dcf366824c4c128364889714052cc4cbd9e9d4f *C:/Users/Benjamin/orca/workspaces/StowNest/artifacts/pkg09/app-release.apk
+$ Get-FileHash -Algorithm SHA256 app-release.apk  # PowerShell 交叉校验
+e623f4d7e41da342417f3a6a0dcf366824c4c128364889714052cc4cbd9e9d4f
+$ stat -c %s app-release.apk
+4233485
+
+### 步骤 2：再与归档比对
+$ cat docs/qa/artifacts/20261210-e931c0b/APK.sha256
+e623f4d7e41da342417f3a6a0dcf366824c4c128364889714052cc4cbd9e9d4f  app-release.apk
+
+### 步骤 3：结论
+QA 自算 = e623f4d7e41da342417f3a6a0dcf366824c4c128364889714052cc4cbd9e9d4f
+归档记录 = e623f4d7e41da342417f3a6a0dcf366824c4c128364889714052cc4cbd9e9d4f
+判定 = MATCH
+大小 = 4233485 bytes（APK.txt 记录 4,233,485 bytes）判定 = MATCH

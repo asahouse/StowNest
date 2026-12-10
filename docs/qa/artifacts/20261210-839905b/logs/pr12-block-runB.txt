@@ -1,0 +1,31 @@
+== step0 sha256 ==
+e623f4d7e41da342417f3a6a0dcf366824c4c128364889714052cc4cbd9e9d4f *C:/Users/Benjamin/orca/workspaces/StowNest/artifacts/pkg09/app-release.apk
+== step0 expect  ==
+(APK.sha256 不在 C:/Users/Benjamin/orca/workspaces/StowNest/artifacts/pkg09)
+== step1 emulator ==
+boot_completed=1
+== step2 install ==
+Performing Streamed Install
+Success
+== step3 launch ==
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+pid=2418
+== step4 logcat ==
+FATAL EXCEPTION = 0
+E/AndroidRuntime = 0
+chromium: ERROR  = 0
+E chromium (tag) = 1
+== step5 screencap ==
+png_bytes=84118
+== step6 uiautomator ==
+UI hierchary dumped to: /sdcard/ui.xml
+/sdcard/ui.xml: 1 file pulled, 0 skipped. 1.4 MB/s (2640 bytes in 0.002s)
+stat: cannot stat '/tmp/ui.xml': No such file or directory
+ui_bytes=
+== step7 devtools ==
+webview_devtools = 0
+== step8 teardown ==
+OK: killing emulator, bye bye
+OK
+List of devices attached
+
