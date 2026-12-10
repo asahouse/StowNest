@@ -103,7 +103,15 @@ jobs:
         env:
           STOWNEST_E2E_URL: http://127.0.0.1:5173
           CI: 'true'
-        run: pnpm --dir tests/e2e exec playwright test --grep-invert "Lane D Visual QA"
+        # 显式 Node 入口（不用 npx / PATH shim）：保证 Playwright CLI 从 tests/e2e/node_modules 解析，
+        # 与 windows-latest 的 golden job 使用同一种调用方式（全仓只有一种 Playwright 调用方式）。
+        run: |
+          cd tests/e2e
+          if [ ! -f ./node_modules/@playwright/test/cli.js ]; then
+            echo "::error title=Playwright CLI missing::tests/e2e/node_modules/@playwright/test/cli.js not found — dependency install did not produce a runnable Playwright (infrastructure failure)."
+            exit 1
+          fi
+          node ./node_modules/@playwright/test/cli.js test --grep-invert "Lane D Visual QA"
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -175,6 +183,14 @@ jobs:
 
       # 两个 Golden 视口一起跑：5 个剧本 × 2 档视口 = 10 个用例、18 张截图。
       # --reporter=list,json：list 留在日志里，json 落盘给下一步做等值断言。
+      #
+      # 入口为什么是 `node ./node_modules/@playwright/test/cli.js` 而不是 `npx playwright`：
+      # windows-latest runner + pnpm 的目录结构下，npx 会把 @playwright/test/cli.js 的解析锚点算到
+      # 仓库根的 `tests\`（少一层 `e2e\node_modules`），直接以
+      # `Cannot find module 'D:\a\StowNest\StowNest\tests\@playwright\test\cli.js'` 崩溃——
+      # job 从起到死约 45 秒、失败产物 336 字节，一个用例都没跑，却被误读成「视觉回归失败」。
+      # 显式 Node 入口不依赖 PATH/shim 解析；cwd 仍是 tests/e2e，下一步报告断言脚本的相对路径不变。
+      # 同时前置断言 CLI 入口存在：不存在即基础设施失败，而不是把空报告当成通过。
       - name: Run Golden Screenshots on win32 baselines
         shell: bash
         env:
@@ -183,7 +199,12 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/golden-report.json
         run: |
           cd tests/e2e
-          npx playwright test specs/05-visual-golden-screenshots.spec.ts \
+          if [ ! -f ./node_modules/@playwright/test/cli.js ]; then
+            echo "::error title=Playwright CLI missing::tests/e2e/node_modules/@playwright/test/cli.js not found — dependency install did not produce a runnable Playwright (infrastructure failure, not a visual regression)."
+            exit 1
+          fi
+          mkdir -p test-results
+          node ./node_modules/@playwright/test/cli.js test specs/05-visual-golden-screenshots.spec.ts \
             --project=android-golden --project=desktop-preview \
             --reporter=list,json
 
