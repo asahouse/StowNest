@@ -10,6 +10,11 @@ import { createHash } from 'node:crypto';
  * 错误信息里带齐两侧标识，不再出现「跑到一半才红、还得人工复盘」。
  *
  * 判别口径（优先 build SHA，取不到就退到 SSE 契约字段）：
+ *
+ * **防退化守卫（不可绕过）**：一旦 `/actuator/info` 里出现了后端 build SHA，就必须真的做双侧比对。
+ * 「后端有 SHA、前端侧却拿不到可比标识」= 探针正在**悄悄降级**成更弱的判据（退路看起来照样绿），
+ * 因此这里直接起跑失败，而不是默默走退路——否则将来有人给后端注入 SHA 后，双侧比对可能永远没发生过，
+ * 而且没人会发现（见 README「可信后端的三个判据 · 防退化守卫」）。
  * 1. **优先** `/actuator/info` 的 build SHA（后端标识）与前端口令里的 build SHA（前端标识）比对；
  * 2. 若该端点不存在 / 没有注入 build 信息（本仓库现状：`/actuator/info` 返回 `{}`），
  *    则用 SSE `connected` 事件**必须**含 `heartbeatMs` 作为契约判别，并额外要求
@@ -108,6 +113,8 @@ function extractBuildSha(raw: string): string | null {
   if (typeof parsed !== 'object' || parsed === null) return null;
   const candidates = [
     ['build', 'sha'],
+    ['build', 'commit'],
+    ['build', 'commitId'],
     ['build', 'git', 'commit', 'id'],
     ['git', 'commit', 'id'],
     ['git', 'commit', 'id.abbrev'],
@@ -133,7 +140,12 @@ function describeFrontend(html: string): FrontendIdentity {
   const assetHashes = scriptSources
     .map((src) => /-([0-9a-zA-Z_]{8,})\.js(?:\?|$)/.exec(src)?.[1])
     .filter((hash): hash is string => Boolean(hash));
-  const buildShaMeta = /<meta[^>]+name="build-sha"[^>]+content="([^"]+)"/i.exec(html)?.[1] ?? null;
+  // 前端 build SHA 的两个来源（任一即可）：口令里的 <meta name="build-sha">，或 CI/本地显式注入
+  // STOWNEST_E2E_FRONTEND_BUILD_SHA=<同一 commit>（dev server 不产物化口令时用它，仍然是**真实比对**，不是跳过）。
+  const buildShaMeta =
+    /<meta[^>]+name="build-sha"[^>]+content="([^"]+)"/i.exec(html)?.[1]?.trim() ??
+    process.env.STOWNEST_E2E_FRONTEND_BUILD_SHA?.trim() ??
+    null;
   const devServer = scriptSources.some((src) => src.includes('/@vite/client')) || html.includes('@vite/client');
   const documentHash = sha256Short(html);
   return {
@@ -215,6 +227,34 @@ async function probeBuildInfo(probeBase: string, directToBackend: boolean): Prom
     };
   }
   return { endpoint, verdict: `命中 build SHA（HTTP ${res.status}）`, buildSha, raw: res.body.slice(0, 200) };
+}
+
+/**
+ * 对所有候选 base 各探一次 `/actuator/info`，返回**第一个带 build SHA** 的结果。
+ *
+ * 为什么要遍历：baseURL（前端 dev 代理）通常拿不到 `/actuator`（代理只转发 `/api`），而
+ * `STOWNEST_E2E_API_BASE` 才是后端直连。只看单一 base 会在「代理拿不到 + 直连配错/漏配」时
+ * 静默走退路——那正是本条防退化守卫生效之前最容易被忽略的降级路径。
+ */
+async function probeBuildInfoOverBases(
+  probeBases: string[],
+  frontendBase: string
+): Promise<BuildInfoProbe> {
+  let firstVerdict: BuildInfoProbe | null = null;
+  // 后端直连 base（apiBase）的结论更可读：没 SHA 时它才是「端点存在但没有 build 信息」，
+  // 而 baseURL（前端 dev 代理）只会得到「端点不存在/被前端兜底」。打印优先用直连那份。
+  let directVerdict: BuildInfoProbe | null = null;
+  for (const base of probeBases) {
+    const isDirect = base !== frontendBase;
+    const probe = await probeBuildInfo(base, isDirect);
+    if (probe.buildSha) return probe;
+    if (isDirect) directVerdict ??= probe;
+    firstVerdict ??= probe;
+  }
+  return (
+    directVerdict ??
+    firstVerdict ?? { endpoint: '(none)', verdict: '没有可探测的 base', buildSha: null, raw: '' }
+  );
 }
 
 function parseSseFrames(text: string): Array<{ event: string; data: string }> {
@@ -315,6 +355,21 @@ async function probeSseConnected(probeBase: string): Promise<SseConnectedProbe> 
   return { ok: true, base: probeBase, raw: connectedRaw, data };
 }
 
+/**
+ * 两侧 build SHA 是否指向同一 commit。
+ *
+ * 后端常给**全 SHA**（`git.commit.id`），前端口令里常是 7~12 位**短 SHA**；直接 `===` 会把这种
+ * 正常组合判成不一致（假红）。因此按「较短一方是较长一方的前缀、且不短于 7 位」判等——
+ * 真正不同的 commit（哪怕同前缀 6 位以内）仍然红。
+ */
+function sameBuildSha(a: string, b: string): boolean {
+  const left = a.trim().toLowerCase();
+  const right = b.trim().toLowerCase();
+  if (left === '' || right === '') return false;
+  const [shortSide, longSide] = left.length <= right.length ? [left, right] : [right, left];
+  return shortSide.length >= 7 && longSide.startsWith(shortSide);
+}
+
 function dedupe(values: string[]): string[] {
   return [...new Set(values.filter((value) => value.trim() !== ''))];
 }
@@ -355,16 +410,35 @@ export async function assertBackendContract(options: BackendContractOptions): Pr
     return;
   }
 
-  // ---------- 3. 优先：/actuator/info 的 build SHA ----------
-  const buildInfo = await probeBuildInfo(
-    options.apiBase?.replace(/\/$/, '') ?? baseURL,
-    Boolean(options.apiBase)
-  );
+  // ---------- 3. 优先：/actuator/info 的 build SHA（对所有候选 base 探，取第一个有 SHA 的） ----------
+  const buildInfo = await probeBuildInfoOverBases(probeBases, baseURL);
+
   if (buildInfo.buildSha) {
+    const backendSha = buildInfo.buildSha;
+    const frontendSha = frontend.buildSha;
+
+    // ===== 防退化守卫（硬）：后端有 SHA，就**必须**真的做双侧比对 =====
+    // 退化形态：后端开始返回 build SHA、前端侧却拿不到可比标识 → 探针会悄悄退回
+    // `connected.heartbeatMs` 判据（更弱），输出仍然是绿的，没人会注意到双重比对从未发生。
+    // 这里直接起跑失败，把「降级」变回必须显式决定的事。
+    if (!frontendSha) {
+      throw contractError(
+        '契约探针退化：后端已注入 build SHA，但前端侧没有可比的产物标识 —— 双侧 SHA 比对从未发生' +
+          '（探针会退化成更弱的退路判据，看起来仍然绿，这才是最危险的部分）',
+        `后端 SHA 实际值 : ${backendSha}（${buildInfo.endpoint}，raw=${buildInfo.raw}）`,
+        `前端侧缺什么   : 被服务的口令里没有 <meta name="build-sha">，也没有注入 STOWNEST_E2E_FRONTEND_BUILD_SHA` +
+          `（前端标识=${frontend.label}）`,
+        `处置           : ①补前端口令——构建期注入 <meta name="build-sha" content="<commit>">，` +
+          `或在跑 e2e 时设 STOWNEST_E2E_FRONTEND_BUILD_SHA=<同一 commit>（仍是真实比对）；` +
+          `②若确定长期只用退路判据，就**显式降级**并同步修改本条守卫（support/backend-contract.ts「防退化守卫」分支），不要让它悄悄降级`
+      );
+    }
+
     const failures: string[] = [];
-    if (frontend.buildSha && frontend.buildSha !== buildInfo.buildSha) {
+    if (!sameBuildSha(frontendSha, backendSha)) {
       failures.push(
-        `前后端 build SHA 不一致：后端 ${buildInfo.buildSha}（${buildInfo.endpoint}）vs 前端 ${frontend.buildSha}（前端口令 build-sha meta）`
+        `前后端 build SHA 不一致：后端 ${backendSha}（${buildInfo.endpoint}）vs 前端 ${frontendSha}` +
+          `（前端口令 build-sha meta 或 STOWNEST_E2E_FRONTEND_BUILD_SHA）`
       );
     }
     if (frontend.consumeCheckApplicable && !frontend.consumesHeartbeat) {
@@ -373,14 +447,14 @@ export async function assertBackendContract(options: BackendContractOptions): Pr
     if (failures.length > 0) {
       throw contractError(
         `后端契约不匹配：${failures.join('；')}`,
-        `后端标识 : build-sha=${buildInfo.buildSha}（${buildInfo.endpoint}，raw=${buildInfo.raw}）`,
-        `前端标识 : ${frontend.label}${frontend.buildSha ? ` build-sha=${frontend.buildSha}` : ' build-sha=(未注入)'}`,
+        `后端标识 : build-sha=${backendSha}（${buildInfo.endpoint}，raw=${buildInfo.raw}）`,
+        `前端标识 : build-sha=${frontendSha} ${frontend.label}`,
         `期望     : 前后端 build SHA 一致且前端能消费 heartbeatMs（说明见 tests/e2e/README.md「可信后端三判据」）`
       );
     }
-    log(`[backend-contract] OK 后端契约标识齐全且一致（/actuator/info 有 build SHA，走 SHA 比对）`);
-    log(`[backend-contract]   后端标识 : build-sha=${buildInfo.buildSha}`);
-    log(`[backend-contract]   前端标识 : ${frontend.label}`);
+    log('[backend-contract] OK 后端契约标识齐全且一致（/actuator/info 有 build SHA → 走双侧 SHA 比对）');
+    log(`[backend-contract]   后端标识 : build-sha=${backendSha}（${buildInfo.endpoint}）`);
+    log(`[backend-contract]   前端标识 : build-sha=${frontendSha} ${frontend.label}`);
     return;
   }
 

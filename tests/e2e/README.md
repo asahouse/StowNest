@@ -86,8 +86,24 @@ $env:STOWNEST_E2E_API_BASE = "http://127.0.0.1:18080"
   ```
 - **后端完全不可达时只跳过、不算失败**：`e2e-visual-golden`（windows-latest）只起 Vite、没有后端，
   剧本用 `page.route` / 本地 Mock；契约断言只负责「后端在，但它老了」这一种情况，跳过时打印原因。
+- **防退化守卫（硬，issue #43 追加）**：一旦 `/actuator/info` 开始返回 build SHA，探针**必须**真的做双侧 SHA 比对。
+  若「后端有 SHA、前端侧却拿不到可比标识」（口令里无 `<meta name="build-sha">`，也没注入 `STOWNEST_E2E_FRONTEND_BUILD_SHA`）
+  → 直接起跑失败，文案以「**契约探针退化**」开头。原因：这种形态下探针会悄悄退回更弱的 `connected.heartbeatMs` 判据，
+  输出仍然是绿的，于是「更强的断言被静默降级成弱的」而没人发现。处置二选一：
+  ① 补前端口令（构建期注入 `build-sha` meta，或跑 e2e 时注入同一个 commit）；
+  ② 确定长期只用退路判据，就**显式降级**并同步改 `support/backend-contract.ts` 的守卫分支（不允许悄悄降级）。
+  另：两侧 SHA 走 `sameBuildSha` 判等，短 SHA（≥7 位）与全 SHA 的前缀匹配算相等，6 位以内不认。
+  三种形态可一键复现（桩服务 + **真实探针**，不依赖任何真实后端）：
+  ```bash
+  cd tests/e2e
+  node scripts/contract-guard-repro.mjs --info '{"build":{"sha":"deadbeef"}}'                          # 红：探针退化（前端无标识）
+  node scripts/contract-guard-repro.mjs --info '{"build":{"sha":"deadbeef"}}' --frontend-sha cafebabe   # 红：两侧 SHA 不一致
+  node scripts/contract-guard-repro.mjs --info '{"build":{"sha":"deadbeef"}}' --frontend-sha deadbeef   # 绿：两侧一致
+  node scripts/contract-guard-repro.mjs --info '{}'                                                        # 绿：退路（= 当前真实仓库形态）
+  ```
 - 相关环境变量：`STOWNEST_E2E_URL`（前端，默认 `http://localhost:5173`）、
-  `STOWNEST_E2E_API_BASE`（后端直连，可选）、`STOWNEST_E2E_EXPECT_HEARTBEAT_MS`（期望心跳，默认 `25000`）。
+  `STOWNEST_E2E_API_BASE`（后端直连，可选）、`STOWNEST_E2E_EXPECT_HEARTBEAT_MS`（期望心跳，默认 `25000`）、
+  `STOWNEST_E2E_FRONTEND_BUILD_SHA`（前端 build SHA，可选；后端 `/actuator/info` 有 SHA 而前端 dev 口令没注入 meta 时用它做**真实比对**）。
 - 不变式（便于别的组直接复用）：**e2e 起跑 ⟺ 后端契约标识齐全且一致**（`heartbeatMs` 在位且等于期望值，前端产物消费该字段）。
 
 ### 不依赖常驻旧进程的复现办法（临时起一个旧后端）
