@@ -45,7 +45,9 @@ revert 之后 CI 是绿的，但 `663b934` 仍在历史里：`git bisect` 落到
 
 ## 干净的取证姿势（marker 文档同步写在 item 79 证据包里）
 
-一次性分支 `asahouse/ci-require-backend-proof`（**永不合并**，用完即弃）——item 79 的真实日志就来自它：
+一次性分支 `asahouse/ci-require-backend-proof`（**永不合并**，用完即弃）——item 79 的真实日志就来自它。
+该分支与其草稿 PR #57 已完成使命并从远端删除（#57 显示 merged 只因 `663b934` 已在 master 历史里，属**空操作**；
+master 工作流不含任何取证注入）。**证据以 run 日志为准（永久可达）**：
 
 - run [48797472488](https://github.com/asahouse/StowNest/actions/runs/48797472488) / job `e2e`
   （[150026358628](https://github.com/asahouse/StowNest/actions/runs/48797472488/job/150026358628)）：

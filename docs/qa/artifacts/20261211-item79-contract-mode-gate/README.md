@@ -40,9 +40,14 @@ gh run view 48787774841 --log --job=149992505495 | grep backend-contract   # ③
   单独摘出来用，就等于把「后端没起」当成正常状态，与 item 79 要消灭的假象完全一致。
 - **`git bisect` 落到 `663b934` 时必须跳过**（`git bisect skip 663b934`）：落到它会得到「CI 绿、但被测后端根本没起」的假象；
   bisect 一旦把这种 commit 当作 good/bad 的采样点，结论就不可信。`1f6de0f` 是它的 revert，只是把上面那段删掉，同样不携带任何功能改动。
-- **正确取证姿势**：一次性分支 `asahouse/ci-require-backend-proof`（**永不合并**，用完即弃；PR 侧对应草稿 PR #57，只用来产生一次可引用的 run）：
+- **正确取证姿势**：一次性分支 `asahouse/ci-require-backend-proof`（**永不合并**，用完即弃）——
+  该方法已经跑通，但該分支与其草稿 PR #57 已完成使命、已从远端删除（#57 显示 merged 只是因为 `663b934`
+  本身已在 master 历史里，属**空操作**：master 上的 `.github/workflows/ci-e2e-security.yml` 不含任何取证注入，
+  可用 `git grep -n "stownest-api.pid" origin/master -- .github/workflows/ci-e2e-security.yml` 复核，
+  只剩既有的「启动后端」与「收尾 kill」两处）。**证据以 run 日志为准（永久可达）**：
   - 真实 FAIL 日志：run [48797472488](https://github.com/asahouse/StowNest/actions/runs/48797472488) / job `e2e`（[150026358628](https://github.com/asahouse/StowNest/actions/runs/48797472488/job/150026358628)）——`探测 URL : http://127.0.0.1:5173/api/v1/health`、`探测结果 : HTTP 502`；
   - 同一 run 的 golden job（[150026357960](https://github.com/asahouse/StowNest/actions/runs/48797472488/job/150026357960)）给出 SKIP + 「本 job 无后端为设计意图」。
+  将来再取证就重新开一条新的一次性分支（同类型，名子自取），不要复活 `663b934`。
 - **门禁兜底**：`scripts/ci/guard-commit-markers.mjs`（CI 步骤 `Commit marker guard (item 80)`）会对 PR 引入的提交标题
   扫描 `EVIDENCE-ONLY` / `NO-MERGE` / `[TEMP]` / `[WIP]` / `[SKIP-CI]`，命中即 FAIL 并打印 `提交 SHA:标题`，无白名单。
   非 PR 事件跳过（历史里已有的取证提交不追溯，否则 master 会永远红）。
