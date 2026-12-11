@@ -1,0 +1,130 @@
+[backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）
+[backend-contract] 模式判据：E2E_REQUIRE_BACKEND 未设 → 本 job 无后端为设计意图（golden），后端不可达时 SKIP
+[backend-contract] SKIP 后端不可达（http://localhost:5203/api/v1/health：HTTP 502）—— 本 job 无后端为设计意图（E2E_REQUIRE_BACKEND 未设：e2e-visual-golden（windows-latest）只起 Vite、剧本用 page.route / 本地 Mock）；这不是静默退化：真有后端的 e2e job 设了 E2E_REQUIRE_BACKEND=1，那条路径后端不可达即 FAIL
+[golden-counts] globalSetup cleared C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\test-results\golden-counts
+
+Running 122 tests using 1 worker
+
+[1/122] [android-standard] › specs\01-splash-and-baselines.spec.ts:6:3 › StowNest 4 Core UX Baselines › Baseline 1: Splash 判定窗口不被 wall-clock 隐藏、判定完成即销毁、品牌回放 2300ms 淡出
+[2/122] [android-standard] › specs\01-splash-and-baselines.spec.ts:56:3 › StowNest 4 Core UX Baselines › Baseline 2: Arrowless vertical RoomScrubber switch and inverted return button
+[3/122] [android-standard] › specs\01-splash-and-baselines.spec.ts:81:3 › StowNest 4 Core UX Baselines › Baseline 3: Top search bar defaults collapsed, focuses on open, locates item, and closes on ESC
+[4/122] [android-standard] › specs\01-splash-and-baselines.spec.ts:102:3 › StowNest 4 Core UX Baselines › Baseline 4: Top-right alert popover and 3-lens switching (normal / expiry / seasonal)
+[5/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → itemEdit：旧层同帧消失，新层唯一
+[6/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → bulkImport：旧层同帧消失，新层唯一
+[7/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → household：旧层同帧消失，新层唯一
+[8/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → scan：旧层同帧消失，新层唯一
+[9/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → spaceEdit：旧层同帧消失，新层唯一
+[10/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → search：旧层同帧消失，新层唯一
+[11/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → bulkImport：旧层同帧消失，新层唯一
+[12/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → household：旧层同帧消失，新层唯一
+[13/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → scan：旧层同帧消失，新层唯一
+[14/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → spaceEdit：旧层同帧消失，新层唯一
+[15/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → search：旧层同帧消失，新层唯一
+[16/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → itemEdit：旧层同帧消失，新层唯一
+[17/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → household：旧层同帧消失，新层唯一
+[18/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → scan：旧层同帧消失，新层唯一
+[19/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → spaceEdit：旧层同帧消失，新层唯一
+[20/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → search：旧层同帧消失，新层唯一
+[21/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → itemEdit：旧层同帧消失，新层唯一
+[22/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → bulkImport：旧层同帧消失，新层唯一
+[23/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → scan：旧层同帧消失，新层唯一
+[24/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → spaceEdit：旧层同帧消失，新层唯一
+[25/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → search：旧层同帧消失，新层唯一
+[26/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → itemEdit：旧层同帧消失，新层唯一
+[27/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → bulkImport：旧层同帧消失，新层唯一
+[28/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → household：旧层同帧消失，新层唯一
+[29/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → spaceEdit：旧层同帧消失，新层唯一
+[30/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → search：旧层同帧消失，新层唯一
+[31/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → itemEdit：旧层同帧消失，新层唯一
+[32/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → bulkImport：旧层同帧消失，新层唯一
+[33/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → household：旧层同帧消失，新层唯一
+[34/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → scan：旧层同帧消失，新层唯一
+[35/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 search 不叠两层
+[36/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 itemEdit 不叠两层
+[37/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 bulkImport 不叠两层
+[38/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 household 不叠两层
+[39/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 scan 不叠两层
+[40/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 spaceEdit 不叠两层
+[41/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:106:3 › A2/A3 顶栏与楼层导航的降级/恢复 › 打开物品编辑：顶栏 opacity ≤ .45 + pointer-events:none，导航不可见；关闭后全部恢复
+[42/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:135:3 › A2/A3 顶栏与楼层导航的降级/恢复 › Escape 也能退出任务层（[data-close-task] 之外的第二条路径）
+[43/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:149:3 › A4 锚定气泡与任务层互斥 › 气泡先开 → 开 task 必须关气泡；task 打开期间点气泡入口不弹
+[44/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:171:3 › A5 状态条（StatusStrip）在文档流 › ?state=offline 注入生效：状态条与 canvas、储物面板矩形零相交
+[45/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:202:3 › A6 面板内二级页（push）不新增浮层 › 家庭管理 → 邀请码管理：全程只有 1 个 [data-overlay-task]，返回箭头可逐层退回
+[46/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:226:3 › A8 物品编辑时只保留被编辑那一件 Pin › 编辑卡片打开：editing Pin 恰 1 个、outline ≥ 2px，其余 Pin 不可见
+[47/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:254:3 › A9 空间编辑的 Pin 例外层 › 空间编辑打开：Pin 保留但 opacity ≤ .3、pointer-events:none；退出恢复
+[48/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="search"] 能打开 [data-overlay-task="search"]
+[49/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="scan"] 能打开 [data-overlay-task="scan"]
+[50/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="household"] 能打开 [data-overlay-task="household"]
+[51/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="bulkImport"] 能打开 [data-overlay-task="bulkImport"]
+[52/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="itemEdit"] 能打开 [data-overlay-task="itemEdit"]
+[53/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="spaceEdit"] 能打开 [data-overlay-task="spaceEdit"]
+[54/122] [android-standard] › specs\09-overlay-exclusivity.spec.ts:334:3 › 截图证据（411×914 @130%） › 六个任务层各 1 张 + 组合 2 张
+[55/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[56/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[57/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[58/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[59/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[60/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[61/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[62/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[63/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[64/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[65/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[66/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[67/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[68/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[69/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[70/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[71/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[72/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[73/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[74/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[75/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[76/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[77/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[78/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[79/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[80/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[81/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[82/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[83/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[84/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[85/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[86/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[87/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[88/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[89/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+[90/122] [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+[91/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 360x640-dpr2 @100%（S0 小屏） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[92/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 360x640-dpr2 @115%（S0 小屏） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[93/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 360x640-dpr2 @130%（S0 小屏） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[94/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 411x914-dpr2.625 @100%（S1 基准 = 1080×2400@2.625） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[95/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 411x914-dpr2.625 @115%（S1 基准 = 1080×2400@2.625） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[96/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 411x914-dpr2.625 @130%（S1 基准 = 1080×2400@2.625） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[97/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 360x800-dpr3 @100%（S1″ 高危变体 = 1080×2400@3.0） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[98/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 360x800-dpr3 @115%（S1″ 高危变体 = 1080×2400@3.0） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[99/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 360x800-dpr3 @130%（S1″ 高危变体 = 1080×2400@3.0） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[100/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 800x1280-dpr2 @100%（S2 平板竖 = 1600×2560） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[101/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 800x1280-dpr2 @115%（S2 平板竖 = 1600×2560） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[102/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 800x1280-dpr2 @130%（S2 平板竖 = 1600×2560） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[103/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 1280x800-dpr2 @100%（S3 平板横 = 2560×1600） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[104/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 1280x800-dpr2 @115%（S3 平板横 = 2560×1600） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[105/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 1280x800-dpr2 @130%（S3 平板横 = 2560×1600） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[106/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 1080x2400 @100%（物理分辨率直用） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[107/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 1080x2400 @115%（物理分辨率直用） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[108/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:268:7 › C 组 1080x2400 @130%（物理分辨率直用） › C1/C2/C9 §7.2 #1/#2/#6 + 顶栏单行
+[109/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:387:3 › C4/C5 S0 360×640 @130% 专项 › C4 S0 expanded 后 3D ≥96px，且选中目标的高亮 Pin 仍在视口内
+[110/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:426:3 › C4/C5 S0 360×640 @130% 专项 › C5 ≤4 个抽屉：胶囊单行横滚、不换行、可感知溢出提示、≥44 热区
+[111/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:460:3 › C4/C5 S0 360×640 @130% 专项 › C5 >4 个抽屉：转下拉、标题含「共 N 个」、每行 ≥44
+[112/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:503:5 › C7 data-fs-scale clamp 100–130% 实测 › 原生 fontScale=0.85 → data-fs-scale=100
+[113/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:503:5 › C7 data-fs-scale clamp 100–130% 实测 › 原生 fontScale=1 → data-fs-scale=100
+[114/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:503:5 › C7 data-fs-scale clamp 100–130% 实测 › 原生 fontScale=1.15 → data-fs-scale=115
+[115/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:503:5 › C7 data-fs-scale clamp 100–130% 实测 › 原生 fontScale=1.3 → data-fs-scale=130
+[116/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:503:5 › C7 data-fs-scale clamp 100–130% 实测 › 原生 fontScale=1.5 → data-fs-scale=130
+[117/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:503:5 › C7 data-fs-scale clamp 100–130% 实测 › 原生 fontScale=2 → data-fs-scale=130
+[118/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:525:3 › C8 320 宽不入矩阵 › 矩阵中所有视口宽度 ≥ 360（320 属不支持范围，重叠不计缺陷）
+[119/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:854:5 › C7/F1 顶栏遮挡 412×115%（真机 1080×2400@2.625 口径，⌄ 被盖的原始档） › F1 412×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐
+[120/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:854:5 › C7/F1 顶栏遮挡 412×130%（clamp 天花板档） › F1 412×130% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐
+[121/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:854:5 › C7/F1 顶栏遮挡 390×115%（android-golden 视口，窄屏回归） › F1 390×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐
+[122/122] [android-standard] › specs\09e-c-group-5x3.spec.ts:854:5 › C7/F1 顶栏遮挡 390×130%（android-golden 视口 × clamp 天花板） › F1 390×130% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐
+  122 passed (8.0m)
