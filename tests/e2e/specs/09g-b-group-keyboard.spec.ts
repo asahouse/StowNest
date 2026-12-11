@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bootSignedInShell, installMockedOnlineBackend, openTaskViaHook, switchTab } from '../support/overlayHarness';
 import { SpaceShellPage } from '../pages/SpaceShellPage';
+import { BottomSheetPage } from '../pages/BottomSheetPage';
 
 /**
  * B 组（issue #41 §1.6 / §6.2 R4 / §8.5 第 11–13 条 · `item:65`）—— 键盘与安全区。
@@ -417,6 +418,200 @@ test.describe('B 组：键盘与安全区（issue #41 §1.6 / R4）', () => {
     await page.keyboard.press('Escape');
     await seedCleanState(page);
     await shell.waitForViewportIdle();
+  });
+});
+
+test.describe('B10 golden State 09 重定前的前置断言（无重叠 / 无截断 / scrollTop=0）', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-standard', 'B10 固定在 android-standard project 上跑（视口用 test.use 覆盖成 golden 的 390×844）');
+  });
+
+  /**
+   * PO 预授权 State 09 golden 按「有意视觉变更」重定，条件 3 要求**重定前先跑断言证明无重叠/截断**，
+   * 而不是「看截图觉得没问题」。这里就锁定 golden State 09 的那条路径：
+   * 390×844、VIEWER、点家具进详情（= 与 05-visual-golden-screenshots.spec.ts State 09 同一操作序列）。
+   */
+  test('State 09 视图：文本零重叠、无截断、内容区 scrollTop=0（重定前的前置证据）', async ({ page }) => {
+    await installMockedOnlineBackend(page);
+    // 覆盖快照为 golden State 09 的 VIEWER 数据（后注册的 route 优先）
+    await page.route('**/api/v1/households/1001/snapshot', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'OK',
+          message: 'success',
+          data: {
+            householdId: 1001,
+            name: '我的屋企',
+            myRole: 'VIEWER',
+            snapshotVersion: 12,
+            members: [{ userId: 4, name: '访客', initials: '访', avatarBg: '#5A524A', role: 'VIEWER' }],
+            rooms: [
+              {
+                id: '101',
+                name: '主卧',
+                areaSqm: 14.5,
+                sortOrder: 0,
+                size: { w: 5.4, d: 4.8 },
+                furnitures: [
+                  {
+                    id: '1002',
+                    roomId: '101',
+                    name: '衣柜 A · 药箱与日用抽屉',
+                    shortName: '药箱抽屉',
+                    subtitle: '双层抽屉 · 家庭共享',
+                    templateType: 'drawer_unit',
+                    pos: [-0.3, 0.65, -1.75],
+                    size: [1.45, 1.3, 0.72],
+                    rotationY: 0,
+                    sharedMemberIds: [4],
+                    compartments: [
+                      {
+                        id: '10003',
+                        furnitureId: '1002',
+                        parentId: null,
+                        name: '上层常备药格',
+                        kind: 'drawer',
+                        localOffset: [0, 0.24, 0.02],
+                        size: [1.22, 0.36, 0.6],
+                        slideDir: [0, 0, 0.52]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            items: [
+              {
+                id: '1',
+                householdId: 1001,
+                compartmentId: '10003',
+                name: '布洛芬缓释胶囊',
+                category: '药品',
+                icon: 'pill',
+                quantity: 1,
+                expireAt: '2026-12-23',
+                seasonal: false,
+                takenByName: null,
+                updatedByName: '我',
+                version: 1
+              }
+            ],
+            logs: []
+          }
+        })
+      })
+    );
+
+    const shell = new SpaceShellPage(page);
+    const sheet = new BottomSheetPage(page);
+    await page.goto('/');
+    await shell.dismissSplashIfVisible();
+    await shell.ensureSession();
+    await expect(shell.canvas).toBeVisible({ timeout: 20_000 });
+    await shell.waitForViewportIdle();
+
+    const beforeClick = await page.evaluate(() => {
+      const inner = document.querySelector('[data-testid="bottom-sheet"] .custom-scroll') as HTMLElement | null;
+      return { scrollTop: inner?.scrollTop ?? null };
+    });
+
+    await sheet.furnitureCard('药箱').click();
+    await shell.waitForViewportIdle();
+    await page.evaluate(
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+    );
+
+    // ① 因果证明：打开详情后内容区必须归位到 0（修前实测 13）
+    const afterScroll = await page.evaluate(() => {
+      const inner = document.querySelector('[data-testid="bottom-sheet"] .custom-scroll') as HTMLElement | null;
+      return {
+        scrollTop: inner?.scrollTop ?? null,
+        clientHeight: inner?.clientHeight ?? null,
+        scrollHeight: inner?.scrollHeight ?? null
+      };
+    });
+    expect(afterScroll.scrollTop, `内容区 scrollTop=${afterScroll.scrollTop}（应为 0）`).toBe(0);
+    expect(beforeClick.scrollTop).toBe(0);
+
+    // ② 文本零重叠（>2px 才算重叠）与 ③ 无截断（scrollWidth/Height 不超内容盒）
+    const problems = await page.evaluate(() => {
+      const out: { kind: string; label: string; detail: string }[] = [];
+      const scope = document.querySelector('[data-testid="bottom-sheet"]');
+      if (!scope) {
+        out.push({ kind: 'missing', label: 'bottom-sheet', detail: '面板不存在' });
+        return out;
+      }
+      const label = (el: Element) => {
+        const id = (el as HTMLElement).dataset?.testid;
+        return `${el.tagName.toLowerCase()}${id ? `[${id}]` : ''}`;
+      };
+      const items: Array<{ el: Element; label: string; r: DOMRect }> = [];
+      for (const el of Array.from(scope.querySelectorAll<HTMLElement>('*'))) {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        if (Number.parseFloat(cs.opacity) === 0) continue;
+        const hasOwnText = Array.from(el.childNodes).some(
+          (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim().length > 0
+        );
+        if (hasOwnText) {
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) items.push({ el, label: label(el), r });
+        }
+        // 截断检测：只对声明了 truncate / overflow hidden 的元素有意义，这里统一量「内容是否被裁」
+        if (el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible') {
+          out.push({
+            kind: 'clip-x',
+            label: label(el),
+            detail: `scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}`
+          });
+        }
+        if (el.scrollHeight > el.clientHeight + 1 && cs.overflowY !== 'visible' && cs.overflowY !== 'auto' && cs.overflowY !== 'scroll') {
+          out.push({
+            kind: 'clip-y',
+            label: label(el),
+            detail: `scrollHeight ${el.scrollHeight} > clientHeight ${el.clientHeight}`
+          });
+        }
+      }
+      for (let i = 0; i < items.length; i += 1) {
+        for (let j = i + 1; j < items.length; j += 1) {
+          const a = items[i];
+          const b = items[j];
+          if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+          const ow = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+          const oh = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+          if (ow > 2 && oh > 2) {
+            out.push({ kind: 'overlap', label: `${a.label} × ${b.label}`, detail: `overlap ${Math.round(ow)}×${Math.round(oh)}px` });
+          }
+        }
+      }
+      return out.slice(0, 20);
+    });
+    expect(problems, `State 09 视图存在重叠/截断：${JSON.stringify(problems, null, 2)}`).toEqual([]);
+
+    // ④ 变化只可能落在被滚动的内容区：顶栏与底部栏矩形在重定前后不变，这里锁住它们的位置
+    const chrome = await page.evaluate(() => {
+      const top = document.querySelector('[data-testid="top-bar-row"]');
+      const tab = document.querySelector('[data-testid="tab-bar"]');
+      const r = (el: Element | null) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { y: Math.round(b.y), h: Math.round(b.height) };
+      };
+      return { topBar: r(top), tabBar: r(tab) };
+    });
+    expect(chrome.topBar, '顶栏必须存在').not.toBeNull();
+    expect(chrome.tabBar, '底部 5-Tab 必须存在').not.toBeNull();
+    const topBar = chrome.topBar as { y: number; h: number };
+    const tabBar = chrome.tabBar as { y: number; h: number };
+    // golden State 09 重定前后的差异像素纵向范围实测为 y=491..765（见报告 §golden 证据），
+    // 这里把「差异区不可能落在顶栏 / 底部栏」写成可执行断言：
+    expect(topBar.y + topBar.h, '顶栏底边必须高于差异区上界 491').toBeLessThan(491);
+    expect(tabBar.y, '底部栏上沿必须低于差异区下界 765').toBeGreaterThan(765);
   });
 });
 
