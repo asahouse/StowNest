@@ -390,3 +390,42 @@ for (let li = 0; li < decoded.length; li++) {
 ## 附录 C：首屏 eager 闭包统计
 
 从 `dist/index.html` 取 `<script src>` 与 `<link rel=modulepreload>`，再对每个 chunk 递归解析 `from"./x.js"` / `import"./x.js"` 的**静态**依赖（不跟 `import()` 动态依赖），求和。用于区分「真拆」与「挪出门禁文件」。
+
+---
+
+## 6. 实施记录（PR：`asahouse/bundle-split-impl-v2`，PO 已批范围落地）
+
+- rebase 基线：`fafe927`（master，含 PR #45 / 09d 首屏可见性；比 `5274a25` **+302 B**，主 chunk 221109 B）
+- 最终主 chunk：**151587 B**；门禁 225280 余量 **73693 B**；首屏 eager 闭包 826499 B / 6 文件（基线 896021 B，−69522 B）
+- 逐步实测、每步验证结论、运行时证据：`docs/qa/artifacts/20261213-bundle-split/runtime-lazy-load-and-bytes.txt`
+
+| 步 | 动作 | before → after | delta | 结论 |
+| --- | --- | --- | ---: | --- |
+| 1 | `SpaceEditSheet` → `defineAsyncComponent` | 221109 → 194969 | −26140 | 落地（偏差 0 B） |
+| 2 | `HouseholdManageSheet` → `defineAsyncComponent` | 194969 → 179656 | −15313 | 落地（偏差 15 B） |
+| 3 | `@capacitor/camera` 调用点动态 import | 179656 → 170273 | −9383 | 落地，相机实现落 `esm-*.js = 9709 B` |
+| 4 | `PhotoScanModal` → `defineAsyncComponent` | 170273 → 156702 | −13571 | 落地（偏差 46 B） |
+| 5 | `SearchPanel` → `defineAsyncComponent` + `pointerdown` 预热 | 156702 → 151587 | −5115 | 落地；首字焦点经 09/09b/01 Baseline 3/09d 与生产产物实测无丢失 |
+| 6 | 「词典抽模块」（`ITEM_ICON_LABELS` 独立模块） | 151587 → 150838（试验） | −749 | **评估后不做并已回退**：收益 749 B < §2.8① 预估的 ≤800 B，代价是 ItemLifecycleSheet/PhotoScanModal 各多 1 次 800 B 请求 → 按 PO 口径（收益 <5 KB 不拆）不做 |
+| 7（可选） | `mockHousehold` 按需加载 | 未实施 | —（§2.7 估算 −18544 门禁 / −12311 首屏） | **不做**：需改 store 初始化契约与 `enterDemoMode` 同步性（含演示态单测/e2e），当前余量 73693 B 已远超 24 KiB 门槛，按 PO 口径不抢 |
+| 8（需 PO） | 3D 视口惰性化 | 未实施 | —（§2.8② 首屏 −565007） | **M2 不批**，记 M3 候选（条件：首屏 ≤1.5s + 占位明确表达「3D 加载中」+ 占位到可交互 ≤500ms）；未引入任何首帧骨架屏 |
+| — | `manualChunks` 扩到 6 个任务层根 | 未实施 | — | 按 §2.8③ 否决（数字游戏），未动 `vite.config.ts` 的 codeSplitting 组 |
+
+### 6.1 对 §2.1/§2.2/§2.4/§2.5「首次打开才请求」措辞的更正（运行时实测）
+
+Vue `defineAsyncComponent` 的加载时机是**组件挂载**，而这些面板挂在 `App.vue` 的 `<template v-if="showMainShell">` 里，
+所以 P1 落地后的真实边界是：**未登录首屏一个懒 chunk 都不拉（只有入口 + 5 条 modulepreload）；登录后壳挂载时 6 个懒 chunk 作为独立异步请求并行预取**。
+实测：打开 search / scan / spaceEdit / household 四次动作**前后 JS 请求数恒为 12**（打开本身不产生网络请求）。
+
+要让措辞严格成立需给每个异步壳加 `v-if="open"` 门控，本文实测评估后**不加**：
+
+- 收益：主 chunk **0 B**；
+- 代价：搜索层会**重新引入 A 组已修掉的首字输入焦点竞态**（挂载前敲的键会丢），且首开会多一次网络往返（3G 上 5.6 kB≈100–200 ms）。
+
+现状的「壳挂载后预取」反而消除了首开延迟与焦点竞态，首帧体验不退化，符合 PO 收口口径。
+
+### 6.2 收口判据
+
+- 余量 73693 B ≥ 24 KiB（24576 B）门槛 ✓
+- 首屏 eager 闭包 826499 B ≤ 基线 896021 B（未上涨）✓
+- 未改 `.github/workflows/ci-mobile.yml` 的 225280、未动 `chunkSizeWarningLimit`、未放宽 golden 容差、未 `--update-snapshots` ✓
