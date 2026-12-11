@@ -1,0 +1,25 @@
+[cdp] target title="屋企 3D 收纳 — 日式极简暖木空间" url=https://localhost/
+[shell] href=https://localhost/
+[shell] origin=https://localhost
+[shell] title=屋企 3D 收纳 — 日式极简暖木空间
+[shell] capacitor.platform=android isNative=true
+[shell] ua=Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+[mixed-content] device fetch https://operational-probably-bargain-ball.trycloudflare.com/api/v1/health -> 200 (412ms)
+[mixed-content] body={"code":"OK","message":"success","data":{"status":"UP","service":"stownest-api"},"timestamp":"2026-12-11T00:50:29.804092700Z"}
+[shot] 01-auth-panel.png
+[chain] tap coords dpr=2.625 account=(572,1092) password=(525,1298) submit=(541,1455)
+[chain] 重测密码框坐标 (525,887)
+[shot] 02-login-filled.png
+[chain] 真机输入回读 account="qa2249242" passwordLen=18
+[chain] 重测登录按钮坐标 (541,1045)
+[chain] login ok=true authError="" householdSwitcher=true
+[shot] 03-after-login.png
+[chain] tokenPresent=true prefix=c0bb25fb
+[chain] GET /auth/me -> 200
+[chain] householdId=1235 snapshotStatus=200
+[chain] me.preview={"code":"OK","message":"success","data":{"token":"c0bb25fb-c2b9-47bc-9952-efeb69b07920","userId":139,"username":"qa2249242","nickname":"QA-22","avatarBg":"#D46B43","deviceType":"WEB","defaultHouseholdId":1235,"households":[{"householdId":12
+[chain] snapshot.preview={"code":"OK","message":"success","data":{"householdId":1235,"name":"QA-22的屋企","myRole":"OWNER","snapshotVersion":1,"members":[{"userId":139,"name":"QA-22","initials":"Q","avatarBg":"#D46B43","role":"OWNER"}],"rooms":[{"id":"452","name":"主卧" rooms=1
+[console] 捕获 2 行：mixed content 警告/提示 0 行，其中「被拦」 0 行
+[console] [log:error] Failed to load resource: the server responded with a status of 404 (Not Found)
+[console] [console:info] [sse] open householdId=1235 status=200 attempt=0
+[network] loadingFailed=0

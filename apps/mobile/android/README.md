@@ -177,6 +177,21 @@ BUILD FAILED in 3s
 - **明文 HTTP**：`res/xml/network_security_config.xml` 只对 `10.0.2.2` / `localhost` / `127.0.0.1`
   放开 `cleartextTrafficPermitted`，其余域名强制 HTTPS。release 的接口地址必须是 https。
 
+### 6.1 debug-only 混合内容放行（issue #22 / QA-BUG-010）
+
+页面源是 `https://localhost`，debug 的 API 却是 `http://10.0.2.2:8080`。Chromium 的混合内容策略会在渲染进程内
+拦掉这种请求（`page.route()` 都拦不到），层 2 原先只能额外架 8443 自签 TLS 反代绕过。现在：
+
+- `capacitor.config.ts` 的 `android.allowMixedContent` 只由 `scripts/android-build.mjs` 按变体注入：
+  **debug 注入 `STOWNEST_ANDROID_ALLOW_MIXED_CONTENT=1`，release 主动删除该变量**；默认恒 `false`；
+- `cap sync` 之后脚本会断言 `app/src/main/assets/capacitor.config.json`：debug 必须 `true`、release 必须是
+  `false`/不存在，否则组包直接失败（先 debug sync 再 `--skip-sync` 组 release 也会被拦）；
+- `androidScheme` **保持 `'https'`** 未动（改它会同时改 release 的 origin 与 CORS 白名单）；
+- 复核：`unzip -p <apk> assets/capacitor.config.json`；单元测试 `src/__tests__/config/android-mixed-content.spec.ts`。
+
+> 层 2 因此可以直接用 `STOWNEST_DEVICE_API_BASE=http://10.0.2.2:8080/api/v1` 跑（`ensureApiProxy()` 会自动跳过
+> 8443 反代）；反代只剩 A8 断网注入还在用。完整证据见 `docs/qa/12-issue22-debug-mixed-content.md`。
+
 ## 7. 图标与本地通知
 
 - **Launcher / Adaptive Icon**：Lane D 美术资产（`ic_launcher_background/foreground/monochrome.svg`）
@@ -211,7 +226,11 @@ WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
 - `release` 恒 `false`（`BuildConfig.DEBUG` 由 `buildFeatures.buildConfig = true` 生成），
   硬编码 `true` 视为不合格；
 - 校验：`grep -n "setWebContentsDebuggingEnabled" apps/mobile/android/app/src/main/java/com/stownest/app/MainActivity.java`
-- release 包内可用 `adb shell cat /proc/net/unix | grep webview_devtools` 反证（应为空）。
+- release 包内可用 `adb shell cat /proc/net/unix | grep webview_devtools` 反证（**可商用 release 镜像/真机上**应为空）。
+  ⚠️ 实测限制（2026-12-10，issue #22）：在 `ro.debuggable=1` 的 **userdebug AVD** 上，即使 release 包的
+  `dumpsys package` 里没有 `DEBUGGABLE` 位，WebView 仍会暴露 `@webview_devtools_remote_<pid>` 且 `/json/version`
+  可读。也就是说这条反证在 AVD 上会给出**假阳性**，不能当作「release 没开 devtools」的端侧证明，
+  只能证明源码恒 `false`（`BuildConfig.DEBUG`）+ 需要真机/可商用镜像复核。
 
 ## 9. 层 1 闸门（模拟器）
 

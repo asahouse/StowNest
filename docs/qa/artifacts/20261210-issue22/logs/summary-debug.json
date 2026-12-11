@@ -1,0 +1,20 @@
+{
+  "href": "https://localhost/",
+  "origin": "https://localhost",
+  "platform": "android",
+  "deviceBase": "http://10.0.2.2:8080/api/v1",
+  "health": {
+    "ok": true,
+    "status": 200,
+    "body": "{\"code\":\"OK\",\"message\":\"success\",\"data\":{\"status\":\"UP\",\"service\":\"stownest-api\"},\"timestamp\":\"2026-12-11T00:41:30.302795800Z\"}",
+    "ms": 12
+  },
+  "loginOk": true,
+  "householdId": 1235,
+  "snapshotStatus": 200,
+  "snapshotRooms": 1,
+  "meStatus": 200,
+  "mixedContentWarnings": 8,
+  "mixedContentBlocked": 0,
+  "networkFailures": 0
+}
