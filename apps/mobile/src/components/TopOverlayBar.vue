@@ -113,6 +113,7 @@ function openSpaceEditor(): void {
             type="button"
             data-testid="household-switcher"
             class="flex items-center gap-1.5 px-2.5 py-2 min-h-[44px] rounded-2xl glass-pill hover:bg-white text-caption font-medium text-[#2B2825] transition"
+            :aria-label="`切换屋企：${store.activeHousehold.name}，当前角色${formatRoleLabel(store.activeHousehold.myRole)}`"
             @click.stop="store.togglePopover('householdMenu')"
           >
             <span class="truncate max-w-[72px] min-[400px]:max-w-[120px]">{{ store.activeHousehold.name }}</span>

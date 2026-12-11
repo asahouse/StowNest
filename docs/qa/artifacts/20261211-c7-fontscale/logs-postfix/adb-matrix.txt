@@ -1,0 +1,776 @@
+==================================================================
+CELL font_scale=1.0  wm size=360x640  wm density=160  (360x640)
+==================================================================
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.0
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm size 360x640
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm density 160
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am force-stop com.stownest.app
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+
+[exit=1]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14446
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14446
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14446
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14446
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14446
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14446
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14446
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14446
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14446
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14446
+9333
+[exit=0]
+
+webview pid = 14446
+readiness re-check: 147 0 1
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings get system font_scale; wm size; wm density; dumpsys activity activities | grep -m1 mConfiguration
+1.0
+Physical size: 1080x2400
+Override size: 360x640
+Physical density: 420
+Override density: 160
+[exit=1]
+
+CDP raw -> logs/cdp-fs1.0-360x640.json
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap -p > screens/fs1.0-360x640.png
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap > .qa-tmp/raw/fs1.0-360x640.raw
+png bytes: 62473  magic=89504e470d0a1a0a  path=screens/fs1.0-360x640.png
+raw bytes: 921616
+==================================================================
+CELL font_scale=1.15  wm size=360x640  wm density=160  (360x640)
+==================================================================
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.15
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm size 360x640
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm density 160
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am force-stop com.stownest.app
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+
+[exit=1]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14614
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14614
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14614
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14614
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14614
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14614
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14614
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14614
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14614
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14614
+9333
+[exit=0]
+
+webview pid = 14614
+readiness re-check: 147 0 1
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings get system font_scale; wm size; wm density; dumpsys activity activities | grep -m1 mConfiguration
+1.15
+Physical size: 1080x2400
+Override size: 360x640
+Physical density: 420
+Override density: 160
+[exit=1]
+
+CDP raw -> logs/cdp-fs1.15-360x640.json
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap -p > screens/fs1.15-360x640.png
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap > .qa-tmp/raw/fs1.15-360x640.raw
+png bytes: 62233  magic=89504e470d0a1a0a  path=screens/fs1.15-360x640.png
+raw bytes: 921616
+==================================================================
+CELL font_scale=1.3  wm size=360x640  wm density=160  (360x640)
+==================================================================
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.3
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm size 360x640
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm density 160
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am force-stop com.stownest.app
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+
+[exit=1]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14772
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14772
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14772
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14772
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14772
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14772
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14772
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14772
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14772
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14772
+9333
+[exit=0]
+
+webview pid = 14772
+readiness re-check: 147 0 1
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings get system font_scale; wm size; wm density; dumpsys activity activities | grep -m1 mConfiguration
+1.3
+Physical size: 1080x2400
+Override size: 360x640
+Physical density: 420
+Override density: 160
+[exit=1]
+
+CDP raw -> logs/cdp-fs1.3-360x640.json
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap -p > screens/fs1.3-360x640.png
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap > .qa-tmp/raw/fs1.3-360x640.raw
+png bytes: 66015  magic=89504e470d0a1a0a  path=screens/fs1.3-360x640.png
+raw bytes: 921616
+==================================================================
+CELL font_scale=1.5  wm size=360x640  wm density=160  (360x640)
+==================================================================
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.5
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm size 360x640
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm density 160
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am force-stop com.stownest.app
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+
+[exit=1]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14937
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14937
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14937
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14937
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14937
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14937
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+14937
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_14937
+9333
+[exit=0]
+
+webview pid = 14937
+readiness re-check: 147 0 1
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings get system font_scale; wm size; wm density; dumpsys activity activities | grep -m1 mConfiguration
+1.5
+Physical size: 1080x2400
+Override size: 360x640
+Physical density: 420
+Override density: 160
+[exit=1]
+
+CDP raw -> logs/cdp-fs1.5-360x640.json
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap -p > screens/fs1.5-360x640.png
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap > .qa-tmp/raw/fs1.5-360x640.raw
+png bytes: 66415  magic=89504e470d0a1a0a  path=screens/fs1.5-360x640.png
+raw bytes: 921616
+==================================================================
+CELL font_scale=1.0  wm size=1080x2400  wm density=420  (1080x2400)
+==================================================================
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.0
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm size 1080x2400
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm density 420
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am force-stop com.stownest.app
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+
+[exit=1]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15111
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15111
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15111
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15111
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15111
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15111
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15111
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15111
+9333
+[exit=0]
+
+webview pid = 15111
+readiness re-check: 147 0 1
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings get system font_scale; wm size; wm density; dumpsys activity activities | grep -m1 mConfiguration
+1.0
+Physical size: 1080x2400
+Physical density: 420
+[exit=1]
+
+CDP raw -> logs/cdp-fs1.0-1080x2400.json
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap -p > screens/fs1.0-1080x2400.png
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap > .qa-tmp/raw/fs1.0-1080x2400.raw
+png bytes: 317337  magic=89504e470d0a1a0a  path=screens/fs1.0-1080x2400.png
+raw bytes: 10368016
+==================================================================
+CELL font_scale=1.15  wm size=1080x2400  wm density=420  (1080x2400)
+==================================================================
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.15
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm size 1080x2400
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm density 420
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am force-stop com.stownest.app
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+
+[exit=1]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15284
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15284
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15284
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15284
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15284
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15284
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15284
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15284
+9333
+[exit=0]
+
+webview pid = 15284
+readiness re-check: 147 0 1
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings get system font_scale; wm size; wm density; dumpsys activity activities | grep -m1 mConfiguration
+1.15
+Physical size: 1080x2400
+Physical density: 420
+[exit=1]
+
+CDP raw -> logs/cdp-fs1.15-1080x2400.json
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap -p > screens/fs1.15-1080x2400.png
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap > .qa-tmp/raw/fs1.15-1080x2400.raw
+png bytes: 336042  magic=89504e470d0a1a0a  path=screens/fs1.15-1080x2400.png
+raw bytes: 10368016
+==================================================================
+CELL font_scale=1.3  wm size=1080x2400  wm density=420  (1080x2400)
+==================================================================
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.3
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm size 1080x2400
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm density 420
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am force-stop com.stownest.app
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+
+[exit=1]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15442
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15442
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15442
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15442
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15442
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15442
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15442
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15442
+9333
+[exit=0]
+
+webview pid = 15442
+readiness re-check: 147 0 1
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings get system font_scale; wm size; wm density; dumpsys activity activities | grep -m1 mConfiguration
+1.3
+Physical size: 1080x2400
+Physical density: 420
+[exit=1]
+
+CDP raw -> logs/cdp-fs1.3-1080x2400.json
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap -p > screens/fs1.3-1080x2400.png
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap > .qa-tmp/raw/fs1.3-1080x2400.raw
+png bytes: 340272  magic=89504e470d0a1a0a  path=screens/fs1.3-1080x2400.png
+raw bytes: 10368016
+==================================================================
+CELL font_scale=1.5  wm size=1080x2400  wm density=420  (1080x2400)
+==================================================================
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.5
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm size 1080x2400
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm density 420
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am force-stop com.stownest.app
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+
+[exit=1]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15596
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15596
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15596
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15596
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15596
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15596
+9333
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell pidof com.stownest.app
+15596
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_15596
+9333
+[exit=0]
+
+webview pid = 15596
+readiness re-check: 147 0 1
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings get system font_scale; wm size; wm density; dumpsys activity activities | grep -m1 mConfiguration
+1.5
+Physical size: 1080x2400
+Physical density: 420
+[exit=1]
+
+CDP raw -> logs/cdp-fs1.5-1080x2400.json
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap -p > screens/fs1.5-1080x2400.png
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 exec-out screencap > .qa-tmp/raw/fs1.5-1080x2400.raw
+png bytes: 341630  magic=89504e470d0a1a0a  path=screens/fs1.5-1080x2400.png
+raw bytes: 10368016
+=================== RESTORE ===================
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.0
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm size reset
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell wm density reset
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell am force-stop com.stownest.app
+
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings get system font_scale; wm size; wm density
+1.0
+Physical size: 1080x2400
+Physical density: 420
+[exit=0]
+
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 forward --remove-all
+
+[exit=0]
+
+restored: font_scale=1.0, wm size reset, wm density reset

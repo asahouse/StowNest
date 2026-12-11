@@ -202,6 +202,27 @@ html[data-fs-scale="130"] {
   --sheet-handle-h: 36px;
 }
 
+/* === C7 / F1（PO 2026-12-11 方案 A）：130% 档 = 「品牌文字隐藏档」 ===
+ * 130% 下顶栏要同时装下「品牌胶囊 + 屋企名 + 角色徽章『主理人』+ 叹号 + 搜索」，
+ * 412 CSS 宽（= 1080×2400@2.625）实测放不下：切换器压到叹号按钮上、徽章被切成「主理」。
+ * 取舍（PO 定）：品牌文字整体隐藏（按钮保留 icon + aria-label，读屏仍能念出应用名），
+ * 身份信息「主理人」必须完整保留——不许降级成只图标，也不许改成顶栏横滑。
+ * 依据与端侧证据：docs/qa/artifacts/20261211-c7-fontscale/。
+ */
+html[data-fs-scale="130"] [data-testid="brand-label"] {
+  display: none;
+}
+
+/* === 为何 `html` / `body` 都不声明 font-size（C7 探针纠错，别再加回来）===
+ * 1) 加了也没验收意义：字号阶梯的载体是 `--fs-*` 与 `.text-body` 等 7 个工具类，
+ *    直接量 `document.body` 的 computed fontSize 恒为 UA 默认 16px（端侧 4 档实测 16/16/16/16）。
+ * 2) 写到 `html` 上会连带改 rem 基准：Tailwind 的 `--spacing: .25rem`、`.p-3{padding:calc(var(--spacing)*3)}`
+ *    会把**所有间距/尺寸**按 root 字号比例缩放（root 14px ⇒ p-3 由 12px 变 10.5px），整页布局缩 12.5%。
+ * 3) `body/#app` 兜底会改变“未打 token 的文本”的实际字号：实测 VIEWER 只读态会多出 5940 px
+ *    像素差异（ratio 0.02 > 0.015），golden 门禁未过，PO 未批准 → 本次不入。
+ *    证据：docs/qa/artifacts/20261211-c7-fontscale/logs/golden-gate.txt
+ */
+
 @theme {
   --color-studio: var(--bg-studio);
   --color-surface: var(--bg-surface);

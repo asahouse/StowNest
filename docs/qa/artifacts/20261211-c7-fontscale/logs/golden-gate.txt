@@ -1,0 +1,117 @@
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts
+
+Running 10 tests using 1 worker
+
+[golden] beforeAll project=android-golden platform=win32 CI=false countsDir=C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts expectedStates=9 expectedTotal=18
+[golden] captured 01-splash-screen.png (project=android-golden captured=1/9 this run, source=test-results/golden-counts/)
+[golden] captured 02-bedroom-overview.png (project=android-golden captured=2/9 this run, source=test-results/golden-counts/)
+[golden] captured 03-medicine-focused.png (project=android-golden captured=3/9 this run, source=test-results/golden-counts/)
+[golden] captured 04-expiry-lens-xray.png (project=android-golden captured=4/9 this run, source=test-results/golden-counts/)
+[golden] captured 05-photo-scan-modal.png (project=android-golden captured=5/9 this run, source=test-results/golden-counts/)
+  ok  1 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:301:3 › Lane D Visual QA & Golden Screenshots Gate › Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal) (20.2s)
+[golden] captured 06-state-empty-room.png (project=android-golden captured=6/9 this run, source=test-results/golden-counts/)
+  ok  2 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:358:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 06: Empty Room (no furnitures) (3.2s)
+[golden] captured 07-state-empty-drawer.png (project=android-golden captured=7/9 this run, source=test-results/golden-counts/)
+  ok  3 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:387:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 07: Empty Drawer (0 items in focused compartment) (5.9s)
+[golden] captured 08-state-offline-banner.png (project=android-golden captured=8/9 this run, source=test-results/golden-counts/)
+  ok  4 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:443:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 08: Offline Banner & Family View (3.9s)
+[golden-counts] android-golden: captured=8 failed=1 missing=0 skipped=0 → 失败 state: 09-state-viewer-readonly（该 state 用例失败）
+  x   5 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:456:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode (8.7s)
+[golden] beforeAll project=desktop-preview platform=win32 CI=false countsDir=C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts expectedStates=9 expectedTotal=18
+[golden] captured 01-splash-screen.png (project=desktop-preview captured=1/9 this run, source=test-results/golden-counts/)
+[golden] captured 02-bedroom-overview.png (project=desktop-preview captured=2/9 this run, source=test-results/golden-counts/)
+[golden] captured 03-medicine-focused.png (project=desktop-preview captured=3/9 this run, source=test-results/golden-counts/)
+[golden] captured 04-expiry-lens-xray.png (project=desktop-preview captured=4/9 this run, source=test-results/golden-counts/)
+[golden] captured 05-photo-scan-modal.png (project=desktop-preview captured=5/9 this run, source=test-results/golden-counts/)
+  ok  6 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:301:3 › Lane D Visual QA & Golden Screenshots Gate › Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal) (36.7s)
+[golden] captured 06-state-empty-room.png (project=desktop-preview captured=6/9 this run, source=test-results/golden-counts/)
+  ok  7 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:358:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 06: Empty Room (no furnitures) (4.5s)
+[golden] captured 07-state-empty-drawer.png (project=desktop-preview captured=7/9 this run, source=test-results/golden-counts/)
+  ok  8 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:387:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 07: Empty Drawer (0 items in focused compartment) (10.8s)
+[golden] captured 08-state-offline-banner.png (project=desktop-preview captured=8/9 this run, source=test-results/golden-counts/)
+  ok  9 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:443:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 08: Offline Banner & Family View (4.0s)
+[golden] captured 09-state-viewer-readonly.png (project=desktop-preview captured=9/9 this run, source=test-results/golden-counts/)
+[golden-counts] desktop-preview: captured=9 failed=0 missing=0 skipped=0
+[golden-counts] aggregate captured=17/18 failed=1 missing=0 skipped=0
+  x  10 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:456:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode (8.0s)
+
+
+  1) [android-golden] › specs\05-visual-golden-screenshots.spec.ts:456:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode 
+
+    Error: expect(page).toHaveScreenshot(expected) failed
+
+      5940 pixels (ratio 0.02 of all image pixels) are different.
+
+      Snapshot: 09-state-viewer-readonly.png
+
+    Call log:
+      - Expect "toHaveScreenshot(09-state-viewer-readonly.png)" with timeout 10000ms
+        - verifying given screenshot expectation
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - 5940 pixels (ratio 0.02 of all image pixels) are different.
+      - waiting 100ms before taking screenshot
+      - taking page screenshot
+        - disabled all CSS animations
+      - waiting for fonts to load...
+      - fonts loaded
+      - captured a stable screenshot
+      - 5940 pixels (ratio 0.02 of all image pixels) are different.
+
+
+      134 |     // 放在 try 内：万一 toast 迟迟不退，也照旧按「该 state 失败」定性，不会被误判成 missing。
+      135 |     await waitForToastGone(page);
+    > 136 |     await expect(page).toHaveScreenshot(name, {
+          |                        ^
+      137 |       animations: 'disabled',
+      138 |       maxDiffPixelRatio: 0.015
+      139 |     });
+        at expectGolden (C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\specs\05-visual-golden-screenshots.spec.ts:136:24)
+        at C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\specs\05-visual-golden-screenshots.spec.ts:524:5
+
+    Error: [golden-counts] android-golden: captured=8 failed=1 missing=0 skipped=0 → 失败 state: 09-state-viewer-readonly（该 state 用例失败）；captured=8/9（覆盖不降：每档视口 9 个 state 必须全部通过像素比对）
+
+      248 |     }
+      249 |     if (problems.length > 0) {
+    > 250 |       throw new Error(`${formatGoldenProjectHead(summary)} → ${problems.join('；')}`);
+          |             ^
+      251 |     }
+      252 |
+      253 |     // 防假绿 2：最后一个 Golden 视口收尾时，跨 project 汇总必须恰好 18 张、skipped=0
+        at C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\specs\05-visual-golden-screenshots.spec.ts:250:13
+
+    attachment #1: 09-state-viewer-readonly (image/png) ────────────────────────────────────────────
+    Expected: specs\05-visual-golden-screenshots.spec.ts-snapshots\09-state-viewer-readonly-android-golden-win32.png
+    Received: test-results\05-visual-golden-screensho-aa170-te-09-VIEWER-Read-Only-Mode-android-golden\09-state-viewer-readonly-actual.png
+    Diff:     test-results\05-visual-golden-screensho-aa170-te-09-VIEWER-Read-Only-Mode-android-golden\09-state-viewer-readonly-diff.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\05-visual-golden-screensho-aa170-te-09-VIEWER-Read-Only-Mode-android-golden\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\05-visual-golden-screensho-aa170-te-09-VIEWER-Read-Only-Mode-android-golden\error-context.md
+
+    Error Context: test-results\05-visual-golden-screensho-aa170-te-09-VIEWER-Read-Only-Mode-android-golden\error-context.md
+
+  2) [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:456:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode 
+
+    Error: [golden-counts] aggregate captured=17/18 failed=1 missing=0 skipped=0 → captured=17/18（android-golden + desktop-preview 汇总必须 18 张）
+
+      264 |       }
+      265 |       if (aggregateProblems.length > 0) {
+    > 266 |         throw new Error(`${formatGoldenRunSummary(run)} → ${aggregateProblems.join('；')}`);
+          |               ^
+      267 |       }
+      268 |     }
+      269 |   });
+        at C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\specs\05-visual-golden-screenshots.spec.ts:266:15
+
+    Error Context: test-results\05-visual-golden-screensho-aa170-te-09-VIEWER-Read-Only-Mode-desktop-preview\error-context.md
+
+  2 failed
+    [android-golden] › specs\05-visual-golden-screenshots.spec.ts:456:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode 
+    [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:456:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode 
+  8 passed (1.8m)

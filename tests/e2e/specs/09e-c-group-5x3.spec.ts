@@ -348,8 +348,11 @@ for (const row of C_GROUP_MATRIX) {
         expect(smallTargets, `C 组触碰的可点元素 <44dp：${JSON.stringify(smallTargets)}`).toEqual([]);
 
         // R1：w < 400 品牌文字隐藏但 aria-label 在；角色徽章入菜单且一次点击可达
+        // F1（PO 2026-12-11 方案 A）：130% 档一律视为「品牌文字隐藏档」——
+        // 字号放大后 412 宽也放不下「品牌文字 + 屋企名 + 主理人 + 两个图标按钮」，
+        // 所以判据是「w < 400 **或** scale === 130」时才隐藏，而不是只看宽度。
         const brandLabel = page.getByTestId('brand-label');
-        if (row.viewport.width < 400) {
+        if (row.viewport.width < 400 || scale === 130) {
           await expect(brandLabel).toBeHidden();
         } else {
           await expect(brandLabel).toBeVisible();
@@ -524,4 +527,402 @@ test.describe('C8 320 宽不入矩阵', () => {
       expect(row.viewport.width, `${row.name} 宽度 < 360，不得进入必测矩阵`).toBeGreaterThanOrEqual(360);
     }
   });
+});
+
+/* ---------------------------------------------------------------------------
+ * C7 / F1 顶栏遮挡（元素级）—— PO 2026-12-11 追补
+ *
+ * 背景：C3 原断言的判定口径是 `scrollWidth ≤ clientWidth` + 行高，那只能发现
+ * 「内容溢出自己的盒子」，发现不了「绝对定位/兄弟元素压过来」。真机上
+ * font_scale=1.3（⇒ data-fs-scale=130）在 1080×2400@2.625（CSS 412 宽）时，
+ * household-switcher 胶囊盖到 alert-toggle-btn 上，角色徽章「主理人」被信息按钮
+ * 切成「主理」，而 scrollWidth 断言照样全绿（见 docs/qa/artifacts/20261211-c7-fontscale/）。
+ *
+ * 因此本段把两类断言**分开写**：
+ *   1) 溢出类 collectTopBarOverflow —— 元素自身内容超出自身盒子；
+ *   2) 遮挡类 collectTopBarOcclusions —— 可见绘制面矩形相交 + elementFromPoint 命中归属。
+ * 遮挡类不看 scrollWidth，只信几何。
+ * ------------------------------------------------------------------------- */
+
+/** 顶栏布局采集结果（溢出类与遮挡类分开返回，便于分别断言、分别报错） */
+interface TopBarLayoutReport {
+  /** 溢出类：自身内容超出自身盒子 */
+  overflow: Array<{ label: string; scrollWidth: number; clientWidth: number; overBy: number }>;
+  /** 遮挡类 A：可见绘制面两两相交 */
+  intersects: Array<{ a: string; b: string; overlapW: number; overlapH: number }>;
+  /** 遮挡类 B：在可见绘制面/文本中心的 elementFromPoint 命中的不是它自己或它的后代 */
+  occluded: Array<{ a: string; point: { x: number; y: number }; hit: string }>;
+  /** 采集到的绘制面（调试用，断言失败时打得出来） */
+  surfaces: Array<{ label: string; left: number; right: number; top: number; bottom: number }>;
+  /** 角色徽章是否可见 + 它在切换器绘制面内的位置关系 */
+  roleBadge: { visible: boolean; text: string; right: number; switcherRight: number } | null;
+  /** 品牌文字是否可见 */
+  brandLabelVisible: boolean;
+  /** 屋企名 span 的实测宽度（130% 档被品牌文字挤扁时这里会明显变小） */
+  switcherName: { text: string; width: number; scrollWidth: number; maxWidth: string } | null;
+  /** 顶栏可点元素尺寸 */
+  targets: Array<{ label: string; w: number; h: number; ariaLabel: string | null }>;
+}
+
+async function collectTopBarLayout(page: Page): Promise<TopBarLayoutReport> {
+  return page.evaluate(() => {
+    const OVERLAP_TOL = 1.5;
+    const labelOf = (el: Element | null): string => {
+      if (!el) return 'null';
+      const testId = (el as HTMLElement).dataset?.testid;
+      return testId
+        ? `[data-testid="${testId}"]`
+        : `${el.tagName.toLowerCase()}.${String(el.className ?? '').slice(0, 32)}`;
+    };
+    const pick = (sel: string): HTMLElement | null => document.querySelector<HTMLElement>(sel);
+    /**
+     * 可见绘制面：44dp 按钮盒比可见圆面大（w-11 h-11 里套 w-9 h-9），
+     * 拿按钮盒比会把 100% 档的 3px 透明盒间隙误判成「相交」，所以统一取可见面。
+     */
+    const surfaceOf = (el: HTMLElement | null): HTMLElement | null => {
+      if (!el) return null;
+      const inner = el.querySelector<HTMLElement>('.glass-pill');
+      if (inner) return inner;
+      return el;
+    };
+    const rectOf = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+    };
+    const visible = (el: HTMLElement) => {
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+      if (Number.parseFloat(style.opacity) === 0) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+
+    const candidates: Array<{ label: string; el: HTMLElement }> = [];
+    const brandBtn = pick('[data-testid="replay-splash-btn"]');
+    const switcher = pick('[data-testid="household-switcher"]');
+    const alertBtn = pick('[data-testid="alert-toggle-btn"]');
+    const searchBtn = pick('[data-testid="search-toggle-btn"]');
+    for (const [label, btn] of [
+      ['brand', brandBtn],
+      ['switcher', switcher],
+      ['alert', alertBtn],
+      ['search', searchBtn]
+    ] as Array<[string, HTMLElement | null]>) {
+      const surface = surfaceOf(btn);
+      if (surface && visible(surface)) candidates.push({ label, el: surface });
+    }
+
+    // ① 溢出类：自身内容超出自身盒子（与遮挡无关，单独一列）
+    const overflow: TopBarLayoutReport['overflow'] = [];
+    for (const el of [
+      pick('[data-testid="top-bar-row"]'),
+      ...Array.from(document.querySelectorAll<HTMLElement>('[data-testid="top-bar-row"] > *'))
+    ]) {
+      if (!el) continue;
+      if (el.scrollWidth - el.clientWidth > 1) {
+        overflow.push({
+          label: labelOf(el),
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          overBy: el.scrollWidth - el.clientWidth
+        });
+      }
+    }
+
+    // ② 遮挡类 A：可见绘制面两两相交
+    const intersects: TopBarLayoutReport['intersects'] = [];
+    for (let i = 0; i < candidates.length; i += 1) {
+      for (let j = i + 1; j < candidates.length; j += 1) {
+        const a = rectOf(candidates[i].el);
+        const b = rectOf(candidates[j].el);
+        const overlapW = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const overlapH = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (overlapW > OVERLAP_TOL && overlapH > OVERLAP_TOL) {
+          intersects.push({ a: candidates[i].label, b: candidates[j].label, overlapW, overlapH });
+        }
+      }
+    }
+
+    // ③ 遮挡类 B：elementFromPoint 命中归属（矩形不相交也可能被透明层/定位层盖住）
+    const occluded: TopBarLayoutReport['occluded'] = [];
+    const hitSamples = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      const y = (r.top + r.bottom) / 2;
+      return [
+        { x: r.left + r.width * 0.5, y },
+        { x: r.left + r.width * 0.2, y },
+        { x: r.left + r.width * 0.8, y }
+      ];
+    };
+    const checkHit = (label: string, el: HTMLElement) => {
+      for (const p of hitSamples(el)) {
+        const hit = document.elementFromPoint(p.x, p.y);
+        const owned = hit !== null && (hit === el || el.contains(hit));
+        if (!owned) {
+          occluded.push({
+            a: label,
+            point: { x: Math.round(p.x), y: Math.round(p.y) },
+            hit: labelOf(hit)
+          });
+        }
+      }
+    };
+    for (const candidate of candidates) checkHit(candidate.label, candidate.el);
+
+    // 角色徽章 / 品牌文字：可见时必须完整（= 自己的取样点都命中的是自己）
+    const badge = pick('[data-testid="household-role-badge"]');
+    const badgeVisible = badge !== null && visible(badge);
+    if (badge && badgeVisible) checkHit('role-badge', badge);
+    const brandLabel = pick('[data-testid="brand-label"]');
+    const brandLabelVisible = brandLabel !== null && visible(brandLabel);
+    if (brandLabel && brandLabelVisible) checkHit('brand-label', brandLabel);
+
+    // 顶栏可点目标尺寸 + aria-label（PO：隐藏文字后不能变成空按钮）
+    const targets = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-testid="top-bar"] button')
+    )
+      .filter((el) => visible(el))
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          label: labelOf(el),
+          w: Math.round(r.width * 10) / 10,
+          h: Math.round(r.height * 10) / 10,
+          ariaLabel: el.getAttribute('aria-label')
+        };
+      });
+
+    const switcherSurface = switcher ? surfaceOf(switcher) : null;
+    const nameSpan = switcher ? switcher.querySelector<HTMLElement>('span.truncate') : null;
+    const switcherName =
+      nameSpan === null
+        ? null
+        : {
+            text: (nameSpan.textContent ?? '').trim(),
+            width: Math.round(nameSpan.getBoundingClientRect().width * 10) / 10,
+            scrollWidth: nameSpan.scrollWidth,
+            maxWidth: getComputedStyle(nameSpan).maxWidth
+          };
+    return {
+      switcherName,
+      overflow,
+      intersects,
+      occluded,
+      surfaces: candidates.map((c) => {
+        const r = rectOf(c.el);
+        return {
+          label: c.label,
+          left: Math.round(r.left * 10) / 10,
+          right: Math.round(r.right * 10) / 10,
+          top: Math.round(r.top * 10) / 10,
+          bottom: Math.round(r.bottom * 10) / 10
+        };
+      }),
+      roleBadge:
+        badge && badgeVisible
+          ? {
+              visible: true,
+              text: (badge.textContent ?? '').trim(),
+              right: Math.round(badge.getBoundingClientRect().right * 10) / 10,
+              switcherRight: switcherSurface
+                ? Math.round(switcherSurface.getBoundingClientRect().right * 10) / 10
+                : -1
+            }
+          : null,
+      brandLabelVisible,
+      targets
+    };
+  });
+}
+
+const F1_LONG_HOUSEHOLD_NAME = 'QA-pkg03的屋企';
+
+/**
+ * 带「长屋企名」启动：切换器显示的是 session 里的 activeHousehold.name，
+ * 而它来自 `/api/v1/auth/login` 的 households[0].name（不是 snapshot），所以必须覆写登录路由。
+ */
+async function bootWithLongHouseholdName(
+  p: Page,
+  name: string
+): Promise<{ shell: SpaceShellPage }> {
+  const json = (data: unknown) => ({ code: 'OK', message: 'success', data });
+  await installMockedOnlineBackend(p);
+  // 后注册的路由优先：覆盖 harness 默认的登录响应（只改屋企名，其余字段保持一致）。
+  await p.route('**/api/v1/auth/login', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        json({
+          token: 'a-group-token',
+          userId: 1,
+          username: 'demo',
+          nickname: '我',
+          avatarBg: '#BA532E',
+          deviceType: 'WEB',
+          defaultHouseholdId: 1001,
+          households: [{ householdId: 1001, name, role: 'OWNER', snapshotVersion: 12 }]
+        })
+      )
+    })
+  );
+  // 顶栏显示的是快照里的 household.name（store 用 getSnapshot 的返回建 households 列表），
+  // 不是登录响应里的 households[0].name → 两条路由都要覆盖，否则切换器只有「我的屋企」4 个字。
+  const longSnapshot = JSON.parse(JSON.stringify(SNAPSHOT)) as { name: string };
+  longSnapshot.name = name;
+  await p.route('**/api/v1/households/1001/snapshot', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(json(longSnapshot))
+    })
+  );
+  const shell = new SpaceShellPage(p);
+  await p.goto('/');
+  const splash = p.locator('[data-testid="splash-overlay"]');
+  if ((await splash.count()) > 0) {
+    const enter = p.locator('[data-testid="splash-enter-btn"]');
+    if (await enter.isVisible().catch(() => false)) {
+      await enter.click({ timeout: 1500 }).catch(() => undefined);
+    }
+    await expect(splash)
+      .toHaveClass(/pointer-events-none/, { timeout: 12_000 })
+      .catch(() => undefined);
+  }
+  // 必须走真实登录（/auth/login）：若点了「演示模式」，store 会停在 MOCK_HOUSEHOLDS 的
+  // 「我的屋企」上，切换器撑不到 max-w 上限，F1 就复现不出来 —— 这是本用例最容易踩的假绿。
+  if (await shell.authPanel.isVisible().catch(() => false)) {
+    await shell.login();
+  } else {
+    await shell.ensureSession();
+  }
+  await expect(shell.canvas).toBeVisible({ timeout: 20_000 });
+  await expect(
+    p.getByTestId('household-switcher'),
+    '切换器必须显示注入的屋企名，否则 F1 上下文不成立（登录/快照桩没生效）'
+  ).toContainText(name);
+  return { shell };
+}
+
+/**
+ * F1 回归：130% 档顶栏不得出现「切换器压信息按钮 / 角色徽章被盖住」。
+ *
+ * @param expectRoleBadge 该宽度档下角色徽章是否应完整可见（412 可见；360 按 R1 入菜单，不可见）
+ */
+function registerTopBarOcclusionCase(options: {
+  title: string;
+  viewport: { width: number; height: number };
+  deviceScaleFactor: number;
+  expectRoleBadge: boolean;
+  expectBrandText: boolean;
+}): void {
+  test.describe(options.title, () => {
+    test.use({
+      viewport: options.viewport,
+      deviceScaleFactor: options.deviceScaleFactor,
+      isMobile: true,
+      hasTouch: true
+    });
+    test.describe.configure({ timeout: 120_000 });
+
+    test.beforeEach(async ({ page }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== 'android-standard',
+        'F1 顶栏遮挡固定在 android-standard 项目上跑，视口由 test.use 覆盖'
+      );
+      await page.addInitScript(() => {
+        (window as unknown as { __STOWNEST_FONT_SCALE__?: number }).__STOWNEST_FONT_SCALE__ = 1.3;
+      });
+    });
+
+    test('F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在', async ({
+      page
+    }) => {
+      const { shell } = await bootWithLongHouseholdName(page, F1_LONG_HOUSEHOLD_NAME);
+      await shell.waitForViewportIdle();
+      await expect
+        .poll(async () => page.evaluate(() => document.documentElement.dataset.fsScale), {
+          timeout: 5_000
+        })
+        .toBe('130');
+
+      const report = await collectTopBarLayout(page);
+      const diag = JSON.stringify(report, null, 2);
+      if (process.env.STOWNEST_TOPBAR_DIAG === '1') {
+        // 取证用（平常不打印）：把实测几何打出来，贴进 PR / 报告的「修后数值」。
+        console.log(
+          `[topbar-diag] ${options.viewport.width}×130% ` +
+            JSON.stringify({
+              surfaces: report.surfaces,
+              roleBadge: report.roleBadge,
+              switcherName: report.switcherName,
+              overflow: report.overflow,
+              intersects: report.intersects,
+              occluded: report.occluded
+            })
+        );
+      }
+
+      // 遮挡类 A（PO 的第一判据）：可见绘制面不得相交 —— 先断这条，红的时候直接看到几何
+      expect(report.intersects, `顶栏可见绘制面相交（遮挡类 A，矩形相交）：\n${diag}`).toEqual([]);
+      // 遮挡类 B：中心/两侧取样点必须命中的是自己（elementFromPoint，不看 scrollWidth）
+      expect(report.occluded, `顶栏元素被盖住（遮挡类 B，elementFromPoint）：\n${diag}`).toEqual([]);
+      // 溢出类（与上面两条分开写）：容器自身内容不得溢出自己的盒子
+      expect(report.overflow, `顶栏横向溢出（溢出类，scrollWidth > clientWidth）：\n${diag}`).toEqual([]);
+
+      // 品牌文字：130% 档一律隐藏（PO 方案 A），但按钮保 aria-label，不能变成空按钮
+      const brand = report.targets.find((t) => t.label.includes('replay-splash-btn'));
+      expect(brand, '顶栏必须有品牌按钮').toBeTruthy();
+      expect(brand!.ariaLabel ?? '', '品牌按钮的 aria-label 必须念得出应用名').toMatch(/屋企/);
+      if (options.expectBrandText) {
+        expect(report.brandLabelVisible, `130%@${options.viewport.width}：品牌文字应可见`).toBe(true);
+      } else {
+        expect(
+          report.brandLabelVisible,
+          `130%@${options.viewport.width}：130% 档品牌文字必须隐藏（方案 A）`
+        ).toBe(false);
+      }
+
+      // 角色徽章：412 必须完整保留「主理人」；360 按 R1 入菜单（不可见）
+      if (options.expectRoleBadge) {
+        expect(report.roleBadge, `130%@${options.viewport.width}：角色徽章必须完整可见`).toBeTruthy();
+        expect(report.roleBadge!.text).toContain('主理人');
+        expect(
+          report.roleBadge!.right,
+          `角色徽章右缘 ${report.roleBadge!.right} 超出切换器绘制面 ${report.roleBadge!.switcherRight}`
+        ).toBeLessThanOrEqual(report.roleBadge!.switcherRight + 0.5);
+      } else {
+        expect(report.roleBadge, '360 宽：角色徽章按 R1 入菜单，不应占顶栏').toBeNull();
+      }
+
+      // 切换器：读屏要能念出「切换屋企」
+      const switcher = report.targets.find((t) => t.label.includes('household-switcher'));
+      expect(switcher, '顶栏必须有屋企切换器').toBeTruthy();
+      expect(switcher!.ariaLabel ?? '', '切换器的 aria-label 必须念得出「切换屋企」').toMatch(/切换屋企/);
+
+      // 隐藏文字不能牺牲可点目标：顶栏所有按钮 ≥44dp
+      for (const target of report.targets) {
+        expect(
+          Math.min(target.w, target.h),
+          `${target.label} 可点目标 ${target.w}×${target.h} < 44dp`
+        ).toBeGreaterThanOrEqual(43.5);
+      }
+    });
+  });
+}
+
+registerTopBarOcclusionCase({
+  title: 'C7/F1 顶栏遮挡 412×130%（真机 1080×2400@2.625 口径）',
+  viewport: { width: 412, height: 915 },
+  deviceScaleFactor: 2.625,
+  expectRoleBadge: true,
+  expectBrandText: false
+});
+
+registerTopBarOcclusionCase({
+  title: 'C7/F1 顶栏遮挡 360×130%（S0，修了也不能反而在 360 崩）',
+  viewport: { width: 360, height: 640 },
+  deviceScaleFactor: 2,
+  expectRoleBadge: false,
+  expectBrandText: false
 });

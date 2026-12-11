@@ -2,7 +2,7 @@
 
 > PO 判定：C 组 C7 只做了 `compileDebugJavaWithJavac` + e2e 注入，**不是空白，是没试**。
 > 本目录是**原生路径**（真机/模拟器 `Configuration.fontScale` → 桥 → clamp → `html[data-fs-scale]`）的实测证据。
-> 只加验证：`apps/` `tests/` `.github/` 零改动，golden / `maxDiffPixelRatio` / `ci-mobile.yml` 225280 一字未动。
+> 第一轮只加验证（`apps/` 零改动）；第二轮按 PO 定口径修 F1（`style.css` + `TopOverlayBar.vue` 各一处），golden 基线 / `maxDiffPixelRatio` / `ci-mobile.yml` 225280 仍一字未动。
 
 - 仓库 / base：`asahouse/c7-fontscale-verify` @ `4dce020`（= origin/master，PR #47 合入后）
 - 设备：`emulator-5554`（AVD `StowNest_API36_google`，Android API 36，物理 1080×2400 @ density 420）
@@ -18,10 +18,10 @@
 | A3 | `1.0→14px` / `1.15→16px` / `1.3→18px` / **`1.5→18px`（clamp 生效）** | **PASS**（读 `.text-body` 实测） | `rows[].textBodyComputed` |
 | A4 | `getComputedStyle(document.body).fontSize` 同上 | **FAIL（口径问题，非 clamp 失效）**：`body` 恒为 `16px`，见 §4 | `rows[].bodyFontSize` |
 | A5 | `1.5` 与 `1.3` 渲染一致（不继续放大） | **PASS**，且是**逐像素**级别 | `logs/pixel-diff.txt` |
-| A6 | `1.5` 档逐屏不崩版 | **FAIL @ 1080×2400**（CSS 412 宽）：顶栏 `household-switcher` 压到 `alert-toggle-btn`，角色徽章被盖掉 | 见 §3 + `screens/defect-top-bar-*.png` |
+| A6 | `1.5` 档逐屏不崩版 | 修前 **FAIL @ 1080×2400**（CSS 412 宽）：顶栏 `household-switcher` 压到 `alert-toggle-btn`，角色徽章被盖掉 → **已按方案 A 修复，修后 PASS**（见 §5.1） | 修前 §3 + `screens/defect-top-bar-*.png`；修后 `screens-postfix/` + `logs-postfix/` |
 | A7 | `textZoom=100` 生效（无「字涨布局不涨」错位） | **PASS** | §5 |
 
-**一句话**：C7 的 clamp 在原生路径上**真的生效**（1.3 与 1.5 在状态栏以外**逐像素完全相同**），但 130% 在 **412 CSS 宽**的顶栏上会崩版，且 `document.body` 本身并不承载字号 token。
+**一句话**：C7 的 clamp 在原生路径上**真的生效**（1.3 与 1.5 在状态栏以外**逐像素完全相同**）；130% 在 **412 CSS 宽**顶栏的崩版（F1）已按 PO 方案 A 修复并在真机复测通过；`document.body` 不承载字号 token，运行时兜底因 golden 门禁未过未入本次变更（§5.1.2）。
 
 ## 2. 四档 × 两屏实测值
 
@@ -72,16 +72,54 @@
 3. computed font-size 全档位都是整数（14/16/18、13/15/17…），没有出现 `textZoom` 二次缩放常见的 21.7px 之类小数。
 4. `1.0 → 1.15` 有 11.7%（360 屏）/ 9.5%（1080 屏）像素变化、`1.15 → 1.3` 有 12.4% 变化 —— 证明「该放大时确实放大」，不是开关没接上。
 
+## 5.1 第二轮（PO 定口径后）：F1 修复 + 回归 + golden 闸门
+
+### 5.1.1 F1 修复（方案 A：130% = 品牌文字隐藏档）
+
+- 改动：`style.css` 加 `html[data-fs-scale="130"] [data-testid="brand-label"]{display:none}`；`TopOverlayBar.vue` 给
+  `household-switcher` 补 `aria-label="切换屋企：<屋企名>，当前角色<角色>"`。
+- 先红后绿：`logs/f1-red-before-fix.txt`（修前，412×130% 切换器∩信息按钮 36×36、徽章被 `elementFromPoint` 打到信息按钮）
+  → `logs/f1-green-after-fix.txt`（修后，`overflow/intersects/occluded` 全空 + 几何数值）。
+- 用例：`tests/e2e/specs/09e-c-group-5x3.spec.ts` 新增「C7/F1 顶栏遮挡 412×130% / 360×130%」，
+  溢出类（`scrollWidth ≤ clientWidth`）与遮挡类（矩形相交 + 三点 `elementFromPoint`）**分开断言**。
+- `09e` 全量 30 passed（`logs/f1-fix-09e-full.txt`）；回归 01+09+09b+09d = **196 passed / 0 failed / 704 skipped**（`logs/f1-fix-regression.txt`）。
+
+### 5.1.2 golden 闸门（PO：任何像素变化就停手）
+
+| 变更 | 结果 | 文件 |
+| :--- | :--- | :--- |
+| F1 修复 | **18/18、failed=0、skipped=0**，10 passed | `logs/golden-gate-f1only.txt` |
+| `body/#app { font-size: var(--fs-body) }` 运行时兜底 | **红**：`09-state-viewer-readonly` 5940 px / ratio 0.02 > 0.015，汇总 17/18 → **未入本次变更** | `logs/golden-gate.txt`、`golden-gate/*.png` |
+
+- 归因：pristine 下该 state `failed=0`；只贴 `body/#app` 那 4 行即复现 5940 px ⇒ 差异 100% 来自兜底，F1 贡献 0。
+- 机制：VIEWER 只读态提示条没有 token 类，兜底后 16px→14px，提示条变矮导致下方列表整体上移（diff 图从该行往下全红）。
+- 三个可选出路（等 PO 定）：① 批准只重定这 1 张；② 先给该提示条补 token 类（基线仍需重定一次）；③ 放弃兜底，改静态门禁。
+- 为什么**连 `html` 都不能写**：Tailwind `--spacing: .25rem`、`.p-3{padding:calc(var(--spacing)*3)}`，
+  改 root 字号会把所有间距/尺寸按比例缩放（root 14px ⇒ p-3 由 12px 变 10.5px）。
+
+### 5.1.3 修后端侧重跑（emulator-5554，4 档 × 2 屏）
+
+`screens-postfix/` + `logs-postfix/`：130%（1.3 与 1.5）下切换器右缘 293 vs 信息按钮左缘 304 ⇒ **间隙 +11px、相交 0**，
+角色徽章完整可见（右缘 265）、`elementFromPoint` 命中徽章；360 宽四档均 gap 74。残留：115% 档 `⌄` 箭头仍被信息按钮圆面盖住（≈28px），待 PO 定是否扩到 115%。
+
 ## 6. 目录
 
 ```
 20261211-c7-fontscale/
 ├── README.md                     # 本文件
 ├── fontscale-matrix.json         # 8 格机器可读矩阵（body fontSize / data-fs-scale / token / 截图名 / 断言 / 像素差分 / 顶栏 rect）
-├── screens/
+├── screens/                                  # 修前 8 张 + 缺陷放大图
 │   ├── fs{1.0,1.15,1.3,1.5}-360x640.png      # 4 张
 │   ├── fs{1.0,1.15,1.3,1.5}-1080x2400.png    # 4 张
 │   └── defect-top-bar-fs{1.0,1.15,1.3}-1080x2400-crop.png   # 缺陷放大图（附加证据）
+├── screens-postfix/                          # 修后 8 张 + 对照图
+│   ├── fs{1.0,1.15,1.3,1.5}-{360x640,1080x2400}.png
+│   ├── defect-fixed-top-bar-fs1.3-1080x2400-crop.png        # 修后顶栏（徽章完整、箭头在）
+│   └── residual-top-bar-fs1.15-1080x2400-crop.png          # 115% 残留（⌄ 被盖）
+├── golden-gate/                              # golden 闸门 before/after/diff（VIEWER 只读态）
+│   ├── 09-state-viewer-readonly-android-golden-expected.png
+│   ├── 09-state-viewer-readonly-actual-with-fontsize-fallback.png
+│   └── 09-state-viewer-readonly-diff-with-fontsize-fallback.png
 └── logs/
     ├── commands.txt              # 完整命令台账（含复原与复原读回）
     ├── adb-matrix.txt            # 8 格逐条 adb 命令 + 原始输出 + 就绪门禁读数
@@ -89,7 +127,14 @@
     ├── cdp-summary.txt           # 上面 8 份压成的一行一格式摘要
     ├── top-bar-overlap.txt       # 顶栏遮挡专项（命令 + 逐个控件 rect + 相交 + elementFromPoint）
     ├── top-bar-<screen>-fs<x>.json  # 上面用到的 CDP 原文（8 份）
-    └── pixel-diff.txt            # 噪声基线与跨档像素差分原始输出
+    ├── pixel-diff.txt            # 噪声基线与跨档像素差分原始输出
+    ├── f1-red-before-fix.txt     # 先红：未修代码上跑新用例的原始输出
+    ├── f1-green-after-fix.txt    # 后绿：修后 + STOWNEST_TOPBAR_DIAG=1 的几何数值
+    ├── f1-fix-09e-full.txt       # 09e 全量 30 passed
+    ├── f1-fix-regression.txt     # 01+09+09b+09d = 196 passed / 0 failed
+    ├── golden-gate.txt           # golden（含 font-size 兜底的红：5940px/ratio 0.02）
+    └── golden-gate-f1only.txt    # golden（F1 单独）：18/18 failed=0
+└── logs-postfix/                 # 修后同一套黑板：adb-matrix / top-bar-overlap / top-bar-*.json
 ```
 
 ## 7. 设备复原

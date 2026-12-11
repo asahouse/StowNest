@@ -194,6 +194,125 @@ PO 2026-12-11 预授权：C 组目标就是改字号与栅格，基线必然变�
 
 跑完立即 `settings put system font_scale 1.0` + `wm size reset` + `wm density reset` + `am force-stop` + `adb forward --remove-all`；读回 `1.0 / Physical size: 1080x2400 / Physical density: 420`，与上手前一致。
 
+### 7.1.6 探针口径纠错（PO 要求落到文档，不只留在对话里）
+
+**C7 的实测探针 = `.text-body` 的 computed fontSize（130% 档 18px）+ 首屏 untokenized 叶子文本计数（当前 = 0）。**
+
+- `html` / `body` / `#app` 在 `style.css` 里**没有 font-size 声明**，所以 `getComputedStyle(document.body).fontSize`
+  四档实测恒为 **16px（16/16/16/16）**，量它**没有验收意义**——它既不随 `data-fs-scale` 变，也不代表任何一段正文。
+  上一轮 `§7.1.2` 的 A4 就是这个坑，结论是「口径问题，不是 clamp 失效」。
+- 真正承载字号阶梯的是 `--fs-*` token 与 7 个工具类：`.text-body` 实测 14 / 16 / 18 / **18**（1.0 / 1.15 / 1.3 / 1.5），
+  `.text-h2` 16 / 18 / 21 / 21，`.text-label` 13 / 15 / 17 / 17。
+- **untokenized 叶子文本计数**：扫「自身直接持有文本节点、可见」的元素，判断它或祖先是否有 7 个 token 类之一；
+  首屏 147 个元素、8 格全部为 **0**（`fontscale-matrix.json` 的 `rows[].untokenizedLeafTexts`）。这才是「有没有漏网 16px」的判据。
+- 为什么**不能**给 `html` 补 `font-size`：Tailwind 的间距全走 rem（`--spacing: .25rem`、`.p-3{padding:calc(var(--spacing)*3)}`），
+  改 root 字号会把**所有间距/尺寸**按比例缩放（root 14px ⇒ p-3 由 12px 变 10.5px，整页缩 12.5%）。
+  给 `body`/`#app` 兜底的后果见 7.1.8（golden 门禁未过，未入本次变更）。
+
+**证据路径索引（全部在 `docs/qa/artifacts/20261211-c7-fontscale/`）**
+
+| 类别 | 文件 |
+| :--- | :--- |
+| 8 张截图（4 档 × 2 屏） | `screens/fs{1.0,1.15,1.3,1.5}-360x640.png`、`screens/fs{1.0,1.15,1.3,1.5}-1080x2400.png` |
+| 缺陷放大图（附加） | `screens/defect-top-bar-fs{1.0,1.15,1.3}-1080x2400-crop.png` |
+| 机器可读矩阵 | `fontscale-matrix.json`（每格 body/token/.text-body/data-fs-scale/截图名/断言/像素差分/顶栏 rect） |
+| CDP 原文（8 格） | `logs/cdp-fs<档>-<屏>.json`，摘要 `logs/cdp-summary.txt` |
+| 命令原文 | `logs/commands.txt`（含复原与复原读回）、`logs/adb-matrix.txt`（逐条 adb 命令 + 原始输出 + 就绪门禁读数） |
+| 顶栏遮挡专项 | `logs/top-bar-overlap.txt` + `logs/top-bar-<屏>-fs<档>.json`（rect / 相交 / elementFromPoint 原文） |
+| 像素差分 | `logs/pixel-diff.txt`（同状态连拍噪声 0；1.3 vs 1.5 状态栏以外 0 像素） |
+| 本轮 F1 回归 | `logs/f1-red-before-fix.txt`、`logs/f1-green-after-fix.txt`、`logs/f1-fix-09e-full.txt`、`logs/f1-fix-regression.txt` |
+| golden 门禁 | `logs/golden-gate.txt`（含 font-size 兜底的红）、`logs/golden-gate-f1only.txt`（F1 单独 18/18）、`golden-gate/*.png`（expected / actual / diff） |
+
+### 7.1.7 F1 修复（PO 方案 A：130% = 品牌文字隐藏档）
+
+**改动**（只碰顶栏与一档 CSS，不动布局骨架）：
+
+| 文件 | 改动 |
+| :--- | :--- |
+| `apps/mobile/src/style.css` | 新增 `html[data-fs-scale="130"] [data-testid="brand-label"] { display: none; }`——130% 档品牌文字整体隐藏，按钮保留 logo 图标与 `aria-label="屋企 3D 收纳（重播启动页）"` |
+| `TopOverlayBar.vue` | `household-switcher` 补 `aria-label="切换屋企：<屋企名>，当前角色<角色>"`（原来只有文本内容，读屏念不出「切换屋企」） |
+| `tests/e2e/specs/09e-c-group-5x3.spec.ts` | 新增「C7/F1 顶栏遮挡 412×130% / 360×130%」两条用例；把 C3 的品牌可见性判据改成「w<400 **或** scale=130」；**溢出类与遮挡类断言分开写** |
+
+**先红后绿（PO 硬要求）**：先在未修的代码上跑新用例，红；再上修复，绿。红的那次输出原文在 `logs/f1-red-before-fix.txt`：
+
+```
+1) C7/F1 顶栏遮挡 412×130%  →  Error: 顶栏可见绘制面相交（遮挡类 A，矩形相交）
+   brand    [16.0, 135.3]   switcher [143.3, 363.3]   alert [308, 344]   search [356, 392]
+   intersects: switcher∩alert = 36×36 px（整个可见圆面）, switcher∩search = 7.3×36 px
+   occluded : switcher 中心 (319,40) 命中 alert 的 <circle>
+              role-badge 右缘两点 (307,40) / (323,40) 命中 alert 的 glass-pill 与 <svg>
+   左侧集群 scrollWidth 347 / clientWidth 280（溢出 67px）
+2) C7/F1 顶栏遮挡 360×130%  →  红在「切换器 aria-label 缺失」（该宽度下切换器/信息按钮本就不相交）
+```
+
+**修后实测**（`logs/f1-green-after-fix.txt`，`STOWNEST_TOPBAR_DIAG=1`）：
+
+| 视口 | brand | switcher | alert | search | 间隙 | 角色徽章 | overflow / intersects / occluded |
+| :--- | :--- | :--- | :--- | :--- | ---: | :--- | :--- |
+| 412×130% | [16, 66]（仅图标） | [74, 294] | [308, 344] | [356, 392] | **14px** | 可见，右缘 265 ≤ 294 | `[] / [] / []` |
+| 360×130% | [12, 62]（仅图标） | [70, 182] | [260, 296] | [308, 344] | **78px** | 入菜单（`null`，R1 不变） | `[] / [] / []` |
+
+对照真机（1080×2400@2.625 = 同一 412 CSS 宽）：修前切换器右缘 359 vs 信息按钮左缘 304（相交 44px）、徽章被盖 27px，
+`elementFromPoint` 命中信息按钮；按本节计算的修后几何（切换器右缘 294）与真机同一口径，**端侧需要重跑一轮确认（见 7.1.9）**。
+
+**新增用例的判定口径**（与 C3 原断言严格分开）：
+
+| 类别 | 判据 | 为什么必须分开 |
+| :--- | :--- | :--- |
+| 溢出类 | `scrollWidth ≤ clientWidth + 1`（顶栏行 + 行内直接子元素） | 只发现「内容溢出自己的盒子」 |
+| 遮挡类 A | 可见绘制面两两矩形相交 ≤1.5px（44dp 按钮盒换成可见圆面比，避免透明盒边距误判） | 能发现绝对定位/兄弟压过来 |
+| 遮挡类 B | 每个绘制面与角色徽章/品牌文字的「中心 + 20% + 80%」三点 `elementFromPoint` 必须命中的是自己或后代 | 矩形不相交也可能被透明层盖住 |
+| 热区 | 顶栏所有可见 button `min(w,h) ≥ 43.5` | 隐藏文字不能牺牲可点目标 |
+| 无障碍 | 品牌按钮 `aria-label` 含「屋企」；切换器 `aria-label` 含「切换屋企」 | 隐藏文字后不能变成空按钮 |
+
+`09e` 全量：**30 passed**（原 28 + 新 2，`logs/f1-fix-09e-full.txt`）。
+
+### 7.1.8 运行时兜底（`body/#app` 补 `font-size: var(--fs-body)`）：golden 门禁未过，本次未入
+
+按 PO 的闸门先跑 golden 再决定，结果**不是零变化**，因此**停手**（没有 `--update-snapshots`，基线一个字节没动）：
+
+| 变更 | golden（android-golden + desktop-preview，18 张） | 结论 |
+| :--- | :--- | :--- |
+| F1 修复（品牌文字隐藏 + aria-label） | `aggregate captured=18/18 failed=0 missing=0 skipped=0`，10 passed | 零像素变化，**入** |
+| `body/#app { font-size: var(--fs-body) }` | `android-golden: captured=8 failed=1` → `09-state-viewer-readonly` **5940 px 差异（ratio 0.02 > maxDiffPixelRatio 0.015）**；汇总 17/18 | **红，不入** |
+
+- 归因双向验证：把 `apps/mobile` 的改动 stash 掉跑同一条用例 —— pristine 下该 state **failed=0**（只有「覆盖不降 1/9」的聚合守卫报错）；
+  再只贴 `body/#app` 那 4 行 —— 复现 **5940 px / ratio 0.02**，与整包改动同一数字。即：**5940 px 全部来自 font-size 兜底，F1 贡献 0**。
+- 机制：VIEWER 只读态的「访客 · 只读身份…」提示条没有 token 类，原来吃 UA 的 16px，兜底后变 14px ⇒ 提示条变矮 ⇒
+  下方列表整体上移，diff 图上从该行往下**全红**（不是零散字形差异）。
+- 正反证据：`golden-gate/09-state-viewer-readonly-android-golden-expected.png`（基线）、
+  `...-actual-with-fontsize-fallback.png`（加了兜底）、`...-diff-with-fontsize-fallback.png`（全红分布）；
+  原始输出 `logs/golden-gate.txt`。
+- 三个可选出路（等 PO 定，本次一个都没做）：① 批准只重定该 1 张基线（`09-state-viewer-readonly`，win32 两档里只有 android-golden 变）；
+  ② 先给该提示条补 token 类（例如 `text-body`，则与兜底后同样是 14px，基线仍需重定一次）；
+  ③ 放弃运行时兜底，改为静态门禁（`guard:text-tokens` 已禁止任意 px，可再加一条「叶子文本必须有 token 祖先」的守卫）。
+
+### 7.1.9 修后端侧重跑（emulator-5554，4 档 × 2 屏）
+
+修后重新组包（`node apps/mobile/scripts/android-build.mjs --variant debug`）→ `adb install -r` → 同一套黑板重跑。
+证据：`screens-postfix/`（8 张）+ `logs-postfix/adb-matrix.txt`、`logs-postfix/top-bar-overlap.txt` + `logs-postfix/top-bar-*.json`。
+
+| 屏 | font_scale | 品牌文字宽 | 切换器右缘 | 信息按钮左缘 | 间隙 | 相交 | 徽章被盖 | `elementFromPoint` |
+| :--- | :-: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| 1080×2400（412 CSS） | 1.0 | 44 | 307 | 304 | −3（按钮盒） | 3（按钮盒） | 0 | 命中徽章 ✓ |
+| 1080×2400（412 CSS） | 1.15 | 51 | 336 | 304 | −32（按钮盒） | 32（按钮盒） | 3 | 命中徽章 ✓ |
+| 1080×2400（412 CSS） | **1.3** | **0（已隐藏）** | **293** | 304 | **+11** | **0** | **0** | **命中徽章 ✓** |
+| 1080×2400（412 CSS） | **1.5** | **0（已隐藏）** | **293** | 304 | **+11** | **0** | **0** | **命中徽章 ✓** |
+| 360×640 | 1.0 / 1.15 / 1.3 / 1.5 | 0 | 182 | 256 | +74 | 0 | 0 | 徽章按 R1 在菜单里 |
+
+- 修后 130%（= clamp 天花板，1.3 与 1.5 同一渲染）在真机上 **切换器与信息按钮不再相交**（间隙 11px），
+  **角色徽章「主理人」完整可见**且右缘 265 < 切换器右缘 293，`elementFromPoint` 命中徽章本身；`⌄` 箭头也回来了。
+- 修前/修后对照图：`screens/defect-top-bar-fs1.3-1080x2400-crop.png`（修前：`主理人` 被切成 `主理`、箭头消失）
+  ↔ `screens-postfix/defect-fixed-top-bar-fs1.3-1080x2400-crop.png`（修后：徽章完整、箭头在、两个图标按钮留出空隙）。
+- 100% / 115% 那两行的「相交 3px / 32px」是 **44dp 按钮盒**（`w-11 h-11`）与切换器盒的相交，
+  可见圆面是 `w-9 h-9`（盒内缩 4px），所以 100% 档视觉无重叠；e2e 用例比的是**可见圆面**，100%/115% 不报警。
+- **残留（未修，等 PO 定）**：115% 档可见圆面与切换器仍有 ≈28px 相交，被盖住的是切换器最右侧的 `⌄` 箭头
+  （`主理人` 徽章本身完整可见，`elementFromPoint` 也命中徽章）。本次方案 A 只覆盖 130% 档，
+  要不要把 115% 也算「品牌文字隐藏档」需要 PO 定口径：`screens-postfix/residual-top-bar-fs1.15-1080x2400-crop.png`。
+
+**设备复原**：本轮同样跑完即 `settings put system font_scale 1.0` + `wm size reset` + `wm density reset` + `am force-stop` +
+`adb forward --remove-all`，读回 `1.0 / Physical size: 1080x2400 / Physical density: 420`。
+
 ## 8. 验证命令与计数（原始输出在 `logs/`）
 
 | 命令 | 结果 |
