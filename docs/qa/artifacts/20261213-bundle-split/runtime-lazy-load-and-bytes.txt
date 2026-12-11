@@ -1,0 +1,121 @@
+# C 组主包拆分 —— 实施证据（分支 asahouse/bundle-split-impl-v2）
+
+- 采集时间：2026-12-11（本机 Windows / Node 24.12.0 / pnpm 11.28.5 / vite 8.4.2 / rolldown 1.4.0）
+- 方案依据：`docs/eng/bundle-split-plan-2026-12-11.md`（提交 5f900bc 带入本分支）
+- rebase 基线：`fafe927`（master，PR #45 首屏可见性 09d 合入后），基线主 chunk = **221109 B**
+- 最终主 chunk：**151587 B**（`wc -c dist/assets/index-*.js`）→ 门禁 225280 余量 **73693 B**
+- 首屏 eager 闭包（`index.html` 的 1 条 script + 5 条 modulepreload）= **826499 B / 6 个文件**（基线 896021 B，−69522 B）
+
+## 1. 逐步字节台账（每一步单独 `rm -rf dist && pnpm build` 实测）
+
+| 步 | 动作 | before | after | delta | 方案预期（同基线换算） | 偏差 | 09+09b | golden | 回退? |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
+| 0 | 基线 fafe927 | — | 221109 | — | — | — | 140 passed | 18/18 | 否 |
+| 1 | SpaceEditSheet → defineAsyncComponent | 221109 | 194969 | −26140 | 221109 | 0 | 140 passed | 18/18 | 否 |
+| 2 | HouseholdManageSheet → defineAsyncComponent | 194969 | 179656 | −15313 | 179671 | 15 | 140 passed | 18/18 | 否 |
+| 3 | @capacitor/camera 调用点动态 import | 179656 | 170273 | −9383 | 170269 | 4 | 140 passed | 18/18 | 否 |
+| 4 | PhotoScanModal → defineAsyncComponent | 170273 | 156702 | −13571 | 156748 | 46 | 140 passed | 18/18 | 否 |
+| 5 | SearchPanel → defineAsyncComponent + pointerdown 预热 | 156702 | 151587 | −5115 | 151533 | 54 | 140 passed | 18/18 | 否 |
+| 6 | 词典抽模块（ITEM_ICON_LABELS 独立模块） | 151587 | 150838（试验） | −749 | 0 | 749 | 未跑（试验后已 revert） | — | **是（评估后不做）** |
+
+说明：方案里的「方案预期」是按 §2 单项实测值平移到 rebase 基线（fafe927 = 5274a25 + 302 B）后的数值；每步偏差均 < 100 B，远低于 2 KB 解释阈值。
+步 6 的实测（150838 B）来自一次真实构建试验：抽出 `itemIconLabels-*.js = 800 B`，主 chunk −749 B，但这两个消费方（ItemLifecycleSheet / PhotoScanModal，本身已是懒 chunk）各多 1 次 800 B 请求；与方案 §2.8①「收益 ≤800 B，换一次请求与图标闪烁风险，不划算」一致，按 PO 口径（收益 <5 KB 不做）**回退**，代码未入库（`git status` 干净、主 chunk 回到 151587 B）。
+
+## 2. 每一步的验证（本机实测，非引用历史）
+
+每步统一执行：`pnpm type-check` / `pnpm test`（vitest）/ `pnpm guard:icon-keys` / `pnpm guard:z-index` / `pnpm build` + `wc -c` / `pnpm guard:prod-probes` /
+`npx playwright test specs/09-overlay-exclusivity.spec.ts specs/09b-overlay-matrix.spec.ts --project=android-standard`（50 + 90 = 140 条）/
+`npx playwright test specs/05-visual-golden-screenshots.spec.ts --project=android-golden --project=desktop-preview`（10 用例 / 18 张）。
+
+- vitest：步 1~3 时 140 passed（rebase 前基线），rebase 后（含 09d 新增 7 条）147 passed / 0 failed。
+- golden：每步 `aggregate captured=18/18 failed=0 missing=0 skipped=0`，未使用 `--update-snapshots`、未动基线、未改 `maxDiffPixelRatio: 0.015`。
+- rebase 后额外门禁：`09d-auth-first-screen` 4 passed（2 视口 × 2 链）、`01-splash-and-baselines` 全量 5 档视口 20 passed。
+- 步 5 焦点专验：09 组合矩阵 50 条 + 09b 90 条全绿、01 Baseline 3（搜索打开即聚焦）5 档视口全绿、09d 链②（登录后开搜索层并聚焦输入）全绿、
+  生产产物上「点开搜索后立即敲字」首字不丢（见 §3）。
+
+## 3. 运行时懒加载证据（生产产物，非配置声称）
+
+环境：`pnpm build` 产物 + `pnpm preview --port 4173`，Playwright 1.65.2（chromium，360×640），
+数据来自页面内 `performance.getEntriesByType('resource')`（过滤 `.js`），后端全部 `page.route` 打桩。
+探针脚本为临时 spec（跑完即删，不入库），原始输出如下：
+
+```
+[probe] 壳挂载后已请求 JS：
+  /assets/index-CJ95YM7H.js (initiator=script, t≈16ms)
+  /assets/vendor-vue-wmcp9rAJ.js (initiator=other, t≈16ms)
+  /assets/vendor-icons-BZgYhxhm.js (initiator=other, t≈16ms)
+  /assets/spatial-DgTtkq1D.js (initiator=other, t≈16ms)
+  /assets/vendor-three-D_JvbaZ4.js (initiator=other, t≈16ms)
+  /assets/vendor-telemetry-DVD84GLT.js (initiator=other, t≈17ms)
+  /assets/HouseholdManageSheet-BA1oNgDL.js (initiator=script, t≈321ms)
+  /assets/PhotoScanModal-BG372wyi.js (initiator=script, t≈321ms)
+  /assets/ItemLifecycleSheet-DtOmHu-G.js (initiator=script, t≈321ms)
+  /assets/BatchIngestSheet-r3jmf3vN.js (initiator=script, t≈322ms)
+  /assets/SpaceEditSheet-D4r0GHIE.js (initiator=script, t≈322ms)
+  /assets/SearchPanel-BMWMrQck.js (initiator=script, t≈322ms)
+[probe] 首字焦点：点开搜索后立即输入的「药」已进入输入框 ✓（无首字丢失）
+[probe] 打开 search/scan/spaceEdit/household 之后新增的 JS 请求：
+  （无）
+[probe] JS 请求总数：壳挂载后 12，四次打开之后 12
+  ok 1 [android-standard] › specs\zz-tmp-bundle-split-probe.spec.ts:34:1 › prod 产物：懒 chunk 的运行时时序 + 搜索首字焦点 (2.9s)
+[probe] 未登录冷启动已请求 JS：
+  /assets/index-CJ95YM7H.js (initiator=script, t≈12ms)
+  /assets/vendor-vue-wmcp9rAJ.js (initiator=other, t≈12ms)
+  /assets/vendor-icons-BZgYhxhm.js (initiator=other, t≈12ms)
+  /assets/spatial-DgTtkq1D.js (initiator=other, t≈12ms)
+  /assets/vendor-telemetry-DVD84GLT.js (initiator=other, t≈12ms)
+  /assets/vendor-three-D_JvbaZ4.js (initiator=other, t≈12ms)
+  ok 2 [android-standard] › specs\zz-tmp-bundle-split-probe.spec.ts:83:1 › prod 产物：未登录首屏只加载入口 + modulepreload 闭包 (516ms)
+
+  2 passed (4.3s)
+```
+
+结论（与方案措辞的偏差，如实记录）：
+
+1. **未登录首屏（入口 + modulepreload 闭包）只请求 6 个 JS，懒 chunk 一个都不请求** —— `index.html` 的 5 条 `modulepreload` 仍是 5 条（vue/icons/spatial/three/telemetry），没有任何任务层 chunk 被静态拉回。
+2. 登录后壳挂载（t≈320ms）时，6 个懒 chunk 才作为**独立异步请求**（`initiator=script`）并行到达 —— 它们不在入口 chunk、也不在 `modulepreload` 闭包里，是真实的 code-split 边界。
+3. **打开任务层本身不产生任何 JS 请求**（四次打开前后 JS 请求数恒为 12）—— 说明「首次打开」时无需等网络，因此步 5 的焦点竞态在真实链路上不存在；实测点开搜索后立即输入的「药」进入了输入框。
+4. 与方案 §2.1/§2.2/§2.4/§2.5 措辞「首次打开才请求」的偏差：Vue `defineAsyncComponent` 的加载时机是**组件挂载**，而这些面板挂在主壳模板里（`<template v-if="showMainShell">`），所以真实边界是「**已登录壳挂载后并行预取**」，不是「首开才拉」。
+   要让「首开才拉」成立需给每个异步壳加 `v-if="open"`，代价是：对搜索层**重新引入 A 组已修掉的首字输入焦点竞态**（挂载前敲的键会丢），且主 chunk 字节 **0 B** 收益。
+   按 PO 口径（不为数字拆碎代码、首帧体验不退化）**不加这层门控**；本偏差如实写进方案 §6。
+
+## 4. dist 红线（五关键字）
+
+`pnpm guard:prod-probes`（对 `dist` 全部 18 个文本产物）：
+
+```
+[prod-probes] 扫描 dist：18 个文本产物文件
+  state=offline        → 0 命中 ✓
+  __stownet            → 0 命中 ✓
+  __STOWNEST_E2E       → 0 命中 ✓
+  stownest123          → 0 命中 ✓
+  allowMixedContent    → 0 命中 ✓
+  __stowTest           → 0 命中 ✓
+  e2eStateOverrides    → 0 命中 ✓
+  未生成任何 dev/e2e 专用 chunk ✓
+```
+
+独立复核（不依赖脚本）：
+
+```
+$ for k in "state=offline" "__stownet" "__STOWNEST_E2E" "stownest123" "allowMixedContent"; do printf "%-20s %s\n" "$k" "$(grep -ro -- "$k" dist | wc -l)"; done
+state=offline        0
+__stownet            0
+__STOWNEST_E2E       0
+stownest123          0
+allowMixedContent    0
+```
+
+## 5. 门禁数字未改
+
+```
+$ git diff origin/master -- .github/workflows/ci-mobile.yml | wc -l
+0
+$ grep -n "225280" .github/workflows/ci-mobile.yml
+69:          if (( SIZE_BYTES > 225280 )); then
+70:            echo "Main entry chunk exceeds 220 KiB budget (${SIZE_BYTES} > 225280)" >&2
+$ git diff origin/master --stat -- apps/mobile/vite.config.ts | wc -l
+0
+```
+
+`chunkSizeWarningLimit` 保持 500 未动；未放宽 golden 容差（`maxDiffPixelRatio` 仍 0.015）、未 `--update-snapshots`、未删跳任何 guard。
