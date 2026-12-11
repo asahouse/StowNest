@@ -158,6 +158,24 @@ $ npx playwright test specs/18-item82-confirm-layer-kb.spec.ts --reporter=line
 前置不满足时，spec 会红在**前置条件**那一行（`键盘没弹起来：--kb-h 一直是 0`）并给出这套处置提示，
 不会把它伪装成断言失败。
 
+## 6.5 真机 ROM 覆盖：M3，且为什么可以不做
+
+**判断（PO 原话）**：不做真机覆盖，理由不是「模拟器够了」，而是「`--kb-h` 与命中测试都取自 WebView 真实值，
+模拟器上证明的正是被测对象本身；真机差异属兼容性矩阵，不是本断言的盲区」。
+
+这条断言观测的两样东西都在 WebView 内部，没有一样是「模拟器近似值」：
+① `--kb-h` / `data-kb` 由 `@capacitor/keyboard` 的四个原生事件经 `commitKeyboardInset()` 写进 DOM，
+读的是 `getComputedStyle(document.documentElement)`；② 按钮可点在 `document.elementsFromPoint()`
+的命中队列上判，键盘覆盖用同一时刻的 `--kb-h` 折算出键盘矩形来算。端侧证据本身也不是 web 预览：
+`emulator-5554`（Android 16）上跑的是真 debug APK + Gboard 真实 IME，输入走真实触摸/硬件返回键，
+`--kb-h=336px / 299px` 都是原生事件上报的真实高度。也就是说：**换一台真机，被测对象是同一个
+WebView 里的同一组值**，变的只是宿主 ROM 的 IME 行为。
+
+真机差异（各家 IME 的动画时长、悬浮/手写键盘、全屏手势条高度、ROM 的 `adjustResize` 策略）属于
+**兼容性矩阵**问题，不是这条不变式断言的盲区 —— 若某台机器 IME 收得更慢，本断言恰好会在那台机器上
+红（200ms 时限是明写的），这正是把它放进 CI 的意义；矩阵层面的覆盖放到 M3 兼容性矩阵里，
+对真机 IME 变体（Gboard / 搜狗 / 系统输入法 × 悬浮 / 停靠）再跑一遍同一份 spec 即可，不需要在本单里先做。
+
 ## 7. 复跑与改动范围
 
 ```powershell
