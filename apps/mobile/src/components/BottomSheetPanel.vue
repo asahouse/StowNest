@@ -445,7 +445,7 @@ function selectTab(tab: NavTab | 'add'): void {
                   type="button"
                   :data-testid="`item-take-btn-${it.id}`"
                   :disabled="isViewer"
-                  class="px-2.5 py-1 min-h-[30px] rounded-lg text-caption font-medium border transition"
+                  class="px-2.5 py-1 min-h-[44px] rounded-lg text-caption font-medium border transition"
                   :class="
                     isViewer
                       ? 'bg-[#F3F1EC] border-[#E6E1D8] text-[#827B72] opacity-55 cursor-not-allowed'
@@ -633,7 +633,7 @@ function selectTab(tab: NavTab | 'add'): void {
             type="button"
             data-testid="batch-ingest-entry"
             data-open-task="bulkImport"
-            class="ml-auto px-3 py-1 rounded-full bg-[#2B2825] text-white text-caption font-semibold min-h-[28px]"
+            class="ml-auto px-3 py-1 rounded-full bg-[#2B2825] text-white text-caption font-semibold min-h-[44px]"
             @click="store.openBatchIngest()"
           >
             批量入库

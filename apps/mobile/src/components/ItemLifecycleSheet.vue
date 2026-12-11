@@ -234,7 +234,7 @@ async function removeItem(): Promise<void> {
               class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-body text-[#2B2825] tabular-nums-strict focus:outline-none focus:border-[#D46B43]"
             />
           </label>
-          <label class="flex items-center gap-2 min-h-[40px] text-caption text-[#2B2825]">
+          <label class="flex items-center gap-2 min-h-[44px] text-caption text-[#2B2825]">
             <input v-model="form.seasonal" type="checkbox" data-testid="item-edit-seasonal" class="w-4 h-4" />
             换季物品
           </label>
@@ -267,7 +267,7 @@ async function removeItem(): Promise<void> {
             type="button"
             data-testid="item-move-submit"
             :disabled="busy"
-            class="w-full min-h-[40px] rounded-2xl bg-[#FBF0EB] border border-[#D46B43]/50 text-[#AE4722] text-caption font-semibold disabled:opacity-60 flex items-center justify-center gap-1.5"
+            class="w-full min-h-[44px] rounded-2xl bg-[#FBF0EB] border border-[#D46B43]/50 text-[#AE4722] text-caption font-semibold disabled:opacity-60 flex items-center justify-center gap-1.5"
             @click="submitMove()"
           >
             <MoveRight class="w-4 h-4" />
@@ -280,7 +280,7 @@ async function removeItem(): Promise<void> {
             type="button"
             data-testid="item-delete-btn"
             :disabled="busy"
-            class="w-full min-h-[40px] rounded-2xl border text-caption font-semibold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+            class="w-full min-h-[44px] rounded-2xl border text-caption font-semibold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
             :class="
               deleteArmed
                 ? 'bg-[#C84B31] border-[#C84B31] text-white'

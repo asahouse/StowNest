@@ -20,6 +20,9 @@ importers:
       '@capacitor/haptics':
         specifier: ^9.0.0
         version: 9.0.0(@capacitor/core@9.1.1)
+      '@capacitor/keyboard':
+        specifier: ^9.0.0
+        version: 9.0.0(@capacitor/core@9.1.1)
       '@capacitor/local-notifications':
         specifier: ^9.0.0
         version: 9.0.0(@capacitor/core@9.1.1)
@@ -119,6 +122,11 @@ packages:
 
   '@capacitor/haptics@9.0.0':
     resolution: {integrity: sha512-WQCYaUm8Mq84JeB7vhfnChZuNjSZsTMa8hYRNhsEVwPKCuToMx3kKe3E2l6p21PjA1eeaEpbG2WXIf3uXjhIbw==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
+
+  '@capacitor/keyboard@9.0.0':
+    resolution: {integrity: sha512-A/JPuJgqAlBVvcN6e/xVcblVMmzq7GWyPE3/bd4SrnpOs9w+M22MHPV0qMuv61+xQRLcm17bQDWh0rXShvnpTw==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
 
@@ -1365,6 +1373,10 @@ snapshots:
       tslib: 2.9.1
 
   '@capacitor/haptics@9.0.0(@capacitor/core@9.1.1)':
+    dependencies:
+      '@capacitor/core': 9.1.1
+
+  '@capacitor/keyboard@9.0.0(@capacitor/core@9.1.1)':
     dependencies:
       '@capacitor/core': 9.1.1
 
