@@ -95,20 +95,34 @@ jobs:
           cat /tmp/stownest-api.log >&2 || true
           exit 1
 
-      - name: Install mobile & E2E dependencies and start Vite dev server
+      # 心跳/看门狗耦合断言（零依赖、秒级）：服务端默认心跳 25s、客户端默认看门狗 45s、
+      # 且必须满足「看门狗 ≥ 心跳 × 1.8」。任何一方单独改数值都会被这一步拦住，
+      # 避免「心跳还没来就被判死」这种假离线回归悄悄上线。
+      - name: Assert SSE heartbeat / watchdog coupling
+        run: node tests/e2e/scripts/assert-sse-coupling.mjs
+
+      - name: Install mobile & E2E dependencies and start Vite dev servers
         run: |
           pnpm --dir apps/mobile install --frozen-lockfile
           pnpm --dir tests/e2e install --frozen-lockfile
           pnpm --dir tests/e2e exec playwright install --with-deps chromium
           nohup pnpm --dir apps/mobile dev -- --host 127.0.0.1 --port 5173 > /tmp/stownest-vite.log 2>&1 &
           echo $! > /tmp/stownest-vite.pid
+          # 压钟实例（#21）：VITE_SSE_WATCHDOG_MS=3000 把看门狗从 45s 压到 3s，
+          # VITE_API_BASE_URL 指向 e2e 内部的可编程 SSE 替身（补测试进程在 8123 上起 http server），
+          # 这样「半死 / 连心跳一起挡 / 断流重连」这类时间维度行为几秒就能跑完，而不必等 45s。
+          # vite 8 有「同项目只允许一个 dev server」的命令锁，第二个实例必须显式 --bypass-lock。
+          (cd apps/mobile && VITE_SSE_WATCHDOG_MS=3000 VITE_API_BASE_URL=http://127.0.0.1:8123/api/v1 \
+            nohup node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5174 --bypass-lock \
+            > /tmp/stownest-vite-compressed.log 2>&1 & echo $! > /tmp/stownest-vite-compressed.pid)
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:5173 >/dev/null 2>&1; then
+            if curl -fsS http://127.0.0.1:5173 >/dev/null 2>&1 && curl -fsS http://127.0.0.1:5174 >/dev/null 2>&1; then
               exit 0
             fi
             sleep 2
           done
           cat /tmp/stownest-vite.log >&2 || true
+          cat /tmp/stownest-vite-compressed.log >&2 || true
           exit 1
 
       # PR #1 方案 A：Golden Screenshots 基线以 win32 冻结（18 张 *-win32.png），
@@ -117,6 +131,8 @@ jobs:
       - name: Run Playwright E2E suite (win32 Golden Screenshots job excluded)
         env:
           STOWNEST_E2E_URL: http://127.0.0.1:5173
+          STOWNEST_E2E_COMPRESSED_URL: http://127.0.0.1:5174
+          STOWNEST_E2E_MOCK_ORIGIN: http://127.0.0.1:8123
           CI: 'true'
         # 显式 Node 入口（不用 npx / PATH shim）：保证 Playwright CLI 从 tests/e2e/node_modules 解析，
         # 与 windows-latest 的 golden job 使用同一种调用方式（全仓只有一种 Playwright 调用方式）。
@@ -140,6 +156,7 @@ jobs:
         if: always()
         run: |
           if [[ -f /tmp/stownest-vite.pid ]]; then kill "$(cat /tmp/stownest-vite.pid)" || true; fi
+          if [[ -f /tmp/stownest-vite-compressed.pid ]]; then kill "$(cat /tmp/stownest-vite-compressed.pid)" || true; fi
           if [[ -f /tmp/stownest-api.pid ]]; then kill "$(cat /tmp/stownest-api.pid)" || true; fi
           docker compose down -v || true
 

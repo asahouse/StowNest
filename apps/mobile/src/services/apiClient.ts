@@ -6,6 +6,16 @@ import type {
   Room,
   StorageItem
 } from '@/types/spatial';
+import {
+  BoundedSseEventKeySet,
+  SSE_WATCHDOG_CHECK_INTERVAL_MS,
+  SSE_WATCHDOG_TIMEOUT_MS,
+  backoffDelayForAttempt,
+  businessEventKey,
+  publishSseLinkEvent,
+  shouldClose,
+  type SseDisconnectReason
+} from '@/services/sseWatchdog';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 const TOKEN_KEY = 'stownest_token';
@@ -395,58 +405,346 @@ class ApiClient {
     });
   }
 
-  /** 使用 fetch ReadableStream 订阅按 householdId 隔离的 SSE 流，避免将 Token 放进 URL 查询串 */
+  /**
+   * 使用 fetch ReadableStream 订阅按 householdId 隔离的 SSE 流，避免将 Token 放进 URL 查询串。
+   *
+   * <p>容错策略（#21，与 {@link HouseholdEventStream} 一致）：
+   * <ul>
+   *   <li>心跳是**具名事件** `heartbeat`：只刷新 `lastByteAt`，不触发业务刷新、不参与业务事件计数；</li>
+   *   <li>看门狗每 {@link SSE_WATCHDOG_CHECK_INTERVAL_MS} 巡检一次，`now - lastByteAt > SSE_WATCHDOG_TIMEOUT_MS` 判死；</li>
+   *   <li>断线（error / watchdog / offline）后 1s→2s→4s→8s→16s→30s 退避重连，收到首个心跳/业务事件后回落到 1s；</li>
+   *   <li>`document.hidden` 期间暂停判死，回前台只重置计时基准并等首个心跳，不按墙钟误杀；</li>
+   *   <li>业务事件按 `(householdId, snapshotVersion, actorName)` 去重（有界集合，最近 200 条 / 10 分钟窗口）。</li>
+   * </ul>
+   * 返回退订函数（内部即关闭连接 + 停掉所有定时器）。
+   */
   subscribeHouseholdEvents(
     householdId: number,
     onEvent: (eventName: string, data: Record<string, unknown>) => void
   ): () => void {
-    const controller = new AbortController();
-    const headers = new Headers();
-    if (this.token) {
-      headers.set('Authorization', `Bearer ${this.token}`);
+    const stream = new HouseholdEventStream(householdId, this.token, onEvent);
+    activeEventStreams.set(householdId, stream);
+    stream.start();
+    return () => {
+      if (activeEventStreams.get(householdId) === stream) {
+        activeEventStreams.delete(householdId);
+      }
+      stream.stop();
+    };
+  }
+
+  /** 立即重连（浏览器 online / 健康检查恢复时调用），忽略当前退避计时；连接还活着时只重置计时基准。 */
+  retryHouseholdEventsNow(householdId: number): void {
+    activeEventStreams.get(householdId)?.retryNow();
+  }
+}
+
+/** 当前活跃的 SSE 连接（按 householdId 复用一份，便于 online/健康检查恢复时立即重连）。 */
+const activeEventStreams = new Map<number, HouseholdEventStream>();
+
+/**
+ * 单条 household SSE 连接的生命周期：建连 → 读流 → 判定（看门狗 / 错误 / 离线）→ 指数退避重连。
+ *
+ * 日志口径（e2e 与运维都按这些前缀检索，改动需同步 tests/e2e）：
+ * - `[sse] open` / `[sse] config heartbeat=..ms watchdog=..ms`（压钟自证与默认值守卫）
+ * - `[sse] heartbeat age=..ms`（debug 级，避免 25s 一条刷屏）
+ * - `[sse] business events=n` / `[sse] duplicate event skipped`
+ * - `[sse] watchdog timeout age=..ms > timeout=..ms` → `[sse] disconnected reason=watchdog|error|offline`
+ * - `[sse] reconnect in ..ms attempt=n` → `[sse] reconnected` + `[sse] backoff reset to 1s`
+ */
+class HouseholdEventStream {
+  private readonly householdId: number;
+  private readonly token: string | null;
+  private readonly onEvent: (eventName: string, data: Record<string, unknown>) => void;
+  private readonly seen = new BoundedSseEventKeySet();
+
+  private controller: AbortController | null = null;
+  private watchdogTimer: ReturnType<typeof setInterval> | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private visibilityListener: (() => void) | null = null;
+  private pageShowListener: (() => void) | null = null;
+
+  /** 最近一次「收到字节」的时刻：收到心跳或任何业务事件时刷新；建连/回前台时重置为基准 */
+  private lastByteAt = Date.now();
+  /** 最近一段静默时长（上次字节→本次字节的间隔），只用于心跳日志，不参与判定 */
+  private lastByteGapMs = 0;
+  private attempt = 0;
+  private businessEventCount = 0;
+  /** 由看门狗等主动 abort 时记录原因，供 catch 区分「我们关的」与「真失败」 */
+  private pendingReason: SseDisconnectReason | null = null;
+  /** 已经排过重连、但还没收到首个心跳/业务事件（= 恢复判定待定） */
+  private awaitingRecovery = false;
+  private recovered = false;
+  private stopped = false;
+
+  constructor(
+    householdId: number,
+    token: string | null,
+    onEvent: (eventName: string, data: Record<string, unknown>) => void
+  ) {
+    this.householdId = householdId;
+    this.token = token;
+    this.onEvent = onEvent;
+  }
+
+  start(): void {
+    this.lastByteAt = Date.now();
+    this.connect();
+    this.watchdogTimer = setInterval(() => this.checkWatchdog(), SSE_WATCHDOG_CHECK_INTERVAL_MS);
+    if (typeof document !== 'undefined') {
+      this.visibilityListener = () => {
+        if (document.hidden) return;
+        this.handleForeground();
+      };
+      document.addEventListener('visibilitychange', this.visibilityListener);
     }
-    headers.set('X-Household-Id', String(householdId));
+    if (typeof window !== 'undefined') {
+      this.pageShowListener = () => this.handleForeground();
+      window.addEventListener('pageshow', this.pageShowListener);
+    }
+  }
 
-    void (async () => {
-      try {
-        const resp = await fetch(`${API_BASE_URL}/households/${householdId}/events`, {
-          headers,
-          signal: controller.signal
-        });
-        if (!resp.ok || !resp.body) return;
-        const reader = resp.body.getReader();
-        const decoder = new TextDecoder('utf-8');
-        let buffer = '';
-        let currentEvent = 'message';
+  stop(): void {
+    this.stopped = true;
+    if (this.watchdogTimer !== null) {
+      clearInterval(this.watchdogTimer);
+      this.watchdogTimer = null;
+    }
+    this.clearReconnectTimer();
+    if (this.visibilityListener && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityListener);
+      this.visibilityListener = null;
+    }
+    if (this.pageShowListener && typeof window !== 'undefined') {
+      window.removeEventListener('pageshow', this.pageShowListener);
+      this.pageShowListener = null;
+    }
+    this.pendingReason = null;
+    this.controller?.abort();
+    this.controller = null;
+  }
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split(/\r?\n/);
-          buffer = lines.pop() ?? '';
-          for (const line of lines) {
-            if (line.startsWith('event:')) {
-              currentEvent = line.slice(6).trim();
-            } else if (line.startsWith('data:')) {
-              const raw = line.slice(5).trim();
-              if (raw) {
-                try {
-                  onEvent(currentEvent, JSON.parse(raw) as Record<string, unknown>);
-                } catch {
-                  // ignore non-json frames
-                }
-              }
-              currentEvent = 'message';
-            }
+  /** 立即重连（忽略退避）：连接看着还活着时只重置计时基准，由心跳自证生死 */
+  retryNow(): void {
+    if (this.stopped) return;
+    this.clearReconnectTimer();
+    this.attempt = 0;
+    this.lastByteAt = Date.now();
+    if (this.isLive()) return;
+    this.connect();
+  }
+
+  private isLive(): boolean {
+    return this.controller !== null && !this.controller.signal.aborted;
+  }
+
+  private connect(): void {
+    if (this.stopped) return;
+    this.controller?.abort();
+    const controller = new AbortController();
+    this.controller = controller;
+    this.pendingReason = null;
+    this.recovered = false;
+    // 建连即设基准：否则 lastByteAt 会停在 0，看门狗会在还没握手时就判死
+    this.lastByteAt = Date.now();
+
+    const headers = new Headers();
+    if (this.token) headers.set('Authorization', `Bearer ${this.token}`);
+    headers.set('X-Household-Id', String(this.householdId));
+
+    void this.run(controller, headers);
+  }
+
+  private async run(controller: AbortController, headers: Headers): Promise<void> {
+    try {
+      const resp = await fetch(`${API_BASE_URL}/households/${this.householdId}/events`, {
+        headers,
+        signal: controller.signal
+      });
+      if (!resp.ok || !resp.body) {
+        console.info(`[sse] open failed householdId=${this.householdId} status=${resp.status}`);
+        this.handleFailure('error');
+        return;
+      }
+      console.info(`[sse] open householdId=${this.householdId} status=${resp.status} attempt=${this.attempt}`);
+      publishSseLinkEvent({
+        type: 'open',
+        householdId: this.householdId,
+        attempt: this.attempt,
+        status: resp.status
+      });
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let currentEvent = 'message';
+
+      while (!this.stopped) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const byteNow = Date.now();
+        // 收到任何字节（心跳/具名心跳/业务事件）都算「链路活着」
+        this.lastByteGapMs = byteNow - this.lastByteAt;
+        this.lastByteAt = byteNow;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() ?? '';
+        for (const line of lines) {
+          if (line.startsWith('event:')) {
+            currentEvent = line.slice(6).trim();
+          } else if (line.startsWith('data:')) {
+            const eventName = currentEvent;
+            currentEvent = 'message';
+            const raw = line.slice(5).trim();
+            if (raw) this.dispatch(eventName, raw);
           }
         }
-      } catch {
-        // aborted or disconnected
       }
-    })();
 
-    return () => controller.abort();
+      if (this.stopped) return;
+      // 服务端干净地关闭了流（部署/驱逐/30 分钟超时）：这是「正常关闭」而不是失败，
+      // 因此**不亮离线横幅**，只静默重连；真正的失败由 error / watchdog / offline 三条路径负责。
+      console.info(`[sse] stream ended householdId=${this.householdId}; silent reconnect`);
+      this.controller = null;
+      this.scheduleReconnect();
+    } catch (err) {
+      if (this.stopped) return;
+      const navigatorOffline =
+        typeof navigator !== 'undefined' && navigator.onLine === false;
+      const reason: SseDisconnectReason = this.pendingReason ?? (navigatorOffline ? 'offline' : 'error');
+      this.pendingReason = null;
+      if (reason === 'error') {
+        console.info(`[sse] stream error householdId=${this.householdId}: ${(err as Error)?.message ?? 'unknown'}`);
+      }
+      this.handleFailure(reason);
+    }
+  }
+
+  private dispatch(eventName: string, raw: string): void {
+    let data: Record<string, unknown>;
+    try {
+      data = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return; // 非 JSON 帧（例如代理注入的 keep-alive 文本）直接忽略
+    }
+
+    if (eventName === 'heartbeat') {
+      // 心跳只证明链路活着：刷新 lastByteAt（已在读循环里做过）+ 参与恢复判定，
+      // **不触发业务刷新、不计入 business events**。
+      const ageMs = this.lastByteGapMs;
+      console.debug(`[sse] heartbeat age=${ageMs}ms householdId=${this.householdId}`);
+      publishSseLinkEvent({ type: 'heartbeat', householdId: this.householdId, ageMs });
+      this.markRecovered();
+      return;
+    }
+
+    if (eventName === 'connected') {
+      const heartbeatMs = typeof data.heartbeatMs === 'number' ? data.heartbeatMs : null;
+      // 压钟自证 / 默认值守卫就断言这一行：服务端实际心跳 + 客户端实际看门狗
+      console.info(
+        `[sse] config heartbeat=${heartbeatMs === null ? 'unknown' : `${heartbeatMs}ms`}` +
+          ` watchdog=${SSE_WATCHDOG_TIMEOUT_MS}ms householdId=${this.householdId}`
+      );
+      publishSseLinkEvent({
+        type: 'config',
+        householdId: this.householdId,
+        heartbeatMs,
+        watchdogMs: SSE_WATCHDOG_TIMEOUT_MS
+      });
+      return;
+    }
+
+    this.businessEventCount += 1;
+    console.info(
+      `[sse] business events=${this.businessEventCount} name=${eventName} householdId=${this.householdId}`
+    );
+    publishSseLinkEvent({
+      type: 'business',
+      householdId: this.householdId,
+      name: eventName,
+      count: this.businessEventCount
+    });
+    this.markRecovered();
+
+    const key = businessEventKey(this.householdId, data);
+    if (key !== null && !this.seen.register(key, Date.now())) {
+      // 重复投递（断线重连后服务端重发/双端回显）：不二次 refresh、不二次 toast
+      console.debug(`[sse] duplicate event skipped key=${key}`);
+      publishSseLinkEvent({ type: 'duplicate-skip', householdId: this.householdId, key });
+      return;
+    }
+    this.onEvent(eventName, data);
+  }
+
+  /**
+   * 本连接收到首个心跳/业务事件：若此前排过重连（或刚从后台回前台），这就是「真正恢复」的判据，
+   * 清零退避并通知上层做对账。
+   */
+  private markRecovered(): void {
+    if (!this.awaitingRecovery || this.recovered) return;
+    this.recovered = true;
+    this.awaitingRecovery = false;
+    this.attempt = 0;
+    console.info(`[sse] reconnected householdId=${this.householdId} (first heartbeat/business event)`);
+    console.info('[sse] backoff reset to 1s');
+    publishSseLinkEvent({ type: 'reconnected', householdId: this.householdId });
+  }
+
+  private checkWatchdog(): void {
+    if (this.stopped || !this.isLive()) return;
+    // 后台/锁屏期间不做判死：移动端切后台会冻结定时器与网络，
+    // 按墙钟判死只会在回前台瞬间误报离线。
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const now = Date.now();
+    if (!shouldClose(this.lastByteAt, now, SSE_WATCHDOG_TIMEOUT_MS)) return;
+    console.info(
+      `[sse] watchdog timeout age=${now - this.lastByteAt}ms > timeout=${SSE_WATCHDOG_TIMEOUT_MS}ms` +
+        ` householdId=${this.householdId}`
+    );
+    this.pendingReason = 'watchdog';
+    this.controller?.abort();
+  }
+
+  /** 回前台：不按墙钟判死，只重置计时基准并把状态交回 store（先「重连中」，由首个心跳定态） */
+  private handleForeground(): void {
+    if (this.stopped) return;
+    this.lastByteAt = Date.now();
+    // 关键：回前台后连接可能已经悄悄断了，也可能只是被冻结。两种情况下都要等**首个心跳**
+    // 才能重新确认在线 —— 而「首个心跳 = 恢复」这条路径只在 awaitingRecovery 为真时生效，
+    // 所以这里必须重新置位，否则会出现「横幅一直亮着重连中、心跳到了也不转在线」。
+    this.awaitingRecovery = true;
+    this.recovered = false;
+    console.info(
+      `[sse] foreground householdId=${this.householdId}: lastByteAt reset, awaiting first heartbeat`
+    );
+    publishSseLinkEvent({ type: 'visibility-resume', householdId: this.householdId });
+  }
+
+  private handleFailure(reason: SseDisconnectReason): void {
+    if (this.stopped) return;
+    this.controller = null;
+    console.info(`[sse] disconnected reason=${reason} householdId=${this.householdId}`);
+    publishSseLinkEvent({ type: 'disconnected', householdId: this.householdId, reason });
+    this.scheduleReconnect();
+  }
+
+  private scheduleReconnect(): void {
+    if (this.stopped || this.reconnectTimer !== null) return;
+    this.awaitingRecovery = true;
+    const delay = backoffDelayForAttempt(this.attempt);
+    this.attempt += 1;
+    console.info(`[sse] reconnect in ${delay}ms attempt=${this.attempt} householdId=${this.householdId}`);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect();
+    }, delay);
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer !== null) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
   }
 }
 

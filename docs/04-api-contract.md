@@ -161,3 +161,34 @@
   - `data: { "householdId": 1001, "snapshotVersion": 13, "actorName": "爸爸", "summary": "拿走了「家用剪刀」" }`
 - 成员被移除 / 退出 / 屋企解散时，服务端主动关闭该用户的 SSE 连接（见 §3.2）。
 - **受限柜推送边界（PKG-06 定型）**：`RESTRICTED` 柜的物品变更与共享范围变更受 §5.1 同一可见性谓词约束，不得向无权限订阅者广播受限物品名或受限位置文案（见 `docs/06-privacy-visibility-miniform.md`）。
+
+### 7.1 握手事件 `connected`
+
+建连成功后立即下发，用于告知客户端本次连接所属屋企与**服务端实际生效的心跳间隔**（客户端据此自证配置，并与自己的看门狗做耦合校验）：
+
+```
+event: connected
+data: {"householdId":1001,"heartbeatMs":25000}
+```
+
+### 7.2 心跳事件 `heartbeat`（具名事件，无 id）
+
+```
+event: heartbeat
+data: {"ts":1733812345678}
+```
+
+- **具名事件**：老实现发的是 SSE 注释行（`:heartbeat`），客户端只能看到「字节在动」却拿不到任何事件，
+  无法把「服务端还活着」与「连接半死」区分开；改为具名事件后，客户端每收到一次心跳就刷新一次
+  「最近字节时刻」，看门狗才有真实输入（Issue #21）。
+- **不带 `id:`**：心跳不参与 `Last-Event-ID` 回放，不计入业务事件，也不推进 `snapshotVersion`；
+  因此客户端断线重连后的补发/对账只看 `item-changed` / `space-changed`，心跳永远不会被当成业务变更。
+- **默认 25s / 看门狗 45s（PO 裁定保留）**：`stownest.sse.heartbeat-ms`（环境变量 `STOWNEST_SSE_HEARTBEAT_MS` 覆盖）默认为 **25000ms**；
+  客户端 `SSE_WATCHDOG_TIMEOUT_MS`（构建期 `VITE_SSE_WATCHDOG_MS` 可覆盖）默认为 **45000ms**。两者的耦合由
+  `tests/e2e/scripts/assert-sse-coupling.mjs`（CI `e2e` job 的 `Assert SSE heartbeat / watchdog coupling` step）**双向**机械校验：
+  - **下界 `watchdog ≥ heartbeat × 1.8`**：依据是「容忍丢掉一个心跳（25s）再留 20s 抖动余量」，即 25s + 20s = 45s = 25s × 1.8。
+    低于这条线，一次心跳延迟或网络抖动就会把在线连接误判成断网，横幅会在用户仍在线时乱闪。
+  - **上界 `watchdog ≤ heartbeat × 3`**：防止有人把看门狗调到 10 分钟，把「断网感知」做成摆设——链路半死
+    （TCP 不 RST、心跳全停）时用户要干坐十几分钟才看到横幅。25s × 3 = 75s 为允许上限。
+  - 任一侧越界，脚本 `exit 1`，并在错误信息里打印 `heartbeat=<n>ms watchdog=<n>ms lower=1.8x upper=3x` 与具体违规方向。
+- **老客户端兼容**：只监听 `item-changed` / `space-changed` 的实现会把未知具名事件忽略掉，行为与改造前一致。

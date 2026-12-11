@@ -2,10 +2,14 @@ package com.stownest.api.sse;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import jakarta.annotation.PostConstruct;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -19,8 +23,14 @@ import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
  * 按 householdId 分组隔离的 SSE 事件广播中心：
- * - 30 分钟超时 + 25 秒心跳保活清理死连接；
+ * - 30 分钟超时 + 25 秒**具名**心跳（`event: heartbeat`）保活并清理死连接；
  * - 单用户同屋企最多保留 3 个并发 SSE 连接，超出时优雅关闭最老连接。
+ *
+ * <p>心跳为什么必须是具名事件（#21）：老实现发的是 SSE 注释行（`:heartbeat`），
+ * 浏览器侧 `EventSource`/流式解析器「看到字节但没有任何事件」，客户端无法区分
+ * 「服务端还活着」与「连接半死（对端不通但 socket 未 RST）」，于是要么永不判死（挂死一夜），
+ * 要么按墙钟误杀。具名心跳让客户端每次收到一个可观测的字节事件，看门狗才有真实输入。
+ * 心跳**不带 id**：不参与 `Last-Event-ID` 回放，也不推进 `snapshotVersion`。
  */
 @Service
 public class HouseholdEventBroker {
@@ -29,8 +39,30 @@ public class HouseholdEventBroker {
 
     public static final long EMITTER_TIMEOUT_MS = 30 * 60 * 1000L;
     public static final int MAX_USER_CONNECTIONS_PER_HOUSEHOLD = 3;
+    public static final long DEFAULT_HEARTBEAT_MS = 25000L;
+
+    /**
+     * 心跳间隔（毫秒）：由 `stownest.sse.heartbeat-ms` 注入（默认 25s，可用 STOWNEST_SSE_HEARTBEAT_MS 覆盖）。
+     * 除了驱动 {@link #sendHeartbeats()}，还通过 connected 事件下发给客户端，
+     * 让客户端能自证「实际生效的心跳值」（压钟自证）并与自己的看门狗做耦合校验。
+     */
+    @Value("${stownest.sse.heartbeat-ms:25000}")
+    private long heartbeatIntervalMs = DEFAULT_HEARTBEAT_MS;
 
     private record ChannelUserKey(Long householdId, Long userId) {
+    }
+
+    /**
+     * 启动即打印**生效的心跳间隔**（不改变调度逻辑，只多一行可观测输出）。
+     *
+     * <p>为什么需要它：长时门禁 `sse-long-silence.yml` 要断言「真实后端跑的就是 25s」——
+     * 只断言客户端看到的值不够，那只能证明「服务端告诉客户端什么」，不能证明服务端自己按什么节奏发。
+     * 这一行是**服务端运行期生效值**的可判证据（`grep heartbeat=25000ms`），也是运维排障的第一行线索。
+     */
+    @PostConstruct
+    void logHeartbeatConfig() {
+        log.info("SSE heartbeat configured heartbeat={}ms (stownest.sse.heartbeat-ms; STOWNEST_SSE_HEARTBEAT_MS 可覆盖)",
+                heartbeatIntervalMs);
     }
 
     private final Map<Long, Set<SseEmitter>> channels = new ConcurrentHashMap<>();
@@ -71,7 +103,7 @@ public class HouseholdEventBroker {
         try {
             emitter.send(SseEmitter.event()
                     .name("connected")
-                    .data(Map.of("householdId", householdId)));
+                    .data(Map.of("householdId", householdId, "heartbeatMs", heartbeatIntervalMs)));
         } catch (AsyncRequestNotUsableException ex) {
             log.debug("SSE client disconnected before initial event: householdId={}, userId={}", householdId, safeUserId);
             removeEmitter(householdId, userKey, emitter);
@@ -102,7 +134,7 @@ public class HouseholdEventBroker {
         }
     }
 
-    @Scheduled(fixedRate = 25000)
+    @Scheduled(fixedRateString = "${stownest.sse.heartbeat-ms:25000}")
     public void sendHeartbeats() {
         for (Map.Entry<Long, Set<SseEmitter>> entry : channels.entrySet()) {
             Long householdId = entry.getKey();
@@ -112,7 +144,11 @@ public class HouseholdEventBroker {
             }
             for (SseEmitter emitter : group) {
                 try {
-                    emitter.send(SseEmitter.event().comment("heartbeat"));
+                    // 具名事件 + 无 id：客户端可观测（看门狗有输入），但不进 Last-Event-ID 回放、不推进 snapshotVersion
+                    emitter.send(SseEmitter.event()
+                            .name("heartbeat")
+                            .data("{\"ts\":" + System.currentTimeMillis() + "}", MediaType.APPLICATION_JSON));
+                    log.debug("heartbeat sent householdId={}", householdId);
                 } catch (AsyncRequestNotUsableException ex) {
                     log.debug("SSE stream unusable during heartbeat, detaching silently: householdId={}", householdId);
                     detachDeadEmitter(householdId, group, emitter);
@@ -123,6 +159,11 @@ public class HouseholdEventBroker {
                 }
             }
         }
+    }
+
+    /** 实际生效的心跳间隔（毫秒）；测试与运维探针只读。 */
+    public long heartbeatIntervalMs() {
+        return heartbeatIntervalMs;
     }
 
     protected SseEmitter createEmitter() {
