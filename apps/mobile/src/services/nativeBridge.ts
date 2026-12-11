@@ -1,5 +1,4 @@
 import { Capacitor } from '@capacitor/core';
-import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
@@ -44,6 +43,11 @@ export const nativeBridge = {
       return null;
     }
     try {
+      // C 组主包拆分 §2.3：`@capacitor/camera` 常驻主 chunk 会白白吃掉约 9.4 kB，
+      // 而它唯一的调用点就是这里（仅 PhotoScanModal 的拍照路径），
+      // 所以把 import 挪进函数体，首次拍照才拉相机实现 chunk。
+      // `isNative()` 判定不依赖 camera 插件，上面的提前返回保持同步、零请求。
+      const { Camera, CameraResultType, CameraSource } = await import('@capacitor/camera');
       const photo = await Camera.getPhoto({
         quality: 75,
         width: 1280,
