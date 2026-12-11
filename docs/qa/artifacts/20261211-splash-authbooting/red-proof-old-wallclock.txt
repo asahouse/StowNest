@@ -1,0 +1,36 @@
+[backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）
+[backend-contract] SKIP 后端不可达（http://localhost:5210/api/v1/health：HTTP 502）→ 只跑前端/Mock 剧本的环境（如 e2e-visual-golden）不受影响；需要真实后端时会由剧本自身 skip/失败
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\burbot\tests\e2e\test-results\golden-counts
+
+Running 1 test using 1 worker
+
+  x  1 [android-standard] › specs\09h-splash-authbooting.spec.ts:190:5 › 09h 启动页判定窗口 · 360x640-dpr2 › 档① /health 延迟 >2300ms（实际挂 3500ms）：启动页 + 等待信号，不是空白底片；判定完成 [data-splash]=0 (4.6s)
+
+
+  1) [android-standard] › specs\09h-splash-authbooting.spec.ts:190:5 › 09h 启动页判定窗口 · 360x640-dpr2 › 档① /health 延迟 >2300ms（实际挂 3500ms）：启动页 + 等待信号，不是空白底片；判定完成 [data-splash]=0 
+
+    Error: 启动页 opacity 必须为 1（>2.3s 之后旧墙钟会把它打到 0，页面只剩奶油底）：{"opacity":0,"pointerEvents":"auto","coversViewport":true,"mode":"booting"}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 1
+    Received: 0
+
+      142 |     readout.opacity,
+      143 |     `启动页 opacity 必须为 1（>2.3s 之后旧墙钟会把它打到 0，页面只剩奶油底）：${JSON.stringify(readout)}`
+    > 144 |   ).toBe(1);
+          |     ^
+      145 |   expect(readout.pointerEvents, '判定中启动页不得提前放开指针事件').not.toBe('none');
+      146 |   expect(readout.coversViewport, `启动页必须铺满视口（不是塌成一条）：${JSON.stringify(readout)}`).toBe(true);
+      147 |   expect(readout.mode, '判定中的启动页必须是 booting 态（不是品牌回放）').toBe('booting');
+        at expectSplashActuallyOnScreen (C:\Users\Benjamin\orca\workspaces\StowNest\burbot\tests\e2e\specs\09h-splash-authbooting.spec.ts:144:5)
+        at C:\Users\Benjamin\orca\workspaces\StowNest\burbot\tests\e2e\specs\09h-splash-authbooting.spec.ts:199:7
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\09h-splash-authbooting-09h-5037f-号，不是空白底片；判定完成-data-splash-0-android-standard\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\09h-splash-authbooting-09h-5037f-号，不是空白底片；判定完成-data-splash-0-android-standard\error-context.md
+
+  1 failed
+    [android-standard] › specs\09h-splash-authbooting.spec.ts:190:5 › 09h 启动页判定窗口 · 360x640-dpr2 › 档① /health 延迟 >2300ms（实际挂 3500ms）：启动页 + 等待信号，不是空白底片；判定完成 [data-splash]=0 

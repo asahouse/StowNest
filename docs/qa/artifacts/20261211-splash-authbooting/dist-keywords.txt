@@ -1,0 +1,16 @@
+# dist 关键字 0 命中（git grep --no-index，命令与输出逐条）
+
+$ cd <repo> && for k in ...; do git grep --no-index -l --fixed-strings -- apps/mobile/dist -e "$k" | wc -l; done
+
+  state=offline -> 0 个文件命中
+  __stownet -> 0 个文件命中
+  __STOWNEST_E2E -> 0 个文件命中
+  stownest123 -> 0 个文件命中
+  allowMixedContent -> 0 个文件命中
+  __stowTest -> 0 个文件命中
+  e2eStateOverrides -> 0 个文件命中
+  RED_PROOF -> 0 个文件命中
+
+# 正证：本次新增的产品文案确实进了产物（说明上面对 '正在连接服务端' 的 0 命中只是 git grep 在 Windows 上匹配中文的编码问题，不是没打进去）
+  grep -c 正在连接服务端 index-*.js -> 1
+  grep -c 网络或服务端异常 index-*.js -> 1

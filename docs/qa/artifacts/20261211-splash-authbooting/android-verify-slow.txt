@@ -1,0 +1,9 @@
+# Android 端侧读数 · tier=slow · 2026-12-11T13:19:31.759Z
+# adb=C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe serial=emulator-5554
+# 已连上 WebView CDP（host pid=7012，page url=https://localhost/）
+# 运行包识别：data-splash-mode=booting
+# 启动页首次可见：3406ms after am start
+[slow] 2734ms 后读数（越过旧 2300ms 墙钟）：{"splashCount":1,"splashMode":"booting","splashOpacity":1,"splashCoversViewport":true,"captionText":"正在连接服务端…","spinnerPresent":true,"progressFillWidth":64,"enterDisabled":true,"splashEnterVisible":true,"authPanelPresent":false,"errorPanelPresent":false,"errorMessage":null,"retryPresent":false,"retryEnabled":null,"centerHitInsideSplash":true,"centerHitInsideError":false,"centerHitTag":"H1","viewport":"412x867"}
+[slow] 截图：..\..\docs\qa\artifacts\20261211-splash-authbooting\android-emulator-5554-health-slow-wait-signal.png
+[slow] 判定完成读数：{"splashCount":0,"splashMode":null,"splashOpacity":null,"splashCoversViewport":null,"captionText":null,"spinnerPresent":false,"progressFillWidth":null,"enterDisabled":null,"splashEnterVisible":false,"authPanelPresent":true,"errorPanelPresent":false,"errorMessage":null,"retryPresent":false,"retryEnabled":null,"centerHitInsideSplash":false,"centerHitInsideError":false,"centerHitTag":"INPUT","viewport":"412x867"}
+[slow] 截图：..\..\docs\qa\artifacts\20261211-splash-authbooting\android-emulator-5554-health-slow-decided-auth-panel.png

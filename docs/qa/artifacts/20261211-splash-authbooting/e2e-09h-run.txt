@@ -1,0 +1,12 @@
+[backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）
+[backend-contract] SKIP 后端不可达（http://localhost:5210/api/v1/health：TimeoutError: The operation was aborted due to timeout）→ 只跑前端/Mock 剧本的环境（如 e2e-visual-golden）不受影响；需要真实后端时会由剧本自身 skip/失败
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\burbot\tests\e2e\test-results\golden-counts
+
+Running 4 tests using 1 worker
+
+  ok 1 [android-standard] › specs\09h-splash-authbooting.spec.ts:190:5 › 09h 启动页判定窗口 · 360x640-dpr2 › 档① /health 延迟 >2300ms（实际挂 3500ms）：启动页 + 等待信号，不是空白底片；判定完成 [data-splash]=0 (5.7s)
+  ok 2 [android-standard] › specs\09h-splash-authbooting.spec.ts:224:5 › 09h 启动页判定窗口 · 360x640-dpr2 › 档② /health 挂住 >25000ms（>20s 不回包）：15s 上限落成「错误 + 重试」，不是空白 (17.9s)
+  ok 3 [android-standard] › specs\09h-splash-authbooting.spec.ts:190:5 › 09h 启动页判定窗口 · 1080x2400 › 档① /health 延迟 >2300ms（实际挂 3500ms）：启动页 + 等待信号，不是空白底片；判定完成 [data-splash]=0 (4.9s)
+  ok 4 [android-standard] › specs\09h-splash-authbooting.spec.ts:224:5 › 09h 启动页判定窗口 · 1080x2400 › 档② /health 挂住 >25000ms（>20s 不回包）：15s 上限落成「错误 + 重试」，不是空白 (17.2s)
+
+  4 passed (55.5s)

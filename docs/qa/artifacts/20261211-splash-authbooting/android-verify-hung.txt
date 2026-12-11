@@ -1,0 +1,12 @@
+# Android 端侧读数 · tier=hung · 2026-12-11T13:23:51.222Z
+# adb=C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe serial=emulator-5554
+# 已连上 WebView CDP（host pid=7809，page url=https://localhost/）
+# 启动页首次可见：1285ms after am start
+# 页面实际加载的入口产物：["https://localhost/assets/index-vv8Nzx-l.js","https://localhost/assets/index-C1AId9qJ.css"]
+# 运行包识别：data-splash-mode=booting
+[hung] 3.1s 读数（应仍在判定中）：{"splashCount":1,"splashMode":"booting","splashOpacity":1,"splashCoversViewport":true,"captionText":"正在连接服务端…","spinnerPresent":true,"progressFillWidth":64,"enterDisabled":true,"splashEnterVisible":true,"authPanelPresent":false,"errorPanelPresent":false,"errorMessage":null,"retryPresent":false,"retryEnabled":null,"centerHitInsideSplash":true,"centerHitInsideError":false,"centerHitTag":"H1","viewport":"412x867"}
+[hung] 错误态出现：16310ms after am start / 15025ms after 启动页可见：{"splashCount":0,"splashMode":null,"splashOpacity":null,"splashCoversViewport":null,"captionText":null,"spinnerPresent":false,"progressFillWidth":null,"enterDisabled":null,"splashEnterVisible":false,"authPanelPresent":false,"errorPanelPresent":true,"errorMessage":"网络或服务端异常：等待服务端响应超过 15 秒，已停止等待。请检查网络后点「重试连接」；开发态也可进入演示模式先看界面。","retryPresent":true,"retryEnabled":true,"centerHitInsideSplash":false,"centerHitInsideError":true,"centerHitTag":"P","viewport":"412x867"}
+[hung] 截图：..\..\docs\qa\artifacts\20261211-splash-authbooting\android-emulator-5554-health-hung-error-retry.png
+[hung] 点「重试连接」：已点击
+[hung] 重试后读数：{"splashCount":1,"splashMode":"booting","splashOpacity":1,"splashCoversViewport":true,"captionText":"正在连接服务端…","spinnerPresent":true,"progressFillWidth":64,"enterDisabled":true,"splashEnterVisible":true,"authPanelPresent":false,"errorPanelPresent":false,"errorMessage":null,"retryPresent":false,"retryEnabled":null,"centerHitInsideSplash":true,"centerHitInsideError":false,"centerHitTag":"H1","viewport":"412x867"}
+[hung] 截图：..\..\docs\qa\artifacts\20261211-splash-authbooting\android-emulator-5554-health-hung-after-retry-splash-back.png
