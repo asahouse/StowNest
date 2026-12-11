@@ -54,6 +54,18 @@ function openSearch(): void {
   store.openTask('search');
 }
 
+/**
+ * 搜索面板预热（C 组主包拆分 §2.5）：搜索是「点开就要立刻能打字」的入口，
+ * 面板本体已被 defineAsyncComponent 拆成独立 chunk，首次打开会多一次网络往返。
+ * 在 `pointerdown`（点击最早的一帧，早于 click）先发起同一个 `import()`；
+ * 与 App.vue 的 `() => import('@/components/SearchPanel.vue')` 同指定符，Vite 复用同一 chunk，
+ * 不会重复请求；预热失败/被丢弃也只是退回「click 时再拉」，不阻断打开。
+ * 失败静默：真正需要它的是 `openTask`，那里的 Suspense/异步包装会重新发起请求。
+ */
+function prewarmSearchPanel(): void {
+  void import('@/components/SearchPanel.vue').catch(() => undefined);
+}
+
 /** 提醒气泡（z-popover 50）：任务层打开期间不弹（openPopover 内部直接忽略） */
 function toggleAlert(): void {
   store.togglePopover('alert');
@@ -258,6 +270,7 @@ function openSpaceEditor(): void {
           data-testid="search-toggle-btn"
           class="w-11 h-11 flex items-center justify-center shrink-0"
           title="搜索全屋物品"
+          @pointerdown="prewarmSearchPanel"
           @click.stop="openSearch"
         >
           <span class="glass-pill hover:bg-white w-9 h-9 rounded-full flex items-center justify-center text-[#2B2825] transition">

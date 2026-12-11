@@ -5,7 +5,6 @@ import AuthPanel from '@/components/AuthPanel.vue';
 import SplashScreen from '@/components/SplashScreen.vue';
 import TopOverlayBar from '@/components/TopOverlayBar.vue';
 import StatusStrip from '@/components/StatusStrip.vue';
-import SearchPanel from '@/components/SearchPanel.vue';
 import RoomScrubber from '@/components/RoomScrubber.vue';
 import SpaceCanvas from '@/components/SpaceCanvas.vue';
 import BottomSheetPanel from '@/components/BottomSheetPanel.vue';
@@ -19,6 +18,10 @@ const HouseholdManageSheet = defineAsyncComponent(() => import('@/components/Hou
 // C 组主包拆分 §2.4：AI 拍照入库面板（相机拍/相册选/扫描结果）同样只在用户主动打开时用，
 // 组件内探针逻辑有 DEV 守卫，动态化不改变产物内容（guard:prod-probes 仍 0 命中）。
 const PhotoScanModal = defineAsyncComponent(() => import('@/components/PhotoScanModal.vue'));
+// C 组主包拆分 §2.5：搜索面板 → 异步 + 顶栏 pointerdown 预热（见 TopOverlayBar.prewarmSearchPanel）。
+// 风险点：面板内部「打开即聚焦」是 watch(searchOpen)+nextTick+rAF 两帧校正（A 组已修），
+// 异步化只改变挂载时机，不改变这段逻辑；必须靠 09/09b 矩阵与 01 Baseline 3 的焦点断言守。
+const SearchPanel = defineAsyncComponent(() => import('@/components/SearchPanel.vue'));
 // P0-3 PKG-04：物品编辑/移动/删除与批量入库面板只在「全屋物品清单」里按需打开，
 // 用异步组件拆到独立 chunk——主入口 chunk 有 220 KiB 预算门禁（CI），
 // 两条低频面板不该把首屏包体顶过门线。
