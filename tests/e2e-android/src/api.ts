@@ -39,11 +39,18 @@ export interface SnapshotDto {
   rooms: Array<{
     id: string;
     name: string;
+    sortOrder: number;
+    size: { w: number; d: number };
     furnitures: Array<{
       id: string;
+      roomId: string;
       name: string;
+      shortName: string;
       templateType: string;
-      compartments: Array<{ id: string; name: string; kind: string }>;
+      pos: [number, number, number];
+      size: [number, number, number];
+      rotationY: number;
+      compartments: Array<{ id: string; name: string; kind: string; size?: number[] }>;
     }>;
   }>;
   /** 快照里内嵌的物品清单（端侧 3D / 抽屉列表的数据源，扫码闭环用来自证「目标储物格是否有物品」）。 */
@@ -164,7 +171,7 @@ export class BackendApi {
       expireAt?: string | null;
       seasonal?: boolean;
     }
-  ): Promise<{ itemId: string; snapshotVersion: number }> {
+  ): Promise<{ item: ItemDto; snapshotVersion: number; /** @deprecated 服务端返回 item.id；保留兼容旧用例 */ itemId?: string }> {
     return this.call('POST', `/households/${householdId}/items`, { token, householdId, data: payload });
   }
 

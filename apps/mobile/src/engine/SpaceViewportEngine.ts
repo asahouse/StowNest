@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+import { snapFurniturePosition } from '@/engine/spaceLayout';
 import {
   isExpiringSoon,
   type Furniture,
   type ProjectedPin,
   type Room,
   type SpaceLens,
-  type StorageItem
+  type StorageItem,
+  type Vec3
 } from '@/types/spatial';
 
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
@@ -47,6 +49,8 @@ export interface ViewportStateInput {
   selectedCompartmentId: string | null;
   lens: SpaceLens;
   xray: boolean;
+  /** 空间编辑模式（PKG-03）：开启后可直接在 3D 视口内拖动家具，落点按网格/墙体吸附。 */
+  editMode?: boolean;
 }
 
 export interface RenderTelemetrySample {
@@ -78,6 +82,12 @@ export interface ViewportCallbacks {
   onRenderMetrics?: (sample: RenderTelemetrySample) => void;
   onWebGlError?: (errorKind: string, reason: string) => void;
   onWebGlRestored?: () => void;
+  /** 拖动开始（编辑模式命中家具） */
+  onFurnitureDragStart?: (furnitureId: string) => void;
+  /** 拖动过程中（已是吸附后的落点，用于提示/预览，不落库） */
+  onFurnitureDragMove?: (furnitureId: string, pos: Vec3) => void;
+  /** 松手提交（唯一落库入口） */
+  onFurnitureDragEnd?: (furnitureId: string, pos: Vec3) => void;
 }
 
 /**
@@ -122,6 +132,14 @@ export class SpaceViewportEngine {
   private lastPointer = { x: 0, y: 0 };
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointerNDC = new THREE.Vector2();
+
+  /** PKG-03 编辑模式拖拽状态：命中家具后只移动该家具，镜头不跟着转。 */
+  private draggingFurnitureId: string | null = null;
+  private dragMoved = false;
+  private dragCurrentPos: Vec3 | null = null;
+  private dragOriginPos: Vec3 | null = null;
+  private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  private readonly dragIntersection = new THREE.Vector3();
 
   private rafId: number | null = null;
   private disposed = false;
@@ -288,7 +306,22 @@ export class SpaceViewportEngine {
    * 只读：不调度、不取消任何帧，调用它不会改变渲染/动画行为。
    */
   public isIdle(): boolean {
-    return this.rafId === null && !this.isDragging;
+    return this.rafId === null && !this.isDragging && this.draggingFurnitureId === null;
+  }
+
+  /**
+   * 只读探针（PKG-03）：家具包围盒中心在页面坐标系里的投影点（CSS px）。
+   * 仅供 E2E 驱动真实拖动（与 `__STOWNEST_VIEWPORT__` 同一门控），不参与渲染。
+   */
+  public getFurnitureScreenPoint(furnitureId: string): { x: number; y: number } | null {
+    const handle = this.handles.find((h) => h.furniture.id === furnitureId);
+    if (!handle) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    const projected = handle.group.position.clone().project(this.camera);
+    return {
+      x: rect.left + (projected.x * 0.5 + 0.5) * rect.width,
+      y: rect.top + (-projected.y * 0.5 + 0.5) * rect.height
+    };
   }
 
   /**
@@ -424,7 +457,7 @@ export class SpaceViewportEngine {
       });
     }
 
-    if (moving || this.isDragging) {
+    if (moving || this.isDragging || this.draggingFurnitureId !== null) {
       this.invalidate();
     }
   };
@@ -893,11 +926,23 @@ export class SpaceViewportEngine {
   private onPointerDown = (e: PointerEvent): void => {
     this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.activePointers.size === 1) {
-      this.isDragging = true;
       this.wasPinching = false;
       this.pointerDownPos = { x: e.clientX, y: e.clientY };
       this.lastPointer = { x: e.clientX, y: e.clientY };
+
+      // PKG-03：编辑模式下优先命中家具 → 拖家具；空白处仍保留轨道镜头拖拽。
+      if (this.latestState?.editMode && (e.button === 0 || e.pointerType !== 'mouse')) {
+        const hit = this.pickFurnitureAt(e);
+        if (hit) {
+          this.beginFurnitureDrag(hit.furnitureId);
+          return;
+        }
+      }
+      this.isDragging = true;
     } else if (this.activePointers.size >= 2) {
+      if (this.draggingFurnitureId !== null) {
+        this.cancelFurnitureDrag();
+      }
       this.isDragging = false;
       this.wasPinching = true;
       this.pinchStartDist = this.getPinchDistance();
@@ -918,6 +963,11 @@ export class SpaceViewportEngine {
       return;
     }
 
+    if (this.draggingFurnitureId !== null) {
+      this.updateFurnitureDrag(e);
+      return;
+    }
+
     if (!this.isDragging) return;
     const dx = e.clientX - this.lastPointer.x;
     const dy = e.clientY - this.lastPointer.y;
@@ -934,6 +984,22 @@ export class SpaceViewportEngine {
     }
     if (!hadPointer) return;
 
+    // 家具拖拽：只有真正移动过才落库；原地点击视为选中，不触发镜头拾取。
+    if (this.draggingFurnitureId !== null) {
+      if (this.activePointers.size === 0) {
+        const furnitureId = this.draggingFurnitureId;
+        const pos = this.dragCurrentPos ? ([...this.dragCurrentPos] as Vec3) : null;
+        const moved = this.dragMoved;
+        this.endFurnitureDrag();
+        if (moved && pos) {
+          this.callbacks.onFurnitureDragEnd?.(furnitureId, pos);
+        } else {
+          this.callbacks.onSelectFurniture(furnitureId);
+        }
+      }
+      return;
+    }
+
     const shouldCheckClick =
       this.isDragging && !this.wasPinching && this.activePointers.size === 0;
     if (this.activePointers.size === 0) {
@@ -943,18 +1009,9 @@ export class SpaceViewportEngine {
     if (shouldCheckClick) {
       const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
       if (dist < 6) {
-        const rect = this.canvas.getBoundingClientRect();
-        this.pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        this.pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        this.raycaster.setFromCamera(this.pointerNDC, this.camera);
-        const hits = this.raycaster.intersectObjects(this.roomGroup.children, true);
-        const hit = hits.find((h) => h.object.userData?.furnitureId);
+        const hit = this.pickFurnitureAt(e);
         if (hit) {
-          const { furnitureId, compartmentId } = hit.object.userData as {
-            furnitureId: string;
-            compartmentId?: string;
-          };
-          this.callbacks.onSelectFurniture(furnitureId, compartmentId);
+          this.callbacks.onSelectFurniture(hit.furnitureId, hit.compartmentId);
         }
       }
     }
@@ -969,11 +1026,97 @@ export class SpaceViewportEngine {
     if (this.activePointers.size < 2) {
       this.pinchStartDist = null;
     }
+    if (this.draggingFurnitureId !== null) {
+      this.cancelFurnitureDrag();
+    }
     if (this.activePointers.size === 0) {
       this.isDragging = false;
       this.wasPinching = false;
     }
   };
+
+  /** 把事件坐标转成 canvas NDC，并返回射线命中的家具（含抽屉 id 供选中）。 */
+  private pickFurnitureAt(e: PointerEvent): { furnitureId: string; compartmentId?: string } | null {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    this.pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointerNDC, this.camera);
+    const hits = this.raycaster.intersectObjects(this.roomGroup.children, true);
+    const hit = hits.find((h) => h.object.userData?.furnitureId);
+    if (!hit) return null;
+    const data = hit.object.userData as { furnitureId: string; compartmentId?: string };
+    return { furnitureId: data.furnitureId, compartmentId: data.compartmentId };
+  }
+
+  private beginFurnitureDrag(furnitureId: string): void {
+    const handle = this.handles.find((h) => h.furniture.id === furnitureId);
+    if (!handle) return;
+    this.isDragging = false;
+    this.wasPinching = false;
+    this.draggingFurnitureId = furnitureId;
+    this.dragMoved = false;
+    this.dragOriginPos = [...handle.furniture.pos] as Vec3;
+    this.dragCurrentPos = [...handle.furniture.pos] as Vec3;
+    // 水平面固定在当前家具中心高度：拖动不会因为斜视角而突然“跳高/跳低”。
+    this.dragPlane.set(new THREE.Vector3(0, 1, 0), -handle.group.position.y);
+    this.callbacks.onFurnitureDragStart?.(furnitureId);
+    this.invalidate();
+  }
+
+  private updateFurnitureDrag(e: PointerEvent): void {
+    const furnitureId = this.draggingFurnitureId;
+    if (!furnitureId) return;
+    const handle = this.handles.find((h) => h.furniture.id === furnitureId);
+    const room = this.latestState?.room;
+    if (!handle || !room) return;
+
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    this.pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointerNDC, this.camera);
+    const hit = this.raycaster.ray.intersectPlane(this.dragPlane, this.dragIntersection);
+    if (!hit) return;
+
+    const origin = this.dragOriginPos ?? handle.furniture.pos;
+    const next = snapFurniturePosition({
+      pos: [this.dragIntersection.x, origin[1], this.dragIntersection.z],
+      size: handle.furniture.size,
+      rotationY: handle.furniture.rotationY,
+      roomSize: { w: room.size.w, d: room.size.d }
+    });
+    this.dragCurrentPos = next;
+    this.dragMoved = Math.hypot(next[0] - origin[0], next[2] - origin[2]) >= 0.001;
+    this.applyDragPreview(handle, next);
+    this.callbacks.onFurnitureDragMove?.(furnitureId, next);
+  }
+
+  /** 拖动预览只改 Three 对象与 Pin 锚点，不写回 store（避免整房重建打断拖拽）。 */
+  private applyDragPreview(handle: FurnitureVisualHandle, pos: Vec3): void {
+    handle.group.position.set(pos[0], pos[1], pos[2]);
+    const sy = handle.furniture.size[1];
+    handle.pinAnchor.set(pos[0], pos[1] + sy / 2 + 0.15, pos[2]);
+    handle.focusTarget.set(pos[0], pos[1] * 0.85 + 0.15, pos[2]);
+    this.invalidate();
+  }
+
+  private endFurnitureDrag(): void {
+    this.draggingFurnitureId = null;
+    this.dragMoved = false;
+    this.dragCurrentPos = null;
+    this.dragOriginPos = null;
+  }
+
+  /** 取消（pointercancel / 第二指按下）：恢复拖动前位置，不落库。 */
+  private cancelFurnitureDrag(): void {
+    const furnitureId = this.draggingFurnitureId;
+    const handle = furnitureId ? this.handles.find((h) => h.furniture.id === furnitureId) : null;
+    if (handle && this.dragOriginPos) {
+      this.applyDragPreview(handle, this.dragOriginPos);
+    }
+    this.endFurnitureDrag();
+  }
 
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
@@ -993,6 +1136,7 @@ export class SpaceViewportEngine {
     this.wasPinching = false;
     this.pinchStartDist = null;
     this.activePointers.clear();
+    this.endFurnitureDrag();
     this.callbacks.onWebGlError?.('WEBGL_CONTEXT_LOST', 'WebGL context lost');
   };
 

@@ -92,10 +92,17 @@
 | 方法与路径 | 最低角色 | 说明 |
 | :--- | :--- | :--- |
 | `GET /households/{householdId}/snapshot` | `VIEWER` | 返回前端渲染 3D 所需整屋快照（`rooms + furnitures + compartments + items + members + snapshotVersion`）；PKG-06 起按 §5.1 单点可见性谓词过滤，无权限者快照完全省略受限家具、其抽屉、物品与关联动态 |
-| `POST /households/{householdId}/rooms` | `ADMIN` | 新增房间（支持设置尺寸 `widthM`, `depthM` 与 `sortOrder`） |
-| `PATCH /households/{householdId}/rooms/reorder` | `ADMIN` | 批量更新房间顺序，同步左侧竖向阻尼滑块顺序 |
+| `POST /households/{householdId}/rooms` | `ADMIN` | 新增房间（支持设置尺寸 `widthM`, `depthM`；`sortOrder` 由服务端按当前房间数追加） |
+| `PATCH /households/{householdId}/rooms/{roomId}` | `ADMIN` | 更新房间名称 / 宽深（`areaSqm` 由 `widthM × depthM` 重算） |
+| `DELETE /households/{householdId}/rooms/{roomId}` | `ADMIN` | 删除房间：家具 → 抽屉/隔层 → 物品按 V1 schema 的 `ON DELETE CASCADE` 级联清理，不留孤儿；剩余房间 `sortOrder` 重排 |
+| `PATCH /households/{householdId}/rooms/reorder` | `ADMIN` | 批量更新房间顺序（body `roomIds` 必须是当前屋企全部房间的完整集合），同步左侧竖向阻尼滑块顺序 |
 | `POST /households/{householdId}/rooms/{roomId}/furnitures` | `ADMIN` | 根据家具模板放置家具（自动生成默认抽屉 `Compartment`） |
-| `PATCH /households/{householdId}/furnitures/{furnitureId}` | `ADMIN` | 更新坐标 `pos`、尺寸 `size` 或 `rotationY`（网格吸附结果落库） |
+| `PATCH /households/{householdId}/furnitures/{furnitureId}` | `ADMIN` | 更新名称 / 简称 / 坐标 `pos` / 尺寸 `size` / 旋转角 `rotationY`（仅接受 `0/90/180/270`，网格吸附结果落库） |
+| `DELETE /households/{householdId}/furnitures/{furnitureId}` | `ADMIN` | 删除家具：其抽屉/隔层与物品由外键级联清理 |
+| `POST /households/{householdId}/furnitures/{furnitureId}/compartments` | `ADMIN` | 新增抽屉/隔层（`name` 必填，`kind` 缺省 `drawer`，尺寸/偏移/滑出方向有安全缺省） |
+| `PATCH /households/{householdId}/compartments/{compartmentId}` | `ADMIN` | 更新抽屉名称 / 类型 / 尺寸 / 相对偏移 / 滑出方向 / `sortOrder` |
+| `DELETE /households/{householdId}/compartments/{compartmentId}` | `ADMIN` | 删除抽屉：其下物品由外键级联清理 |
+| `PATCH /households/{householdId}/furnitures/{furnitureId}/compartments/reorder` | `ADMIN` | 重排单件家具的抽屉顺序（body `compartmentIds` 必须是该家具全部抽屉的完整集合） |
 | `GET /households/{householdId}/furnitures/{furnitureId}/shares` | `ADMIN`（或家具创建者） | （PKG-06 定型）查询单柜 `visibility`（`HOUSEHOLD \| RESTRICTED`）与白名单成员 `sharedMemberIds` |
 | `PUT /households/{householdId}/furnitures/{furnitureId}/shares` | `ADMIN`（或家具创建者） | （PKG-06 定型）更新单柜 `visibility` 与白名单成员，校验目标均属当前屋企并递增 `snapshotVersion` |
 

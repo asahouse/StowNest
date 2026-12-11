@@ -44,7 +44,8 @@ function syncEngine(): void {
     selectedFurnitureId: store.selectedFurnitureId,
     selectedCompartmentId: store.selectedCompartmentId,
     lens: store.lens,
-    xray: store.xray
+    xray: store.xray,
+    editMode: store.spaceEditOpen
   });
 }
 
@@ -53,7 +54,17 @@ onMounted(() => {
   try {
     engine = new SpaceViewportEngine(canvasRef.value, stageRef.value, {
       onSelectFurniture: (furnitureId, compartmentId) => {
+        if (store.spaceEditOpen) {
+          store.selectFurnitureForEdit(furnitureId);
+          return;
+        }
         store.focusFurniture(furnitureId, compartmentId);
+      },
+      onFurnitureDragStart: (furnitureId) => {
+        store.selectFurnitureForEdit(furnitureId);
+      },
+      onFurnitureDragEnd: (furnitureId, pos) => {
+        void store.commitFurnitureDrag(furnitureId, pos);
       },
       onPinsUpdated: (nextPins) => {
         pins.value = nextPins;
@@ -93,6 +104,7 @@ watch(
     store.selectedCompartmentId,
     store.lens,
     store.xray,
+    store.spaceEditOpen,
     store.activeItems.length,
     store.activeItems.map((i) => `${i.id}:${i.version}:${i.expireAt ?? ''}:${i.seasonal}`).join('|')
   ],

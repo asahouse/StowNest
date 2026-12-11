@@ -9,6 +9,7 @@ import SpaceCanvas from '@/components/SpaceCanvas.vue';
 import BottomSheetPanel from '@/components/BottomSheetPanel.vue';
 import HouseholdManageSheet from '@/components/HouseholdManageSheet.vue';
 import PhotoScanModal from '@/components/PhotoScanModal.vue';
+import SpaceEditSheet from '@/components/SpaceEditSheet.vue';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 
 const store = useSpaceStore();
@@ -95,6 +96,7 @@ function handleViewportBackgroundClick(): void {
         @changed="store.refreshActiveSnapshot()"
       />
       <PhotoScanModal />
+      <SpaceEditSheet />
     </template>
 
     <!-- Toast 轻提示（data-testid 供 golden 用例等「瞬态提示消失」再截图，不改变任何渲染） -->
