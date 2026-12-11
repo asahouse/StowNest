@@ -38,8 +38,10 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -229,6 +231,11 @@ public class SpaceDomainService {
     public record FurnitureCreationResult(FurnitureEntity furniture, int snapshotVersion) {
     }
 
+    /** 一期空间编辑器可接受的旋转角（绕 Y 轴 90° 步进）。 */
+    private static final Set<Integer> ALLOWED_ROTATIONS = Set.of(0, 90, 180, 270);
+    /** 单个尺寸/坐标分量的合理上限（米），挡住明显异常但又允许大件家具。 */
+    private static final double MAX_DIMENSION_M = 12.0;
+
     public CompartmentEntity requireHouseholdCompartment(Long householdId, Long compartmentId) {
         CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
         if (comp == null || !householdId.equals(comp.getHouseholdId())) {
@@ -321,12 +328,414 @@ public class SpaceDomainService {
         return new FurnitureCreationResult(fur, snapshotVersion);
     }
 
+    @Transactional
+    public RoomCreationResult updateRoom(
+            Long householdId,
+            Long roomId,
+            String name,
+            BigDecimal widthM,
+            BigDecimal depthM
+    ) {
+        RoomEntity room = requireHouseholdRoom(householdId, roomId);
+        if (name != null) {
+            String trimmed = name.trim();
+            if (trimmed.isEmpty()) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "房间名称不能为空");
+            }
+            if (trimmed.length() > 64) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "房间名称不能超过 64 个字符");
+            }
+            room.setName(trimmed);
+        }
+        BigDecimal w = widthM != null ? validateRoomDimension(widthM, "房间宽度") : room.getWidthM();
+        BigDecimal d = depthM != null ? validateRoomDimension(depthM, "房间深度") : room.getDepthM();
+        room.setWidthM(w);
+        room.setDepthM(d);
+        room.setAreaSqm(w.multiply(d).setScale(2, java.math.RoundingMode.HALF_UP));
+        roomMapper.updateById(room);
+        // 房间变小后，家具不能留在墙外：按旋转后的有效占位重新做 0.05m 网格 + 贴墙吸附。
+        List<FurnitureEntity> roomFurnitures = furnitureMapper.selectList(
+                new LambdaQueryWrapper<FurnitureEntity>().eq(FurnitureEntity::getRoomId, roomId)
+        );
+        for (FurnitureEntity furniture : roomFurnitures) {
+            List<Double> size = parseVec3(furniture.getSizeJson(), List.of(1.4, 1.3, 0.72));
+            List<Double> pos = parseVec3(furniture.getPosJson(), List.of(0.0, 0.65, -1.5));
+            List<Double> snapped = snapPositionToRoom(
+                    pos, size, furniture.getRotationY() == null ? 0 : furniture.getRotationY(), w, d);
+            if (!snapped.equals(pos)) {
+                furniture.setPosJson(jsonMapper.writeValueAsString(snapped));
+                furnitureMapper.updateById(furniture);
+            }
+        }
+        int snapshotVersion = bumpSnapshotVersion(householdId);
+        return new RoomCreationResult(room, snapshotVersion);
+    }
+
+    /**
+     * 删除房间：家具 → 抽屉/隔层 → 物品由数据库外键 {@code ON DELETE CASCADE} 级联清理，
+     * 业务层只需按 householdId 校验归属并递增快照版本，不会留下孤儿行。
+     */
+    @Transactional
+    public int deleteRoom(Long householdId, Long roomId) {
+        requireHouseholdRoom(householdId, roomId);
+        Long roomCount = roomMapper.selectCount(
+                new LambdaQueryWrapper<RoomEntity>().eq(RoomEntity::getHouseholdId, householdId)
+        );
+        if (roomCount != null && roomCount <= 1) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "至少保留一个房间，无法删除最后一个房间");
+        }
+        roomMapper.deleteById(roomId);
+        reindexRoomSortOrder(householdId);
+        return bumpSnapshotVersion(householdId);
+    }
+
+    /** 重排房间：入参必须是当前屋企全部房间的完整集合，避免半量提交把顺序写成重复值。 */
+    @Transactional
+    public int reorderRooms(Long householdId, List<Long> roomIds) {
+        List<RoomEntity> rooms = roomMapper.selectList(
+                new LambdaQueryWrapper<RoomEntity>()
+                        .eq(RoomEntity::getHouseholdId, householdId)
+                        .orderByAsc(RoomEntity::getSortOrder, RoomEntity::getId)
+        );
+        if (roomIds == null || roomIds.size() != rooms.size()
+                || new HashSet<>(roomIds).size() != rooms.size()) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "房间顺序必须包含当前屋企全部房间且不能重复");
+        }
+        Map<Long, RoomEntity> byId = rooms.stream()
+                .collect(Collectors.toMap(RoomEntity::getId, Function.identity()));
+        for (int i = 0; i < roomIds.size(); i++) {
+            RoomEntity room = byId.get(roomIds.get(i));
+            if (room == null) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "房间顺序包含不属于当前屋企的房间");
+            }
+            room.setSortOrder(i);
+            roomMapper.updateById(room);
+        }
+        return bumpSnapshotVersion(householdId);
+    }
+
+    @Transactional
+    public FurnitureCreationResult updateFurniture(
+            Long householdId,
+            Long furnitureId,
+            String name,
+            String shortName,
+            List<Double> pos,
+            List<Double> size,
+            Integer rotationY
+    ) {
+        FurnitureEntity furniture = requireHouseholdFurniture(householdId, furnitureId);
+        if (name != null) {
+            String trimmed = name.trim();
+            if (trimmed.isEmpty()) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "家具名称不能为空");
+            }
+            if (trimmed.length() > 96) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "家具名称不能超过 96 个字符");
+            }
+            furniture.setName(trimmed);
+        }
+        if (shortName != null) {
+            String trimmed = shortName.trim();
+            if (trimmed.isEmpty()) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "家具简称不能为空");
+            }
+            if (trimmed.length() > 32) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "家具简称不能超过 32 个字符");
+            }
+            furniture.setShortName(trimmed);
+        }
+        if (pos != null) {
+            furniture.setPosJson(jsonMapper.writeValueAsString(validateVector(pos, "家具坐标", false)));
+        }
+        if (size != null) {
+            List<Double> nextSize = validateVector(size, "家具尺寸", true);
+            furniture.setSizeJson(jsonMapper.writeValueAsString(nextSize));
+            // 家具缩小时抽屉不能比柜体还宽/高：按比例收口，偏移也夹在柜体内部，避免穿模。
+            List<CompartmentEntity> compartments = compartmentMapper.selectList(
+                    new LambdaQueryWrapper<CompartmentEntity>().eq(CompartmentEntity::getFurnitureId, furnitureId)
+            );
+            for (CompartmentEntity comp : compartments) {
+                List<Double> compSize = parseVec3(comp.getSizeJson(), List.of(1.0, 0.36, 0.56));
+                List<Double> compOffset = parseVec3(comp.getLocalOffsetJson(), List.of(0.0, 0.0, 0.02));
+                List<Double> cappedSize = List.of(
+                        round3(Math.min(compSize.get(0), Math.max(0.1, nextSize.get(0) * 0.94))),
+                        round3(Math.min(compSize.get(1), Math.max(0.1, nextSize.get(1) * 0.94))),
+                        round3(Math.min(compSize.get(2), Math.max(0.1, nextSize.get(2) * 0.94)))
+                );
+                double offsetY = Math.max(-nextSize.get(1) / 2, Math.min(nextSize.get(1) / 2, compOffset.get(1)));
+                List<Double> cappedOffset = List.of(compOffset.get(0), round3(offsetY), compOffset.get(2));
+                if (!cappedSize.equals(compSize)) {
+                    comp.setSizeJson(jsonMapper.writeValueAsString(cappedSize));
+                }
+                if (!cappedOffset.equals(compOffset)) {
+                    comp.setLocalOffsetJson(jsonMapper.writeValueAsString(cappedOffset));
+                }
+                if (!cappedSize.equals(compSize) || !cappedOffset.equals(compOffset)) {
+                    compartmentMapper.updateById(comp);
+                }
+            }
+        }
+        if (rotationY != null) {
+            if (!ALLOWED_ROTATIONS.contains(rotationY)) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "旋转角度仅支持 0/90/180/270 度");
+            }
+            furniture.setRotationY(rotationY);
+        }
+        furnitureMapper.updateById(furniture);
+        int snapshotVersion = bumpSnapshotVersion(householdId);
+        return new FurnitureCreationResult(furniture, snapshotVersion);
+    }
+
+    /** 删除家具：其抽屉/隔层与物品由外键级联清理。 */
+    @Transactional
+    public int deleteFurniture(Long householdId, Long furnitureId) {
+        requireHouseholdFurniture(householdId, furnitureId);
+        furnitureMapper.deleteById(furnitureId);
+        return bumpSnapshotVersion(householdId);
+    }
+
+    @Transactional
+    public CompartmentEntity createCompartment(
+            Long householdId,
+            Long furnitureId,
+            String name,
+            String kind,
+            List<Double> localOffset,
+            List<Double> size,
+            List<Double> slideDir
+    ) {
+        FurnitureEntity furniture = requireHouseholdFurniture(householdId, furnitureId);
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty()) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "抽屉名称不能为空");
+        }
+        if (trimmed.length() > 64) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "抽屉名称不能超过 64 个字符");
+        }
+        List<Double> furnitureSize = parseVec3(furniture.getSizeJson(), List.of(1.4, 1.3, 0.72));
+        List<Double> targetSize = size != null
+                ? validateVector(size, "抽屉尺寸", true)
+                : List.of(
+                        Math.max(0.1, furnitureSize.get(0) * 0.84),
+                        Math.min(furnitureSize.get(1) * 0.42, 0.42),
+                        Math.max(0.1, furnitureSize.get(2) * 0.82));
+        List<Double> targetOffset = localOffset != null
+                ? validateVector(localOffset, "抽屉相对位置", false)
+                : List.of(0.0, 0.0, 0.02);
+        List<Double> targetSlide = slideDir != null
+                ? validateVector(slideDir, "抽屉滑出方向", false)
+                : List.of(0.0, 0.0, 0.45);
+
+        Long count = compartmentMapper.selectCount(
+                new LambdaQueryWrapper<CompartmentEntity>().eq(CompartmentEntity::getFurnitureId, furnitureId)
+        );
+        CompartmentEntity comp = new CompartmentEntity();
+        comp.setHouseholdId(householdId);
+        comp.setFurnitureId(furnitureId);
+        comp.setName(trimmed);
+        comp.setKind(kind == null || kind.isBlank() ? "drawer" : kind.trim());
+        comp.setLocalOffsetJson(jsonMapper.writeValueAsString(targetOffset));
+        comp.setSizeJson(jsonMapper.writeValueAsString(targetSize));
+        comp.setSlideDirJson(jsonMapper.writeValueAsString(targetSlide));
+        comp.setSortOrder(count != null ? count.intValue() : 0);
+        compartmentMapper.insert(comp);
+        bumpSnapshotVersion(householdId);
+        return comp;
+    }
+
+    @Transactional
+    public CompartmentEntity updateCompartment(
+            Long householdId,
+            Long compartmentId,
+            String name,
+            String kind,
+            List<Double> localOffset,
+            List<Double> size,
+            List<Double> slideDir,
+            Integer sortOrder
+    ) {
+        CompartmentEntity comp = requireHouseholdCompartment(householdId, compartmentId);
+        if (name != null) {
+            String trimmed = name.trim();
+            if (trimmed.isEmpty()) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "抽屉名称不能为空");
+            }
+            if (trimmed.length() > 64) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "抽屉名称不能超过 64 个字符");
+            }
+            comp.setName(trimmed);
+        }
+        if (kind != null && !kind.isBlank()) {
+            comp.setKind(kind.trim());
+        }
+        if (localOffset != null) {
+            comp.setLocalOffsetJson(jsonMapper.writeValueAsString(validateVector(localOffset, "抽屉相对位置", false)));
+        }
+        if (size != null) {
+            comp.setSizeJson(jsonMapper.writeValueAsString(validateVector(size, "抽屉尺寸", true)));
+        }
+        if (slideDir != null) {
+            comp.setSlideDirJson(jsonMapper.writeValueAsString(validateVector(slideDir, "抽屉滑出方向", false)));
+        }
+        if (sortOrder != null) {
+            if (sortOrder < 0) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "抽屉顺序不能为负数");
+            }
+            comp.setSortOrder(sortOrder);
+        }
+        compartmentMapper.updateById(comp);
+        bumpSnapshotVersion(householdId);
+        return comp;
+    }
+
+    /** 删除抽屉：该抽屉下物品由外键级联清理（与 schema 语义一致，不留孤儿）。 */
+    @Transactional
+    public int deleteCompartment(Long householdId, Long compartmentId) {
+        requireHouseholdCompartment(householdId, compartmentId);
+        compartmentMapper.deleteById(compartmentId);
+        return bumpSnapshotVersion(householdId);
+    }
+
+    /** 重排单件家具下的抽屉（sortOrder 落库，快照按 sortOrder,id 返回）。 */
+    @Transactional
+    public int reorderCompartments(Long householdId, Long furnitureId, List<Long> compartmentIds) {
+        requireHouseholdFurniture(householdId, furnitureId);
+        List<CompartmentEntity> comps = compartmentMapper.selectList(
+                new LambdaQueryWrapper<CompartmentEntity>()
+                        .eq(CompartmentEntity::getHouseholdId, householdId)
+                        .eq(CompartmentEntity::getFurnitureId, furnitureId)
+                        .orderByAsc(CompartmentEntity::getSortOrder, CompartmentEntity::getId)
+        );
+        if (compartmentIds == null || compartmentIds.size() != comps.size()
+                || new HashSet<>(compartmentIds).size() != comps.size()) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "抽屉顺序必须包含该家具全部抽屉且不能重复");
+        }
+        Map<Long, CompartmentEntity> byId = comps.stream()
+                .collect(Collectors.toMap(CompartmentEntity::getId, Function.identity()));
+        for (int i = 0; i < compartmentIds.size(); i++) {
+            CompartmentEntity comp = byId.get(compartmentIds.get(i));
+            if (comp == null) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "抽屉顺序包含不属于该家具的抽屉");
+            }
+            comp.setSortOrder(i);
+            compartmentMapper.updateById(comp);
+        }
+        return bumpSnapshotVersion(householdId);
+    }
+
+    public RoomEntity requireHouseholdRoom(Long householdId, Long roomId) {
+        RoomEntity room = roomMapper.selectById(roomId);
+        if (room == null || !householdId.equals(room.getHouseholdId())) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "房间不存在或不属于当前屋企");
+        }
+        return room;
+    }
+
+    public FurnitureEntity requireHouseholdFurniture(Long householdId, Long furnitureId) {
+        FurnitureEntity furniture = furnitureMapper.selectById(furnitureId);
+        if (furniture == null || !householdId.equals(furniture.getHouseholdId())) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "家具不存在或不属于当前屋企");
+        }
+        return furniture;
+    }
+
+    private void reindexRoomSortOrder(Long householdId) {
+        List<RoomEntity> rooms = roomMapper.selectList(
+                new LambdaQueryWrapper<RoomEntity>()
+                        .eq(RoomEntity::getHouseholdId, householdId)
+                        .orderByAsc(RoomEntity::getSortOrder, RoomEntity::getId)
+        );
+        for (int i = 0; i < rooms.size(); i++) {
+            RoomEntity room = rooms.get(i);
+            if (!Integer.valueOf(i).equals(room.getSortOrder())) {
+                room.setSortOrder(i);
+                roomMapper.updateById(room);
+            }
+        }
+    }
+
+    private static BigDecimal validateRoomDimension(BigDecimal value, String label) {
+        if (value == null || value.compareTo(BigDecimal.ZERO) <= 0
+                || value.compareTo(BigDecimal.valueOf(50)) > 0) {
+            throw new BizException(ErrorCode.BAD_REQUEST, label + "必须在 0 到 50 米之间");
+        }
+        return value;
+    }
+
+    /** pos 允许负数（房间中心为原点）；size 必须为正数；两者都不接受 NaN / Infinity。 */
+    private static List<Double> validateVector(List<Double> values, String label, boolean requirePositive) {
+        if (values == null || values.size() != 3) {
+            throw new BizException(ErrorCode.BAD_REQUEST, label + "必须是长度为 3 的数组");
+        }
+        for (Double v : values) {
+            if (v == null || !Double.isFinite(v)) {
+                throw new BizException(ErrorCode.BAD_REQUEST, label + "包含非法数值");
+            }
+            if (requirePositive && v <= 0) {
+                throw new BizException(ErrorCode.BAD_REQUEST, label + "的每个分量必须大于 0");
+            }
+            if (Math.abs(v) > MAX_DIMENSION_M) {
+                throw new BizException(ErrorCode.BAD_REQUEST, label + "超出允许范围（±" + MAX_DIMENSION_M + " 米）");
+            }
+        }
+        return values;
+    }
+
+    private static final double GRID_STEP_M = 0.05;
+    private static final double WALL_SNAP_M = 0.28;
+
+    private static double round3(double value) {
+        return Math.round(value * 1000) / 1000.0;
+    }
+
+    private static double snapGrid(double value) {
+        return round3(Math.round(value / GRID_STEP_M) * GRID_STEP_M);
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    /** 房间尺寸变化后把家具重新夹紧到新边界内（与前端 spaceLayout.snapFurniturePosition 同口径）。 */
+    private static List<Double> snapPositionToRoom(
+            List<Double> pos,
+            List<Double> size,
+            int rotationY,
+            BigDecimal roomWidth,
+            BigDecimal roomDepth
+    ) {
+        boolean swapped = Math.abs(rotationY % 180) == 90;
+        double footprintW = swapped ? Math.abs(size.get(2)) : Math.abs(size.get(0));
+        double footprintD = swapped ? Math.abs(size.get(0)) : Math.abs(size.get(2));
+        double maxX = Math.max(0, roomWidth.doubleValue() / 2 - footprintW / 2);
+        double maxZ = Math.max(0, roomDepth.doubleValue() / 2 - footprintD / 2);
+        double x = clamp(snapGrid(pos.get(0)), -maxX, maxX);
+        double z = clamp(snapGrid(pos.get(2)), -maxZ, maxZ);
+        if (maxX >= WALL_SNAP_M && Math.abs(x) > GRID_STEP_M && maxX - Math.abs(x) <= WALL_SNAP_M) {
+            x = Math.signum(x) * maxX;
+        }
+        if (maxZ >= WALL_SNAP_M && Math.abs(z) > GRID_STEP_M && maxZ - Math.abs(z) <= WALL_SNAP_M) {
+            z = Math.signum(z) * maxZ;
+        }
+        return List.of(round3(x), pos.get(1), round3(z));
+    }
+
     public int bumpSnapshotVersion(Long householdId) {
         Integer next = householdMapper.incrementAndGetSnapshotVersion(householdId);
         if (next == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "屋企不存在");
         }
         return next;
+    }
+
+    /** 读取当前快照版本（SSE 广播摘要用；不存在时按 404 抛出）。 */
+    public int getSnapshotVersion(Long householdId) {
+        HouseholdEntity hh = householdMapper.selectById(householdId);
+        if (hh == null) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "屋企不存在");
+        }
+        return hh.getSnapshotVersion() == null ? 1 : hh.getSnapshotVersion();
     }
 
     private List<Double> parseVec3(String rawJson, List<Double> fallback) {

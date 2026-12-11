@@ -10,17 +10,28 @@ import {
 import { nativeBridge } from '@/services/nativeBridge';
 import { subscribeSseLinkEvents, type SseLinkEvent } from '@/services/sseWatchdog';
 import {
+  FURNITURE_TEMPLATES,
+  defaultCompartmentSize,
+  defaultFurniturePlacement,
+  normalizedRotationY,
+  recenterFloorY,
+  sanitizeFurnitureSize,
+  snapFurniturePosition
+} from '@/engine/spaceLayout';
+import {
   formatRoleLabel,
   futureIsoDate,
   isExpiringSoon,
   type BottomSheetSnap,
   type Compartment,
   type Furniture,
+  type FurnitureTemplateType,
   type HouseholdSnapshot,
   type NavTab,
   type Room,
   type SpaceLens,
-  type StorageItem
+  type StorageItem,
+  type Vec3
 } from '@/types/spatial';
 
 export interface AiScanErrorState {
@@ -93,6 +104,13 @@ export const useSpaceStore = defineStore('space', () => {
   /** 家庭管理 BottomSheet 开关（成员/邀请码/退出/转让/解散） */
   const householdManageOpen = ref<boolean>(false);
   const lastAiScanError = ref<AiScanErrorState | null>(null);
+  /** PKG-03 空间编辑面板开关（打开后 3D 视口进入拖拽编辑模式） */
+  const spaceEditOpen = ref<boolean>(false);
+  /** 编辑面板收起为悬浮条：保持 editMode（可继续在 3D 视口拖拽），把画布让出来。 */
+  const spaceEditMinimized = ref<boolean>(false);
+  const spaceEditTab = ref<'rooms' | 'furniture' | 'compartments'>('rooms');
+  /** 空间编辑写入中（防重复点击；失败时 toast 并保留面板） */
+  const spaceEditBusy = ref<boolean>(false);
   let toastTimer: number | null = null;
   let unsubscribeSse: (() => void) | null = null;
 
@@ -222,6 +240,9 @@ export const useSpaceStore = defineStore('space', () => {
   const isNetworkReadOnly = computed<boolean>(
     () => backendMode.value === 'offline' || backendMode.value === 'reconnecting'
   );
+
+  /** 空间编辑权限（PKG-03）：访客只读，其余角色可编辑；编辑入口按此隐藏/禁用。 */
+  const canEditSpace = computed<boolean>(() => activeHousehold.value.myRole !== 'VIEWER');
 
   /** 横幅期间写操作直接拒绝并提示（不做离线队列：PKG-10 范围） */
   function rejectWhileDisconnected(): boolean {
@@ -943,6 +964,597 @@ export const useSpaceStore = defineStore('space', () => {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // PKG-03 空间编辑：房间 / 家具 / 抽屉 CRUD、拖拽吸附落库、90° 旋转、重排持久化
+  // ---------------------------------------------------------------------------
+
+  let spaceWriteDepth = 0;
+
+  function guardSpaceWrite(): boolean {
+    if (!canEditSpace.value) {
+      showToast('当前为访客只读身份，无法编辑空间');
+      return false;
+    }
+    if (rejectWhileDisconnected()) return false;
+    return true;
+  }
+
+  function spaceErrorText(err: unknown): string {
+    if (err instanceof ApiError) {
+      if (err.status === 409) return '空间刚被家人更新，已为你刷新最新布局';
+      return err.message;
+    }
+    return err instanceof Error ? err.message : '网络异常';
+  }
+
+  /** 串行化空间写操作：失败时刷新快照回滚本地乐观更新，并 toast 真实原因。 */
+  async function withSpaceWrite<T>(label: string, action: () => Promise<T>): Promise<T | null> {
+    spaceWriteDepth += 1;
+    spaceEditBusy.value = true;
+    try {
+      return await action();
+    } catch (err) {
+      showToast(`${label}失败：${spaceErrorText(err)}`);
+      await refreshActiveSnapshot();
+      return null;
+    } finally {
+      spaceWriteDepth = Math.max(0, spaceWriteDepth - 1);
+      spaceEditBusy.value = spaceWriteDepth > 0;
+    }
+  }
+
+  function openSpaceEditor(): void {
+    if (!canEditSpace.value) {
+      showToast('访客 · 只读身份：无法编辑空间布局');
+      return;
+    }
+    alertPopoverOpen.value = false;
+    spaceEditOpen.value = true;
+    spaceEditMinimized.value = false;
+    if (!activeRoom.value) return;
+    if (!activeRoom.value.furnitures.some((f) => f.id === selectedFurnitureId.value)) {
+      selectedFurnitureId.value = activeRoom.value.furnitures[0]?.id ?? null;
+    }
+  }
+
+  function closeSpaceEditor(): void {
+    spaceEditOpen.value = false;
+    spaceEditMinimized.value = false;
+  }
+
+  /** 收起/展开编辑面板（不退出编辑模式，3D 拖拽继续可用）。 */
+  function setSpaceEditorMinimized(minimized: boolean): void {
+    spaceEditMinimized.value = minimized;
+  }
+
+  /** 编辑模式下的选中：只高亮/联动面板，不触发镜头飞入特写（拖拽时需要稳定视角）。 */
+  function selectFurnitureForEdit(furnitureId: string): void {
+    const path = findFurniturePath(furnitureId);
+    if (!path) return;
+    if (activeRoomId.value !== path.room.id) activeRoomId.value = path.room.id;
+    selectedFurnitureId.value = furnitureId;
+    selectedCompartmentId.value = path.furniture.compartments[0]?.id ?? null;
+    focusedMode.value = false;
+    spaceEditTab.value = 'furniture';
+  }
+
+  function findRoomById(roomId: string): Room | null {
+    return activeHousehold.value.rooms.find((r) => r.id === roomId) ?? null;
+  }
+
+  function findFurniturePath(furnitureId: string): { room: Room; furniture: Furniture } | null {
+    for (const room of activeHousehold.value.rooms) {
+      const furniture = room.furnitures.find((f) => f.id === furnitureId);
+      if (furniture) return { room, furniture };
+    }
+    return null;
+  }
+
+  function findCompartmentPath(
+    compartmentId: string
+  ): { room: Room; furniture: Furniture; compartment: Compartment } | null {
+    for (const room of activeHousehold.value.rooms) {
+      for (const furniture of room.furnitures) {
+        const compartment = furniture.compartments.find((c) => c.id === compartmentId);
+        if (compartment) return { room, furniture, compartment };
+      }
+    }
+    return null;
+  }
+
+  function applyRoomPatch(room: Room, patch: { name?: string; widthM?: number; depthM?: number }): void {
+    if (patch.name !== undefined && patch.name.trim()) room.name = patch.name.trim();
+    if (patch.widthM !== undefined && Number.isFinite(patch.widthM)) {
+      room.size.w = Math.round(Math.max(0.5, Math.min(50, patch.widthM)) * 100) / 100;
+    }
+    if (patch.depthM !== undefined && Number.isFinite(patch.depthM)) {
+      room.size.d = Math.round(Math.max(0.5, Math.min(50, patch.depthM)) * 100) / 100;
+    }
+    room.areaSqm = Math.round(room.size.w * room.size.d * 100) / 100;
+    // 房间尺寸变了，家具位置按新边界重新吸附，避免留在墙外。
+    for (const furniture of room.furnitures) {
+      furniture.pos = snapFurniturePosition({
+        pos: furniture.pos,
+        size: furniture.size,
+        rotationY: furniture.rotationY,
+        roomSize: room.size
+      });
+    }
+  }
+
+  function applyFurniturePatch(
+    furniture: Furniture,
+    room: Room,
+    patch: {
+      name?: string;
+      shortName?: string;
+      size?: Vec3;
+      rotationY?: number;
+      pos?: Vec3;
+    }
+  ): void {
+    if (patch.name !== undefined && patch.name.trim()) furniture.name = patch.name.trim();
+    if (patch.shortName !== undefined && patch.shortName.trim()) furniture.shortName = patch.shortName.trim();
+    if (patch.size) {
+      const oldSize = furniture.size;
+      const next = sanitizeFurnitureSize(patch.size);
+      furniture.size = next;
+      if (!patch.pos) furniture.pos = recenterFloorY(furniture.pos, oldSize, next);
+      furniture.compartments = furniture.compartments.map((comp) => ({
+        ...comp,
+        localOffset: [
+          comp.localOffset[0],
+          Math.max(-next[1] / 2, Math.min(next[1] / 2, comp.localOffset[1])),
+          comp.localOffset[2]
+        ] as Vec3,
+        size: [
+          Math.min(comp.size[0], Math.max(0.1, next[0] * 0.94)),
+          Math.min(comp.size[1], Math.max(0.1, next[1] * 0.94)),
+          Math.min(comp.size[2], Math.max(0.1, next[2] * 0.94))
+        ] as Vec3
+      }));
+    }
+    if (patch.rotationY !== undefined) furniture.rotationY = normalizedRotationY(patch.rotationY);
+    if (patch.pos) furniture.pos = [...patch.pos] as Vec3;
+    furniture.pos = snapFurniturePosition({
+      pos: furniture.pos,
+      size: furniture.size,
+      rotationY: furniture.rotationY,
+      roomSize: room.size
+    });
+  }
+
+  function mockId(prefix: string): string {
+    return `${prefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+  }
+
+  function removeItemsInCompartments(compartmentIds: Set<string>): void {
+    if (compartmentIds.size === 0) return;
+    activeHousehold.value.items = activeHousehold.value.items.filter(
+      (it) => !compartmentIds.has(it.compartmentId)
+    );
+  }
+
+  async function createRoom(payload: { name: string; widthM: number; depthM: number }): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const name = payload.name.trim();
+    if (!name) {
+      showToast('房间名称不能为空');
+      return false;
+    }
+    if (backendMode.value === 'online') {
+      const created = await withSpaceWrite('新建房间', async () => {
+        const res = await apiClient.createRoom(activeHouseholdId.value, {
+          name,
+          widthM: payload.widthM,
+          depthM: payload.depthM
+        });
+        await refreshActiveSnapshot();
+        return res;
+      });
+      if (!created) return false;
+      activeRoomId.value = String(created.id);
+      selectedFurnitureId.value = null;
+      selectedCompartmentId.value = null;
+      console.info(`[space-edit] room created id=${created.id} name=${name}`);
+      showToast(`已新增房间「${name}」`);
+      return true;
+    }
+
+    const width = Math.max(0.5, payload.widthM);
+    const depth = Math.max(0.5, payload.depthM);
+    const room: Room = {
+      id: mockId('room'),
+      name,
+      areaSqm: Math.round(width * depth * 100) / 100,
+      sortOrder: activeHousehold.value.rooms.length,
+      size: { w: width, d: depth },
+      furnitures: []
+    };
+    activeHousehold.value.rooms.push(room);
+    activeRoomId.value = room.id;
+    selectedFurnitureId.value = null;
+    selectedCompartmentId.value = null;
+    showToast(`已新增房间「${name}」（离线预览）`);
+    return true;
+  }
+
+  async function updateRoom(
+    roomId: string,
+    payload: { name?: string; widthM?: number; depthM?: number }
+  ): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const room = findRoomById(roomId);
+    if (!room) return false;
+    applyRoomPatch(room, payload);
+    if (backendMode.value === 'online') {
+      const updated = await withSpaceWrite('更新房间', async () => {
+        const res = await apiClient.updateRoom(activeHouseholdId.value, roomId, payload);
+        await refreshActiveSnapshot();
+        return res;
+      });
+      if (!updated) return false;
+    }
+    console.info(`[space-edit] room updated id=${roomId} size=${room.size.w}x${room.size.d}`);
+    showToast(`已更新房间「${room.name}」`);
+    return true;
+  }
+
+  async function deleteRoom(roomId: string): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const room = findRoomById(roomId);
+    if (!room) return false;
+    if (activeHousehold.value.rooms.length <= 1) {
+      showToast('至少保留一个房间，无法删除最后一个房间');
+      return false;
+    }
+    if (backendMode.value === 'online') {
+      const ok = await withSpaceWrite('删除房间', async () => {
+        await apiClient.deleteRoom(activeHouseholdId.value, roomId);
+        await refreshActiveSnapshot();
+        return true;
+      });
+      if (!ok) return false;
+    } else {
+      // 离线预览也按 schema 的级联语义清理家具 → 抽屉 → 物品，绝不产生孤儿。
+      const compIds = new Set(room.furnitures.flatMap((f) => f.compartments.map((c) => c.id)));
+      removeItemsInCompartments(compIds);
+      activeHousehold.value.rooms = activeHousehold.value.rooms.filter((r) => r.id !== roomId);
+      activeHousehold.value.rooms.forEach((r, idx) => {
+        r.sortOrder = idx;
+      });
+    }
+    if (activeRoomId.value === roomId) {
+      activeRoomId.value = sortedRooms.value[0]?.id ?? '';
+    }
+    selectedFurnitureId.value = null;
+    selectedCompartmentId.value = null;
+    focusedMode.value = false;
+    console.info(`[space-edit] room deleted id=${roomId} (cascade furnitures/compartments/items)`);
+    showToast(`已删除房间「${room.name}」及其家具与物品`);
+    return true;
+  }
+
+  async function moveRoom(roomId: string, direction: -1 | 1): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const ordered = [...sortedRooms.value];
+    const idx = ordered.findIndex((r) => r.id === roomId);
+    const target = idx + direction;
+    if (idx < 0 || target < 0 || target >= ordered.length) return false;
+    const [moved] = ordered.splice(idx, 1);
+    ordered.splice(target, 0, moved);
+    ordered.forEach((room, index) => {
+      room.sortOrder = index;
+    });
+    if (backendMode.value === 'online') {
+      const ok = await withSpaceWrite('重排房间', async () => {
+        await apiClient.reorderRooms(activeHouseholdId.value, ordered.map((r) => r.id));
+        await refreshActiveSnapshot();
+        return true;
+      });
+      if (!ok) return false;
+    }
+    console.info(`[space-edit] room order saved: ${ordered.map((r) => r.id).join(',')}`);
+    showToast('已保存新的房间顺序');
+    return true;
+  }
+
+  async function createFurniture(
+    roomId: string,
+    templateType: FurnitureTemplateType
+  ): Promise<string | null> {
+    if (!guardSpaceWrite()) return null;
+    const room = findRoomById(roomId);
+    const template = FURNITURE_TEMPLATES[templateType];
+    if (!room || !template) return null;
+    const size = [...template.size] as Vec3;
+    const placement = defaultFurniturePlacement(size, room.size);
+
+    if (backendMode.value === 'online') {
+      const created = await withSpaceWrite('添加家具', async () => {
+        const res = await apiClient.createFurniture(activeHouseholdId.value, roomId, {
+          name: template.label,
+          shortName: template.label,
+          templateType,
+          pos: placement.pos,
+          size
+        });
+        await refreshActiveSnapshot();
+        return res;
+      });
+      if (!created) return null;
+      const newId = String(created.id);
+      activeRoomId.value = roomId;
+      selectFurnitureForEdit(newId);
+      console.info(`[space-edit] furniture created id=${newId} room=${roomId} template=${templateType}`);
+      showToast(`已放置「${template.label}」`);
+      return newId;
+    }
+
+    const id = mockId('fur');
+    const furniture: Furniture = {
+      id,
+      roomId,
+      name: template.label,
+      shortName: template.label,
+      subtitle: '自定义储物柜体',
+      templateType,
+      pos: placement.pos,
+      size,
+      rotationY: 0,
+      sharedMemberIds: activeHousehold.value.members.map((m) => m.userId),
+      compartments: [
+        {
+          id: mockId('comp'),
+          furnitureId: id,
+          parentId: null,
+          name: '默认储物格',
+          kind: 'drawer',
+          localOffset: [0, 0, 0.02],
+          size: defaultCompartmentSize(size),
+          slideDir: [0, 0, 0.45]
+        }
+      ]
+    };
+    room.furnitures.push(furniture);
+    activeRoomId.value = roomId;
+    selectFurnitureForEdit(id);
+    showToast(`已放置「${template.label}」（离线预览）`);
+    return id;
+  }
+
+  async function updateFurniture(
+    furnitureId: string,
+    payload: {
+      name?: string;
+      shortName?: string;
+      size?: Vec3;
+      rotationY?: number;
+      pos?: Vec3;
+    }
+  ): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findFurniturePath(furnitureId);
+    if (!path) return false;
+    applyFurniturePatch(path.furniture, path.room, payload);
+    if (backendMode.value === 'online') {
+      // 改尺寸会重算贴地 y、旋转/改尺寸会重算贴墙吸附后的落点：几何变更必须把 pos 一起落库，
+      // 否则刷新快照后旧坐标会把家具留在墙外/悬空。只改名称时不动坐标。
+      const geometryChanged =
+        payload.pos !== undefined || payload.size !== undefined || payload.rotationY !== undefined;
+      const ok = await withSpaceWrite('更新家具', async () => {
+        await apiClient.updateFurniture(activeHouseholdId.value, furnitureId, {
+          name: payload.name,
+          shortName: payload.shortName,
+          size: payload.size ? path.furniture.size : undefined,
+          rotationY: payload.rotationY !== undefined ? path.furniture.rotationY : undefined,
+          pos: geometryChanged ? path.furniture.pos : undefined
+        });
+        await refreshActiveSnapshot();
+        return true;
+      });
+      if (!ok) return false;
+    }
+    console.info(
+      `[space-edit] furniture updated id=${furnitureId} rotation=${path.furniture.rotationY} ` +
+        `pos=${path.furniture.pos.join(',')} size=${path.furniture.size.join(',')}`
+    );
+    return true;
+  }
+
+  async function deleteFurniture(furnitureId: string): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findFurniturePath(furnitureId);
+    if (!path) return false;
+    if (backendMode.value === 'online') {
+      const ok = await withSpaceWrite('删除家具', async () => {
+        await apiClient.deleteFurniture(activeHouseholdId.value, furnitureId);
+        await refreshActiveSnapshot();
+        return true;
+      });
+      if (!ok) return false;
+    } else {
+      const compIds = new Set(path.furniture.compartments.map((c) => c.id));
+      removeItemsInCompartments(compIds);
+      path.room.furnitures = path.room.furnitures.filter((f) => f.id !== furnitureId);
+    }
+    if (selectedFurnitureId.value === furnitureId) {
+      // 在线路径的 refresh 已把快照替换成新数组：从当前快照重新取，避免选到刚删除的家具。
+      const currentRoom = findRoomById(path.room.id);
+      const nextFurniture = currentRoom?.furnitures[0];
+      selectedFurnitureId.value = nextFurniture?.id ?? null;
+      selectedCompartmentId.value = nextFurniture?.compartments[0]?.id ?? null;
+    }
+    console.info(`[space-edit] furniture deleted id=${furnitureId} (cascade compartments/items)`);
+    showToast(`已删除「${path.furniture.shortName}」及其抽屉与物品`);
+    return true;
+  }
+
+  /** 90° 步进旋转并持久化（引擎按 rotationY 重建家具朝向）。 */
+  async function rotateFurniture(furnitureId: string, delta = 90): Promise<boolean> {
+    const path = findFurniturePath(furnitureId);
+    if (!path) return false;
+    const next = normalizedRotationY(path.furniture.rotationY, delta);
+    const ok = await updateFurniture(furnitureId, { rotationY: next });
+    if (ok) showToast(`已旋转至 ${next}°（预览同时贴墙校正）`);
+    return ok;
+  }
+
+  /** 拖拽松手：落点已被引擎按 0.05m 网格 + 墙面吸附处理，这里直接持久化。 */
+  async function commitFurnitureDrag(furnitureId: string, pos: Vec3): Promise<boolean> {
+    const path = findFurniturePath(furnitureId);
+    if (!path) return false;
+    const snapped = snapFurniturePosition({
+      pos,
+      size: path.furniture.size,
+      rotationY: path.furniture.rotationY,
+      roomSize: path.room.size
+    });
+    const ok = await updateFurniture(furnitureId, { pos: snapped });
+    if (ok) {
+      console.info(
+        `[space-edit] furniture drag persisted id=${furnitureId} ` +
+          `pos=${snapped[0].toFixed(2)},${snapped[2].toFixed(2)} (grid 0.05m + wall snap)`
+      );
+      showToast(`已吸附到 (${snapped[0].toFixed(2)}, ${snapped[2].toFixed(2)}) 并保存`);
+    }
+    return ok;
+  }
+
+  async function createCompartment(furnitureId: string, name: string): Promise<string | null> {
+    if (!guardSpaceWrite()) return null;
+    const path = findFurniturePath(furnitureId);
+    const trimmed = name.trim();
+    if (!path) return null;
+    if (!trimmed) {
+      showToast('抽屉名称不能为空');
+      return null;
+    }
+    const size = defaultCompartmentSize(path.furniture.size);
+    if (backendMode.value === 'online') {
+      const created = await withSpaceWrite('新增抽屉', async () => {
+        const res = await apiClient.createCompartment(activeHouseholdId.value, furnitureId, {
+          name: trimmed,
+          kind: 'drawer',
+          localOffset: [0, 0, 0.02],
+          size,
+          slideDir: [0, 0, 0.45]
+        });
+        await refreshActiveSnapshot();
+        return res;
+      });
+      if (!created) return null;
+      const newId = String(created.id);
+      selectedFurnitureId.value = furnitureId;
+      selectedCompartmentId.value = newId;
+      spaceEditTab.value = 'compartments';
+      console.info(`[space-edit] compartment created id=${newId} furniture=${furnitureId} name=${trimmed}`);
+      showToast(`已新增抽屉「${trimmed}」`);
+      return newId;
+    }
+    const compartment: Compartment = {
+      id: mockId('comp'),
+      furnitureId,
+      parentId: null,
+      name: trimmed,
+      kind: 'drawer',
+      localOffset: [0, 0, 0.02],
+      size,
+      slideDir: [0, 0, 0.45]
+    };
+    path.furniture.compartments.push(compartment);
+    selectedCompartmentId.value = compartment.id;
+    spaceEditTab.value = 'compartments';
+    showToast(`已新增抽屉「${trimmed}」（离线预览）`);
+    return compartment.id;
+  }
+
+  async function updateCompartment(
+    compartmentId: string,
+    payload: { name?: string; size?: Vec3; localOffset?: Vec3 }
+  ): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findCompartmentPath(compartmentId);
+    if (!path) return false;
+    if (payload.name !== undefined) {
+      const trimmed = payload.name.trim();
+      if (!trimmed) {
+        showToast('抽屉名称不能为空');
+        return false;
+      }
+      path.compartment.name = trimmed;
+    }
+    if (payload.size) path.compartment.size = sanitizeFurnitureSize(payload.size);
+    if (payload.localOffset) path.compartment.localOffset = [...payload.localOffset] as Vec3;
+    if (backendMode.value === 'online') {
+      const ok = await withSpaceWrite('更新抽屉', async () => {
+        await apiClient.updateCompartment(activeHouseholdId.value, compartmentId, {
+          name: payload.name,
+          size: payload.size ? path.compartment.size : undefined,
+          localOffset: payload.localOffset ? path.compartment.localOffset : undefined
+        });
+        await refreshActiveSnapshot();
+        return true;
+      });
+      if (!ok) return false;
+    }
+    console.info(`[space-edit] compartment updated id=${compartmentId} name=${path.compartment.name}`);
+    showToast(`已更新抽屉「${path.compartment.name}」`);
+    return true;
+  }
+
+  async function deleteCompartment(compartmentId: string): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findCompartmentPath(compartmentId);
+    if (!path) return false;
+    if (backendMode.value === 'online') {
+      const ok = await withSpaceWrite('删除抽屉', async () => {
+        await apiClient.deleteCompartment(activeHouseholdId.value, compartmentId);
+        await refreshActiveSnapshot();
+        return true;
+      });
+      if (!ok) return false;
+    } else {
+      removeItemsInCompartments(new Set([compartmentId]));
+      path.furniture.compartments = path.furniture.compartments.filter((c) => c.id !== compartmentId);
+    }
+    if (selectedCompartmentId.value === compartmentId) {
+      const currentPath = findFurniturePath(path.furniture.id);
+      selectedCompartmentId.value = currentPath?.furniture.compartments[0]?.id ?? null;
+    }
+    console.info(`[space-edit] compartment deleted id=${compartmentId} (cascade items)`);
+    showToast(`已删除抽屉「${path.compartment.name}」及其物品`);
+    return true;
+  }
+
+  async function moveCompartment(compartmentId: string, direction: -1 | 1): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findCompartmentPath(compartmentId);
+    if (!path) return false;
+    const ordered = [...path.furniture.compartments];
+    const idx = ordered.findIndex((c) => c.id === compartmentId);
+    const target = idx + direction;
+    if (idx < 0 || target < 0 || target >= ordered.length) return false;
+    const [moved] = ordered.splice(idx, 1);
+    ordered.splice(target, 0, moved);
+    path.furniture.compartments = ordered;
+    if (backendMode.value === 'online') {
+      const ok = await withSpaceWrite('重排抽屉', async () => {
+        await apiClient.reorderCompartments(
+          activeHouseholdId.value,
+          path.furniture.id,
+          ordered.map((c) => c.id)
+        );
+        await refreshActiveSnapshot();
+        return true;
+      });
+      if (!ok) return false;
+    }
+    console.info(`[space-edit] compartment order saved: ${ordered.map((c) => c.id).join(',')}`);
+    showToast('已保存新的抽屉顺序');
+    return true;
+  }
+
   async function createInviteCode(): Promise<void> {
     if (rejectWhileDisconnected()) return;
     if (backendMode.value !== 'online') {
@@ -989,6 +1601,28 @@ export const useSpaceStore = defineStore('space', () => {
     xray,
     activeTab,
     inventoryFilter,
+    canEditSpace,
+    spaceEditOpen,
+    spaceEditMinimized,
+    spaceEditTab,
+    spaceEditBusy,
+    openSpaceEditor,
+    closeSpaceEditor,
+    setSpaceEditorMinimized,
+    selectFurnitureForEdit,
+    createRoom,
+    updateRoom,
+    deleteRoom,
+    moveRoom,
+    createFurniture,
+    updateFurniture,
+    deleteFurniture,
+    rotateFurniture,
+    commitFurnitureDrag,
+    createCompartment,
+    updateCompartment,
+    deleteCompartment,
+    moveCompartment,
     sheetSnap,
     searchOpen,
     alertPopoverOpen,

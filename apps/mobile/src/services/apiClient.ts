@@ -153,6 +153,56 @@ export interface SearchHitDto {
   furnitureName: string;
 }
 
+/** 空间编辑（PKG-03）请求体。字段与后端 SpaceController 的 record 一一对应。 */
+export interface CreateRoomPayloadDto {
+  name: string;
+  widthM: number;
+  depthM: number;
+}
+
+export interface UpdateRoomPayloadDto {
+  name?: string;
+  widthM?: number;
+  depthM?: number;
+}
+
+export interface CreateFurniturePayloadDto {
+  name: string;
+  shortName?: string;
+  templateType: string;
+  pos: [number, number, number];
+  size: [number, number, number];
+}
+
+export interface UpdateFurniturePayloadDto {
+  name?: string;
+  shortName?: string;
+  pos?: [number, number, number];
+  size?: [number, number, number];
+  rotationY?: number;
+}
+
+export interface CreateCompartmentPayloadDto {
+  name: string;
+  kind?: string;
+  localOffset?: [number, number, number];
+  size?: [number, number, number];
+  slideDir?: [number, number, number];
+}
+
+export interface UpdateCompartmentPayloadDto {
+  name?: string;
+  kind?: string;
+  localOffset?: [number, number, number];
+  size?: [number, number, number];
+  slideDir?: [number, number, number];
+  sortOrder?: number;
+}
+
+export interface SnapshotVersionDto {
+  snapshotVersion: number;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -339,6 +389,119 @@ class ApiClient {
   searchItems(householdId: number, q: string): Promise<SearchHitDto[]> {
     return this.request(`/households/${householdId}/items/search?q=${encodeURIComponent(q)}`, {
       householdId
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 空间编辑（PKG-03）：房间 / 家具 / 抽屉 CRUD + 房间与抽屉重排
+  // ---------------------------------------------------------------------------
+
+  createRoom(householdId: number, payload: CreateRoomPayloadDto): Promise<{ id: string; name: string }> {
+    return this.request(`/households/${householdId}/rooms`, {
+      method: 'POST',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  updateRoom(
+    householdId: number,
+    roomId: string,
+    payload: UpdateRoomPayloadDto
+  ): Promise<{ id: string; name: string }> {
+    return this.request(`/households/${householdId}/rooms/${roomId}`, {
+      method: 'PATCH',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  deleteRoom(householdId: number, roomId: string): Promise<SnapshotVersionDto> {
+    return this.request(`/households/${householdId}/rooms/${roomId}`, {
+      method: 'DELETE',
+      householdId
+    });
+  }
+
+  reorderRooms(householdId: number, roomIds: string[]): Promise<SnapshotVersionDto> {
+    return this.request(`/households/${householdId}/rooms/reorder`, {
+      method: 'PATCH',
+      householdId,
+      body: JSON.stringify({ roomIds: roomIds.map((id) => Number(id)) })
+    });
+  }
+
+  createFurniture(
+    householdId: number,
+    roomId: string,
+    payload: CreateFurniturePayloadDto
+  ): Promise<{ id: string; name: string }> {
+    return this.request(`/households/${householdId}/rooms/${roomId}/furnitures`, {
+      method: 'POST',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  updateFurniture(
+    householdId: number,
+    furnitureId: string,
+    payload: UpdateFurniturePayloadDto
+  ): Promise<{ id: string; name: string }> {
+    return this.request(`/households/${householdId}/furnitures/${furnitureId}`, {
+      method: 'PATCH',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  deleteFurniture(householdId: number, furnitureId: string): Promise<SnapshotVersionDto> {
+    return this.request(`/households/${householdId}/furnitures/${furnitureId}`, {
+      method: 'DELETE',
+      householdId
+    });
+  }
+
+  createCompartment(
+    householdId: number,
+    furnitureId: string,
+    payload: CreateCompartmentPayloadDto
+  ): Promise<{ id: string; name: string }> {
+    return this.request(`/households/${householdId}/furnitures/${furnitureId}/compartments`, {
+      method: 'POST',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  updateCompartment(
+    householdId: number,
+    compartmentId: string,
+    payload: UpdateCompartmentPayloadDto
+  ): Promise<{ id: string; name: string }> {
+    return this.request(`/households/${householdId}/compartments/${compartmentId}`, {
+      method: 'PATCH',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  deleteCompartment(householdId: number, compartmentId: string): Promise<SnapshotVersionDto> {
+    return this.request(`/households/${householdId}/compartments/${compartmentId}`, {
+      method: 'DELETE',
+      householdId
+    });
+  }
+
+  reorderCompartments(
+    householdId: number,
+    furnitureId: string,
+    compartmentIds: string[]
+  ): Promise<SnapshotVersionDto> {
+    return this.request(`/households/${householdId}/furnitures/${furnitureId}/compartments/reorder`, {
+      method: 'PATCH',
+      householdId,
+      body: JSON.stringify({ compartmentIds: compartmentIds.map((id) => Number(id)) })
     });
   }
 

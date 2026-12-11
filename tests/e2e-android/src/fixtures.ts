@@ -50,7 +50,11 @@ export async function attach(port = CDP_PORT): Promise<UiSession> {
       dev.ensureAppForeground();
       dev.removeForwards();
       dev.forwardDevtools(port);
-      browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+      // Playwright 1.65 在 connectOverCDP 时默认会给 WebView 下发 Browser.setDownloadBehavior，
+      // 而 Android WebView 的 devtools 不支持 browser 级上下文管理（报
+      // `Browser context management is not supported`）。`noDefaults: true` 跳过这组默认覆盖
+      // （下载/font/focus/media emulation），对端侧用例没有影响。
+      browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { noDefaults: true });
     } catch (err) {
       lastError = (err as Error).message.split('\n')[0];
       console.log(`[fixtures] attach 第 ${attempt} 次失败：${lastError}`);

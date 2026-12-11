@@ -188,6 +188,7 @@ npx playwright test specs/02-auth-a2.spec.ts   # 单条（建议按组加，别�
 | `pnpm test:widescreen` | 新增 #2 宽屏 / 平板（`wm size` 两档） |
 | `pnpm test:notify-live` | 新增 #3 通知（真后端临期提醒） |
 | `pnpm test:scan` | P0-1 扫描闭环（扫描入口 → 真 photo-scan → 入库 → 3D 定位） |
+| `pnpm test:space-edit` | PKG-03 空间编辑整链（房间/家具/抽屉 CRUD → 拖拽吸附 → 90° 旋转 → 杀 App 重启后一致） |
 | `pnpm probe:3d` | 端侧 3D 合成探针（诊断用，不是用例） |
 
 可选环境变量：`ANDROID_HOME`、`STOWNEST_AVD`、`STOWNEST_APK`、`STOWNEST_CDP_PORT`、
@@ -293,6 +294,7 @@ npx playwright test specs/14-scan-flow.spec.ts --reporter=list
 
 > 这些断言只证明「落下去 + 看得见」，**不追识别精度**（候选本身仍由 `MockVisionScanAdapter` 给）。
 
+
 ---
 
 ## 7. ⚠️ release「未开调试」的反证在 AVD 上是假阳性
@@ -320,3 +322,42 @@ adb -s emulator-5554 shell cat /proc/net/unix | grep webview_devtools
 
 > 结论：**release 的端侧安全证据必须在真机（可商用镜像）上复核**；AVD 结果只能作为开发期观察，
 > 不得写进 release 结论。同一限制也记在 `apps/mobile/android/README.md` §8。
+
+---
+
+## 8. PKG-03 空间编辑端侧验收（`specs/15-space-edit.spec.ts`）
+
+跑一条真实操作链：**新建房间 → 放家具 → 改尺寸 → 旋转 90° → 抽屉增/删/重排 → 3D 拖拽吸附 → 杀 App 重启 → 顺序/位置/尺寸/朝向一致**。
+
+```powershell
+# 1) 单独起一个后端实例（避免污染 8080 的日常联调实例；同一 PostgreSQL/Redis 即可）
+cd apps/server
+./mvnw -B -DskipTests package -pl stownest-api -am
+java -jar stownest-api/target/stownest-api-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev --server.port=8081
+
+# 2) 构建 debug APK（进程环境变量覆盖 API base；VITE_E2E_HOOKS 只用于 debug 测试包，
+#    release 构建不带这个变量，探针不会进生产包）
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:VITE_API_BASE_URL = "http://10.0.2.2:8081/api/v1"
+$env:VITE_E2E_HOOKS = "true"
+cd apps/mobile
+pnpm android:assemble:debug
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+
+# 3) 跑用例（debug 包已放行混合内容，无需 8443 反代）
+cd tests/e2e-android
+$env:STOWNEST_HOST_API_BASE = "http://127.0.0.1:8081/api/v1"
+$env:STOWNEST_DEVICE_API_BASE = "http://10.0.2.2:8081/api/v1"
+pnpm test:space-edit
+```
+
+证据：截图 `.qa-artifacts/layer2/PKG03-01..09-*.png`；真值来自宿主侧 `GET /snapshot` 重启前后逐字段比对；
+logcat 关键行以 `[space-edit]` 前缀检索（房间/家具/抽屉创建、旋转、拖拽吸附、抽屉顺序、级联删除）。
+报告：`docs/qa/13-pkg03-space-edit-android-verify.md`。
+
+> Playwright 1.65 连 Android WebView 需要 `connectOverCDP(..., { noDefaults: true })`：
+> WebView devtools 不支持 browser 级上下文管理，否则会报
+> `Protocol error (Browser.setDownloadBehavior): Browser context management is not supported`。
+> 该参数已固化在 `src/fixtures.ts`。
+
+

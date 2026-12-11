@@ -7,6 +7,7 @@ import {
   Eye,
   Maximize2,
   MousePointerClick,
+  Pencil,
   Search,
   X
 } from 'lucide-vue-next';
@@ -230,6 +231,22 @@ function pickSearchItem(itemId: string): void {
               <span class="text-[10px]" :class="lensItem.metaClass">
                 {{ lensItem.metaText }}
               </span>
+            </button>
+          </div>
+
+          <div class="mt-2 pt-2 border-t border-[#F2EFE8]">
+            <button
+              v-if="store.canEditSpace"
+              type="button"
+              data-testid="space-edit-entry"
+              class="w-full px-2.5 py-2 rounded-xl text-xs text-[#2B2825] hover:bg-[#FBF0EB] transition flex items-center justify-between"
+              @click.stop="store.openSpaceEditor()"
+            >
+              <span class="flex items-center gap-2">
+                <Pencil class="w-3.5 h-3.5 text-[#D46B43]" />
+                编辑空间布局
+              </span>
+              <span class="text-[10px] text-[#756F67]">房间 · 家具 · 抽屉</span>
             </button>
           </div>
 
