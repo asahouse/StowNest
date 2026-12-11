@@ -273,6 +273,7 @@ ok 8 B8 认证面板：密码可见性按钮 44×44（原 min-w/min-h 32）
 | `09g`（加 B10/B11/B12 后单独复跑） | **10 passed / 0 failed** |
 | vitest | **180 passed**（基线 157 + 键盘桥 12 + 平台门控契约 4 + 保存条/卡片 7） |
 | `pnpm type-check` | 通过 |
+| **CI（PR #49 run 48771752661，rebase 到 `c0db0ae` 后）** | **e2e pass：325 passed / 1005 skipped / 0 failed（18.9m）**；e2e-visual-golden pass（3m33s，18/18）；lint-test-build pass；security pass |
 | `guard:z-index` / `guard:text-tokens` / `guard:touch-targets` / `guard:icon-keys` | 全绿 |
 | `guard:prod-probes` | 生产包无任何 dev/E2E 探针 ✓ |
 
