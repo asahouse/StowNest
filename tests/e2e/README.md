@@ -110,7 +110,8 @@ $env:STOWNEST_E2E_API_BASE = "http://127.0.0.1:18080"
   ```
 - 相关环境变量：`STOWNEST_E2E_URL`（前端，默认 `http://localhost:5173`）、
   `STOWNEST_E2E_API_BASE`（后端直连，可选）、`STOWNEST_E2E_EXPECT_HEARTBEAT_MS`（期望心跳，默认 `25000`）、
-  `STOWNEST_E2E_FRONTEND_BUILD_SHA`（前端 build SHA，可选；后端 `/actuator/info` 有 SHA 而前端 dev 口令没注入 meta 时用它做**真实比对**）。
+  `STOWNEST_E2E_FRONTEND_BUILD_SHA`（前端 build SHA，可选；后端 `/actuator/info` 有 SHA 而前端 dev 口令没注入 meta 时用它做**真实比对**）、
+  `E2E_REQUIRE_BACKEND`（**模式判据**，item 79：只有真有后端的 `e2e` job 设 `1`，探测失败即 FAIL；不设 = 本 job 无后端为设计意图，才允许 SKIP；值写错即起跑失败）。
 - 不变式（便于别的组直接复用）：**e2e 起跑 ⟺ 后端契约标识齐全且一致**（`heartbeatMs` 在位且等于期望值，前端产物消费该字段）。
 
 ### 不依赖常驻旧进程的复现办法（临时起一个旧后端）
