@@ -73,6 +73,74 @@ I Capacitor/Console: Msg: [space-edit] furniture drag persisted id=2267 pos=1.50
 > `chromiumError=1` 是 Chromium 自身的 `variations_seed_loader.cc(39)] Seed missing signature.`，与本功能无关；
 > `fatal=0`、`contextLost=0`。
 
+## 1.3 attempt 1 失败原始证据（基础设施失败，非用例失败）
+
+首轮 CI 的 `CI E2E & Security` 与 `CI Server` 各有 1 个 job 失败；重跑后全绿。为了不只写「rerun 后转绿」，
+这里保留 **attempt 1 的原始报错行**与 **只重跑失败 job 的证据**。
+
+| 工作流 | run / attempt 1 失败 job | 失败步骤 | attempt 2 结果 |
+| :--- | :--- | :--- | :--- |
+| `CI E2E & Security` | [run 48693610365](https://github.com/asahouse/StowNest/actions/runs/48693610365) · [job 149675022059](https://github.com/asahouse/StowNest/actions/runs/48693610365/job/149675022059) | `Build and start StowNest API (dev profile with E2E rate-limit overrides)` | `pass`（18m26s） |
+| `CI Server` | [run 48693610394](https://github.com/asahouse/StowNest/actions/runs/48693610394) · [job 149675021683](https://github.com/asahouse/StowNest/actions/runs/48693610394/job/149675021683) | `Run Testcontainers integration tests (failsafe via verify)` | `pass`（1m33s） |
+
+### A. e2e：Maven Central 429（原始行）
+
+```text
+2026-12-11T01:52:56.7160040Z [INFO] Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-jar-plugin/3.5.1/maven-jar-plugin-3.5.1.pom
+2026-12-11T01:53:27.2848326Z [INFO] BUILD FAILURE
+2026-12-11T01:53:27.2854071Z [ERROR] Plugin org.apache.maven.plugins:maven-jar-plugin:3.5.1 or one of its dependencies could not be resolved:
+2026-12-11T01:53:27.2856215Z [ERROR] 	The following artifacts could not be resolved: org.apache.maven.plugins:maven-jar-plugin:pom:3.5.1 (absent): Could not transfer artifact org.apache.maven.plugins:maven-jar-plugin:pom:3.5.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)
+2026-12-11T01:53:27.3094075Z ##[error]Process completed with exit code 1.
+```
+
+### B. IT：Testcontainers Ryuk 容器启动失败（原始行）
+
+```text
+2026-12-11T01:53:04.4562889Z 01:53:04.439 [main] ERROR tc.testcontainers/ryuk:0.14.0 -- Could not start container
+2026-12-11T01:53:04.4564341Z com.github.dockerjava.api.exception.InternalServerErrorException: Status 500: {"message":"failed to set up container networking: driver failed programming external connectivity on endpoint testcontainers-ryuk-eb07a450-09c3-4989-aae6-94558a9d0aeb (916c40495a5f9e1152846bdea12d7c449ad7f6f2d10acc3352e165fc3c6933e9): failed to start userland proxy for port mapping 0.0.0.0:32768:172.17.0.2:8080/tcp: timed out starting the userland proxy"}
+2026-12-11T01:53:04.5143284Z [ERROR] Tests run: 11, Failures: 0, Errors: 11, Skipped: 0, Time elapsed: 19.92 s <<< FAILURE! -- in com.stownest.api.it.PhotoScanAiIT
+2026-12-11T01:53:04.5159175Z Caused by: org.testcontainers.containers.ContainerLaunchException: Container startup failed for image testcontainers/ryuk:0.14.0
+2026-12-11T01:53:04.5228425Z Caused by: org.rnorth.ducttape.RetryCountExceededException: Retry limit hit with exception
+2026-12-11T01:53:04.5231799Z Caused by: org.testcontainers.containers.ContainerLaunchException: Could not create/start container
+2026-12-11T01:53:05.1988452Z [INFO] BUILD FAILURE
+2026-12-11T01:53:05.2424423Z ##[error]Process completed with exit code 1.
+```
+
+> 本次实际错误是 **Docker userland proxy 端口映射 30s 连接超时**（没有出现 `port is already allocated`）；
+> Ryuk 没起来后，所有 IT 都在 `AbstractStownestIT` 静态初始化阶段报 `ExceptionInInitializerError`，
+> 所以 `PhotoScanAiIT` 的 11 条是 `Errors: 11`，不是断言失败（`Failures: 0`）。
+
+### C. 重跑命令与「只重跑失败 job」证据
+
+实际执行（两条都只针对失败 job；没有对已通过 job 重跑，也没有改代码 / 放宽断言 / 重刷基线）：
+
+```powershell
+gh run rerun 48693610365 --failed   # CI E2E & Security
+gh run rerun 48693610394 --failed   # CI Server
+```
+
+attempt 2 的 job 启动时间证明只重启了失败 job（已通过的 security / e2e-visual-golden / Unit & architecture
+仍是首轮 `01:52:11Z` 的启动时间，没有被重新执行）：
+
+```text
+# CI E2E & Security (attempt 2)
+e2e                 2026-12-11T01:57:17Z → 2026-12-11T02:15:43Z  success   ← 首轮失败，重跑
+security            2026-12-11T01:52:11Z → 2026-12-11T01:52:30Z  success   ← 首轮通过，未重跑
+e2e-visual-golden   2026-12-11T01:52:11Z → 2026-12-11T01:56:33Z  success   ← 首轮通过，未重跑
+
+# CI Server (attempt 2)
+Testcontainers integration tests (verify)  2026-12-11T01:57:19Z → 2026-12-11T01:58:52Z  success  ← 首轮失败，重跑
+Unit & architecture tests + image build    2026-12-11T01:52:11Z → 2026-12-11T01:53:47Z  success  ← 首轮通过，未重跑
+```
+
+### D. 结论
+
+- 两处失败都是**基础设施失败**（Maven Central 限流 429 / Docker userland proxy 建网超时），
+  不是用例或断言失败；已按 `#25` 同口径处置：保留原始报错、只重跑失败 job、不修改测试与门禁。
+- 重跑后 PR #40 的 6 项 checks 全部通过；golden 18/18、security、lint-test-build、Unit & architecture 首轮即通过。
+- 原始日志可用 `gh run view 48693610365 --attempt 1 --log-failed` 与
+  `gh run view 48693610394 --attempt 1 --log-failed` 复核。
+
 ## 2. 功能面 → 实现位置
 
 | 功能面 | 实现位置 |
