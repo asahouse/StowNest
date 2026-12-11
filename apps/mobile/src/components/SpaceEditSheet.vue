@@ -185,7 +185,8 @@ function formatM(value: number): string {
   <div
     v-if="store.spaceEditOpen && !store.spaceEditMinimized"
     data-testid="space-edit-overlay"
-    class="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-[#2B2825]/30 backdrop-blur-[2px] px-0 md:px-6"
+    data-overlay-task="spaceEdit"
+    class="fixed inset-0 z-[var(--z-task)] flex items-end md:items-center justify-center bg-[#2B2825]/30 backdrop-blur-[2px] px-0 md:px-6"
     @click.self="store.closeSpaceEditor()"
   >
     <section
@@ -222,6 +223,7 @@ function formatM(value: number): string {
           <button
             type="button"
             data-testid="space-edit-close"
+            data-close-task="spaceEdit"
             class="w-9 h-9 rounded-xl bg-[#F3F1EC] hover:bg-[#EAE5DC] text-[#5E5850] flex items-center justify-center transition shrink-0"
             title="关闭空间编辑"
             @click="store.closeSpaceEditor()"
@@ -833,7 +835,7 @@ function formatM(value: number): string {
   <div
     v-if="store.spaceEditOpen && store.spaceEditMinimized"
     data-testid="space-edit-minimized-bar"
-    class="fixed inset-x-3 bottom-3 z-[60] flex items-center gap-2 rounded-2xl bg-[#2B2825]/95 text-white px-3 py-2.5 shadow-2xl"
+    class="fixed inset-x-3 bottom-3 z-[var(--z-task)] flex items-center gap-2 rounded-2xl bg-[#2B2825]/95 text-white px-3 py-2.5 shadow-2xl"
   >
     <Move3d class="w-4 h-4 text-[#E9A17F] shrink-0" />
     <div class="min-w-0 flex-1">

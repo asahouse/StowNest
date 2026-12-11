@@ -309,7 +309,8 @@ function submitForm(): void {
   <div
     v-if="store.addModalOpen"
     data-testid="photo-scan-modal"
-    class="fixed inset-0 z-50 bg-[#2B2825]/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+    data-overlay-task="scan"
+    class="fixed inset-0 z-[var(--z-task)] bg-[#2B2825]/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
     @click.self="store.addModalOpen = false"
   >
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-[#E6E1D8] shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
@@ -325,7 +326,9 @@ function submitForm(): void {
         </div>
         <button
           type="button"
+          data-close-task="scan"
           class="p-1.5 rounded-full hover:bg-[#F3F1EC] text-[#756F67]"
+          title="关闭拍照入库"
           @click="store.addModalOpen = false"
         >
           <X class="w-4 h-4" />

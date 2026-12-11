@@ -96,7 +96,21 @@ async function openManageSheet(page: Page, householdId: number): Promise<void> {
   await expect(page.getByTestId('household-manage-sheet')).toBeVisible();
 }
 
+/**
+ * issue #41 §3.2 / A6：邀请码管理已从「家庭管理主页面内联」改为**面板内二级页（push）**——
+ * 同一个 surface 换内容、不新增 z 层。所以断言邀请码 UI 前必须先点 `data-page-push`，
+ * 这是被测路径的真实变化，不是放宽容差。
+ */
+async function openInvitesPage(page: Page): Promise<void> {
+  const entry = page.getByTestId('hm-invite-page-entry');
+  if ((await entry.count()) > 0) {
+    await entry.click();
+    await expect(page.locator('[data-page="invites"]')).toBeVisible();
+  }
+}
+
 async function generateInvite(page: Page, role: 'MEMBER' | 'VIEWER' | 'ADMIN'): Promise<string> {
+  await openInvitesPage(page);
   await page.getByTestId('hm-invite-role-select').selectOption(role);
   await page.getByTestId('hm-invite-generate-btn').click();
   const newestRow = page.locator('[data-testid^="hm-invite-row-"]').first();

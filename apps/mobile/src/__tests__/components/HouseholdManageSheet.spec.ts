@@ -195,6 +195,18 @@ describe('HouseholdManageSheet (PKG-02)', () => {
     expect(mockApiClient.listHouseholdInvites).not.toHaveBeenCalled();
   });
 
+  /**
+   * 邀请码管理现在是「面板内二级页」（issue #41 §3.2 / A6）：主页面 → `data-page-push`，
+   * 返回箭头 `data-page-back`。同一个 surface 内换内容，不新增 z 层。
+   * 因此断言邀请码 UI 前必须先 push 进二级页——这不是放宽断言，是要测的那条路径变了。
+   */
+  async function openInvitesPage(): Promise<void> {
+    const entry = wrapper!.find('[data-testid="hm-invite-page-entry"]');
+    expect(entry.exists()).toBe(true);
+    await entry.trigger('click');
+    await flushPromises();
+  }
+
   it('MEMBER sees no management actions but can still leave', async () => {
     seedStore('MEMBER');
     await mountSheet();
@@ -207,6 +219,9 @@ describe('HouseholdManageSheet (PKG-02)', () => {
   it('ADMIN can manage invites and remove non-OWNER members, but has no OWNER-only actions', async () => {
     seedStore('ADMIN');
     await mountSheet();
+    // 成员移除在主页面；邀请码管理在面板内二级页
+    expect(wrapper!.find('[data-testid="hm-remove-btn-3"]').exists()).toBe(true);
+    await openInvitesPage();
 
     expect(wrapper!.find('[data-testid="hm-invite-generate-btn"]').exists()).toBe(true);
     expect(wrapper!.find('[data-testid="hm-remove-btn-3"]').exists()).toBe(true);
@@ -218,6 +233,7 @@ describe('HouseholdManageSheet (PKG-02)', () => {
   it('generates an invite with the selected role and refreshes the list', async () => {
     seedStore('OWNER');
     await mountSheet();
+    await openInvitesPage();
 
     await wrapper!.find('[data-testid="hm-invite-role-select"]').setValue('VIEWER');
     await wrapper!.find('[data-testid="hm-invite-generate-btn"]').trigger('click');
@@ -231,6 +247,7 @@ describe('HouseholdManageSheet (PKG-02)', () => {
   it('shows remaining uses and expiry for active invites, and revokes idempotently', async () => {
     seedStore('ADMIN');
     await mountSheet();
+    await openInvitesPage();
 
     const row = wrapper!.find('[data-testid="hm-invite-row-71"]');
     expect(row.text()).toContain('ABC123');

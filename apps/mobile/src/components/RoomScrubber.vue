@@ -117,12 +117,17 @@ function onLabelClick(roomId: string): void {
 
 <template>
   <div
-    class="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 z-20 flex items-center gap-1 transition-all duration-200"
+    data-testid="floor-nav"
+    data-floor-nav
+    class="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 z-[var(--z-chrome)] flex items-center gap-1 transition-all duration-200"
     :class="
-      store.sheetSnap === 'expanded'
-        ? 'opacity-0 -translate-x-3 pointer-events-none md:opacity-100 md:translate-x-0 md:pointer-events-auto'
-        : 'opacity-100 translate-x-0 pointer-events-auto'
+      store.overlayTask !== 'none'
+        ? 'invisible opacity-0 -translate-x-3 pointer-events-none'
+        : store.sheetSnap === 'expanded'
+          ? 'opacity-0 -translate-x-3 pointer-events-none md:opacity-100 md:translate-x-0 md:pointer-events-auto'
+          : 'opacity-100 translate-x-0 pointer-events-auto'
     "
+    :aria-hidden="store.overlayTask !== 'none' ? 'true' : undefined"
   >
     <div
       ref="trackRef"

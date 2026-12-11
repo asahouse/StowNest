@@ -1,25 +1,26 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+import { computed } from 'vue';
 import {
   AlertCircle,
   Box,
   ChevronDown,
-  CloudOff,
   Eye,
   Maximize2,
   MousePointerClick,
   Pencil,
-  Search,
-  X
+  Search
 } from 'lucide-vue-next';
-import illuEmptySearch from '@/assets/illustrations/illu-empty-search.svg';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 import { formatRoleLabel, getRoleBadgeClass, type SpaceLens } from '@/types/spatial';
 
 const store = useSpaceStore();
-const searchQuery = ref('');
-const searchInputRef = ref<HTMLInputElement | null>(null);
-const householdMenuOpen = ref(false);
+
+/**
+ * 顶栏降级（issue #41 A2/§3.3）：任一任务层打开 → 整棵顶栏 `opacity .45 + pointer-events:none`。
+ * 用 `inert-soft` 而不是只改根节点，是因为内部行/按钮自带 `pointer-events-auto`，
+ * 只改父节点会让「不可点」落到空处（正是 A2 要防的假绿）。
+ */
+const topBarDegraded = computed(() => store.overlayTask !== 'none');
 
 const lensOptions = computed(() => [
   {
@@ -48,79 +49,30 @@ const lensOptions = computed(() => [
   }
 ]);
 
-const matchedItems = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase();
-  if (!q) {
-    return store.activeItems.slice(0, 5).map((it) => ({
-      id: it.id,
-      name: it.name,
-      locationLabel: locationLabelOf(it.compartmentId)
-    }));
-  }
-  return store.searchRows;
-});
-
-function locationLabelOf(compartmentId: string): string {
-  const path = store.locatePathForCompartment(compartmentId);
-  return path ? `${path.room.name} · ${path.furniture.shortName}` : '';
+/** 搜索入口：只负责开任务层（搜索面板本体在 SearchPanel.vue，已拆出顶栏） */
+function openSearch(): void {
+  store.openTask('search');
 }
 
-/**
- * 搜索走**真实接口** `/items/search`（P0-3 PKG-04 功能面 5）：输入停 250ms 才发请求，
- * 避免中文输入法组词过程中每个字符都打一次接口。
- *
- * 离线口径（PO 硬口径 2）：断网/演示模式不报错、不空列表，而是回落端侧过滤（`store.searchSource='local'`）
- * 并在下拉顶部显示「离线搜索 · 本地过滤」角标，既有「断网仍能找物」行为不变。
- */
-let searchDebounceTimer: number | null = null;
-watch(searchQuery, (value) => {
-  if (searchDebounceTimer !== null) window.clearTimeout(searchDebounceTimer);
-  if (!store.searchOpen) return;
-  searchDebounceTimer = window.setTimeout(() => {
-    searchDebounceTimer = null;
-    void store.runItemSearch(value);
-  }, 250);
-});
-
-onUnmounted(() => {
-  if (searchDebounceTimer !== null) window.clearTimeout(searchDebounceTimer);
-});
-
-/** 离线角标文案：真断网与「接口暂时不可达」分开说，但两者都明确告知当前是本地过滤。 */
-const searchOfflineBadge = computed(() => {
-  if (!searchQuery.value.trim() || store.searchSource !== 'local') return null;
-  if (store.backendMode !== 'online') return '离线搜索 · 本地过滤';
-  return '搜索接口不可达 · 本地过滤';
-});
-
-function toggleSearch(open: boolean): void {
-  store.searchOpen = open;
-  if (open) {
-    store.alertPopoverOpen = false;
-    householdMenuOpen.value = false;
-    void nextTick(() => searchInputRef.value?.focus());
-  } else {
-    searchQuery.value = '';
-    store.searchRows = [];
-    store.searchSource = 'local';
-  }
-}
-
+/** 提醒气泡（z-popover 50）：任务层打开期间不弹（openPopover 内部直接忽略） */
 function toggleAlert(): void {
-  store.searchOpen = false;
-  householdMenuOpen.value = false;
-  store.alertPopoverOpen = !store.alertPopoverOpen;
+  store.togglePopover('alert');
 }
 
-function pickSearchItem(itemId: string): void {
-  store.locateItemIn3D(itemId);
-  toggleSearch(false);
+/** 空间编辑入口（任务层 spaceEdit）：先收气泡再开层由 store.openTask 保证 */
+function openSpaceEditor(): void {
+  store.openSpaceEditor();
 }
 </script>
 
 <template>
-  <div class="relative z-20 px-4 pt-[max(0.875rem,env(safe-area-inset-top))] md:px-6 md:pt-5 pointer-events-none flex flex-col gap-2.5 w-full">
-    <div class="flex items-center justify-between gap-2 pointer-events-auto">
+  <div
+    data-testid="top-bar"
+    class="relative z-[var(--z-chrome)] px-4 pt-[max(0.875rem,env(safe-area-inset-top))] md:px-6 md:pt-5 pointer-events-auto flex flex-col gap-2.5 w-full"
+    :class="{ 'inert-soft': topBarDegraded }"
+    :aria-hidden="topBarDegraded ? 'true' : undefined"
+  >
+    <div class="flex items-center justify-between gap-2 pointer-events-auto min-w-0">
       <!-- 左侧：品牌重播 + 多屋企切换胶囊 + 返回大视野 -->
       <div class="flex items-center gap-2 min-w-0">
         <button
@@ -142,7 +94,7 @@ function pickSearchItem(itemId: string): void {
             type="button"
             data-testid="household-switcher"
             class="flex items-center gap-1.5 px-2.5 py-2 min-h-[40px] rounded-2xl glass-pill hover:bg-white text-[11px] font-medium text-[#2B2825] transition"
-            @click.stop="householdMenuOpen = !householdMenuOpen"
+            @click.stop="store.togglePopover('householdMenu')"
           >
             <span class="truncate max-w-[72px]">{{ store.activeHousehold.name }}</span>
             <span
@@ -156,9 +108,14 @@ function pickSearchItem(itemId: string): void {
           </button>
 
           <div
-            v-if="householdMenuOpen"
-            class="absolute left-0 top-[calc(100%+8px)] w-52 sheet-card rounded-2xl p-1.5 z-40"
+            v-if="store.householdMenuOpen"
+            data-popover="householdMenu"
+            class="absolute left-0 top-[calc(100%+8px)] w-52 sheet-card rounded-2xl p-1.5 z-[var(--z-popover)]"
           >
+            <p class="px-3 pt-2 pb-1.5 text-[10.5px] text-[#756F67]">
+              当前角色：
+              <span class="font-medium text-[#2B2825]">{{ formatRoleLabel(store.activeHousehold.myRole) }}</span>
+            </p>
             <button
               v-for="hh in store.households"
               :key="hh.householdId"
@@ -172,7 +129,7 @@ function pickSearchItem(itemId: string): void {
               "
               @click="
                 store.switchHousehold(hh.householdId);
-                householdMenuOpen = false;
+                store.closePopover();
               "
             >
               <span>{{ hh.name }}</span>
@@ -224,7 +181,8 @@ function pickSearchItem(itemId: string): void {
         <div
           v-if="store.alertPopoverOpen"
           data-testid="alert-popover"
-          class="absolute right-12 top-[calc(100%+6px)] w-56 sheet-card rounded-2xl p-2.5 z-40"
+          data-popover="alert"
+          class="absolute right-12 top-[calc(100%+6px)] w-56 sheet-card rounded-2xl p-2.5 z-[var(--z-popover)]"
         >
           <div class="flex items-center justify-between px-1.5 pb-2 mb-1.5 border-b border-[#F2EFE8]">
             <span class="text-[11px] font-semibold text-[#2B2825]">空间状态提醒</span>
@@ -271,8 +229,9 @@ function pickSearchItem(itemId: string): void {
               v-if="store.canEditSpace"
               type="button"
               data-testid="space-edit-entry"
+              data-open-task="spaceEdit"
               class="w-full px-2.5 py-2 rounded-xl text-xs text-[#2B2825] hover:bg-[#FBF0EB] transition flex items-center justify-between"
-              @click.stop="store.openSpaceEditor()"
+              @click.stop="openSpaceEditor"
             >
               <span class="flex items-center gap-2">
                 <Pencil class="w-3.5 h-3.5 text-[#D46B43]" />
@@ -295,10 +254,11 @@ function pickSearchItem(itemId: string): void {
         <button
           v-if="!store.searchOpen"
           type="button"
+          data-open-task="search"
           data-testid="search-toggle-btn"
           class="w-11 h-11 flex items-center justify-center shrink-0"
           title="搜索全屋物品"
-          @click.stop="toggleSearch(true)"
+          @click.stop="openSearch"
         >
           <span class="glass-pill hover:bg-white w-9 h-9 rounded-full flex items-center justify-center text-[#2B2825] transition">
             <Search class="w-4 h-4" />
@@ -307,74 +267,5 @@ function pickSearchItem(itemId: string): void {
       </div>
     </div>
 
-    <!-- 折叠搜索栏（未激活默认隐藏） -->
-    <div v-if="store.searchOpen" class="pointer-events-auto relative max-w-md w-full ml-auto">
-      <div class="flex items-center glass-pill rounded-2xl px-3.5 py-2.5 gap-2.5 ring-2 ring-[#D46B43]/30">
-        <Search class="w-4 h-4 text-[#D46B43] shrink-0" />
-        <input
-          ref="searchInputRef"
-          v-model="searchQuery"
-          data-testid="search-input"
-          type="text"
-          placeholder="搜物品或房间，如“感冒药”“护照”“羽绒服”..."
-          class="w-full bg-transparent text-sm text-[#2B2825] placeholder-[#A49E95] focus:outline-none"
-          autocomplete="off"
-          @keydown.esc="toggleSearch(false)"
-        />
-        <button
-          type="button"
-          class="text-[#756F67] hover:text-[#2B2825] p-1 rounded-full hover:bg-[#F3F1EC] transition"
-          title="收起搜索栏"
-          @click="toggleSearch(false)"
-        >
-          <X class="w-4 h-4" />
-        </button>
-      </div>
-
-      <div class="absolute left-0 right-0 top-[calc(100%+8px)] sheet-card rounded-2xl p-2 max-h-64 overflow-y-auto custom-scroll z-40">
-        <div
-          v-if="searchOfflineBadge"
-          data-testid="search-offline-badge"
-          class="mx-1 mb-1 px-2.5 py-1 rounded-xl bg-[#FDF5E6] text-[10.5px] font-semibold text-[#8E5D09] inline-flex items-center gap-1"
-        >
-          <CloudOff class="w-3 h-3" />
-          <span>{{ searchOfflineBadge }}</span>
-        </div>
-        <div v-if="!searchQuery.trim()" class="px-3 pt-1.5 pb-1 text-[10px] font-medium text-[#6E685F]">
-          常找物品（直接输入关键词过滤）
-        </div>
-        <div v-if="matchedItems.length === 0" class="py-4 px-3 text-center">
-          <img
-            :src="illuEmptySearch"
-            alt="没有找到相关物品"
-            class="w-24 h-[72px] mx-auto mb-2 object-contain"
-          />
-          <div class="text-xs font-medium text-[#2B2825]">没有找到“{{ searchQuery }}”</div>
-          <div class="text-[11px] text-[#6E685F] mt-0.5">试试换个关键词，如“药”“护照”“冬被”</div>
-          <button
-            type="button"
-            class="mt-2.5 px-3 py-1 rounded-full bg-[#F3F1EC] hover:bg-[#EAE6DE] text-[11px] font-medium text-[#5E5850] transition"
-            @click="searchQuery = ''"
-          >
-            清空搜索词
-          </button>
-        </div>
-        <div v-else class="flex flex-col gap-1">
-          <button
-            v-for="it in matchedItems"
-            :key="it.id"
-            type="button"
-            class="w-full px-3 py-2 rounded-xl hover:bg-[#FBF0EB]/60 flex items-center justify-between text-left transition"
-            @click.stop="pickSearchItem(it.id)"
-          >
-            <div>
-              <div class="text-xs font-medium text-[#2B2825]">{{ it.name }}</div>
-              <div class="text-[11px] text-[#756F67] mt-0.5">{{ it.locationLabel }}</div>
-            </div>
-            <span class="text-[11px] font-medium text-[#AE4722] shrink-0">放大定位 →</span>
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>

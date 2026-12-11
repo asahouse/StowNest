@@ -51,6 +51,11 @@ jobs:
       - name: Icon key parity guard (frontend ⇄ server whitelist)
         run: pnpm guard:icon-keys
 
+      # issue #41 A7：z-index 只能取 0/10/20/25/30/50/60/80/100，且必须集中成 style.css 的 --z-* token。
+      # 输出先打印「允许集」再逐条打印「文件:行号」，方便直接定位；违规即失败。
+      - name: z-index token guard (issue #41 A7)
+        run: pnpm guard:z-index
+
       - name: Production build & bundle size gate
         run: |
           pnpm build
@@ -65,6 +70,12 @@ jobs:
             echo "Main entry chunk exceeds 220 KiB budget (${SIZE_BYTES} > 225280)" >&2
             exit 1
           fi
+
+      # issue #41 A 组红线 1「探针不进生产包」：对刚构建出来的 dist 逐条 grep
+      # state=offline / __stownet / __STOWNEST_E2E / stownest123 / allowMixedContent，
+      # 以及本次新增的 __stowTest / e2eStateOverrides。任一命中即失败（不靠人记得跑）。
+      - name: Production bundle probe guard (issue #41 A group red line 1)
+        run: pnpm guard:prod-probes
 
       - name: Build mobile web preview Docker image
         uses: docker/build-push-action@v6

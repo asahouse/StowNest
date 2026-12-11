@@ -133,7 +133,7 @@ function selectTab(tab: NavTab | 'add'): void {
 <template>
   <aside
     data-testid="bottom-sheet"
-    class="relative z-30 w-full md:w-[390px] lg:w-[420px] md:h-full bg-white border-t md:border-t-0 md:border-l border-[#E6E1D8] flex flex-col shadow-[0_-8px_30px_rgba(43,40,37,0.06)] md:shadow-none transition-[height] duration-300 ease-out rounded-t-3xl md:rounded-none"
+    class="relative z-[var(--z-sheet)] w-full md:w-[390px] lg:w-[420px] md:h-full bg-white border-t md:border-t-0 md:border-l border-[#E6E1D8] flex flex-col shadow-[0_-8px_30px_rgba(43,40,37,0.06)] md:shadow-none transition-[height] duration-300 ease-out rounded-t-3xl md:rounded-none"
     :class="sheetHeightClass"
   >
     <!-- 移动端三段式拖拽手柄（收起 / 半屏 / 全屏） -->
@@ -162,16 +162,11 @@ function selectTab(tab: NavTab | 'add'): void {
 
     <!-- 主内容滚动区 -->
     <div class="flex-1 overflow-y-auto custom-scroll px-5 pt-3 pb-24">
-      <!-- 会话中途断网/重连横幅（#21）：断流 3s 内出现，恢复后自动消失；写操作期间按只读降级 -->
-      <div
-        v-if="store.connectionBanner"
-        data-testid="offline-banner"
-        :data-state="store.connectionBanner.state"
-        class="mb-3 px-3 py-2 rounded-xl bg-[#FDECE8] border border-[#F3D3CB] flex items-center gap-2 text-xs text-[#8A3A22]"
-      >
-        <CloudOff class="w-3.5 h-3.5 shrink-0" />
-        <span>{{ store.connectionBanner.text }}</span>
-      </div>
+      <!--
+        连接态横幅（#21）已上移到 `<StatusStrip>`（issue #41 A5 / §5.3）：
+        它原先是面板滚动流里的第一行，断网时会与 canvas / 列表在同一屏挤在一起；
+        现在固定在顶栏之下、3D 视口之上的文档流一行，选择器仍是 data-testid="offline-banner"。
+      -->
 
       <!-- 离线预览与 VIEWER 只读横幅 -->
       <div
@@ -530,6 +525,7 @@ function selectTab(tab: NavTab | 'add'): void {
             v-if="!isViewer"
             type="button"
             data-testid="batch-ingest-entry"
+            data-open-task="bulkImport"
             class="ml-auto px-3 py-1 rounded-full bg-[#2B2825] text-white text-[11px] font-semibold min-h-[28px]"
             @click="store.openBatchIngest()"
           >
@@ -644,6 +640,7 @@ function selectTab(tab: NavTab | 'add'): void {
                 v-if="!isViewer"
                 type="button"
                 :data-testid="`item-edit-btn-${it.id}`"
+                data-open-task="itemEdit"
                 class="px-2 py-1 rounded-lg text-[10.5px] font-medium border border-[#E6E1D8] text-[#756F67] hover:border-[#D46B43] hover:text-[#AE4722] transition"
                 @click.stop="store.openItemLifecycle(it.id)"
               >
@@ -760,6 +757,7 @@ function selectTab(tab: NavTab | 'add'): void {
         <button
           type="button"
           data-testid="household-manage-entry"
+          data-open-task="household"
           class="w-full min-h-[44px] mb-5 px-3.5 rounded-2xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-xs font-medium text-[#2B2825] flex items-center justify-between transition"
           @click="store.householdManageOpen = true"
         >
@@ -815,6 +813,7 @@ function selectTab(tab: NavTab | 'add'): void {
       <button
         type="button"
         data-testid="tab-add-btn"
+        data-open-task="scan"
         :disabled="false"
         class="flex items-center justify-center w-12 h-11 rounded-2xl transition"
         :class="

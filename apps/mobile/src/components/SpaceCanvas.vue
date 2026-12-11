@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { RotateCcw, ScanEye } from 'lucide-vue-next';
 import illuWebglFallback from '@/assets/illustrations/illu-webgl-fallback.svg';
 import { SpaceViewportEngine } from '@/engine/SpaceViewportEngine';
@@ -12,6 +12,65 @@ const stageRef = ref<HTMLElement | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const pins = ref<ProjectedPin[]>([]);
 const webglDegraded = ref(false);
+
+// ---------------------------------------------------------------------------
+// 3D 标签与任务层的互斥（issue #41 §4.4 / A4 / A8 / A9）
+// ---------------------------------------------------------------------------
+
+/** 正在编辑的那件家具（由编辑目标的 compartmentId 反查），用于「编辑态 Pin 单例」 */
+const editingFurnitureId = computed<string | null>(() => {
+  if (store.overlayTask !== 'itemEdit' || !store.itemLifecycleTargetId) return null;
+  const item = store.activeItems.find((it) => it.id === store.itemLifecycleTargetId);
+  if (!item) return null;
+  return store.locatePathForCompartment(item.compartmentId)?.furniture.id ?? null;
+});
+
+/**
+ * Pin 层的三种形态（§4.4）：
+ * - `hidden`：搜索/扫描/批量入库/家庭管理，以及面板 expanded → Pin 全隐（opacity:0 不行，要 display:none）
+ * - `editingOnly`：物品编辑卡片 → 只留被编辑那一件
+ * - `all`：常规 / 空间编辑（空间编辑是 .25 低亮不可点，由 pinsDimmed 控制）
+ */
+const pinMode = computed<'all' | 'editingOnly' | 'hidden'>(() => {
+  const task = store.overlayTask;
+  if (task === 'itemEdit') return 'editingOnly';
+  if (task !== 'none' && task !== 'spaceEdit') return 'hidden';
+  if (store.sheetSnap === 'expanded') return 'hidden';
+  return 'all';
+});
+
+const renderedPins = computed<ProjectedPin[]>(() => {
+  if (pinMode.value === 'all') return pins.value;
+  if (pinMode.value === 'hidden') return [];
+  const target = pins.value.find((pin) => pin.furnitureId === editingFurnitureId.value);
+  return target ? [target] : [];
+});
+
+/** 常规态可点；任务层打开（含空间编辑）一律不可点，防误触 */
+const pinsInteractive = computed(() => store.overlayTask === 'none');
+/** 空间编辑例外：保留 Pin 但 .25 低亮（需看到家具名做定位） */
+const pinsDimmed = computed(() => store.overlayTask === 'spaceEdit');
+
+/** 编辑态 Pin：2px 赤陶外描边 + 阴影（§4.4.1，验收看 outline-width ≥ 2） */
+const editingPinStyle = {
+  outline: '2px solid var(--terracotta)',
+  outlineOffset: '1px',
+  boxShadow: '0 4px 12px rgba(43,40,37,.18)'
+} as const;
+
+function pinState(pin: ProjectedPin): 'editing' | 'selected' | 'idle' {
+  if (pin.furnitureId === editingFurnitureId.value) return 'editing';
+  return pin.isSelected ? 'selected' : 'idle';
+}
+
+function shortPinName(name: string): string {
+  return name.length > 6 ? `${name.slice(0, 6)}…` : name;
+}
+
+function onPinClick(pin: ProjectedPin): void {
+  if (!pinsInteractive.value) return;
+  store.focusFurniture(pin.furnitureId);
+}
 
 let engine: SpaceViewportEngine | null = null;
 let resizeObserver: ResizeObserver | null = null;
@@ -136,7 +195,12 @@ function resetCamera(): void {
 </script>
 
 <template>
-  <div ref="stageRef" class="absolute inset-0 z-10">
+  <div
+    ref="stageRef"
+    data-scene-viewport
+    class="z-[var(--z-scene)]"
+    :class="store.connectionBanner ? 'relative flex-1 min-h-0 w-full' : 'absolute inset-0'"
+  >
     <canvas
       ref="canvasRef"
       data-testid="space-canvas"
@@ -146,7 +210,7 @@ function resetCamera(): void {
     <!-- WebGL 上下文异常或恢复期间的温和降级提示 -->
     <div
       v-if="webglDegraded"
-      class="absolute inset-x-4 top-20 md:top-24 mx-auto max-w-sm z-25 pointer-events-auto rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-3.5 flex items-center gap-3"
+      class="absolute inset-x-4 top-20 md:top-24 mx-auto max-w-sm z-[var(--z-hint)] pointer-events-auto rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-3.5 flex items-center gap-3"
     >
       <img
         :src="illuWebglFallback"
@@ -162,17 +226,33 @@ function resetCamera(): void {
     <!-- 复用 Pin 节点，通过 transform 定位避免每帧 innerHTML 重建 -->
     <div class="absolute inset-0 pointer-events-none overflow-hidden">
       <div
-        v-for="pin in pins"
+        v-for="pin in renderedPins"
         :key="pin.furnitureId"
         :data-testid="`pin-${pin.furnitureId}`"
-        class="absolute top-0 left-0 pointer-events-auto cursor-pointer z-15 transition-opacity duration-200"
+        :data-pin="pin.furnitureId"
+        :data-state="pinState(pin)"
+        class="absolute top-0 left-0 cursor-pointer z-[var(--z-pin)] transition-opacity duration-200"
+        :class="pinsInteractive ? 'pointer-events-auto' : 'pointer-events-none'"
         :style="{
-          transform: `translate3d(${pin.x}px, ${pin.y}px, 0) translate(-50%, -100%)`
+          transform: `translate3d(${pin.x}px, ${pin.y}px, 0) translate(-50%, -100%)`,
+          opacity: pinsDimmed ? 0.25 : 1,
+          ...(pin.furnitureId === editingFurnitureId ? editingPinStyle : {})
         }"
-        @click.stop="store.focusFurniture(pin.furnitureId)"
+        @click.stop="onPinClick(pin)"
       >
+        <!-- 编辑态 Pin（§4.4.1）：只显示短名 ≤ 6 字，不显示件数/临期，避免与卡片文字重影 -->
         <div
-          class="px-2.5 py-1 rounded-xl bg-white/95 backdrop-blur border flex items-center gap-1.5 whitespace-nowrap"
+          v-if="pin.furnitureId === editingFurnitureId"
+          class="px-2.5 py-1 rounded-xl bg-white/95 backdrop-blur border border-[#D46B43]/60 shadow-lg flex items-center gap-1.5"
+        >
+          <span class="w-1.5 h-1.5 rounded-full shrink-0 bg-[#D46B43]" />
+          <div class="leading-tight text-[11px] font-semibold text-[#2B2825] max-w-[120px] truncate">
+            {{ shortPinName(pin.shortName) }}
+          </div>
+        </div>
+        <div
+          v-else
+          class="px-2.5 py-1 rounded-xl bg-white/95 backdrop-blur border flex items-center gap-1.5"
           :class="pin.isSelected ? 'border-[#D46B43]/60 shadow-lg' : 'border-[#E6E1D8] shadow-sm'"
         >
           <span
@@ -180,9 +260,9 @@ function resetCamera(): void {
             :class="{ 'amber-pulse': store.lens === 'expiry' && pin.expiringCount > 0 }"
             :style="{ background: pin.dotColor }"
           />
-          <div class="leading-tight">
-            <div class="text-[11px] font-semibold text-[#2B2825]">{{ pin.shortName }}</div>
-            <div class="text-[9.5px] text-[#756F67]">
+          <div class="leading-tight max-w-[120px]">
+            <div class="text-[11px] font-semibold text-[#2B2825] truncate">{{ pin.shortName }}</div>
+            <div class="text-[9.5px] text-[#756F67] truncate">
               {{ pin.itemCount }} 件{{ pin.expiringCount > 0 ? ` · ${pin.expiringCount} 临期` : '' }}
             </div>
           </div>
@@ -199,7 +279,7 @@ function resetCamera(): void {
     </div>
 
     <!-- 右下角轻透视 / 重置视角按钮 -->
-    <div class="absolute right-4 bottom-4 md:right-6 md:bottom-5 z-20 flex items-center gap-2 pointer-events-auto">
+    <div class="absolute right-4 bottom-4 md:right-6 md:bottom-5 z-[var(--z-chrome)] flex items-center gap-2 pointer-events-auto">
       <button
         type="button"
         data-testid="xray-toggle-btn"
