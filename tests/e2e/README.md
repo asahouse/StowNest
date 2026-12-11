@@ -84,8 +84,15 @@ $env:STOWNEST_E2E_API_BASE = "http://127.0.0.1:18080"
     前端标识 : doc-sha256=2e32123eb51b chunk-hash=(dev: 无 hash 文件名) scripts=/@vite/client,/src/main.ts?t=…
     期望     : data.heartbeatMs=25000（契约判别口径见 tests/e2e/README.md「可信后端三判据」…）
   ```
-- **后端完全不可达时只跳过、不算失败**：`e2e-visual-golden`（windows-latest）只起 Vite、没有后端，
-  剧本用 `page.route` / 本地 Mock；契约断言只负责「后端在，但它老了」这一种情况，跳过时打印原因。
+- **后端不可达怎么办 —— 由模式判据决定（item 79，不是由探测结果决定）**：
+  - `E2E_REQUIRE_BACKEND=1`（只在 `.github/workflows/ci-e2e-security.yml` 的 `e2e` job 设置）→ 前端/后端探测失败即 **FAIL**，
+    文案必须带**探测 URL + HTTP 状态码**（或 fetch 异常名）；
+  - **未设**该变量的 job（`e2e-visual-golden`）→ **SKIP**，且打印「**本 job 无后端为设计意图**」，
+    文案里同时写明「这不是静默退化」，避免后来人把 SKIP 当默认。
+  为什么要有这条判据：SKIP 会让两件事**同时静默**——「防退化守卫没生效」与「整套 e2e 跑在一个没起来的后端上」。
+  PR #51 的 golden 日志里 `SKIP 后端不可达（…/api/v1/health：HTTP 502）` 是对的（golden 只要 Vite），
+  但同一行出现在 `e2e` job 里就是事故；所以 `e2e` job 显式声明 `E2E_REQUIRE_BACKEND=1`，SKIP 在那里不再可能。
+  开关值只认 `1/true/yes/on`（真）与 `0/false/no/off/（空）`（假），**写错即 FAIL**（`...=truee` 不会被静默当成 false）。
 - **防退化守卫（硬，issue #43 追加）**：一旦 `/actuator/info` 开始返回 build SHA，探针**必须**真的做双侧 SHA 比对。
   若「后端有 SHA、前端侧却拿不到可比标识」（口令里无 `<meta name="build-sha">`，也没注入 `STOWNEST_E2E_FRONTEND_BUILD_SHA`）
   → 直接起跑失败，文案以「**契约探针退化**」开头。原因：这种形态下探针会悄悄退回更弱的 `connected.heartbeatMs` 判据，

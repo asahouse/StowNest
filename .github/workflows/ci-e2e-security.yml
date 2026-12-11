@@ -134,6 +134,11 @@ jobs:
           STOWNEST_E2E_COMPRESSED_URL: http://127.0.0.1:5174
           STOWNEST_E2E_MOCK_ORIGIN: http://127.0.0.1:8123
           CI: 'true'
+          # item 79 模式判据：本 job 有真实后端（Postgres/Redis/RustFS + Spring Boot），
+          # 因此起跑契约探针的「前端/后端不可达」必须是 FAIL 而不是 SKIP —— SKIP 会同时静默掉
+          # 「防退化守卫没生效」和「整套 e2e 跑在没起来的后端上」。e2e-visual-golden 不设此变量
+          # （那个 job 只起 Vite、没有后端，SKIP 才是设计意图，且会打印明确文案）。
+          E2E_REQUIRE_BACKEND: '1'
         # 显式 Node 入口（不用 npx / PATH shim）：保证 Playwright CLI 从 tests/e2e/node_modules 解析，
         # 与 windows-latest 的 golden job 使用同一种调用方式（全仓只有一种 Playwright 调用方式）。
         run: |
