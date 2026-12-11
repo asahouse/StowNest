@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   AlertCircle,
   Box,
@@ -14,6 +14,70 @@ import { useSpaceStore } from '@/stores/useSpaceStore';
 import { formatRoleLabel, getRoleBadgeClass, type SpaceLens } from '@/types/spatial';
 
 const store = useSpaceStore();
+
+/**
+ * D5：顶栏胶囊 ≤2 + 「更多」。
+ *
+ * 「胶囊」= 带文字的胶囊按钮（品牌 / 屋企切换 / 返回区间大视野）；
+ * 右上角提醒与搜索是 44×44 的圆形图标按钮，**不算胶囊**，也不收进更多面板——
+ * 搜索是高频入口（A 组入口契约要求 `data-open-task="search"` 始终可见可点），
+ * 把它藏进二级菜单会把 09d 的「登后搜索入口可命中」变成假绿。
+ *
+ * 超出 2 个时（目前只有 focused 态的「返回区间大视野」会超），多出来的全进更多面板；
+ * 面板项沿用 44dp 热区，并保持与原入口同一动作。
+ */
+const TOP_CAPSULE_LIMIT = 2;
+type TopCapsuleKey = 'brand' | 'household' | 'return';
+
+/** 当前状态下候选胶囊（顺序即优先级：品牌 → 屋企 → 返回大视野） */
+const capsuleKeys = computed<TopCapsuleKey[]>(() => {
+  const keys: TopCapsuleKey[] = ['brand', 'household'];
+  // 移动端（<sm）原本就不渲染返回胶囊（主入口在面板里）；桌面/平板 focused 态加进来，
+  // 于是出现第 3 个候选 —— 必须溢出到「更多」，否则就破了「胶囊 ≤2」。
+  if (store.focusedMode) keys.push('return');
+  return keys;
+});
+const visibleCapsules = computed(() => capsuleKeys.value.slice(0, TOP_CAPSULE_LIMIT));
+const overflowCapsules = computed(() => capsuleKeys.value.slice(TOP_CAPSULE_LIMIT));
+
+/** 更多面板（本地气泡；不与 store 的 householdMenu / alert 气泡同时存在） */
+const moreOpen = ref(false);
+const moreWrap = ref<HTMLElement | null>(null);
+
+function closeMore(): void {
+  moreOpen.value = false;
+}
+
+function toggleMore(): void {
+  if (store.overlayTask !== 'none') return;
+  moreOpen.value = !moreOpen.value;
+}
+
+function onMoreOutsidePointerDown(event: PointerEvent): void {
+  if (!moreOpen.value) return;
+  const target = event.target as Node | null;
+  if (target && moreWrap.value?.contains(target)) return;
+  closeMore();
+}
+
+function onMoreKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') closeMore();
+}
+
+// A4：任务层打开期间任何气泡都不弹；已有气泡同帧收起
+watch(
+  () => store.overlayTask,
+  (task) => {
+    if (task !== 'none') closeMore();
+  }
+);
+// 家庭菜单 / 提醒气泡是 store 级唯一气泡（overlayPopover），更多面板要让位
+watch(
+  () => store.overlayPopover,
+  (popover) => {
+    if (popover !== 'none') closeMore();
+  }
+);
 
 /**
  * 顶栏降级（issue #41 A2/§3.3）：任一任务层打开 → 整棵顶栏 `opacity .45 + pointer-events:none`。
@@ -85,12 +149,16 @@ onMounted(() => {
     }
   }
   window.addEventListener('resize', scheduleBrandDecision);
+  document.addEventListener('pointerdown', onMoreOutsidePointerDown, true);
+  window.addEventListener('keydown', onMoreKeydown);
 });
 
 onBeforeUnmount(() => {
   brandObserver?.disconnect();
   brandObserver = null;
   window.removeEventListener('resize', scheduleBrandDecision);
+  document.removeEventListener('pointerdown', onMoreOutsidePointerDown, true);
+  window.removeEventListener('keydown', onMoreKeydown);
   if (brandFrame) cancelAnimationFrame(brandFrame);
 });
 
@@ -140,7 +208,14 @@ function prewarmSearchPanel(): void {
 
 /** 提醒气泡（z-popover 50）：任务层打开期间不弹（openPopover 内部直接忽略） */
 function toggleAlert(): void {
+  closeMore();
   store.togglePopover('alert');
+}
+
+/** 屋企切换胶囊：本地「更多」气泡必须先让位（全局同时只允许一个气泡） */
+function toggleHouseholdMenu(): void {
+  closeMore();
+  store.togglePopover('householdMenu');
 }
 
 /** 空间编辑入口（任务层 spaceEdit）：先收气泡再开层由 store.openTask 保证 */
@@ -170,6 +245,7 @@ function openSpaceEditor(): void {
         <button
           type="button"
           data-testid="replay-splash-btn"
+          data-top-capsule="brand"
           aria-label="屋企 3D 收纳（重播启动页）"
           class="flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-2xl glass-pill hover:bg-white transition shrink-0"
           title="重播启动页"
@@ -189,11 +265,15 @@ function openSpaceEditor(): void {
           <button
             type="button"
             data-testid="household-switcher"
+            data-top-capsule="household"
             class="flex items-center gap-1.5 px-2.5 py-2 min-h-[44px] rounded-2xl glass-pill hover:bg-white text-caption font-medium text-[#2B2825] transition"
             :aria-label="`切换屋企：${store.activeHousehold.name}，当前角色${formatRoleLabel(store.activeHousehold.myRole)}`"
-            @click.stop="store.togglePopover('householdMenu')"
+            :title="store.activeHousehold.name"
+            @click.stop="toggleHouseholdMenu"
           >
-            <span class="truncate max-w-[72px] min-[400px]:max-w-[120px]">{{ store.activeHousehold.name }}</span>
+            <!-- D6：长屋企名只省略不撑宽，完整名字的可展开入口 = 本胶囊菜单首行的全名行
+                 （`household-menu-current-name`），因此省略号不会吞掉「看全名」的能力。 -->
+            <span data-household-name class="truncate max-w-[72px] min-[400px]:max-w-[120px]">{{ store.activeHousehold.name }}</span>
             <!-- R1：w < 400 角色徽章移入菜单，只保留「一次点击可达」的菜单首行 -->
             <span
               data-testid="household-role-badge"
@@ -214,6 +294,12 @@ function openSpaceEditor(): void {
             <p data-testid="household-menu-role" class="px-3 pt-2 pb-1.5 text-micro text-[#756F67]">
               当前角色：
               <span class="font-medium text-[#2B2825]">{{ formatRoleLabel(store.activeHousehold.myRole) }}</span>
+            </p>
+            <p
+              data-testid="household-menu-current-name"
+              class="px-3 pb-1.5 text-caption font-medium text-[#2B2825] break-words"
+            >
+              {{ store.activeHousehold.name }}
             </p>
             <button
               v-for="hh in store.households"
@@ -242,15 +328,45 @@ function openSpaceEditor(): void {
           </div>
         </div>
 
-        <button
-          v-if="store.focusedMode"
-          type="button"
-          class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-2xl bg-[#2B2825] hover:bg-[#D46B43] text-white text-caption font-medium shadow-lg transition shrink-0"
-          @click="store.returnToRoomOverview"
-        >
-          <Maximize2 class="w-3.5 h-3.5" />
-          <span>返回区间大视野</span>
-        </button>
+        <!-- D5：第 3 个起的胶囊全部收进「更多」（≥sm 的「返回区间大视野」）；
+             移动端本来就不渲染该胶囊（主入口在面板里），所以那里不会出现「更多」。 -->
+        <div v-if="overflowCapsules.length > 0" ref="moreWrap" class="relative shrink-0 hidden sm:block">
+          <button
+            type="button"
+            data-testid="top-more-btn"
+            data-top-capsule-overflow
+            :data-top-capsule-overflow-count="overflowCapsules.length"
+            :aria-expanded="moreOpen ? 'true' : 'false'"
+            aria-haspopup="menu"
+            class="flex items-center gap-1 px-2.5 py-2 min-h-[44px] rounded-2xl glass-pill hover:bg-white text-caption font-medium text-[#2B2825] transition"
+            @click.stop="toggleMore"
+          >
+            <span>更多</span>
+            <ChevronDown class="w-3 h-3 text-[#756F67]" :class="{ 'rotate-180': moreOpen }" />
+          </button>
+          <div
+            v-if="moreOpen"
+            data-testid="top-more-panel"
+            data-popover="topMore"
+            role="menu"
+            class="absolute left-0 top-[calc(100%+8px)] w-52 sheet-card rounded-2xl p-1.5 z-[var(--z-popover)]"
+          >
+            <button
+              v-if="overflowCapsules.includes('return')"
+              type="button"
+              data-testid="top-more-item-return"
+              role="menuitem"
+              class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-left text-caption text-[#2B2825] hover:bg-[#FAF8F4] flex items-center gap-2 transition"
+              @click.stop="
+                closeMore();
+                store.returnToRoomOverview();
+              "
+            >
+              <Maximize2 class="w-3.5 h-3.5 text-[#756F67] shrink-0" />
+              <span>返回区间大视野</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- 右侧：极简叹号提醒（含空间滤镜与操作提示） + 折叠搜索图标（44×44 dp 触摸热区） -->

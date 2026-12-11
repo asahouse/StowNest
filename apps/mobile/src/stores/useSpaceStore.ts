@@ -123,6 +123,19 @@ export type TaskLayer =
 /** 锚定气泡：全局最多一个，任务层打开期间一律不弹（§3.2） */
 export type OverlayPopover = 'none' | 'householdMenu' | 'alert';
 
+/**
+ * 状态条一行的唯一形状（D7）：`id` 决定去重与优先级，`state` 给断言用，`text` 是用户看到的文案。
+ * 用 `id` 而不是文案做键：文案会改，去重口径不能跟着改。
+ */
+export interface StatusRow {
+  id: 'connection' | 'viewer' | 'preview';
+  state: 'offline' | 'reconnecting' | 'viewer' | 'preview';
+  text: string;
+}
+
+/** 同屏状态条上限（D7：≤2）。优先级 connection > viewer > preview，超出截断。 */
+export const STATUS_ROW_LIMIT = 2;
+
 export const useSpaceStore = defineStore('space', () => {
   const households = ref<HouseholdSnapshot[]>(structuredClone(MOCK_HOUSEHOLDS));
   const activeHouseholdId = ref<number>(1001);
@@ -445,6 +458,38 @@ export const useSpaceStore = defineStore('space', () => {
   const isNetworkReadOnly = computed<boolean>(
     () => backendMode.value === 'offline' || backendMode.value === 'reconnecting'
   );
+
+  /**
+   * 状态条的行模型（issue #41 §5.2 / §5.3 · D7）。
+   *
+   * 三条状态从三处收口到**一个**来源：
+   *  1. `connection`：断网 / 重连中（原来只有它在 StatusStrip，选择器 `data-testid="offline-banner"` 保持不变）；
+   *  2. `viewer`：访客只读身份（原先在 BottomSheetPanel 滚动流第一行）；
+   *  3. `preview`：离线预览（演示模式，本地数据；原先也在面板滚动流里）。
+   *
+   * 「同屏状态条 ≤2」由这里**在数据层**保证：优先级 connection > viewer > preview，
+   * 超出直接截断——不靠 UI 各自决定显隐（那种做法一旦再多一条横幅就会破线）。
+   * 去重也在这里：`connection` 只在非 mock 的 offline/reconnecting 出现，`preview` 只在 mock，
+   * 两者天然互斥；`viewer` 与任一条都可共存（角色与网络是两个维度），但最多占第 2 行。
+   */
+  const statusRows = computed<StatusRow[]>(() => {
+    const rows: StatusRow[] = [];
+    const banner = connectionBanner.value;
+    if (banner) {
+      rows.push({ id: 'connection', state: banner.state, text: banner.text });
+    }
+    if (activeHousehold.value.myRole === 'VIEWER') {
+      rows.push({
+        id: 'viewer',
+        state: 'viewer',
+        text: '访客 · 只读身份：仅支持查看空间与搜物，无权拿取或修改'
+      });
+    }
+    if (backendMode.value === 'mock') {
+      rows.push({ id: 'preview', state: 'preview', text: '当前为离线预览 · 变更将在联网后同步' });
+    }
+    return rows.slice(0, STATUS_ROW_LIMIT);
+  });
 
   /** 空间编辑权限（PKG-03）：访客只读，其余角色可编辑；编辑入口按此隐藏/禁用。 */
   const canEditSpace = computed<boolean>(() => activeHousehold.value.myRole !== 'VIEWER');
@@ -2116,6 +2161,7 @@ export const useSpaceStore = defineStore('space', () => {
     focusedMode,
     backendMode,
     connectionBanner,
+    statusRows,
     isNetworkReadOnly,
     authState,
     bootstrapError,
