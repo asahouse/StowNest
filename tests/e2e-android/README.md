@@ -54,6 +54,17 @@ resource 'http://10.0.2.2:8080/api/v1/health'. This request has been blocked.
 > `capacitor.config.ts` 的 `androidScheme`、`network_security_config`（debug-overrides）
 > 或后端 TLS 三者里选一个正式方案（见报告 §6 遗留）。
 
+> **issue #22 已落地（2026-12-10）**：debug 包现在放行混合内容（`android.allowMixedContent` 仅在 debug 构建为
+> `true`，release 恒 `false`），因此 debug 包可以**直连** `http://10.0.2.2:8080`，不必再架 8443 反代：
+>
+> ```powershell
+> $env:STOWNEST_DEVICE_API_BASE = "http://10.0.2.2:8080/api/v1"   # fixtures.ensureApiProxy() 会自动跳过反代
+> pnpm test:link
+> ```
+>
+> 反代仅剩 A8 断网注入（`specs/07-offline-a8.spec.ts`）还在用；release 侧对 http 仍然是拦的（`blockedReason=mixed-content`）。
+> 报告：`docs/qa/12-issue22-debug-mixed-content.md`。
+
 ---
 
 ## 2. 前置条件

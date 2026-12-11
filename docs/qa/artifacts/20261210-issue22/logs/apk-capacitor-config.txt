@@ -1,0 +1,38 @@
+### debug APK assets/capacitor.config.json
+{
+	"appId": "com.stownest.app",
+	"appName": "屋企 3D",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"allowMixedContent": true
+	},
+	"plugins": {
+		"LocalNotifications": {
+			"smallIcon": "ic_stat_stownest",
+			"iconColor": "#D46B43"
+		}
+	}
+}
+
+### release APK assets/capacitor.config.json
+{
+	"appId": "com.stownest.app",
+	"appName": "屋企 3D",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"allowMixedContent": false
+	},
+	"plugins": {
+		"LocalNotifications": {
+			"smallIcon": "ic_stat_stownest",
+			"iconColor": "#D46B43"
+		}
+	}
+}
+

@@ -8,13 +8,18 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { EVIDENCE_DIR, REPO_ROOT } from './env';
+import { DEVICE_API_BASE, EVIDENCE_DIR, REPO_ROOT } from './env';
 
 const PROXY_SCRIPT = join(REPO_ROOT, 'tests', 'e2e-android', 'tools', 'https-api-proxy.mjs');
 const P12 = process.env.STOWNEST_TLS_P12 ?? join(REPO_ROOT, '.qa-tmp', 'stownest-tls.p12');
 const PORT = Number(process.env.STOWNEST_PROXY_PORT ?? 8443);
 
 let child: ChildProcess | null = null;
+
+/** 设备侧 API base 是否指向本反代（https://<host>:8443）；直连明文后端时为 false。 */
+export function needsApiProxy(base = DEVICE_API_BASE): boolean {
+  return base.includes(`:${PORT}/`);
+}
 
 function log(line: string): void {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
@@ -48,8 +53,18 @@ export function killApiProxy(): void {
   log('killed');
 }
 
-/** 确保反代在线（幂等）；起不来就抛错，避免所有用例都表现为「后端不可达」的假失败。 */
+/**
+ * 确保反代在线（幂等）；起不来就抛错，避免所有用例都表现为「后端不可达」的假失败。
+ *
+ * issue #22 之后 debug 包已放行混合内容，端侧可以直连 `http://10.0.2.2:8080`：
+ * 当 `STOWNEST_DEVICE_API_BASE` 不再指向本反代端口时（例如直连 8080），这里自动跳过，
+ * 层 2 就不必再架 8443 自签 TLS 装置。
+ */
 export async function ensureApiProxy(): Promise<void> {
+  if (!needsApiProxy()) {
+    log(`skipped: DEVICE_API_BASE=${DEVICE_API_BASE} 不指向 8443 反代（debug 直连明文后端）`);
+    return;
+  }
   if (isApiProxyAlive()) return;
   startApiProxy();
   for (let i = 0; i < 20; i += 1) {

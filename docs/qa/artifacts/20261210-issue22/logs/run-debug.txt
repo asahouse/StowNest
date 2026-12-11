@@ -1,0 +1,34 @@
+[cdp] target title="屋企 3D 收纳 — 日式极简暖木空间" url=https://localhost/
+[shell] href=https://localhost/
+[shell] origin=https://localhost
+[shell] title=屋企 3D 收纳 — 日式极简暖木空间
+[shell] capacitor.platform=android isNative=true
+[shell] ua=Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36
+[mixed-content] device fetch http://10.0.2.2:8080/api/v1/health -> 200 (12ms)
+[mixed-content] body={"code":"OK","message":"success","data":{"status":"UP","service":"stownest-api"},"timestamp":"2026-12-11T00:41:30.302795800Z"}
+[shot] 01-auth-panel.png
+[chain] tap coords dpr=2.625 account=(572,1092) password=(525,1298) submit=(541,1455)
+[chain] 重测密码框坐标 (525,887)
+[shot] 02-login-filled.png
+[chain] 真机输入回读 account="qa2249242" passwordLen=18
+[chain] 重测登录按钮坐标 (541,1045)
+[chain] login ok=true authError="" householdSwitcher=true
+[shot] 03-after-login.png
+[chain] tokenPresent=true prefix=81d54fd1
+[chain] GET /auth/me -> 200
+[chain] householdId=1235 snapshotStatus=200
+[chain] me.preview={"code":"OK","message":"success","data":{"token":"81d54fd1-94d0-4101-b8d4-b0525fb40e82","userId":139,"username":"qa2249242","nickname":"QA-22","avatarBg":"#D46B43","deviceType":"WEB","defaultHouseholdId":1235,"households":[{"householdId":12
+[chain] snapshot.preview={"code":"OK","message":"success","data":{"householdId":1235,"name":"QA-22的屋企","myRole":"OWNER","snapshotVersion":1,"members":[{"userId":139,"name":"QA-22","initials":"Q","avatarBg":"#D46B43","role":"OWNER"}],"rooms":[{"id":"452","name":"主卧" rooms=1
+[console] 捕获 11 行：mixed content 警告/提示 8 行，其中「被拦」 0 行
+[console] [log:warning] Mixed Content: The page at 'https://localhost/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8080/api/v1/health'. This content should also be served over HTTPS.
+[console] [log:warning] Mixed Content: The page at 'https://localhost/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8080/api/v1/health'. This content should also be served over HTTPS.
+[console] [log:warning] Mixed Content: The page at 'https://localhost/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8080/api/v1/auth/login'. This content should also be served over HTTPS.
+[console] [log:warning] Mixed Content: The page at 'https://localhost/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8080/api/v1/households/1235/snapshot'. This content should also be served over HTTPS.
+[console] [log:warning] Mixed Content: The page at 'https://localhost/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8080/api/v1/households/1235/events'. This content should also be served over HTTPS.
+[console] [log:warning] Mixed Content: The page at 'https://localhost/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8080/api/v1/telemetry/frontend'. This content should also be served over HTTPS.
+[console] [log:warning] Mixed Content: The page at 'https://localhost/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8080/api/v1/auth/me'. This content should also be served over HTTPS.
+[console] [log:warning] Mixed Content: The page at 'https://localhost/' was loaded over HTTPS, but requested an insecure resource 'http://10.0.2.2:8080/api/v1/households/1235/snapshot'. This content should also be served over HTTPS.
+[console] [log:error] Failed to load resource: the server responded with a status of 404 (Not Found)
+[console] [console:info] [sse] open householdId=1235 status=200 attempt=0
+[console] [console:info] [sse] config heartbeat=unknown watchdog=45000ms householdId=1235
+[network] loadingFailed=0
