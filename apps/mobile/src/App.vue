@@ -9,7 +9,6 @@ import SearchPanel from '@/components/SearchPanel.vue';
 import RoomScrubber from '@/components/RoomScrubber.vue';
 import SpaceCanvas from '@/components/SpaceCanvas.vue';
 import BottomSheetPanel from '@/components/BottomSheetPanel.vue';
-import PhotoScanModal from '@/components/PhotoScanModal.vue';
 // C 组主包拆分（docs/eng/bundle-split-plan-2026-12-11.md §2.1）：房间/家具/抽屉编辑器
 // 只在顶栏「编辑空间」里按需打开，静态 import 时它独占 20 kB 常驻主 chunk。
 // 与 ItemLifecycleSheet/BatchIngestSheet 同一写法，首次打开才拉 chunk。
@@ -17,6 +16,9 @@ const SpaceEditSheet = defineAsyncComponent(() => import('@/components/SpaceEdit
 // C 组主包拆分 §2.2：家庭管理面板是低频入口（顶栏菜单 → 家庭），邀请/推送逻辑在 store 里，
 // 不在组件内，拆成异步 chunk 不影响推送处理。
 const HouseholdManageSheet = defineAsyncComponent(() => import('@/components/HouseholdManageSheet.vue'));
+// C 组主包拆分 §2.4：AI 拍照入库面板（相机拍/相册选/扫描结果）同样只在用户主动打开时用，
+// 组件内探针逻辑有 DEV 守卫，动态化不改变产物内容（guard:prod-probes 仍 0 命中）。
+const PhotoScanModal = defineAsyncComponent(() => import('@/components/PhotoScanModal.vue'));
 // P0-3 PKG-04：物品编辑/移动/删除与批量入库面板只在「全屋物品清单」里按需打开，
 // 用异步组件拆到独立 chunk——主入口 chunk 有 220 KiB 预算门禁（CI），
 // 两条低频面板不该把首屏包体顶过门线。
