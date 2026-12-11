@@ -1,0 +1,51 @@
+# 体积口径（item 79：本次 0 变化，仍给两次独立测量的命令与输出）
+
+- 采集：2026-12-11 本机 Windows / Node v24.12.0 / pnpm 11.28.5 / vite(rolldown)
+- 基线：`d89f64a`（origin/master，PR #51 合入后）在独立 git worktree `/tmp/baseline-d89f64a` 里 `pnpm --dir apps/mobile install --frozen-lockfile && rm -rf dist && pnpm build`
+- 本分支：`1f6de0f`（HEAD）在主工作区同样 `rm -rf dist && pnpm build`
+
+## 测量命令（两次完全相同，只换工作区）
+
+```bash
+MAIN=$(ls -1 dist/assets/index-*.js | head -n 1); wc -c "$MAIN"
+grep -oE '(src|href)="/assets/[^"]+\.js"' dist/index.html | sed -E 's/.*="([^"]+)"/\1/' | sort -u > /tmp/eager.txt
+total=0; while read -r f; do sz=$(wc -c < "dist$f"); echo "  $sz  $f"; total=$((total+sz)); done < /tmp/eager.txt; echo "EAGER_TOTAL=$total FILES=$(wc -l < /tmp/eager.txt)"
+```
+
+## 基线 d89f64a
+
+```
+MAIN_JS=dist/assets/index-DszElM_V.js
+160016 dist/assets/index-DszElM_V.js
+  160016  /assets/index-DszElM_V.js
+  13859  /assets/spatial-DgTtkq1D.js
+  11122  /assets/vendor-icons-DusA3OI0.js
+  35285  /assets/vendor-telemetry-DVD84GLT.js
+  536813  /assets/vendor-three-D_JvbaZ4.js
+  77892  /assets/vendor-vue-Bppl-7xw.js
+EAGER_TOTAL=834987 FILES=6
+```
+
+## 本分支 1f6de0f
+
+```
+MAIN_JS=dist/assets/index-DszElM_V.js
+160016 dist/assets/index-DszElM_V.js
+  160016  /assets/index-DszElM_V.js
+  13859  /assets/spatial-DgTtkq1D.js
+  11122  /assets/vendor-icons-DusA3OI0.js
+  35285  /assets/vendor-telemetry-DVD84GLT.js
+  536813  /assets/vendor-three-D_JvbaZ4.js
+  77892  /assets/vendor-vue-Bppl-7xw.js
+EAGER_TOTAL=834987 FILES=6
+```
+
+## 结论（新旧并列）
+
+| 口径 | 基线 d89f64a | 本分支 1f6de0f | 变化 |
+| --- | ---: | ---: | ---: |
+| 主 chunk（`dist/assets/index-*.js`，门禁 225280 B） | 160016 B | 160016 B | **0 B**（余量 65264 B 不变） |
+| 首屏 eager 闭包（index.html 的 1 script + 5 modulepreload） | 834987 B / 6 文件 | 834987 B / 6 文件 | **0 B** |
+
+- 两次构建的 chunk 文件名完全相同（`index-DszElM_V.js` 等 6 个），哈希一致即为 0 变化的直接证据。
+- 结构原因：本 PR 只改 `tests/e2e/**` 与 `.github/workflows/ci-e2e-security.yml`，`git diff --stat d89f64a..HEAD -- apps/` 为空。

@@ -23,12 +23,46 @@ import { createHash } from 'node:crypto';
  *
  * 约定：
  * - 本文件只属于 `tests/` 侧，**不得**被 `apps/**` 引用（探针关键字在 `dist` 里必须 0 命中）；
- * - 后端完全不可达时**跳过**（不是失败）：`e2e-visual-golden` 等 job 只需要 Vite、没有后端，
- *   那些剧本自己会用 `page.route` 拦截或本地 Mock。契约断言只负责「后端在，但它老了」这一种情况。
+ * - 后端完全不可达时怎么办，**由模式判据决定**（item 79，见下）：
+ *   · `E2E_REQUIRE_BACKEND=1` 的 job（`.github/workflows/ci-e2e-security.yml` 的 `e2e`）→ **FAIL**；
+ *   · 未设该变量的 job（`e2e-visual-golden`）→ **SKIP**，且必须打印「本 job 无后端为设计意图」。
+ *   为什么必须有模式判据：SKIP 会让两件事**同时静默**——「防退化守卫没生效」和「整套 e2e 跑在一个
+ *   没起来的后端上」。PR #51 的 golden 日志里就出现过 `SKIP 后端不可达（…/api/v1/health：HTTP 502）`，
+ *   它是对的（golden 只要 Vite），但同一行文案在 e2e job 里出现就是事故。所以「能不能 SKIP」不再
+ *   取决于探测结果，而取决于 job 自己声明的模式。
  */
 
 /** 服务端心跳默认值（`application.yml` 的 `stownest.sse.heartbeat-ms: ${STOWNEST_SSE_HEARTBEAT_MS:25000}`） */
 export const EXPECTED_HEARTBEAT_MS = 25_000;
+
+/**
+ * 模式判据开关（item 79）：**只有真的有后端的 job（e2e）设它**，值必须是真值 `1`。
+ * 未设 = 「本 job 无后端为设计意图」（golden），后端不可达才允许 SKIP。
+ */
+export const REQUIRE_BACKEND_ENV = 'E2E_REQUIRE_BACKEND';
+
+const REQUIRE_BACKEND_TRUE = new Set(['1', 'true', 'yes', 'on']);
+const REQUIRE_BACKEND_FALSE = new Set(['0', 'false', 'no', 'off', '']);
+
+/**
+ * 解析模式判据。
+ *
+ * **无法识别的值直接起跑失败**（不是默默当成「不要求后端」）：`E2E_REQUIRE_BACKEND=truee` 这类笔误若
+ * 被静默解释成 false，本 job 就悄悄退回收「后端不可达就 SKIP」——那正是 item 79 要治的病，
+ * 与「防退化守卫」同一个判据哲学：宁可红一次，不要静默降级。
+ */
+function parseRequireBackend(raw: string | undefined): boolean {
+  if (raw === undefined) return false;
+  const value = raw.trim().toLowerCase();
+  if (REQUIRE_BACKEND_TRUE.has(value)) return true;
+  if (REQUIRE_BACKEND_FALSE.has(value)) return false;
+  throw contractError(
+    `模式判据写错：${REQUIRE_BACKEND_ENV}=${JSON.stringify(raw)} 不是可识别的开关值`,
+    `允许值   : 真 → 1 / true / yes / on；假 → 0 / false / no / off / （空）；不设 = 本 job 无后端（golden 形态）`,
+    `为什么红 : 认不出来的值若被当成「不要求后端」，本 job 会悄悄退回「后端不可达就 SKIP」，` +
+      `与 item 79 要治的静默退化是同一个病，因此这里直接起跑失败`
+  );
+}
 
 /** 契约探针用的登录账号（与既有全栈剧本一致：`demo / stownest123`，屋企 1001） */
 const PROBE_CREDENTIALS = { username: 'demo', password: 'stownest123', deviceType: 'WEB' } as const;
@@ -46,6 +80,12 @@ export type BackendContractOptions = {
   apiBase?: string;
   /** 期望心跳（默认 25000；`STOWNEST_E2E_EXPECT_HEARTBEAT_MS` 可覆盖） */
   expectedHeartbeatMs?: number;
+  /**
+   * 模式判据（item 79）：true = 本 job 必须有后端，前端/后端探测失败即 **FAIL**；
+   * false/未给 = 本 job 无后端为设计意图（golden），不可达时 **SKIP** 并打印明确文案。
+   * 生产路径由 `resolveBackendContractOptions()` 从 `E2E_REQUIRE_BACKEND` 解析。
+   */
+  requireBackend?: boolean;
   log?: (line: string) => void;
 };
 
@@ -376,22 +416,39 @@ function dedupe(values: string[]): string[] {
 
 /**
  * 起跑断言本体：任一不满足直接 **抛错**（Playwright 在 globalSetup 阶段就中止整轮，
- * 不会出现「跑到一半才红」）。后端完全不可达时只打印跳过原因并返回。
+ * 不会出现「跑到一半才红」）。后端完全不可达时的行为由模式判据决定（item 79）：
+ * `E2E_REQUIRE_BACKEND=1`（e2e job）→ 抛错 FAIL；未设（golden job）→ 打印 SKIP + 设计意图文案后返回。
  */
 export async function assertBackendContract(options: BackendContractOptions): Promise<void> {
   const log = options.log ?? ((line: string) => console.log(line));
   const baseURL = options.baseURL.replace(/\/$/, '');
   const expectedHeartbeatMs = options.expectedHeartbeatMs ?? EXPECTED_HEARTBEAT_MS;
   const probeBases = dedupe([baseURL, options.apiBase?.replace(/\/$/, '') ?? '']);
+  const requireBackend = options.requireBackend ?? false;
 
   log('[backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）');
+  log(
+    requireBackend
+      ? `[backend-contract] 模式判据：${REQUIRE_BACKEND_ENV}=1 → 本 job 必须有后端，探测失败即 **FAIL**（不允许 SKIP）`
+      : `[backend-contract] 模式判据：${REQUIRE_BACKEND_ENV} 未设 → 本 job 无后端为设计意图（golden），后端不可达时 SKIP`
+  );
 
   // ---------- 1. 前端产物标识 ----------
   const frontDoc = await fetchText(`${baseURL}/`);
   if (!frontDoc.ok || frontDoc.status !== 200) {
+    const frontProbe = frontDoc.ok ? `HTTP ${frontDoc.status}` : frontDoc.error;
+    if (requireBackend) {
+      throw contractError(
+        `前端不可达：${REQUIRE_BACKEND_ENV}=1 的 job 必须有前端，探测失败即 FAIL（不是 SKIP）`,
+        `探测 URL : ${baseURL}/`,
+        `探测结果 : ${frontProbe}`,
+        `处置     : 启动前端 dev server（e2e job 的「Install mobile & E2E dependencies and start Vite dev servers」步骤）`
+      );
+    }
     log(
-      `[backend-contract] SKIP 前端不可达（${baseURL}：${frontDoc.ok ? `HTTP ${frontDoc.status}` : frontDoc.error}）` +
-        '，无从比对前后端标识；依赖真实后端的剧本会自行 skip，Golden 剧本用 page.route/Mock'
+      `[backend-contract] SKIP 前端不可达（${baseURL}/：${frontProbe}）—— 本 job 无后端为设计意图` +
+        `（${REQUIRE_BACKEND_ENV} 未设：Golden 剧本用 page.route/Mock，不需要真实后端或契约比对）；` +
+        `注意这不是「探测失败被静默吞掉」：真有后端的 e2e job 设了 ${REQUIRE_BACKEND_ENV}=1，那里探测失败是 FAIL`
     );
     return;
   }
@@ -399,13 +456,29 @@ export async function assertBackendContract(options: BackendContractOptions): Pr
   const consume = await detectFrontendConsumesHeartbeat(frontend, baseURL);
   frontend.consumesHeartbeat = consume.verified;
 
-  // ---------- 2. 后端可达性（不可达 = 跳过，不是失败） ----------
-  const health = await fetchText(`${baseURL}/api/v1/health`);
+  // ---------- 2. 后端可达性（判定口径由模式判据决定，item 79） ----------
+  const healthUrl = `${baseURL}/api/v1/health`;
+  const health = await fetchText(healthUrl);
   if (!health.ok || health.status !== 200) {
+    const healthProbe = health.ok
+      ? `HTTP ${health.status}`
+      : `${health.error}（连接错误类型 = fetch 抛出的异常名，如上例的 TypeError / TimeoutError）`;
+    if (requireBackend) {
+      // 这里必须 FAIL：FAIL 才能同时暴露「防退化守卫没生效」与「整套 e2e 跑在没起来的后台上」。
+      throw contractError(
+        `后端不可达：${REQUIRE_BACKEND_ENV}=1 的 job（e2e）必须有后端，探测失败即 FAIL（不是 SKIP）`,
+        `探测 URL : ${healthUrl}`,
+        `探测结果 : ${healthProbe}`,
+        `模式判据 : ${REQUIRE_BACKEND_ENV}=1（.github/workflows/ci-e2e-security.yml 的 e2e job 设置；e2e-visual-golden 不设）`,
+        `为什么红 : SKIP 会同时静默两件事——「防退化守卫没生效」和「整套 e2e 跑在一个没起来的后端上」，` +
+          `PR #51 的 golden 日志里那句 \`SKIP 后端不可达（…/api/v1/health：HTTP 502）\` 在 e2e job 里出现就是事故`,
+        `处置     : 起后端（tests/e2e/README.md「可信后端三判据」），或确认该 job 本就不该有后端后**显式**移除 ${REQUIRE_BACKEND_ENV}`
+      );
+    }
     log(
-      `[backend-contract] SKIP 后端不可达（${baseURL}/api/v1/health：${
-        health.ok ? `HTTP ${health.status}` : health.error
-      }）→ 只跑前端/Mock 剧本的环境（如 e2e-visual-golden）不受影响；需要真实后端时会由剧本自身 skip/失败`
+      `[backend-contract] SKIP 后端不可达（${healthUrl}：${healthProbe}）—— 本 job 无后端为设计意图` +
+        `（${REQUIRE_BACKEND_ENV} 未设：e2e-visual-golden（windows-latest）只起 Vite、剧本用 page.route / 本地 Mock）；` +
+        `这不是静默退化：真有后端的 e2e job 设了 ${REQUIRE_BACKEND_ENV}=1，那条路径后端不可达即 FAIL`
     );
     return;
   }
@@ -531,6 +604,8 @@ export function resolveBackendContractOptions(env: NodeJS.ProcessEnv = process.e
   return {
     baseURL: (env.STOWNEST_E2E_URL ?? 'http://localhost:5173').replace(/\/$/, ''),
     apiBase: env.STOWNEST_E2E_API_BASE?.trim() || undefined,
-    expectedHeartbeatMs: Number.isFinite(expected) && expected > 0 ? expected : EXPECTED_HEARTBEAT_MS
+    expectedHeartbeatMs: Number.isFinite(expected) && expected > 0 ? expected : EXPECTED_HEARTBEAT_MS,
+    // 模式判据（item 79）：`E2E_REQUIRE_BACKEND=1` → 探测失败即 FAIL；未设 → golden 允许 SKIP。
+    requireBackend: parseRequireBackend(env[REQUIRE_BACKEND_ENV])
   };
 }

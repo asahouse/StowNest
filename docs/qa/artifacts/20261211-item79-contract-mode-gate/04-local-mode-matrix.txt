@@ -1,0 +1,33 @@
+# 本地模式判据矩阵（桩服务 + 真实探针 support/backend-contract.ts，不依赖真实后端；仅作回归速查，不算 CI 证据）
+# 桩：/ 返回 dev 形态口令（/@vite/client + /src/main.ts + apiClient.ts 含 heartbeatMs），/api/v1/health → HTTP 502
+# 命令：node /tmp/probe-mode-check.mjs（脚本内容见本目录 04 内嵌说明：import tests/e2e/support/backend-contract.ts 直接跑 assertBackendContract）
+
+### stub http://127.0.0.1:44762 
+
+===== A) requireBackend=true（e2e 模式）+ 后端 502
+[backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）
+[backend-contract] 模式判据：E2E_REQUIRE_BACKEND=1 → 本 job 必须有后端，探测失败即 **FAIL**（不允许 SKIP）
+[backend-contract] FAIL 后端不可达：E2E_REQUIRE_BACKEND=1 的 job（e2e）必须有后端，探测失败即 FAIL（不是 SKIP）
+  探测 URL : http://127.0.0.1:44762/api/v1/health
+  探测结果 : HTTP 502
+  模式判据 : E2E_REQUIRE_BACKEND=1（.github/workflows/ci-e2e-security.yml 的 e2e job 设置；e2e-visual-golden 不设）
+  为什么红 : SKIP 会同时静默两件事——「防退化守卫没生效」和「整套 e2e 跑在一个没起来的后端上」，PR #51 的 golden 日志里那句 `SKIP 后端不可达（…/api/v1/health：HTTP 502）` 在 e2e job 里出现就是事故
+  处置     : 起后端（tests/e2e/README.md「可信后端三判据」），或确认该 job 本就不该有后端后**显式**移除 E2E_REQUIRE_BACKEND
+===== A) requireBackend=true（e2e 模式）+ 后端 502 → 抛出（= 起跑失败）
+
+===== B) requireBackend=false（golden 模式）+ 后端 502
+[backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）
+[backend-contract] 模式判据：E2E_REQUIRE_BACKEND 未设 → 本 job 无后端为设计意图（golden），后端不可达时 SKIP
+[backend-contract] SKIP 后端不可达（http://127.0.0.1:44762/api/v1/health：HTTP 502）—— 本 job 无后端为设计意图（E2E_REQUIRE_BACKEND 未设：e2e-visual-golden（windows-latest）只起 Vite、剧本用 page.route / 本地 Mock）；这不是静默退化：真有后端的 e2e job 设了 E2E_REQUIRE_BACKEND=1，那条路径后端不可达即 FAIL
+===== B) requireBackend=false（golden 模式）+ 后端 502 → 探针返回（无抛错）
+
+===== C) 环境变量口径
+  E2E_REQUIRE_BACKEND=undefined → requireBackend=false
+  E2E_REQUIRE_BACKEND="1" → requireBackend=true
+  E2E_REQUIRE_BACKEND="true" → requireBackend=true
+  E2E_REQUIRE_BACKEND="0" → requireBackend=false
+  E2E_REQUIRE_BACKEND="" → requireBackend=false
+[backend-contract] FAIL 模式判据写错：E2E_REQUIRE_BACKEND="truee" 不是可识别的开关值
+  允许值   : 真 → 1 / true / yes / on；假 → 0 / false / no / off / （空）；不设 = 本 job 无后端（golden 形态）
+  为什么红 : 认不出来的值若被当成「不要求后端」，本 job 会悄悄退回「后端不可达就 SKIP」，与 item 79 要治的静默退化是同一个病，因此这里直接起跑失败
+  E2E_REQUIRE_BACKEND="truee" → 抛错（起跑失败）：[backend-contract] FAIL 模式判据写错：E2E_REQUIRE_BACKEND="truee" 不是可识别的开关值
