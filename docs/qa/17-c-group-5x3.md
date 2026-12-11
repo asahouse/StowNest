@@ -492,10 +492,60 @@ $ git checkout -- apps/mobile/src/components/BottomSheetPanel.vue && DEBUG_GUARD
 `18/18 captured、failed=0、skipped=0`（`logs/golden-gate-rulefix.txt`）。按红线「不自行重定」，
 **没有跑 `--update-snapshots`**，基线一个字节未动。若仍要重定，需要 PO 明确一句「为哪一处改动重定」，否则就是无因重定。
 
-**守卫覆盖不到的一类（新发现，非本 PR 范围）**：容器自身的 **line-box strut** 依赖自身 font-size
-（没有 token 类的 `div` 包着 tokened 的 inline 子元素时，行盒高度 = 1.5 × 容器字号）。
-这类不是「叶子文本缺 token」，静态分析要判「谁会形成行盒」成本高、易出假阳性，
-建议后续按 §7.1.12 的实测思路单独立项，本 PR 不动。
+**守卫生效边界（PO 2026-12-12 要求写成两句对照，避免被当成「这次问题的修复」）**
+
+- **它能抓什么**：模板里**叶子文本**没有 token 祖先 —— 文本节点或 `{{ }}` 直接落在一个没有任何 token 类的元素下，
+  也就是「这段字吃的是浏览器默认 16px、不在 3 档里、也不跟随系统字号」。这正是它存在的理由：
+  它是**防止以后再出现无 token 的叶子**的静态闸门，**不是「修了这次的问题」**——
+  真实代码上它 14 个 `.vue` / 415 处叶子 / **0 违规**，因为 VIEWER 提示条本来就有 `text-caption`
+  （`BottomSheetPanel.vue:227`）。它今天的价值是「以后有人加一个裸 `<span>` 会红」，不是「今天红了才发现问题」。
+- **它抓不到什么**：**容器自身的行盒 strut**（行盒高度由容器自己的 font-size 决定）造成的**整列位移**——
+  这类问题在**容器**不在**叶子**，本次 5940 px 的 golden 差异它**一处都没报**。
+  详见 §7.1.14；要覆盖这一类需要另一套判据（「谁会形成行盒」），不是本守卫的职责。
+
+### 7.1.14 行盒 strut：为什么「不许在 root/html 写 font-size」——最硬的一条论据
+
+（PO 2026-12-12：这条比原先「会把文本压成 14px」的判断更准，给了「不许改 root 字号」硬依据；
+可直接粘贴到 issue 的版本见文末「附：issue #41 C7 条目补充文本」。）
+
+**机制**：一个**没有声明字号**的容器，它的行盒高度由**自己的 font-size × 行高系数**决定（Tailwind preflight 是 `line-height: 1.5`）。
+所以全局字号一变，**行盒就跟着走**：`1.5 × 16 = 24px` → `1.5 × 14 = 21px`，每个这样的容器矮 **3px**；
+容器套容器时**逐层累积**，最后表现为「整列内容上移」。它改的不是字重，是**布局**。
+
+**实测**（`logs/fontsize-fallback-strut-impact.txt`，VIEWER 只读态 390×844 dpr2，页内运行时改字号，跑完立即还原）
+
+```
+[A] body/#app = 14px（= 被放弃的 runtime fallback）
+    elements 148；font-size 变化 90 个；**几何（高度/位置）变化 30 个**
+    div.pb-4.border-b            fontSize 16px → 14px   height 139 → 136   top 548.8 → 548.8
+    div.flex.items-center.justify-between  fontSize 16px → 14px   height  52 →  49   top 548.8 → 548.8
+    div（无 class）               fontSize 16px → 14px   height  52 →  49   top 548.8 → 548.8
+```
+
+- 这三处**没有一处是「文本变细变粗」**：`区间大视野`、`主卧空间概览`、`14.5 m²` 这些文本自己的 computed font-size
+  在改动前后**完全一致**（都是 `text-caption` / `text-h1` 等 token 类），变的只是**包着它们的无 token 容器的行盒**。
+- 30 个几何变化元素里，位移会**向下累积**：`top` 相同的容器逐个变矮 3px，下面所有兄弟元素一起上移
+  ⇒ 在 golden 上就是「从这一行往下全红」（本次 `09-state-viewer-readonly` 5940 px / ratio 0.02，
+  diff 图 `golden-gate/09-state-viewer-readonly-diff-with-fontsize-fallback.png`）。
+
+**叠加的第二重后果**：`html` 上的 font-size 还会经 Tailwind 的间距 token 放大到整页——
+`--spacing: 0.25rem` 是**基于 root em** 的，`.p-3{padding:calc(var(--spacing)*3)}`：
+
+```
+[B] document.documentElement = 14px（= 在 root 上写 font-size）
+    --spacing 仍是 0.25rem，但解析值缩了：px-3 padding-left 12px → 10.5px；py-2 padding-top 8px → 7px
+    tab-bar 高度 59 → 56
+```
+
+即：**在 `html` 上写 font-size 等于改全局间距尺度**（16 → 14 就是整页缩 12.5%），它不是「字号兜底开关」。
+
+**结论（也是排查口径）**
+
+1. root（`html`）**不是**兜底开关；`body` / `#app` 也不是——只要库里有基于 em/rem 的间距，写下去就会改布局尺度。
+2. 定位这类回归要**先查「哪个容器没声明字号」**（容器级行盒），而不是一上来归因到文本节点；
+   文本节点自己的 font-size 往往是好的（本次 90 个 font-size 变化里，30 个变了布局，且都不是文本节点自身的问题）。
+3. 正解是**让容器也带上 token 类**（或显式 `line-height`），并用 §7.1.12 的不变式断言 + 真机截图把它钉住；
+   `guard:text-token-ancestors`（§7.1.13）只能防「叶子缺 token」，防不了这一类（它这次 0 报告就是证明）。
 
 ## 8. 验证命令与计数（原始输出在 `logs/`）
 
@@ -520,3 +570,48 @@ $ git checkout -- apps/mobile/src/components/BottomSheetPanel.vue && DEBUG_GUARD
 - `golden/<project>__<state>/{expected,actual,diff}.png` + `golden/golden-rebaseline.json`
 - `golden-viewport-probe-android-golden.json`、`golden-viewport-probe-desktop-preview.json`
 - `logs/bundle-bytes.txt`、`text-tokens-zero.txt`、`redline-data-attrs.txt`、`final-09e.txt`、`final-09e-09d-01.txt`、`final-09-09b.txt`、`golden-rerun.txt`
+
+## 附：issue #41 C7 条目补充文本（PO 可直接粘贴）
+
+> 以下为 C7 收口的两条补充（2026-12-12），供 issue #41 的 C7 条目增补。
+
+### C7 补充一：静态守卫 `guard:text-token-ancestors`（替代运行时 font-size 兜底）
+
+**决定**：不做 `font-size` 运行时兜底，改为构建前静态守卫。
+
+**理由**：运行时兜底是「用全局副作用换静态漏检」——它把所有漏网文本静默压成同一档，把「哪一处没打 token」这个事实藏起来；
+而静态守卫直接把违规点报成 `文件:行号 → 选择器 → 文本`，改哪一处一目了然。
+
+**实现**：`apps/mobile/scripts/guard-text-token-ancestors.mjs`（`pnpm guard:text-token-ancestors`，CI 里紧跟 `guard:text-tokens` 执行）。
+用 `vue/compiler-sfc` 解析每个 `.vue` 模板：**任何叶子文本（文本节点或 `{{ }}` 插值）必须有祖先元素声明 7 个字号 token 类之一**；
+违规即 exit 1，输出 `文件:行号 → 选择器 → 文本片段`；**不设文件/行号白名单**（白名单会让守卫变摆设）。
+
+**边界（必须一起读）**：
+
+- **能抓**：叶子文本没有 token 祖先（这段字吃浏览器默认 16px，不在 3 档里、也不跟随系统字号）。
+  当前真实代码 **14 个 `.vue` / 415 处叶子 / 0 违规**——它是「防止以后再出现」，**不是**「修了某次线上问题」。
+- **抓不到**：容器自身的**行盒 strut** 造成的整列位移（见补充二）。这类问题在容器不在叶子，本守卫这次一处都没报。
+
+### C7 补充二：行盒 strut —— 为什么「不许在 root/html 写 font-size」
+
+**机制**：没有声明字号的容器，其行盒高度 = **自身 font-size × 行高系数**（preflight 是 `line-height: 1.5`）。
+全局字号一变，行盒跟着走：`1.5 × 16 = 24px` → `1.5 × 14 = 21px`，每个这样的容器矮 3px；容器套容器时**逐层累积**，
+表现为「整列内容上移」。**它动的是布局，不是字重** —— 所以比「把文本压成 14px」严重得多。
+
+**实测（VIEWER 只读态 390×844 dpr2，页内改字号）**：
+
+| 变更 | 结果 |
+| :--- | :--- |
+| `body` / `#app` = 14px（等价于运行时兜底） | 148 个元素里 font-size 变 90 个、**几何变 30 个**；`div.pb-4.border-b` 高 **139 → 136**、其内层容器 **52 → 49**，而这些文本自身的 computed font-size **前后一致**（都是 token 类） |
+| `html` = 14px（等价于在 root 上写 font-size） | `--spacing: 0.25rem` 解析值缩小：`px-3` 的 padding-left **12px → 10.5px**、`py-2` 的 padding-top **8px → 7px**、tab-bar 高 **59 → 56**（整页间距缩 12.5%） |
+
+**结论**：
+
+1. root 字号（`html`）**不是兜底开关**；`body` / `#app` 同样不是——只要有基于 em/rem 的间距，写下去就改布局尺度。
+2. 定位这类回归**先查「哪个容器没声明字号」**，不要一上来归因到文本节点；
+   本次 90 个 font-size 变化里 30 个改了布局，且没有一个是文本节点自身的问题。
+3. 正解是让容器也带 token 类（或显式 `line-height`），并用「实测判据的不变式断言 + 真机截图」钉住。
+
+**证据路径**：`docs/qa/artifacts/20261211-c7-fontscale/`
+（`logs/fontsize-fallback-strut-impact.txt`、`golden-gate/09-state-viewer-readonly-{expected,actual-with-fontsize-fallback,diff-with-fontsize-fallback}.png`、
+`logs/golden-gate.txt`、`logs/guard-token-ancestors-reproof.txt`、`docs/qa/17-c-group-5x3.md` §7.1.8 / §7.1.13 / §7.1.14）。

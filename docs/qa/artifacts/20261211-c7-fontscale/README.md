@@ -130,6 +130,16 @@
 - 因此**不重定** `09-state-viewer-readonly`：本次没有任何会改该 state 的改动，golden 在 head `d26c118`
   仍是 18/18 failed=0（`logs/golden-gate-rulefix.txt`），基线字节未动。
 
+## 5.4 第五轮（PO 2026-12-12）：守卫生效边界 + 行盒 strut 论据（纯文档 + 一条实测日志）
+
+- §7.1.13 补「它能抓什么 / 抓不到什么」两句对照：真实代码 14 个 `.vue` / 415 处叶子 / **0 违规**
+  （VIEWER 提示条本就有 `text-caption`），所以它是**防以后再出现无 token 叶子**，不是「修了这次的问题」；
+  它**不覆盖行盒 strut 这类容器级位移**（本次 5940px 它一处都没报，问题在容器不在叶子）。
+- 新增 `logs/fontsize-fallback-strut-impact.txt`：把「为什么不许改 root 字号」从断言变成实测——`
+  body/#app=14px` 时 148 个元素里 font-size 变 90 个、**几何变 30 个**（`div.pb-4.border-b` 139→136、内层 52→49，
+  文本自身 font-size 前后一致）；`html=14px` 时 `--spacing:0.25rem` 解析值缩小（`px-3` 12→10.5px、`py-2` 8→7px、tab-bar 59→56）。
+- `docs/qa/17-c-group-5x3.md` 新增 §7.1.14（行盒 strut 论据）与文末「附：issue #41 C7 条目补充文本」（可直接粘贴）。
+
 ## 6. 目录
 
 ```
@@ -170,7 +180,8 @@
     ├── f1b-green-after-rulefix.txt  # 四格绿（含 STOWNEST_TOPBAR_DIAG 的几何与溢出量）
     ├── f1b-09e-full.txt             # 09e 全量 32 passed
     ├── golden-gate-rulefix.txt      # 规则式版的 golden：18/18 failed=0
-    └── guard-token-ancestors-reproof.txt  # 新守卫的反证两段（合成违规变红 → 还原复绿）
+    ├── guard-token-ancestors-reproof.txt  # 新守卫的反证两段（合成违规变红 → 还原复绿）
+    └── fontsize-fallback-strut-impact.txt # 行盒 strut / root 字号的布局后果实测（A: body/#app=14px；B: html=14px）
 ├── logs-postfix/                 # 修后同一套黑板：adb-matrix / top-bar-overlap / top-bar-*.json
 └── logs-rulefix/                 # 规则式版真机黑板：同上三类
 ```
