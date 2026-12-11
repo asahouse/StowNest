@@ -9,12 +9,24 @@
    389,
    784
   ],
-  "topbar": 17610,
-  "strip": 20298,
-  "nav_safe": 0,
-  "canvas": 72710,
-  "shift36_residual": 114640,
-  "pixels_gt16": 110618
+  "stripBandPx": 8020,
+  "stripBandBbox": [
+   16,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 98177,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   784
+  ],
+  "topbarBandPx": 4421,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 627,
+  "navSafePx": 0
  },
  {
   "state": "02-bedroom-overview",
@@ -26,12 +38,24 @@
    1439,
    894
   ],
-  "topbar": 12397,
-  "strip": 13348,
-  "nav_safe": 2537,
-  "canvas": 198303,
-  "shift36_residual": 178722,
-  "pixels_gt16": 289419
+  "stripBandPx": 13348,
+  "stripBandBbox": [
+   24,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 198303,
+  "belowBbox": [
+   57,
+   94,
+   962,
+   778
+  ],
+  "topbarBandPx": 12397,
+  "capsuleAreaPx": 505,
+  "brandTextAreaPx": 572,
+  "navSafePx": 2537
  },
  {
   "state": "03-medicine-focused",
@@ -43,12 +67,24 @@
    389,
    784
   ],
-  "topbar": 24089,
-  "strip": 15323,
-  "nav_safe": 0,
-  "canvas": 78659,
-  "shift36_residual": 124729,
-  "pixels_gt16": 118071
+  "stripBandPx": 11071,
+  "stripBandBbox": [
+   0,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 98449,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   784
+  ],
+  "topbarBandPx": 8551,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 806,
+  "navSafePx": 0
  },
  {
   "state": "03-medicine-focused",
@@ -60,12 +96,24 @@
    1439,
    899
   ],
-  "topbar": 30745,
-  "strip": 24892,
-  "nav_safe": 9654,
-  "canvas": 210347,
-  "shift36_residual": 161620,
-  "pixels_gt16": 327096
+  "stripBandPx": 24892,
+  "stripBandBbox": [
+   0,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 210347,
+  "belowBbox": [
+   0,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 30745,
+  "capsuleAreaPx": 6424,
+  "brandTextAreaPx": 556,
+  "navSafePx": 9654
  },
  {
   "state": "04-expiry-lens-xray",
@@ -77,12 +125,24 @@
    389,
    784
   ],
-  "topbar": 24089,
-  "strip": 13877,
-  "nav_safe": 0,
-  "canvas": 86702,
-  "shift36_residual": 128004,
-  "pixels_gt16": 124668
+  "stripBandPx": 11071,
+  "stripBandBbox": [
+   0,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 105046,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   784
+  ],
+  "topbarBandPx": 8551,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 806,
+  "navSafePx": 0
  },
  {
   "state": "04-expiry-lens-xray",
@@ -94,12 +154,24 @@
    1416,
    899
   ],
-  "topbar": 25198,
-  "strip": 25569,
-  "nav_safe": 7033,
-  "canvas": 199303,
-  "shift36_residual": 141371,
-  "pixels_gt16": 310509
+  "stripBandPx": 25569,
+  "stripBandBbox": [
+   0,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 199303,
+  "belowBbox": [
+   0,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 25198,
+  "capsuleAreaPx": 6430,
+  "brandTextAreaPx": 0,
+  "navSafePx": 7033
  },
  {
   "state": "05-photo-scan-modal",
@@ -111,12 +183,24 @@
    339,
    100
   ],
-  "topbar": 25063,
-  "strip": 0,
-  "nav_safe": 0,
-  "canvas": 0,
-  "shift36_residual": 35940,
-  "pixels_gt16": 25063
+  "stripBandPx": 10705,
+  "stripBandBbox": [
+   0,
+   58,
+   326,
+   93
+  ],
+  "belowPx": 1717,
+  "belowBbox": [
+   0,
+   94,
+   339,
+   100
+  ],
+  "topbarBandPx": 12641,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 1485,
+  "navSafePx": 0
  },
  {
   "state": "05-photo-scan-modal",
@@ -128,12 +212,24 @@
    1420,
    899
   ],
-  "topbar": 30583,
-  "strip": 17718,
-  "nav_safe": 4604,
-  "canvas": 97015,
-  "shift36_residual": 90332,
-  "pixels_gt16": 190832
+  "stripBandPx": 17718,
+  "stripBandBbox": [
+   0,
+   58,
+   729,
+   93
+  ],
+  "belowPx": 97015,
+  "belowBbox": [
+   0,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 30583,
+  "capsuleAreaPx": 6600,
+  "brandTextAreaPx": 768,
+  "navSafePx": 4604
  },
  {
   "state": "07-state-empty-drawer",
@@ -145,12 +241,24 @@
    1439,
    899
   ],
-  "topbar": 10460,
-  "strip": 1431,
-  "nav_safe": 2769,
-  "canvas": 16300,
-  "shift36_residual": 104273,
-  "pixels_gt16": 50855
+  "stripBandPx": 1431,
+  "stripBandBbox": [
+   28,
+   58,
+   974,
+   93
+  ],
+  "belowPx": 16300,
+  "belowBbox": [
+   1,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 10460,
+  "capsuleAreaPx": 4060,
+  "brandTextAreaPx": 572,
+  "navSafePx": 2769
  },
  {
   "state": "08-state-offline-banner",
@@ -162,12 +270,24 @@
    389,
    784
   ],
-  "topbar": 17610,
-  "strip": 20298,
-  "nav_safe": 0,
-  "canvas": 63466,
-  "shift36_residual": 116980,
-  "pixels_gt16": 101374
+  "stripBandPx": 8020,
+  "stripBandBbox": [
+   16,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 88933,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   784
+  ],
+  "topbarBandPx": 4421,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 627,
+  "navSafePx": 0
  },
  {
   "state": "08-state-offline-banner",
@@ -179,12 +299,24 @@
    1415,
    778
   ],
-  "topbar": 6696,
-  "strip": 12681,
-  "nav_safe": 0,
-  "canvas": 198303,
-  "shift36_residual": 178319,
-  "pixels_gt16": 274648
+  "stripBandPx": 12681,
+  "stripBandBbox": [
+   24,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 198303,
+  "belowBbox": [
+   57,
+   94,
+   962,
+   778
+  ],
+  "topbarBandPx": 6696,
+  "capsuleAreaPx": 505,
+  "brandTextAreaPx": 0,
+  "navSafePx": 0
  },
  {
   "state": "09-state-viewer-readonly",
@@ -196,12 +328,24 @@
    389,
    766
   ],
-  "topbar": 24413,
-  "strip": 15017,
-  "nav_safe": 0,
-  "canvas": 52487,
-  "shift36_residual": 95767,
-  "pixels_gt16": 91917
+  "stripBandPx": 11395,
+  "stripBandBbox": [
+   0,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 71971,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   766
+  ],
+  "topbarBandPx": 8551,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 806,
+  "navSafePx": 0
  },
  {
   "state": "09-state-viewer-readonly",
@@ -213,11 +357,23 @@
    1439,
    899
   ],
-  "topbar": 30123,
-  "strip": 24598,
-  "nav_safe": 5163,
-  "canvas": 125127,
-  "shift36_residual": 92624,
-  "pixels_gt16": 219978
+  "stripBandPx": 24598,
+  "stripBandBbox": [
+   0,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 125127,
+  "belowBbox": [
+   0,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 30123,
+  "capsuleAreaPx": 5963,
+  "brandTextAreaPx": 556,
+  "navSafePx": 5163
  }
 ]

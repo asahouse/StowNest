@@ -38,6 +38,23 @@
 
 预算 225 280 B，余量 54 695 B；`guard:prod-probes` 6 个关键字 0 命中、无 dev chunk。
 
+**+10 569 B 的逐项归因**（在 head 上逐文件回退到 origin/master 后重新 `pnpm build` 的实测差值；CSS 在独立文件）：
+
+| 改动 | 主 chunk 增量 |
+| :--- | ---: |
+| Pin 抽稀/排序/间距/`+N`/宽度 token（`SpaceCanvas` + `pinLayout.ts` + 引擎 `emphasis`） | **+6 674 B** |
+| `TopOverlayBar`（胶囊注册表/更多面板/`fonts.ready` 重判） | **+1 929 B** |
+| `StatusStrip` 多行状态条 | **+660 B** |
+| `useSpaceStore.statusRows`（+优先级/截断） | **+393 B** |
+| `BottomSheetPanel` 删除两条横幅（净减少） | **−634 B** |
+| 交互/压缩非可加残差（逐文件回退互相影响） | +1 547 B |
+| **合计（JS）** | **+10 569 B** |
+| `index-*.css`（`--pin-max-w`/`--status-row-gap` + reduce-motion 块） | +1 034 B（47 902 → 48 936 B） |
+
+**能否拆出首屏**：评估过，**无安全拆分点**。最大项是 Pin 抽稀/排序（6.7 KB），它是首屏 3D 标签直接要用的纯逻辑，
+不能异步；「更多」面板与 `+N` 面板都是小段模板（同文件内），拆成异步组件要新增 `Suspense` 边界与打开时的
+焦点/关闭时序（A4 的唯一气泡互斥会变复杂），收益 < 1 KB 且引入新的异步面，放弃并记录该评估结论。
+
 ---
 
 ## 1. 改动清单
@@ -73,6 +90,7 @@ D2 的候选数实测：`{"360x640@130":4,"390x844@100":4,"1080x2400@100":1,"144
 
 ## 3. Golden：声明清单 → 同一次全量 → 对账
 
+- **13 张 = 声明 7 张 + D7 波及 6 张（`03`/`04`/`05` 各两档）**；先前基于 `fffddd3` 的比例作废，取证基 `c212ca9`。
 - **声明清单（13 个文件 / 10 屏档）**：
   `02-bedroom-overview`（android+desktop）、`03-medicine-focused`（两者）、`04-expiry-lens-xray`（两者）、
   `05-photo-scan-modal`（两者）、`07-state-empty-drawer`（仅 desktop）、`08-state-offline-banner`（两者）、
@@ -81,7 +99,23 @@ D2 的候选数实测：`{"360x640@130":4,"390x844@100":4,"1080x2400@100":1,"144
   → `android-golden: captured=9 failed=0 missing=0 skipped=0`、`desktop-preview` 同、`aggregate captured=18/18`，**10 passed**。
   容差 `maxDiffPixelRatio: 0.015` 与 `SIZE_BYTES > 225280` 均未动。
 - **对账**：`git diff --name-only origin/master -- tests/e2e/specs/05-visual-golden-screenshots.spec.ts-snapshots | wc -l` = **13**，逐条等于声明清单。
-- 三图 + ratio + 区域表：`docs/qa/artifacts/20261213-d-group/golden/`（`--1-before` 来自 `git show origin/master:<png>`、`--2-after`、`--3-diff`；`region-table.json`、`../geometry.md`）。
+- 三图 + ratio + 区域表：`docs/qa/artifacts/20261213-d-group/golden/`（`--1-before` 来自 `git show origin/master:<png>`、`--2-after`、`--3-diff`；`region-table.md` / `region-table.json`、`../geometry.md`）。
+- 逐张区域表（`region-table.md`）：状态条带 bbox、其下方区域 bbox、顶栏带/胶囊区/品牌文字区像素、5-Tab+安全区像素。
+  **移动档 5-Tab+安全区 5 张全为 0**；桌面档非 0 是既有基线陈旧（841 vs 836），单独标注。
+
+**03/04 拆因实验**（把 `TopOverlayBar.vue` 临时还原成 master = 去掉 D5 与品牌重判，同一 dev server 只跑 Core-5 测量，不写基线）：
+
+| 变体 | 03 android | 03 desktop |
+| :--- | ---: | ---: |
+| 完整分支（D7+D5+品牌确定化+Pin 抽稀） | 0.17 | 0.10 |
+| 去掉 TopOverlayBar 改动（= D7 + Pin 抽稀） | **0.17** | **0.10** |
+
+结论：**0.17/0.10 全部来自 D7（状态条入流 + canvas 让位重新取景 + 面板内容上移）与 Pin 抽稀**；
+D5 只占胶囊区 5963–6600 px（≈0.4%，android 0 px），品牌确定化只占 806 px（05 为 1485 px），二者都不改变 ratio 分级。
+
+**05 命中测试**（`09h` 用例「D7 × 05」）：状态条 y 58–94、弹窗内容卡片 y=101，`strip.bottom 94 ≤ 101` 零相交；
+状态条中心 `elementFromPoint` 命中弹窗**遮罩**（`hitInModal=true / hitInCard=false / hitInStrip=false`）——
+全屏扫描弹窗属 PO 口径的沉浸式例外；关闭弹窗后状态条仍在。
 
 ### 3.1 逐张因果（非概括）
 
@@ -144,7 +178,7 @@ D2 的候选数实测：`{"360x640@130":4,"390x844@100":4,"1080x2400@100":1,"144
 | `guard:z-index` / `guard:text-tokens` / `guard:text-token-ancestors` | 全绿（允许集不变） |
 | `guard:touch-targets`（#49） | `<44 命中 = 0`（仅打印 3 条装饰元素豁免：RoomScrubber 拇指、Pin 圆点） |
 | `guard:icon-keys` / `guard:prod-probes` | 全绿；6 个探针关键字 0 命中、无 dev chunk |
-| `09h`（D1~D9 + 交叉确认 + reduce） | **45 passed / 0 failed / 5.0m**，逐条耗时见 `logs/09h-durations.md` |
+| `09h`（D1~D9 + 交叉确认 + reduce + D7×05 命中测试） | **46 passed / 0 failed / 4.9m**，逐条耗时见 `logs/09h-durations.md` |
 | 回归 `09` + `09d` + `01` + `09e`（android-standard） | **122 passed / 0 failed / 8.0m** |
 | golden（两 project 全量） | **18/18 captured、skipped=0、10 passed**（同一次 `--update-snapshots`） |
 

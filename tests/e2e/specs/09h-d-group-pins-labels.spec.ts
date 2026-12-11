@@ -593,6 +593,81 @@ async function waitFontsAndFrames(page: Page): Promise<void> {
   });
 }
 
+/**
+ * D7 × 05（扫描弹窗）的命中测试：状态条不得压住弹窗**内容**。
+ *
+ * 扫描弹窗是全屏 task 层（z-task 60 > z-chrome 20），PO 口径里属于「沉浸式全屏」例外：
+ * 状态条仍在文档流里（它下面的 3D 视口让位），但会被弹窗的遮罩盖住，无法被命中；
+ * 必须证明的是「状态条不与弹窗**内容卡片**重叠」——命中状态条中心点时命中的是弹窗遮罩，
+ * 而不是弹窗内容；且状态条矩形与内容卡片矩形零相交。
+ */
+test.describe('D7 × 05：状态条不与扫描弹窗内容重叠（命中测试）', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-standard', '该用例固定跑在 android-standard project');
+  });
+
+  test('demo 态打开扫描弹窗：状态条与弹窗内容零相交，命中中心点是遮罩不是内容', async ({ page }) => {
+    // demo 模式（health 不可达 → 进入演示模式）才有「离线预览」状态行
+    await page.route('**/api/v1/health', (route) => route.abort('failed'));
+    const shell = new SpaceShellPage(page);
+    await page.goto('/');
+    await page.waitForTimeout(1200);
+    const enter = page.locator('[data-testid="splash-enter-btn"]');
+    if (await enter.isVisible().catch(() => false)) await enter.click({ timeout: 2000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const demo = page.getByTestId('enter-demo-mode-btn');
+    if (await demo.isVisible().catch(() => false)) await demo.click();
+    await expect(page.locator('[data-scene-viewport]')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-status-row]')).toHaveCount(1);
+    await page.getByTestId('tab-add-btn').click();
+    await expect(page.locator('[data-overlay-task="scan"]')).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(600);
+
+    const readout = await page.evaluate(() => {
+      const rect = (el: Element | null) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { x: b.x, y: b.y, w: b.width, h: b.height, bottom: b.bottom };
+      };
+      const strip = document.querySelector('[data-status-row]');
+      const modal = document.querySelector('[data-overlay-task="scan"]');
+      // 弹窗内容卡片 = overlay 里第一个带白底的子节点（不是遮罩本身）
+      const card = modal?.querySelector<HTMLElement>('.bg-white');
+      const stripRect = rect(strip);
+      const point = stripRect ? { x: stripRect.x + stripRect.w / 2, y: stripRect.y + stripRect.h / 2 } : null;
+      const hit = point ? document.elementFromPoint(point.x, point.y) : null;
+      return {
+        strip: stripRect,
+        card: rect(card ?? null),
+        modal: rect(modal),
+        hitInStrip: hit ? hit.closest('[data-status-strip]') !== null : false,
+        hitInModal: hit ? hit.closest('[data-overlay-task]') !== null : false,
+        hitInCard: hit && card ? card.contains(hit) : false,
+        hitClass: hit ? String((hit as HTMLElement).className).slice(0, 60) : null
+      };
+    });
+
+    expect(readout.strip, '状态条必须存在').not.toBeNull();
+    expect(readout.card, '弹窗内容卡片必须存在').not.toBeNull();
+    // 零相交：状态条底边必须在内容卡片顶边之上
+    expect(readout.strip!.bottom, `状态条底 ${readout.strip!.bottom} 与弹窗内容顶 ${readout.card!.y} 相交`).toBeLessThanOrEqual(
+      readout.card!.y + 0.5
+    );
+    // 命中测试：状态条中心被弹窗遮罩接住，但不在弹窗内容里（全屏 task 层是 PO 口径的例外）
+    expect(readout.hitInModal, '全屏扫描弹窗应覆盖状态条区域（#z-task 60 > #z-chrome 20）').toBe(true);
+    expect(readout.hitInCard, '状态条中心点不得落在弹窗内容卡片里').toBe(false);
+    expect(readout.hitInStrip, '状态条在弹窗下方不可命中（沉浸式全屏例外）').toBe(false);
+    // 关掉弹窗后状态条仍在那里（没有把状态条随弹窗一起收掉）
+    await page.locator('[data-overlay-task="scan"] [data-close-task]').first().click();
+    await expect(page.locator('[data-overlay-task="scan"]')).toHaveCount(0);
+    await expect(page.locator('[data-status-row]')).toHaveCount(1);
+    await shell.waitForViewportIdle();
+  });
+});
+
 test.describe('D 组交叉确认：启动页生命周期 × 品牌 compact 判定', () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   test.describe.configure({ timeout: 120_000 });
