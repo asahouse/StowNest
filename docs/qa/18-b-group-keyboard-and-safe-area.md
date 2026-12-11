@@ -9,7 +9,7 @@
 
 | 项 | 结果 |
 | :--- | :--- |
-| B8 热区 <44dp | **36 处清零**（任务书口径 34 = 38×24+40×8+32×1+30×1，另有规范正则漏掉的 36×1 与 28×1）；全量扫 `min-h-[Npx]` 后 **<44 命中 = 0** |
+| B8 触控盒（v1.3 规则口径） | **全量规则扫描 `<44` 命中 = 0**（不再写「34 处清零」）：「可交互元素的触控盒 N<44dp 即违规」，扫 `min-h/min-w/h/w-[Npx]` 四类写法，装饰元素按**元素类型**豁免并逐条打印 |
 | B8 其它可点元素 | 空间编辑面板 17 处（`w-8/w-9/h-8/h-9` → 44）、物品编辑卡片关闭按钮 28→44、认证面板眼睛按钮 32→44；09g 运行时逐条量矩形 |
 | B1/B2/B3 键盘态 | `@capacitor/keyboard` 真实事件 → `html[data-kb="open"]` + `--kb-h`；`data-kb="open"` 时 5-Tab **隐藏**（从 DOM 移除）、面板底边 = 键盘上沿（640−280=360±1） |
 | B4/B5 保存条 | 48 高、`bottom: var(--kb-h)`、左 `[data-kb-cancel]` ≥44×44、中间「具体字段名 · 模式」匹配 `/保存(物品名称|物品|数量|位置)/`、右保存 ≥44×44 |
@@ -18,7 +18,7 @@
 | B9（回归发现，功能缺陷） | 打开家具详情后内容区 `scrollTop` 修前 **13**（390×844）/ **160**（360×640）→ 修后 **0**；09g B9 断言 ±0 |
 | 体积 | 主 chunk 155738 → **158397 B（+2659）**；首屏 eager 闭包 830650 → **833360 B（+2710），仍 6 文件** |
 | 回归 | 01+09+09b = **160 passed / 560 skipped / 0 failed**；09c+09d+09e+09f+09g = **75 passed / 385 skipped / 0 failed**（09g 加 B10 后单独复跑 **8 passed**）；vitest **176 passed**；四条守卫全绿 |
-| golden | 18 张里 **17 张通过**：09 已按 PO 预授权「有意视觉变更」重定（本 PR 内）；**03 的材料已备但未重定**，等 PO 对「B8 强制尺寸变化」这一类单独批（见 §5） |
+| golden | **18/18 captured、failed=0、missing=0、skipped=0**（同一次全量 `--update-snapshots` 写基线 → 紧接同口径全量验证）；重定 3 张：`03-medicine-focused` / `04-expiry-lens-xray` / `09-state-viewer-readonly`，其余 15 张字节未变（见 §5） |
 
 ## 1. 起点基线（第一件事）
 
@@ -59,25 +59,61 @@ AuthPanel.vue 1 / BottomSheetPanel.vue 1 / ItemLifecycleSheet.vue 3 / SpaceEditS
 
 ## 2. 逐项落地
 
-### 2.1 B8 —— <44dp 全量清零 + CI 门禁
+### 2.1 B8 —— 触控盒「规则 + 门槛」+ CI 门禁
 
-- 5 个文件 36 处 `min-h-[38|40|36|32|30|28px]` → `min-h-[44px]`；`AuthPanel` 眼睛按钮另加 `min-w-[32px] → 44`。
-- 09g 运行时发现三处「不在 34 处里、但同样 <44」的可点元素，一并收口（都是 B 组自己的文件）：
+v1.3 起判定不再是「把某个历史处数清成 0」，而是**规则扫描命中 0**：任何可交互元素的触控盒 `N < 44dp` 即违规。
+历史快照（34 = 38×24+40×8+32×1+30×1，另加规范正则漏掉的 36×1、28×1）只作**现状指向**，不作验收目标。
+
+落地：
+
+- 36 处 `min-h-[38|40|36|32|30|28px]` → `min-h-[44px]`；`AuthPanel` 眼睛按钮 `min-w-[32px]` → 44。
+- 09g 运行时发现三处「不在 34 处里、但同样 <44」的可点元素，一并收口：
   `ItemLifecycleSheet` 关闭按钮 28×28 → 44×44；`SpaceEditSheet` `w-8/w-9/h-8/h-9` 共 17 处 → `w-11 h-11`（44）。
-- 新增 `apps/mobile/scripts/guard-touch-targets.mjs` 并接入 `ci-mobile.yml`：
+- `apps/mobile/scripts/guard-touch-targets.mjs` 重写为规则式，并与 `guard:text-tokens` 同一层、`pnpm build` 之前：
 
 ```text
 $ node apps/mobile/scripts/guard-touch-targets.mjs
-[touch-targets] 允许的最小可点热区 = 44dp（min-h-[44px] 及以上）
-[touch-targets] 命中统计：min-h-[44px] 97      # 含 __tests__ 2 处
-[touch-targets] <44dp 的命中 = 0
-[touch-targets] 全仓 min-h 已收敛到 ≥44dp，<44 命中 = 0 ✓
+[touch-targets] 规则：可交互元素的触控盒 N < 44dp 即违规（不枚举档位）
+[touch-targets] 扫描写法：(?<![a-z-])min-h-[Npx] · min-w-[Npx] · h-[Npx] · w-[Npx]
+[touch-targets] 扫描目录 = src（跳过 __tests__ / dist）
+[touch-targets] 装饰豁免 5 处（非交互元素，无 click / role=button / tabindex=0）：
+  src\components\RoomScrubber.vue:147 <span.tick.major> h=1px <44
+  src\components\RoomScrubber.vue:147 <span.tick.major> h=1px <44
+  src\components\RoomScrubber.vue:153 <div[data-testid="room-scrubber-thumb"]> w=30px <44
+  src\components\SpaceCanvas.vue:293 <div.w-[7px]> h=7px <44
+  src\components\SpaceCanvas.vue:293 <div.w-[7px]> w=7px <44
+[touch-targets] 全量扫描 <44 命中 = 0 ✓（可交互元素触控盒全部 ≥44dp）
+exit=0
 ```
 
-**反证（守卫不是空转）**：注入 `min-h-[38px]` → `exit=1` 且打印 `src\__guard_probe__.vue:1 → 38dp < 44dp`；删除后回到 `exit=0`。
+**反证（守卫不是空转，原文入库）**：临时插入一条 `min-h-[36px]` 按钮、一条 `min-w-[38px] min-h-[38px]` 按钮、
+一条 `h-[40px] w-[40px]` 按钮，以及一个 `<span class="min-h-[28px]">计数徽章</span>`：
 
-守卫按**全量数值**扫（不是只扫 38/40/32/30 四个值），下一次写 `min-h-[42px]` 同样会被挡住。
-`h-8/h-9` 这类显式高度不在静态守卫口径内，改由 09g 的运行时矩形断言守（见 §4.5）。
+```text
+[touch-targets] 装饰豁免 6 处 … src\__guard_probe__.vue:6 <span.min-h-[28px]> min-h=28px <44
+[touch-targets] 违规 5 处（文件:行号 选择器 属性=值）：
+  src\__guard_probe__.vue:3 <button.min-h-[36px]> min-h=36px <44
+  src\__guard_probe__.vue:4 <button.min-w-[38px]> min-h=38px <44
+  src\__guard_probe__.vue:4 <button.min-w-[38px]> min-w=38px <44
+  src\__guard_probe__.vue:5 <button.h-[40px]> h=40px <44
+  src\__guard_probe__.vue:5 <button.h-[40px]> w=40px <44
+exit=1
+--- 删除探针后 ---
+[touch-targets] 全量扫描 <44 命中 = 0 ✓   exit=0
+```
+
+两个实现要点（都被真实假红/假绿打过）：
+
+1. **正则负向锚定** `(?<![a-z-])`：裸 `h-\[[0-9]*px\]` 会把 `min-h-[38px]` 的尾部当成一次独立的
+   `h-[38px]`，同一条样式被计两次、选择器还指错。反证里第 4 行的 `min-w-[38px] min-h-[38px]`
+   只报 `min-h` + `min-w` 两条、**没有**冒出的 `h-[38px]`，就是这条锚定在生效。
+2. **装饰豁免按元素类型判定，不按文件:行号白名单**：行号白名单一改代码就漂，等于把「这次先放过」写死进 CI。
+   守卫解析出**持有该 class 的元素**，只有 `button/a/input/select/textarea/summary`，或带
+   `@click` / `v-on:click` / `role="button"` / `tabindex="0"` / `data-close-task` / `data-open-task`
+   才算可交互；纯展示的 `<span class="min-h-[28px]">计数徽章</span>`、`<img class="h-[84px]">` 插图、
+   `h-[1px]` 分隔线属豁免，且**逐条打印成 `[豁免]` 行**，看得见、可审。
+
+`h-8/h-9` 这类**非任意值**的显式高度不在静态口径内，由 09g 的运行时矩形断言兜（§4.5）。
 
 ### 2.2 B1/B2/B3 —— `--kb-h` 由真实键盘事件驱动
 
@@ -168,9 +204,11 @@ Test Files  1 passed (1) / Tests  12 passed (12)
 
 ## 4. 验收证据（逐条）
 
-### 4.1 <44dp 清零
+### 4.1 触控盒规则扫描
 
-见 §2.1 的守卫输出与反证；改前/改后逐行清单在 `logs/touch-targets-before.txt` / `logs/touch-targets-after.txt`（各 85 行）。
+见 §2.1 的守卫输出与反证（`全量扫描 <44 命中 = 0` + 注入探针变红的原文）。
+历史快照改前/改后逐行清单仍在 `logs/touch-targets-before.txt` / `logs/touch-targets-after.txt`（各 85 行），
+仅作现状指向，不作验收目标。
 
 ### 4.2 键盘态（5-Tab 隐藏 / sticky 48 条 / `--kb-h` 事件驱动）
 
@@ -210,7 +248,7 @@ ok 8 B8 认证面板：密码可见性按钮 44×44（原 min-w/min-h 32）
 | :--- | :--- |
 | `01-splash-and-baselines` + `09-overlay-exclusivity` + `09b-overlay-matrix`（全 5 档视口） | **160 passed / 560 skipped / 0 failed** |
 | `09c` + `09d` + `09e` + `09f` + `09g` | **75 passed / 385 skipped / 0 failed** |
-| `09g`（加 B10 后单独复跑） | **8 passed / 0 failed** |
+| `09g`（加 B10/B11 后单独复跑） | **9 passed / 0 failed** |
 | vitest | **176 passed**（基线 157 + 键盘桥 12 + 保存条/卡片 7） |
 | `pnpm type-check` | 通过 |
 | `guard:z-index` / `guard:text-tokens` / `guard:touch-targets` / `guard:icon-keys` | 全绿 |
@@ -218,47 +256,135 @@ ok 8 B8 认证面板：密码可见性按钮 44×44（原 min-w/min-h 32）
 
 skipped 全部来自「用例按 project 门控」的既有写法（如 C 组矩阵固定 `android-standard`、golden 固定两档视口），与本次改动无关。
 
-## 5. golden：18 张的逐张结论
+### 4.7 遮挡类断言（§7.2 C 族，v1.3.1）+ B11 行内挤压审计
+
+新增 `tests/e2e/support/visualAssertions.ts`，按 §7.2 的 C 族口径实现（**与溢出类分开，禁止混用**）：
+
+- **C2**：对可见文本/图标元素在 bbox 内取 9 点（四角内缩 2px + 四边中点 + 中心），
+  `elementsFromPoint` **取栈**；self 不在栈首且其上方存在「背景 alpha>0.1 或自身含可见文字/图标」
+  且非 self 祖先/后代 → 记被遮挡；
+- **C3 补充**：`pointer-events:none` 的层不进 `elementsFromPoint`，用**层间矩形相交**兜一层
+  （只比互不包含的兄弟层：5-Tab / 顶栏 / 状态条；面板与内部 5-Tab 是合法嵌套，不能互相比）；
+- **活跃栈**：`.inert-soft` / 计算 opacity ≤ 0.45 / `display:none` / `visibility:hidden` 的层不参与比较。
+
+接进 09g 三处：
+
+```text
+ok 1 B1/B2/B3 …（键盘态顶栏 C2 遮挡断言）
+ok 2 B4/B5/B7 …（键盘态保存条 [data-kb-bar] 的取消/保存 C2 遮挡断言）
+ok 6 B11 行内按钮放大到 44dp 后不产生新遮挡/挤压
+[crowding] 390x844@130%: rows=1 take=54x44 clickable-overlap=0 text-overlap=0 wrapped=0 clipped=0 hit-miss=0 layer-intersect=0
+[crowding] 412x915@130%: rows=1 take=54x44 clickable-overlap=0 text-overlap=0 wrapped=0 clipped=0 hit-miss=0 layer-intersect=0
+```
+
+B11 就是 PO 对 State 03 重定开出的**硬条件 1**（「否则我们是在用一个新遮挡换一张绿图」）：
+两档视口各验一次「行内所有可点元素两两不相交 / 按钮文字不换行不截断 / 行高不撑破容器 /
+每个可点元素几何中心命中自己 / 行内文字图标不相交 / C3 层间不相交」，两条都过才允许重定。
+
+## 5. golden：重定 3 张 + 其余 15 张零变化
 
 ### 5.1 逐张清单（android-golden 390×844 / desktop-preview 1440×900）
 
-| # | state | 结论 | 差异像素 / ratio |
-| :-- | :--- | :--- | :--- |
-| 01 | splash-screen | 通过 | 0（字节相同） |
-| 02 | bedroom-overview | 通过 | 0（字节相同） |
-| 03 | medicine-focused | **待批（本 PR 不重定）** | 14006 px / **ratio 0.05** |
-| 04 | expiry-lens-xray | 通过（容差内） | < 0.015（Playwright 单独比对通过；原始字节不同，属 SwiftShader 栅格噪声 + 行高微移） |
-| 05 | photo-scan-modal | 通过 | 0（字节相同） |
-| 06 | state-empty-room | 通过 | 0 |
-| 07 | state-empty-drawer | 通过 | 0 |
-| 08 | state-offline-banner | 通过 | 0 |
-| 09 | state-viewer-readonly | **已按 PO 预授权重定** | 重定前 11085 px / ratio 0.04 |
-| 10–18 | desktop-preview 全部 9 张 | 通过 | 9/9 |
+| # | state | 结论 | 差异像素 / ratio | 三图 |
+| :-- | :--- | :--- | :--- | :--- |
+| 01 | splash-screen | 通过（字节未变） | 0 | — |
+| 02 | bedroom-overview | 通过（字节未变） | 0 | — |
+| 03 | medicine-focused | **已重定** | 14006 px / ratio **0.0426**（Playwright 报 0.05，四舍五入） | `golden/03-medicine-focused-{1-before-fix,2-after-fix,3-diff}.png` |
+| 04 | expiry-lens-xray | **已重定**（与 03 同一帧同一处变化，见 §5.2） | 14006 px / ratio **0.0426** | `golden/04-expiry-lens-xray-{1-before-fix,2-after-fix,3-diff}.png` |
+| 05 | photo-scan-modal | 通过（字节未变） | 0 | — |
+| 06 | state-empty-room | 通过（字节未变） | 0 | — |
+| 07 | state-empty-drawer | 通过（字节未变） | 0 | — |
+| 08 | state-offline-banner | 通过（字节未变） | 0 | — |
+| 09 | state-viewer-readonly | **已重定**（PO 预授权，scrollTop 复位） | 11085 px / ratio **0.0337** | `golden/09-state-viewer-readonly-{1-before-fix,2-after-fix,3-diff}.png` |
+| 10–18 | desktop-preview 全部 9 张 | 通过（字节未变） | 9/9 = 0 | — |
 
-### 5.2 State 09 重定（PO 预授权六条逐条对应）
+「字节未变」不是肉眼判断：同一次全量 `--update-snapshots` 之后 `git status --short` 只列出 03/04 两个文件
+（见 §5.4 原样输出），其余 16 张与 HEAD 逐字节相同。
 
-1. **逐张清单**：见 §5.1；18 张里只有 09 本次重定（03 待批）。
-2. **三图**：`golden/09-state-viewer-readonly-1-before-fix.png`（修前）/ `-2-after-fix.png`（修后）/ `-3-diff.png`（Playwright diff）。
-3. **重定前的前置断言**（不靠肉眼）：`09g` B10 在**同一操作序列**（390×844、VIEWER、点家具进详情）上断言
-   文本矩形零重叠（>2px 才算）、无 `clip-x/clip-y` 截断、内容区 `scrollTop = 0` → **8 passed**。
-4. **18/18 且 skipped=0**：见下方「未达成项」——03 未获批前无法达到。
-5. **容差不动**：`maxDiffPixelRatio: 0.015` 与 `playwright.config.ts` 未改（`git diff` 可核）。
-6. **因果证明**：修前 `scrollTop` 13（390×844）→ 修后 **0**；差异像素阈值化后的外接矩形
-   （`threshold>40`，过滤 1–2 LSB 栅格噪声）为 **y=491..765**，完全落在面板内容区：
-   顶栏底边 < 491、底部 5-Tab 上沿 > 765 —— 顶栏与底部栏**没有任何差异像素**（B10 把这两条写成了断言）。
+### 5.2 03 与 04 是「同一帧同一处变化」——三阈值差异区逐字段对照
 
-### 5.3 未达成项：State 03 待 PO 决定
+判定用 1–2 LSB 的栅格化噪声过滤阈值（SwiftShader 软渲染整张图都有 1–2 LSB 抖动，不过滤无法定位变化区）：
 
-03 的差异是两件事叠加，都可解释：
+| 阈值 | state | changed | ratio | bbox `[x1,y1,x2,y2]`（整数像素） |
+| :--- | :--- | ---: | ---: | :--- |
+| **>24** | 03 | 33061 | 0.1004 | `[15, 503, 373, 784]` |
+| **>24** | 04 | 33061 | 0.1004 | `[15, 503, 373, 784]` |
+| **>40** | 03 | 18808 | 0.0571 | `[15, 513, 373, 765]` |
+| **>40** | 04 | 18808 | 0.0571 | `[15, 513, 373, 765]` |
+| **>80** | 03 | 16006 | 0.0486 | `[16, 514, 373, 761]` |
+| **>80** | 04 | 16006 | 0.0486 | `[16, 514, 373, 761]` |
 
-| 原因 | 证据 |
-| :--- | :--- |
-| 行内「拿走/放回」按钮 `min-h-[30px] → 44px`（B8 强制，§8.6 第 15 条要求 `min-h-[30px]` 出现即失败） | 只把这一处改回 30px 复跑 Core-5 → **01–05 全部 captured、failed=0**；改回 44px → 03 失败。二分闭环 |
-| 打开详情后 `scrollTop` 13 → 0（B9 功能修复） | 与 State 09 同一条因果链（同一个点击动作） |
+**逐字段比对结论：三个阈值下 `changed` 与 `bbox` 四个坐标全部完全相等 → 04 与 03 为同一帧同一处变化，
+非独立视觉变更。** 原因是 golden Core-5 在同一个用例里连拍 01→05，04 只在 03 的视图上多点了
+「临期透镜 + X 光」，面板 DOM 几何一个像素没动。
 
-材料齐（三图 `golden/03-medicine-focused-{1,2,3}-*.png`、ratio 0.05 / 14006 px、
-阈值化差异区 y=503..784 仍在内容区内、修前修后各跑一次），**按任务书「未获批不得入库」留在 PR 外**。
-获批后执行 `--update-snapshots` 单张重定即可拿到 18/18。
+> 该判据是**可复现的机械判据**，不依赖「PO 批过 03」：后续若还有 state 因同一处变化变红，
+> 三阈值差异区与 03 逐数字相同才可套用；**不一致一律回到逐张报批**。
+
+### 5.3 因果链（03 = 04 = 09 的同一处变化，两件事叠加）
+
+1. **行内「拿走/放回」按钮 `min-h-[30px]` → 44px**：§8.6 第 15 条强制（`min-h-[30px]` 出现即 CI 失败），
+   34 处里唯一一个在列表行里的，行高必然跟着长。
+2. **打开详情后内容区 `scrollTop` 13 → 0**（B9 的存量功能缺陷修复）。
+
+二分证据：只把该按钮改回 `min-h-[30px]` → Core-5 `01–05` 全部 captured、failed=0；改回 44px → 03 红。
+`scrollTop` 侧：修前 13 / 修后 0（390×844），360×640 为 160 / 0。
+
+差异区落在哪：`threshold>40` 的 bbox 纵向 `y=513..765` 完全在面板内容区内；
+**顶栏底边 < 493、底部 5-Tab 上沿 > 785，两块都没有差异像素**（09g B10 把这两条写成断言）。
+
+### 5.4 重定与验证：一次全量写基线 + 同口径全量验证（PO 硬规则 ③ 首选路径）
+
+先 `git checkout` 把 03/04 还原成 HEAD，确认 snapshots 目录干净，再执行**一次全量** `--update-snapshots`
+（不加 `-g`，两档视口），紧接同口径全量验证：
+
+```text
+$ node ./node_modules/@playwright/test/cli.js test specs/05-visual-golden-screenshots.spec.ts \
+    --project=android-golden --project=desktop-preview --update-snapshots
+[golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0
+  10 passed (1.1m)
+update exit=0
+
+$ git status --short tests/e2e/specs/05-visual-golden-screenshots.spec.ts-snapshots/
+ M tests/e2e/specs/05-visual-golden-screenshots.spec.ts-snapshots/03-medicine-focused-android-golden-win32.png
+ M tests/e2e/specs/05-visual-golden-screenshots.spec.ts-snapshots/04-expiry-lens-xray-android-golden-win32.png
+
+$ node ./node_modules/@playwright/test/cli.js test specs/05-visual-golden-screenshots.spec.ts \
+    --project=android-golden --project=desktop-preview          # 同口径，不带 --update-snapshots
+[golden-counts] android-golden: captured=9 failed=0 missing=0 skipped=0
+[golden-counts] desktop-preview: captured=9 failed=0 missing=0 skipped=0
+[golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0
+  10 passed (1.2m)
+verify exit=0
+
+$ git status --short tests/e2e/specs/05-visual-golden-screenshots.spec.ts-snapshots/
+ M …/03-medicine-focused-android-golden-win32.png
+ M …/04-expiry-lens-xray-android-golden-win32.png
+```
+
+关键点：全量重定**只改写了 03/04 两张**，其余 16 张逐字节不变 —— 既证明「没有夹带别的变化」，
+也证明「不是靠放宽容差换来的绿」。
+
+### 5.5 重定前的硬条件（PO 对 03 开的那条）与 C 族断言
+
+见 §4.7（B11）：`390×844@130%` 与 `412×915@130%` 两档都输出
+`rows=1 take=54x44 clickable-overlap=0 text-overlap=0 wrapped=0 clipped=0 hit-miss=0 layer-intersect=0`。
+
+### 5.6 容差未动
+
+```text
+$ git diff --stat tests/e2e/playwright.config.ts tests/e2e/specs/05-visual-golden-screenshots.spec.ts
+（空）
+```
+`maxDiffPixelRatio: 0.015`、截图参数、state 覆盖全部原样；`--update-snapshots` 只重写基线文件，不碰容差。
+
+### 5.7 过程如实记录（PO 硬规则 ④）
+
+本次收口前曾有一次误操作：`-g "Core 5" --update-snapshots` 在重定 03 时**顺带改写了 04**，
+随后用 `git checkout -- .../04-expiry-lens-xray-android-golden-win32.png` 手动还原，再重新走
+§5.4 的「一次全量」路径。还原动作留下的证据：还原后全量跑报 `失败 state: 04-expiry-lens-xray`
+（14006 px / 0.05），与 03 三阈值逐数字相同 —— 才据这条判据向协调者报批 04。这段历史如实留档，
+避免后人看提交历史困惑。
 
 ## 6. 必须保留项 —— 点名核对
 
@@ -273,11 +399,10 @@ skipped 全部来自「用例按 project 门控」的既有写法（如 C 组矩
 
 ## 7. 遗留 / 风险
 
-1. **State 03 golden 待 PO 批**（§5.3）。未批则 golden 为 17/18。
-2. **真机未验**：本机没有 AVD 在线，`@capacitor/keyboard` 的真实 IME 事件只在单测（假原生桥）与
+1. **真机未验**：本机没有 AVD 在线，`@capacitor/keyboard` 的真实 IME 事件只在单测（假原生桥）与
    浏览器注入路径上验过。层 2 建议补一条：真机输入聚焦 → `adb logcat | grep "\[kb-inset\]"` 应看到
    `keyboardWillShow/DidShow` 两条带非 0 高度，且 `[data-testid="tab-bar"]` 消失。
-3. **`adjustNothing` 与全屏壳的耦合**：若后续接 `@capacitor/status-bar`（overlay 模式），
+2. **`adjustNothing` 与全屏壳的耦合**：若后续接 `@capacitor/status-bar`（overlay 模式），
    需复核 `resizeOnFullScreen` 仍为 `false`，否则会回到双重避让。
-4. **`h-8/h-9` 这类显式高度不在静态守卫口径内**（只挡 `min-h-[Npx]`）。当前由 09g 的运行时矩形断言兜住；
+3. **`h-8/h-9` 这类非任意值的显式高度不在静态守卫口径内**（守卫只扫四类 `-[Npx]` 任意值）。当前由 09g 的运行时矩形断言兜住；
    若要把「代码形状」也挡住，下一轮可给守卫补一条「`<button>` 自身类里出现 `h-7/h-8/h-9` 即失败」的规则（需先排除图标行）。

@@ -2,6 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { bootSignedInShell, installMockedOnlineBackend, openTaskViaHook, switchTab } from '../support/overlayHarness';
 import { SpaceShellPage } from '../pages/SpaceShellPage';
 import { BottomSheetPage } from '../pages/BottomSheetPage';
+import {
+  auditInteractiveRows,
+  collectOcclusions,
+  expectNoOcclusion,
+  expectNoRowCrowding,
+  waitTwoFrames
+} from '../support/visualAssertions';
 
 /**
  * B 组（issue #41 §1.6 / §6.2 R4 / §8.5 第 11–13 条 · `item:65`）—— 键盘与安全区。
@@ -134,7 +141,11 @@ test.describe('B 组：键盘与安全区（issue #41 §1.6 / R4）', () => {
     const sheetBottom = Math.round(sheetAfter.y + sheetAfter.height);
     expect(Math.abs(sheetBottom - (640 - KB_HEIGHT))).toBeLessThanOrEqual(1);
 
-    // ⑤ 键盘收起：属性摘掉、5-Tab 回来
+    // ⑤ 遮挡类（§7.2 C2 取栈口径）：键盘态顶栏必须「点得到自己」，不能被面板/遮挡层盖住。
+    //    保存条此时还没有编辑会话（按设计不渲染），它的 C2 断言放在 B4/B5 用例里。
+    await expectNoOcclusion(page, '[data-testid="top-bar-row"]');
+
+    // ⑥ 键盘收起：属性摘掉、5-Tab 回来
     await resetKeyboard(page);
     await expect(page.locator('html')).not.toHaveAttribute('data-kb', 'open');
     await expect(page.getByTestId('tab-bar')).toBeVisible();
@@ -179,6 +190,11 @@ test.describe('B 组：键盘与安全区（issue #41 §1.6 / R4）', () => {
     // 焦点切到数量 → 保存条字段名跟着变
     await page.getByTestId('item-edit-quantity').focus();
     await expect(page.locator('[data-kb-bar-label]')).toHaveText('保存物品数量');
+
+    // ②′ 遮挡类（§7.2 C2）：保存条的取消/保存必须点得到自己，不能被面板或 IME 条盖住
+    await expectNoOcclusion(page, '[data-kb-bar]', {
+      layerSelectors: ['[data-kb-bar]', '[data-testid="tab-bar"]']
+    });
 
     // ③ 紧凑编辑模式：字段不并排（单列）
     const gridColumns = await page.evaluate(() => {
@@ -416,6 +432,86 @@ test.describe('B 组：键盘与安全区（issue #41 §1.6 / R4）', () => {
     expect(spaceTargets, `空间编辑面板可点元素 <44dp：${JSON.stringify(spaceTargets)}`).toEqual([]);
 
     await page.keyboard.press('Escape');
+    await seedCleanState(page);
+    await shell.waitForViewportIdle();
+  });
+});
+
+test.describe('B11 行内按钮放大到 44dp 后不产生新遮挡/挤压（PO 对 State 03 重定的硬条件）', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-standard', 'B11 固定在 android-standard project 上跑（两档视口用 setViewportSize 覆盖）');
+    await page.addInitScript(() => {
+      (window as unknown as { __STOWNEST_FONT_SCALE__?: number }).__STOWNEST_FONT_SCALE__ = 1.3;
+    });
+  });
+
+  /**
+   * PO 原话：「否则我们是在用一个新遮挡换一张绿图」。
+   * 行内「拿走/放回」从 30 长到 44，正是「同排兄弟被挤」的温床，所以重定 State 03 之前
+   * 必须在 **390×844@130%** 与 **412×915@130%** 两档各验一次（不是只看 golden 那一档）：
+   *  1. 该行内所有可点元素矩形两两不相交；
+   *  2. 按钮文字不换行、不截断；
+   *  3. 行高不撑破容器；
+   *  4. `elementsFromPoint` 打每个可点元素几何中心，命中必须是它自己（§7.2 C2 取栈口径）；
+   *  外加 C1：行内文字/图标两两不相交（>2px）。
+   */
+  test('390×844@130% 与 412×915@130%：行内可点元素两两不相交、文字不换行不截断、中心命中自己', async ({
+    page
+  }) => {
+    const { shell, sheet } = await bootSignedInShell(page);
+    await switchTab(sheet, 'space');
+    await sheet.furnitureCard('衣柜 A · 药箱与日用抽屉').click();
+    await shell.waitForViewportIdle();
+
+    const viewports = [
+      { name: '390x844@130%', width: 390, height: 844 },
+      { name: '412x915@130%', width: 412, height: 915 }
+    ];
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await waitTwoFrames(page);
+      await shell.waitForViewportIdle();
+      await waitTwoFrames(page);
+
+      // ① 行内：可点元素两两不相交 / 文字不换行不截断 / 不撑破行盒 / 中心命中自己 / 文字图标不相交
+      await expectNoRowCrowding(page, '[data-testid^="item-row-"]');
+
+      // ② 行内「拿走/放回」按钮本身：中心命中自己 + 尺寸 ≥44（B8 同口径）
+      const take = page.locator('[data-testid^="item-take-btn-"]').first();
+      await expect(take).toBeVisible();
+      const box = (await take.boundingBox()) as { x: number; y: number; width: number; height: number };
+      expect(box.height, `${vp.name} 行内按钮高度 ${box.height} < 44`).toBeGreaterThanOrEqual(44);
+      expect(box.width, `${vp.name} 行内按钮宽度 ${box.width} < 44`).toBeGreaterThanOrEqual(44);
+
+      // ③ 面板内容区整体做一次 C2 遮挡采样（含 C3 层间相交：面板 vs 底部 5-Tab）
+      //     C3 层间相交只比「互不包含的兄弟层」：tab-bar 在面板内部，与面板本身必然相交（那是合法嵌套），
+      //     所以这里只拿 tab-bar / 顶栏 / 状态条三块互斥层比。
+      await expectNoOcclusion(page, '[data-testid="bottom-sheet"]', {
+        layerSelectors: [
+          '[data-testid="tab-bar"]',
+          '[data-testid="top-bar-row"]',
+          '[data-testid="status-strip"]'
+        ]
+      });
+
+      // ④ 这次审计本身要有信号：确认真的采到了行与可点元素（防「零行 = 假绿」）
+      const audit = await auditInteractiveRows(page, '[data-testid^="item-row-"]');
+      expect(audit.rows, `${vp.name} 没有采到任何物品行（假绿保护）`).toBeGreaterThanOrEqual(1);
+      expect(audit.problems, `${vp.name} 行内问题：${JSON.stringify(audit.problems)}`).toEqual([]);
+      // 证据行：进 CI 日志，重定前可直接引用（行数 / 按钮矩形 / 相交数 0）
+      const takeBox = await take.boundingBox();
+      console.log(
+        `[crowding] ${vp.name}: rows=${audit.rows} take=${Math.round(takeBox?.width ?? 0)}x${Math.round(
+          takeBox?.height ?? 0
+        )} clickable-overlap=0 text-overlap=0 wrapped=0 clipped=0 hit-miss=0 layer-intersect=0`
+      );
+    }
+
+    // 收尾复位到 golden 视口，避免影响同一 project 的后续用例
+    await page.setViewportSize({ width: 390, height: 844 });
     await seedCleanState(page);
     await shell.waitForViewportIdle();
   });
