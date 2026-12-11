@@ -420,6 +420,12 @@ $ git diff --stat tests/e2e/playwright.config.ts tests/e2e/specs/05-visual-golde
 | `SplashScreen → AuthPanel` DOM 顺序、`[data-splash]` 数量=0 | 未触碰 `App.vue` 的模板顺序；`App.vue` 只改了 Escape 的分发（先交给编辑会话）；01 + 09d 全绿 |
 | `elementFromPoint` 加严可见性口径 | 未动 09d 的判据实现 |
 
+## 6.5 过程清理
+
+`tests/e2e/probe09.mjs`（B9 取证用的临时探针：自带 mock 快照 + 自起 chromium）已删除，
+不再留在 `tests/e2e/` 根目录（结论已进本报告与 `artifacts/`）。新规矩：临时探针要么提交进
+`docs/qa/artifacts/<date>-*/tools/` 并在报告里引用，要么在开 PR 前删掉。
+
 ## 7. 遗留 / 风险
 
 1. **真机未验**：本机没有 AVD 在线，`@capacitor/keyboard` 的真实 IME 事件只在单测（假原生桥）与
