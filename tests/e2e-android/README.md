@@ -20,6 +20,7 @@ tests/e2e-android/
 ├── tools/
 │   ├── gen-tls-cert.mjs          生成自签 PKCS12（SAN: 10.0.2.2 / localhost）
 │   ├── https-api-proxy.mjs       自签 TLS 反代：https://0.0.0.0:8443 → http://127.0.0.1:8080
+│   ├── plain-http-probe.mjs      明文 HTTP 前向代理探针：设备 http://10.0.2.2:<port> → 记录 → 127.0.0.1:8080
 │   └── probe-3d-compositing.mjs  端侧 3D 合成探针（画布是否有可见像素 + drawCalls 读数，见 §8）
 ├── playwright.config.ts
 └── package.json
@@ -28,6 +29,26 @@ tests/e2e-android/
 **Page Object 复用**：全部用例直接 import `tests/e2e/pages` 里的 `SpaceShellPage` / `BottomSheetPage`，
 没有复制第二份 page object。因此本目录的 `@playwright/test` 用 `link:../e2e/node_modules/@playwright/test`
 指向同一份安装（否则一个进程里会出现两份 playwright 实例，报 `Requiring @playwright/test second time`）。
+
+---
+
+## 0. 工作区纪律（先读，违反即打回）
+
+本目录的一切命令——构建、`cap sync`、`gradlew`、起反代/探针、装 APK——**只能在 worker 自己的 worktree 里跑**
+（Orca 分给你的那个目录，例如 `C:/Users/Benjamin/orca/workspaces/StowNest/<任务名>`）。
+
+**禁止写主工作区** `C:/Users/Benjamin/orca/projects/StowNest`：不 `cap sync`、不 `gradlew`、
+不跑 `android-build.mjs` / 探针、不改文件。主工作区是所有人对齐的基线，它的 `git status` 必须永远为空。
+
+收工前自查（**输出必须为空**；有输出就停下报告，不要用 `git checkout --`/`git clean` 掩盖）：
+
+```powershell
+git -C C:/Users/Benjamin/orca/projects/StowNest status --short
+```
+
+为什么写这条：曾有一次 worker 直接在主工作区跑 `android-build.mjs`，脚本往 `apps/mobile/android/` 下写了
+一串生成物，主工作区冒出未提交改动，别人清理/切分支时差点把那份活儿丢掉；同时「主工作区是否干净」
+这个唯一的基线信号也失效了，之后谁都分不清哪些改动是自己的。
 
 ---
 
@@ -64,6 +85,11 @@ resource 'http://10.0.2.2:8080/api/v1/health'. This request has been blocked.
 >
 > 反代仅剩 A8 断网注入（`specs/07-offline-a8.spec.ts`）还在用；release 侧对 http 仍然是拦的（`blockedReason=mixed-content`）。
 > 报告：`docs/qa/12-issue22-debug-mixed-content.md`。
+>
+> 「拦」的**网络侧证据**用 `tools/plain-http-probe.mjs`（明文 HTTP 前向代理）：起在 8081，把设备
+> `http://10.0.2.2:8081` 的请求记进日志再转给 `127.0.0.1:8080`——release 包本机应记录 **0 条**设备连接，
+> debug 包应有记录且转发拿到 200。用法见脚本头注释；它与 `docs/qa/artifacts/20261210-issue22/tools/qa22-cdp.mjs`
+> （CDP 驱动，看渲染进程内部）用途不同，两者都保留。
 
 ---
 
@@ -114,8 +140,9 @@ pnpm android:assemble:debug
 # 产物：apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-> debug 包才会 `WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)`，release 包没有
-> `webview_devtools_remote_*` socket（层 1 已反证），因此层 2 只能跑 debug 包。
+> debug 包才会 `WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)`，因此层 2 只能跑 debug 包。
+> ⚠️ 「release 包没有 `webview_devtools_remote_*` socket」这条反证在 userdebug AVD 上会**假阳性**，
+> 见 §7——AVD 上即使 release 包也会暴露该 socket，别拿它当 release 安全证据。
 
 ### 2.4 起模拟器、安装、forward
 
@@ -216,7 +243,8 @@ adb forward --remove-all
    `icon=pill` / `quantity=1` / `bbox=[0.18,0.22,0.44,0.51]`），并按 §2.1 放开 4 项限流；
 2. 宿主机 8443 自签 TLS 反代在跑（`node tools/https-api-proxy.mjs --port 8443 --target 127.0.0.1:8080`）；
    WebView 侧 API base 必须是 `https://10.0.2.2:8443/api/v1`（构建时进程环境变量覆盖，不改仓库 `.env.android`）；
-3. debug APK 已安装（端侧断言靠 CDP，release 包没有 devtools socket，见 `docs/qa/09-...` §3.1）；
+3. debug APK 已安装（端侧断言靠 CDP；release 包在真机/可商用镜像上没有 devtools socket，
+   但这条反证在 userdebug AVD 上是假阳性，见 §7 与 `docs/qa/09-...` §3.1）；
 4. 精确闹钟预授权：用例内部已调 `device.grantExactAlarms()`（否则入库带 `expireDays<=30` 会跳系统设置页抢焦点）。
 
 ### 6.2 一条命令跑
@@ -264,3 +292,31 @@ npx playwright test specs/14-scan-flow.spec.ts --reporter=list
 | B | 图标按钮数 == `RENDERABLE_ICON_KEYS.length`（用例在 Node 侧解析 `apps/mobile/src/constants/itemIconRegistry.ts` 取常量长度，防漂移） | 步骤 3b |
 
 > 这些断言只证明「落下去 + 看得见」，**不追识别精度**（候选本身仍由 `MockVisionScanAdapter` 给）。
+
+---
+
+## 7. ⚠️ release「未开调试」的反证在 AVD 上是假阳性
+
+WebView 远程调试开关是安全红线（`setWebContentsDebuggingEnabled(BuildConfig.DEBUG)`，见
+`apps/mobile/android/README.md` §8）。端侧反证的习惯写法是：
+
+```powershell
+adb -s emulator-5554 shell cat /proc/net/unix | grep webview_devtools
+```
+
+**在这台 AVD 上这条反证不成立**（2026-12-10 实测，issue #22）：
+
+- AVD 镜像 `ro.debuggable=1`（userdebug）。即使装的是 **release 包**（`dumpsys package` 里没有
+  `DEBUGGABLE` 位），WebView 仍会暴露 `@webview_devtools_remote_<pid>`，`/json/version` 也能读；
+- 因此「AVD 上 `/proc/net/unix` 没有 webview_devtools 输出」**不能**用来证明 release 没开调试——
+  这条命令在 AVD 上本来就可能**有**输出，拿它反证 release 是**假阳性**（反过来把「有输出」读成
+  「release 开了调试」同样是误判，那是 AVD 的 `ro.debuggable=1`，不是 App 的 `BuildConfig.DEBUG`）。
+
+| 证据 | 能否作为 release 安全证据 |
+| --- | --- |
+| 源码 `BuildConfig.DEBUG` 恒 `false` + `grep -n setWebContentsDebuggingEnabled ...` | 可以（源码级） |
+| AVD（userdebug）上 `/proc/net/unix` 无 `webview_devtools` | **不可以**，假阳性 |
+| 真机 / 可商用 release 镜像上 `/proc/net/unix` 无 `webview_devtools` | 可以（端侧） |
+
+> 结论：**release 的端侧安全证据必须在真机（可商用镜像）上复核**；AVD 结果只能作为开发期观察，
+> 不得写进 release 结论。同一限制也记在 `apps/mobile/android/README.md` §8。
