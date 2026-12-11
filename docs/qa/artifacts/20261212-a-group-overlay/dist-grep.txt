@@ -1,0 +1,28 @@
+# 生产构建 grep（issue #41 A 组红线 1）
+# 构建：cd apps/mobile && pnpm build
+# 时间：2026-12-11T04:54:53Z
+
+state=offline          hits=0
+__stownet              hits=0
+__STOWNEST_E2E         hits=0
+stownest123            hits=0
+allowMixedContent      hits=0
+__stowTest             hits=0
+e2eStateOverrides      hits=0
+
+# 主入口 chunk 字节数（CI 预算 225280）
+220807 dist/assets/index-_s8wkLg9.js
+
+# 产物清单
+  BatchIngestSheet-BpxcsooA.js
+  ItemLifecycleSheet-CwvfYw4p.js
+  index-D4clRjzq.css
+  index-_s8wkLg9.js
+  itemLifecycleActions-D3KlssV9.js
+  spatial-DgTtkq1D.js
+  vendor-icons-BZgYhxhm.js
+  vendor-telemetry-DVD84GLT.js
+  vendor-three-D_JvbaZ4.js
+  vendor-vue-wmcp9rAJ.js
+  web-CIQb1FYT.js
+  web-j8Z91VbU.js

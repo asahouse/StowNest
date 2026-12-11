@@ -123,7 +123,8 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
   <div
     v-if="store.batchIngestOpen"
     data-testid="batch-ingest-sheet"
-    class="fixed inset-0 z-[56] bg-[#2B2825]/35 flex items-end sm:items-center justify-center p-3"
+    data-overlay-task="bulkImport"
+    class="fixed inset-0 z-[var(--z-task)] bg-[#2B2825]/35 flex items-end sm:items-center justify-center p-3"
     @click.self="store.closeBatchIngest()"
   >
     <div class="w-full max-w-md rounded-3xl bg-white border border-[#EAE5DC] shadow-xl overflow-hidden">
@@ -138,6 +139,7 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
         <button
           type="button"
           data-testid="batch-ingest-close"
+          data-close-task="bulkImport"
           class="p-1.5 rounded-full text-[#756F67] hover:bg-[#F3F1EC] transition"
           title="关闭"
           @click="store.closeBatchIngest()"

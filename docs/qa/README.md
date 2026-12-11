@@ -11,6 +11,7 @@
 | [01-test-case-matrix.md](./01-test-case-matrix.md) | `v1.1` | 跨家庭 RBAC 矩阵、认证限流、5 层空间结构、乐观锁、混合检索、AI/RustFS、SSE 容灾与 `QA-BUG-001~020` 基线缺陷总表 |
 | [02-automation-e2e-plan.md](./02-automation-e2e-plan.md) | `v1.1` | L1~L4 测试金字塔：后端 JUnit5+ArchUnit+Testcontainers、前端 Vitest、Playwright E2E、Appium 真机、k6 压测与 `dr-compose` 容灾演练 |
 | [03-uiux-3d-simulation-plan.md](./03-uiux-3d-simulation-plan.md) | `v1.2` | 4 项既定交互基线、3D 渲染与 RUM SLA、`THREE.NoToneMapping` (`SRGBColorSpace`) 锁定、WCAG AA 色值、Golden Screenshots（5 核心 + 4 状态） |
+| [15-pkg-usability-a-group-overlay.md](./15-pkg-usability-a-group-overlay.md) | `v1.0` | issue #41 §A 浮层互斥（`item:64`）：任务层单例 30+6、顶栏降级、气泡压层、状态条在文档流、面板内二级页、z 值 CI 门禁（A7）、编辑态 Pin 例外、探针不进生产包 |
 
 ## 2. 仓库自动化工程入口
 

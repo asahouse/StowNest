@@ -52,6 +52,23 @@
   --avatar-7: #9B5463;
   --avatar-8: #5A524A;
 
+  /* === 浮层层级 token（issue #41 §3.1）：全仓只允许这 9 个值 ===
+   * 任何新增浮层必须复用这里的 token，禁止再写任意整数层级魔数。
+   * 静态门禁：apps/mobile/scripts/guard-z-index-tokens.mjs（pnpm guard:z-index）。
+   */
+  --z-scene: 0;      /* 场景底：<canvas>、地毯/网格背景 */
+  --z-pin: 10;       /* 3D 标签层：家具/抽屉 Pin */
+  --z-chrome: 20;    /* 常驻框架：顶栏、状态条、楼层导航、视角按钮 */
+  --z-hint: 25;      /* 视口内瞬时提示：WebGL 恢复提示 */
+  --z-sheet: 30;     /* 储物面板：BottomSheet + 5-Tab */
+  --z-popover: 50;   /* 锚定气泡：家庭切换菜单、提醒 popover */
+  --z-task: 60;      /* 任务型浮层（全局单例）：搜索/编辑/批量/家庭/扫描/空间编辑 */
+  --z-toast: 80;     /* 瞬时反馈：toast、撤销条 */
+  --z-blocker: 100;  /* 阻断层：启动页、认证、致命错误 */
+
+  /* 状态条（StatusStrip）固定行高：文档流内一行，canvas 让位时按它下移 */
+  --status-strip-h: 36px;
+
   /* === Safe Area 默认兜底 === */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -206,4 +223,18 @@ html.low-end-gpu .glass-pill {
 
 .pb-safe-bottom {
   padding-bottom: var(--safe-bottom);
+}
+
+/* 低亮只读（issue #41 §3.4 三种降级形态之二）：opacity .45 + 整棵子树不可点/不可聚焦。
+ * 用 !important 覆盖子树里已有的 pointer-events-auto（顶栏内部的按钮层），
+ * 保证「不可点、不抢焦点」是整体性质，而不是只对父节点生效。 */
+.inert-soft {
+  opacity: 0.45;
+  pointer-events: none !important;
+}
+
+.inert-soft *,
+.inert-soft *::before,
+.inert-soft *::after {
+  pointer-events: none !important;
 }

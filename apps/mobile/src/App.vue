@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted } from 'vue';
+import { computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue';
 import { AlertTriangle, CloudOff, RefreshCw } from 'lucide-vue-next';
 import AuthPanel from '@/components/AuthPanel.vue';
 import SplashScreen from '@/components/SplashScreen.vue';
-import TopOverlayBar from '@/components/TopOverlayBar.vue';import RoomScrubber from '@/components/RoomScrubber.vue';
+import TopOverlayBar from '@/components/TopOverlayBar.vue';
+import StatusStrip from '@/components/StatusStrip.vue';
+import SearchPanel from '@/components/SearchPanel.vue';
+import RoomScrubber from '@/components/RoomScrubber.vue';
 import SpaceCanvas from '@/components/SpaceCanvas.vue';
 import BottomSheetPanel from '@/components/BottomSheetPanel.vue';
 import HouseholdManageSheet from '@/components/HouseholdManageSheet.vue';
@@ -18,9 +21,31 @@ import { useSpaceStore } from '@/stores/useSpaceStore';
 
 const store = useSpaceStore();
 
-onMounted(() => {
-  void store.bootstrap();
+/**
+ * 开发/E2E 钩子开关：与 SpaceCanvas 的只读探针同一口径（vite dev 或显式 VITE_E2E_HOOKS=true）。
+ * 生产构建里 `import.meta.env.DEV` 被折叠为 false，条件整体为 false →
+ * 下面的动态 import 连同 `src/dev/e2eStateOverrides.ts`（`?state=offline` 与 `__stowTest`）
+ * 一起被摇树掉，dist 里既无该 chunk 也无关键字（见报告 §dist grep）。
+ */
+const DEV_HARNESS_ENABLED =
+  import.meta.env.DEV || import.meta.env.VITE_E2E_HOOKS === 'true';
+
+onMounted(async () => {
+  await store.bootstrap();
+  if (!DEV_HARNESS_ENABLED) return;
+  const harness = await import('@/dev/e2eStateOverrides');
+  harness.installE2eStateOverrides(store);
 });
+
+/** 任务层统一 Escape 退出（含被顶掉后残留的情形）；SearchPanel 内部的同键监听幂等 */
+function onWindowKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Escape') return;
+  if (store.overlayTask === 'none') return;
+  store.closeTask();
+}
+
+onMounted(() => window.addEventListener('keydown', onWindowKeydown));
+onUnmounted(() => window.removeEventListener('keydown', onWindowKeydown));
 
 /** 主界面仅在已登录（online）或显式演示模式（mock）下渲染 */
 const showMainShell = computed(
@@ -43,8 +68,6 @@ function handleViewportBackgroundClick(): void {
     class="flex flex-col md:flex-row h-full w-full overflow-hidden bg-[#F3F1EC]"
     @click="handleViewportBackgroundClick"
   >
-    <SplashScreen />
-
     <!-- 未登录：认证面板（不再有 demo 自动登录） -->
     <AuthPanel v-if="showAuthPanel" />
 
@@ -52,7 +75,7 @@ function handleViewportBackgroundClick(): void {
     <section
       v-else-if="showBootError"
       data-testid="boot-error-panel"
-      class="fixed inset-0 z-[55] studio-grid flex flex-col items-center justify-center px-6 text-center"
+      class="fixed inset-0 z-[var(--z-blocker)] studio-grid flex flex-col items-center justify-center px-6 text-center"
     >
       <div class="w-full max-w-sm p-5 rounded-3xl bg-white border border-[#EAE5DC] shadow-sm">
         <div class="w-11 h-11 mx-auto rounded-2xl bg-[#FDECE8] flex items-center justify-center text-[#B03720]">
@@ -89,6 +112,7 @@ function handleViewportBackgroundClick(): void {
       <!-- 主 3D 建筑视口（随移动端底部 Sheet 高度动态伸缩） -->
       <div class="relative flex-1 min-h-[18vh] md:h-full studio-grid overflow-hidden flex flex-col">
         <TopOverlayBar />
+        <StatusStrip />
         <RoomScrubber />
         <SpaceCanvas />
       </div>
@@ -103,12 +127,22 @@ function handleViewportBackgroundClick(): void {
       <ItemLifecycleSheet />
       <BatchIngestSheet />
       <SpaceEditSheet />
+
+      <!-- 任务型浮层：搜索面板（z-task 60，全局单例之一） -->
+      <SearchPanel />
     </template>
+
+    <!--
+      阻断层 DOM 顺序（issue #41 §3.1）：SplashScreen 与 AuthPanel 同为 z-blocker(100)，
+      同级 z 由 DOM 顺序决胜——Splash 必须排在 AuthPanel 之后，否则启动页会被登录面板盖住。
+      Toast(z-toast=80) 排在最后但 z 更低，按规范始终在阻断层之下。
+    -->
+    <SplashScreen />
 
     <!-- Toast 轻提示（data-testid 供 golden 用例等「瞬态提示消失」再截图，不改变任何渲染） -->
     <div
       data-testid="toast"
-      class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] bg-[#2B2825] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl pointer-events-none transition-all duration-300"
+      class="fixed top-5 left-1/2 -translate-x-1/2 z-[var(--z-toast)] bg-[#2B2825] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl pointer-events-none transition-all duration-300"
       :class="
         store.toastMessage
           ? 'opacity-100 translate-y-0'

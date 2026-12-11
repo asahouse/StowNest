@@ -1,0 +1,20 @@
+# A7 反证：故意塞 z-index: 9999 → 必须变红，并打印允许集 + 文件:行号
+# 命令：printf '...' >> src/style.css && node scripts/guard-z-index-tokens.mjs
+
+[z-index] 允许集 = 0, 10, 20, 25, 30, 50, 60, 80, 100
+[z-index] 扫描目录 = src
+[z-index] token 定义：--z-scene=0 · --z-pin=10 · --z-chrome=20 · --z-hint=25 · --z-sheet=30 · --z-popover=50 · --z-task=60 · --z-toast=80 · --z-blocker=100
+[z-index] 违规 1 处（格式：文件:行号 → 片段 → 原因）：
+  src\style.css:242 → z-index: 9999 → 9999 不在允许集 0/10/20/25/30/50/60/80/100
+[z-index] 修复：在 apps/mobile/src/style.css 里复用 --z-scene/pin/chrome/hint/sheet/popover/task/toast/blocker，组件里写 z-[var(--z-task)] 这类 token 引用，不要再写数字。
+EXIT=1
+
+# 还原后（不留脏改动）复跑：
+[z-index] 允许集 = 0, 10, 20, 25, 30, 50, 60, 80, 100
+[z-index] 扫描目录 = src
+[z-index] token 定义：--z-scene=0 · --z-pin=10 · --z-chrome=20 · --z-hint=25 · --z-sheet=30 · --z-popover=50 · --z-task=60 · --z-toast=80 · --z-blocker=100
+[z-index] 全仓 z 值已收敛到允许集，且只引用 --z-* token ✓
+EXIT=0
+
+# 还原证明：git diff 只包含本次 A 组的 token 新增，无 9999
+0

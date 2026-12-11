@@ -1,0 +1,33 @@
+# 03-offline-fallback「默认值守卫」证据链（issue #41 A 组收口）
+# 采集时间：2026-12-11T05:03:42Z
+
+## 1) 独立后端（18080）来源
+jar: /c/Users/Benjamin/orca/workspaces/StowNest/item-lifecycle/apps/server/stownest-api/target/stownest-api-0.1.0-SNAPSHOT.jar
+-rw-r--r-- 1 Benjamin 197121 101222950 Dec 10 18:44 /c/Users/Benjamin/orca/workspaces/StowNest/item-lifecycle/apps/server/stownest-api/target/stownest-api-0.1.0-SNAPSHOT.jar
+构建来源 worktree: item-lifecycle HEAD = 58c5a37（该 commit 即 PR #42 内容，合入后为 e6a21b2）
+启动命令: SERVER_PORT=18080 java -jar apps/server/stownest-api/target/stownest-api-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev
+
+## 2) /actuator/health 原文
+{"components":{"db":{"details":{"database":"PostgreSQL","validationQuery":"isValid()"},"status":"UP"},"diskSpace":{"details":{"total":2046140870656,"free":623527948288,"threshold":10485760,"path":"C:\\Users\\Benjamin\\orca\\workspaces\\StowNest\\item-lifecycle\\.","exists":true},"status":"UP"},"livenessState":{"status":"UP"},"ping":{"status":"UP"},"readinessState":{"status":"UP"},"redis":{"details":{"version":"7.4.12"},"status":"UP"},"ssl":{"details":{"expiringChains":[],"invalidChains":[],"validChains":[]},"status":"UP"}},"groups":["liveness","readiness"],"status":"UP"}
+
+## 3) 启动日志 heartbeat 配置实测
+2026-12-10 20:50:18.262 [main] INFO  [TID: N/A] c.s.api.sse.HouseholdEventBroker - SSE heartbeat configured heartbeat=25000ms (stownest.sse.heartbeat-ms; STOWNEST_SSE_HEARTBEAT_MS 可覆盖)
+
+## 4) SSE connected 事件原文（18080）
+event:connected
+data:{"heartbeatMs":25000,"householdId":1001}
+
+
+
+## 5) 对照：宿主 8080（旧 jar）
+进程: PID 50076，启动时间 2026/12/10 13:11:19，命令行 java -jar stownest-api/target/stownest-api-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev
+对应 jar 时间（scan-result-fields worktree）:
+-rw-r--r-- 1 Benjamin 197121 101190734 Dec 10 13:05 /c/Users/Benjamin/orca/workspaces/StowNest/scan-result-fields/apps/server/stownest-api/target/stownest-api-0.1.0-SNAPSHOT.jar
+SSE connected（8080，缺 heartbeatMs）:
+event:connected
+data:{"householdId":1001}
+
+
+
+## 6) 前端实测日志（5175→18080 代理）
+[sse] config heartbeat=25000ms watchdog=45000ms householdId=1001

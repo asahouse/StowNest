@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Check, Copy, Crown, LogOut, ShieldAlert, Trash2, UserMinus, UserPlus, X } from 'lucide-vue-next';
+import { ArrowLeft, Check, Copy, Crown, LogOut, ShieldAlert, Trash2, UserMinus, UserPlus, X } from 'lucide-vue-next';
 import { apiClient, ApiError } from '@/services/apiClient';
 import type { HouseholdInviteDto, HouseholdMemberDto } from '@/services/apiClient';
 import { useSpaceStore } from '@/stores/useSpaceStore';
@@ -31,6 +31,11 @@ const transferTarget = ref<number | null>(null);
 const transferConfirming = ref(false);
 const dissolveName = ref('');
 const dissolveConfirming = ref(false);
+/**
+ * 面板内二级页（A6 / §3.2）：同一 surface 内换内容，**不是新开浮层、不新增 z 层**。
+ * 主页面 → 邀请码管理（`data-page-push`）；返回箭头 `data-page-back` 逐层退回。
+ */
+const subPage = ref<'main' | 'invites'>('main');
 
 const householdId = computed(() => store.activeHouseholdId);
 const householdName = computed(() => store.activeHousehold.name);
@@ -126,6 +131,8 @@ function resetTransientState(): void {
 watch(
   () => props.open,
   (open) => {
+    // 每次开/关都把二级页退回主页面：不允许带着上一轮的 push 深度重开（A6）
+    subPage.value = 'main';
     if (open) {
       resetTransientState();
       void refresh();
@@ -260,13 +267,14 @@ async function confirmDissolve(): Promise<void> {
   <div
     v-if="open"
     data-testid="household-manage-sheet"
-    class="fixed inset-0 z-[65] flex flex-col justify-end bg-[#2B2825]/35"
+    data-overlay-task="household"
+    class="fixed inset-0 z-[var(--z-task)] flex flex-col justify-end bg-[#2B2825]/35"
     @click.self="emit('close')"
   >
     <section
       class="w-full max-h-[88vh] overflow-y-auto custom-scroll rounded-t-3xl bg-white shadow-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
-      <header class="sticky top-0 z-10 bg-white/95 backdrop-blur px-4 pt-3 pb-2.5 border-b border-[#F2EFE8]">
+      <header class="sticky top-0 z-[var(--z-pin)] bg-white/95 backdrop-blur px-4 pt-3 pb-2.5 border-b border-[#F2EFE8]">
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <h2 class="text-base font-semibold text-[#2B2825] truncate">家庭管理 · {{ householdName }}</h2>
@@ -282,6 +290,7 @@ async function confirmDissolve(): Promise<void> {
           <button
             type="button"
             data-testid="hm-close-btn"
+            data-close-task="household"
             class="w-11 h-11 shrink-0 flex items-center justify-center rounded-2xl text-[#756F67] hover:bg-[#F3F1EC]"
             title="关闭家庭管理"
             @click="emit('close')"
@@ -356,9 +365,37 @@ async function confirmDissolve(): Promise<void> {
         </div>
       </div>
 
-      <!-- 邀请码（ADMIN / OWNER） -->
-      <div v-if="canManageInvites" class="px-4 mt-5">
-        <h3 class="text-xs font-semibold text-[#2B2825] mb-2">邀请码</h3>
+      <!-- 邀请码入口 → 面板内二级页（push，不新增 z 层；A6） -->
+      <div v-if="canManageInvites && subPage === 'main'" class="px-4 mt-5">
+        <button
+          type="button"
+          data-page-push="invites"
+          data-testid="hm-invite-page-entry"
+          class="min-h-[44px] w-full px-3.5 rounded-2xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-xs font-medium text-[#2B2825] flex items-center justify-between transition"
+          @click="subPage = 'invites'"
+        >
+          <span class="flex items-center gap-1.5">
+            <UserPlus class="w-3.5 h-3.5 text-[#AE4722]" />邀请码管理
+          </span>
+          <span class="text-[10.5px] text-[#756F67]">{{ activeInvites.length }} 个待用 →</span>
+        </button>
+      </div>
+
+      <!-- 邀请码（ADMIN / OWNER，同一个面板内的二级页） -->
+      <div v-if="canManageInvites && subPage === 'invites'" class="px-4 mt-5" data-page="invites">
+        <div class="flex items-center gap-2 mb-2">
+          <button
+            type="button"
+            data-page-back="main"
+            data-testid="hm-invite-page-back"
+            class="w-11 h-11 shrink-0 flex items-center justify-center rounded-2xl text-[#756F67] hover:bg-[#F3F1EC]"
+            title="返回家庭管理"
+            @click="subPage = 'main'"
+          >
+            <ArrowLeft class="w-4 h-4" />
+          </button>
+          <h3 class="text-xs font-semibold text-[#2B2825]">邀请码</h3>
+        </div>
         <div class="flex items-center gap-2">
           <select
             v-model="newInviteRole"

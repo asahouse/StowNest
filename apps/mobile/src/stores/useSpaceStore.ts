@@ -84,6 +84,24 @@ export interface RegisterPayload {
   phone?: string;
 }
 
+/**
+ * 任务层单例（issue #41 §3.2）：同一时刻只允许一个 `[data-overlay-task]` 处于交互态。
+ * 6 个历史布尔量（searchOpen / itemLifecycleOpen / batchIngestOpen / householdManageOpen /
+ * addModalOpen / spaceEditOpen）全部退化为 `overlayTask` 的**只读投影 + 写穿 setter**，
+ * 这样既满足「不是 6 个布尔量」的状态机要求，又不用改 6 个组件的调用点。
+ */
+export type TaskLayer =
+  | 'none'
+  | 'search'
+  | 'itemEdit'
+  | 'bulkImport'
+  | 'household'
+  | 'scan'
+  | 'spaceEdit';
+
+/** 锚定气泡：全局最多一个，任务层打开期间一律不弹（§3.2） */
+export type OverlayPopover = 'none' | 'householdMenu' | 'alert';
+
 export const useSpaceStore = defineStore('space', () => {
   const households = ref<HouseholdSnapshot[]>(structuredClone(MOCK_HOUSEHOLDS));
   const activeHouseholdId = ref<number>(1001);
@@ -107,15 +125,33 @@ export const useSpaceStore = defineStore('space', () => {
   const inventoryFilter = ref<'all' | 'expiry' | 'seasonal' | 'taken'>('all');
   const sheetSnap = ref<BottomSheetSnap>('half');
 
-  const searchOpen = ref<boolean>(false);
-  const alertPopoverOpen = ref<boolean>(false);
-  const addModalOpen = ref<boolean>(false);
+  /**
+   * 唯一交互所有者：`overlayTask` 是**唯一真值**，6 个布尔量都是它的投影（见文件顶部 TaskLayer）。
+   * `openTask` 同一帧先收起旧层再设新层；重复打开同一层不叠第二层。
+   */
+  const overlayTask = ref<TaskLayer>('none');
+  const overlayPopover = ref<OverlayPopover>('none');
+  /** 打开任务层之前的面板快照位：关闭后恢复（§3.3「关闭后恢复」列） */
+  const sheetSnapBeforeTask = ref<BottomSheetSnap>('half');
+
+  const searchOpen = taskFlagComputed('search');
+  const addModalOpen = taskFlagComputed('scan');
+
+  function taskFlagComputed(kind: TaskLayer) {
+    return computed<boolean>({
+      get: () => overlayTask.value === kind,
+      set: (open: boolean) => {
+        if (open) openTask(kind);
+        else if (overlayTask.value === kind) closeTask();
+      }
+    });
+  }
   const splashVisible = ref<boolean>(true);
   const toastMessage = ref<string>('');
   /** 会话/屋企选择版本号：登录收尾与显式切换之间的竞态裁决（见 applyAuthSession 注释） */
   let householdEpoch = 0;
   /** 家庭管理 BottomSheet 开关（成员/邀请码/退出/转让/解散） */
-  const householdManageOpen = ref<boolean>(false);
+  const householdManageOpen = taskFlagComputed('household');
   const lastAiScanError = ref<AiScanErrorState | null>(null);
   /**
    * AI 每日余量（P0-3 PKG-04 功能面 6）：**服务端真值**，来自 `GET /households/{id}/ai/quota`，
@@ -129,12 +165,12 @@ export const useSpaceStore = defineStore('space', () => {
   const searchBusy = ref(false);
   let searchRequestSeq = 0;
   /** PKG-03 空间编辑面板开关（打开后 3D 视口进入拖拽编辑模式） */
-  const spaceEditOpen = ref<boolean>(false);
+  const spaceEditOpen = taskFlagComputed('spaceEdit');
   /** P0-3 PKG-04 物品编辑/移动/删除面板开关 + 目标物品 id */
-  const itemLifecycleOpen = ref<boolean>(false);
+  const itemLifecycleOpen = taskFlagComputed('itemEdit');
   const itemLifecycleTargetId = ref<string | null>(null);
   /** P0-3 PKG-04 批量入库面板开关 */
-  const batchIngestOpen = ref<boolean>(false);
+  const batchIngestOpen = taskFlagComputed('bulkImport');
   /** 编辑面板收起为悬浮条：保持 editMode（可继续在 3D 视口拖拽），把画布让出来。 */
   const spaceEditMinimized = ref<boolean>(false);
   const spaceEditTab = ref<'rooms' | 'furniture' | 'compartments'>('rooms');
@@ -142,6 +178,95 @@ export const useSpaceStore = defineStore('space', () => {
   const spaceEditBusy = ref<boolean>(false);
   let toastTimer: number | null = null;
   let unsubscribeSse: (() => void) | null = null;
+  /** 开发/E2E 的强制离线注入（`?state=offline`）：一旦置位，巡检与重连不再把状态拉回在线 */
+  let devForcedOffline = false;
+
+  // ---------------------------------------------------------------------------
+  // 浮层互斥状态机（issue #41 §3.2）
+  // ---------------------------------------------------------------------------
+
+  function setBodyOverlayFlag(kind: TaskLayer): void {
+    if (typeof document === 'undefined') return;
+    if (kind === 'none') delete document.body.dataset.overlay;
+    else document.body.dataset.overlay = 'task';
+  }
+
+  /** 离开某一层时归还它自己持有的附属状态（目标物 id / 收起态），避免残留影响到下一层 */
+  function exitTaskOwnState(kind: TaskLayer): void {
+    if (kind === 'itemEdit') itemLifecycleTargetId.value = null;
+    if (kind === 'spaceEdit') spaceEditMinimized.value = false;
+  }
+
+  /**
+   * 唯一交互所有者的唯一入口。
+   * 顺序是硬约束（A1）：先 `closePopover()`、再同一帧收起旧 task、最后才设新 task；
+   * 重复打开同一层直接 return（不叠第二层）。
+   */
+  function openTask(kind: TaskLayer): void {
+    if (kind === 'none') {
+      closeTask();
+      return;
+    }
+    closePopover();
+    if (overlayTask.value === kind) return;
+    if (overlayTask.value === 'none') {
+      sheetSnapBeforeTask.value = sheetSnap.value;
+    } else {
+      exitTaskOwnState(overlayTask.value);
+    }
+    overlayTask.value = kind;
+    // 面板 snap：物品编辑保留 half（作为上下文锚点），其余收起给任务层腾高度（§3.3）。
+    sheetSnap.value = kind === 'itemEdit' ? 'half' : 'collapsed';
+    setBodyOverlayFlag(kind);
+  }
+
+  /** 关闭任务层：恢复打开前的面板快照位（A3），并清掉旧层附属状态 */
+  function closeTask(): void {
+    if (overlayTask.value === 'none') return;
+    exitTaskOwnState(overlayTask.value);
+    overlayTask.value = 'none';
+    sheetSnap.value = sheetSnapBeforeTask.value;
+    setBodyOverlayFlag('none');
+  }
+
+  /** 打开气泡：任务层打开期间直接忽略（不弹），保证气泡永远不会浮在任务层上（A4） */
+  function openPopover(kind: OverlayPopover): void {
+    if (kind === 'none') {
+      closePopover();
+      return;
+    }
+    if (overlayTask.value !== 'none') return;
+    overlayPopover.value = kind;
+  }
+
+  function closePopover(): void {
+    overlayPopover.value = 'none';
+  }
+
+  function togglePopover(kind: OverlayPopover): void {
+    if (kind === 'none') return;
+    if (overlayTask.value !== 'none') {
+      closePopover();
+      return;
+    }
+    overlayPopover.value = overlayPopover.value === kind ? 'none' : kind;
+  }
+
+  const alertPopoverOpen = computed<boolean>({
+    get: () => overlayPopover.value === 'alert',
+    set: (open: boolean) => {
+      if (open) openPopover('alert');
+      else if (overlayPopover.value === 'alert') closePopover();
+    }
+  });
+
+  const householdMenuOpen = computed<boolean>({
+    get: () => overlayPopover.value === 'householdMenu',
+    set: (open: boolean) => {
+      if (open) openPopover('householdMenu');
+      else if (overlayPopover.value === 'householdMenu') closePopover();
+    }
+  });
 
   /** 在线态 /health 巡检间隔（30s）；离线态不轮询（断网时不再发请求） */
   const HEALTH_POLL_INTERVAL_MS = 30_000;
@@ -302,6 +427,8 @@ export const useSpaceStore = defineStore('space', () => {
    */
   async function runHealthCheck(): Promise<boolean> {
     if (authState.value !== 'authenticated') return false;
+    // 强制离线注入（开发/E2E）：不请求、不把状态拉回在线
+    if (devForcedOffline) return false;
     try {
       await apiClient.health();
       consecutiveHealthFailures = 0;
@@ -336,9 +463,24 @@ export const useSpaceStore = defineStore('space', () => {
     markOffline('navigator');
   }
 
+  /**
+   * 开发/E2E 专用：按 URL 强制进入离线态（`?state=offline`）。
+   * 由 `src/dev/e2eStateOverrides.ts` 调用，生产构建里该模块被摇树掉，不存在调用点；
+   * 即使被手动调用也只是把状态置成离线，无副作用。
+   */
+  function forceOfflineForDiagnostics(): void {
+    if (backendMode.value === 'mock') return;
+    devForcedOffline = true;
+    detachSse();
+    backendMode.value = 'offline';
+    stopHealthMonitor();
+    console.info('[store] backendMode=offline (dev forced override)');
+  }
+
   /** 浏览器 online：先 /health 再决定是否重连（避免网络回来了但后端还没回来就盲目重连） */
   async function handleBrowserOnline(): Promise<void> {
     if (backendMode.value === 'mock') return;
+    if (devForcedOffline) return;
     console.info('[store] navigator online → health check before reconnect');
     backendMode.value = 'reconnecting';
     const ok = await runHealthCheck();
@@ -351,6 +493,7 @@ export const useSpaceStore = defineStore('space', () => {
   function handleSseLinkEvent(event: SseLinkEvent): void {
     if (event.householdId !== activeHouseholdId.value) return;
     if (backendMode.value === 'mock') return;
+    if (devForcedOffline) return;
     switch (event.type) {
       case 'disconnected':
         if (event.reason === 'offline') {
@@ -487,7 +630,13 @@ export const useSpaceStore = defineStore('space', () => {
 
     backendMode.value = 'online';
     bootstrapError.value = '';
-    attachSse(activeHouseholdId.value);
+    if (devForcedOffline) {
+      // 开发/E2E 的强制离线注入是「粘性」的：登录成功也不能把状态拉回在线
+      detachSse();
+      backendMode.value = 'offline';
+    } else {
+      attachSse(activeHouseholdId.value);
+    }
   }
 
   /** 登录：失败时显式抛错给 AuthPanel 展示（401/429/503 原样文案） */
@@ -522,6 +671,9 @@ export const useSpaceStore = defineStore('space', () => {
     searchOpen.value = false;
     alertPopoverOpen.value = false;
     householdManageOpen.value = false;
+    // 会话级浮层状态整体归零：不论当前开的是哪一层/哪个气泡，登出后不得残留（#41）
+    closePopover();
+    closeTask();
     inventoryFilter.value = 'all';
     lastAiScanError.value = null;
     // P0-3 PKG-04：会话级残留也要清，免得上一个屋企的余量/搜索结果/面板在登出后还在
@@ -1862,6 +2014,16 @@ export const useSpaceStore = defineStore('space', () => {
     deleteCompartment,
     moveCompartment,
     sheetSnap,
+    // 浮层互斥（issue #41 §3.2）：唯一交互所有者 + 6 个布尔量投影（写穿 setter，旧调用点不变）
+    overlayTask,
+    overlayPopover,
+    openTask,
+    closeTask,
+    openPopover,
+    closePopover,
+    togglePopover,
+    householdMenuOpen,
+    forceOfflineForDiagnostics,
     searchOpen,
     alertPopoverOpen,
     addModalOpen,

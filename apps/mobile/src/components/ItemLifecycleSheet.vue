@@ -149,7 +149,8 @@ async function removeItem(): Promise<void> {
   <div
     v-if="store.itemLifecycleOpen && target"
     data-testid="item-lifecycle-sheet"
-    class="fixed inset-0 z-[56] bg-[#2B2825]/35 flex items-end sm:items-center justify-center p-3"
+    data-overlay-task="itemEdit"
+    class="fixed inset-0 z-[var(--z-task)] bg-[#2B2825]/35 flex items-end sm:items-center justify-center p-3"
     @click.self="store.closeItemLifecycle()"
   >
     <div class="w-full max-w-md rounded-3xl bg-white border border-[#EAE5DC] shadow-xl overflow-hidden">
@@ -166,6 +167,7 @@ async function removeItem(): Promise<void> {
         <button
           type="button"
           data-testid="item-lifecycle-close"
+          data-close-task="itemEdit"
           class="p-1.5 rounded-full text-[#756F67] hover:bg-[#F3F1EC] transition shrink-0"
           title="关闭"
           @click="store.closeItemLifecycle()"
