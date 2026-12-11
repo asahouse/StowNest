@@ -62,6 +62,8 @@ public class ItemDomainService {
     private final EmbeddingPort embeddingPort;
     private final ApplicationEventPublisher eventPublisher;
     private final TransactionTemplate readOnlyTxTemplate;
+    /** 批量入库用的写事务模板：每行一个独立事务，单行失败只回滚该行，不拖垮整批。 */
+    private final TransactionTemplate writeTxTemplate;
     private final MediaAssetDomainService mediaAssetDomainService;
 
     public ItemDomainService(
@@ -145,8 +147,12 @@ public class ItemDomainService {
             tpl.setReadOnly(true);
             tpl.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
             this.readOnlyTxTemplate = tpl;
+            TransactionTemplate writeTpl = new TransactionTemplate(transactionManager);
+            writeTpl.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            this.writeTxTemplate = writeTpl;
         } else {
             this.readOnlyTxTemplate = null;
+            this.writeTxTemplate = null;
         }
     }
 
@@ -167,6 +173,50 @@ public class ItemDomainService {
             int snapshotVersion,
             String actorName,
             String summary
+    ) {
+    }
+
+    /**
+     * 批量入库的单行命令（P0-3 PKG-04）。
+     *
+     * <p>与 {@code CreateItemRequest} 的字段一一对应，但**不靠 Bean Validation 提前 400**：
+     * 批量场景要求「部分失败要逐条可见」，所以字段合法性由 {@link #createItemsBatch} 逐行校验、
+     * 逐行返回失败原因，一行写坏不影响其余行落库。
+     */
+    public record BatchRowCommand(
+            Long compartmentId,
+            String name,
+            String category,
+            Integer expireDays,
+            LocalDate expireAt,
+            Boolean seasonal,
+            String photoObjectKey,
+            String iconKey,
+            Integer quantity
+    ) {
+    }
+
+    /** 批量入库的单行结果：成功带 itemId/批次号，失败带可读原因。 */
+    public record BatchRowResult(
+            int index,
+            boolean success,
+            String itemId,
+            String name,
+            String errorCode,
+            String errorMessage
+    ) {
+    }
+
+    /** 批量入库整批结果：批次号落库在每行 items.batch_id 上，GET /items 可回读。 */
+    public record BatchResult(
+            String batchId,
+            int total,
+            int succeeded,
+            int failed,
+            int snapshotVersion,
+            String actorName,
+            String summary,
+            List<BatchRowResult> rows
     ) {
     }
 
@@ -298,6 +348,32 @@ public class ItemDomainService {
             String iconKey,
             Integer quantity
     ) {
+        return createItem(householdId, userId, compartmentId, name, category, expireDays, expireAt, seasonal,
+                photoObjectKey, iconKey, quantity, null);
+    }
+
+    /**
+     * 入库新物品（含扫描结果字段与批量批次号落库）。
+     *
+     * <p>{@code batchId} 为批量入库批次号（P0-3 PKG-04，{@code items.batch_id}）：
+     * 单件入库传 null 即为 NULL（历史行为不变）；批量入库的每一行共享同一个批次号，
+     * {@code GET /items} 回读时随 {@code ItemDto.batchId} 一并返回。
+     */
+    @Transactional
+    public MutationResult createItem(
+            Long householdId,
+            Long userId,
+            Long compartmentId,
+            String name,
+            String category,
+            Integer expireDays,
+            LocalDate expireAt,
+            Boolean seasonal,
+            String photoObjectKey,
+            String iconKey,
+            Integer quantity,
+            String batchId
+    ) {
         boolean seasonFlag = Boolean.TRUE.equals(seasonal);
         CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
         if (comp == null || !householdId.equals(comp.getHouseholdId())) {
@@ -322,6 +398,7 @@ public class ItemDomainService {
         item.setSeasonal(seasonFlag);
         item.setUpdatedBy(userId);
         item.setVersion(1);
+        item.setBatchId(batchId);
         itemMapper.insert(item);
 
         if (photoObjectKey != null && !photoObjectKey.isBlank()) {
@@ -426,6 +503,9 @@ public class ItemDomainService {
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
     }
 
+    /**
+     * 编辑物品（兼容旧调用点：不传 iconKey/quantity/expireDays 时行为与历史版本一致）。
+     */
     @Transactional
     public MutationResult updateItem(
             Long householdId,
@@ -437,6 +517,39 @@ public class ItemDomainService {
             Boolean seasonal,
             Long compartmentId,
             Integer expectedVersion
+    ) {
+        return updateItem(householdId, itemId, userId, name, category, expireAt, seasonal, compartmentId,
+                expectedVersion, null, null, null);
+    }
+
+    /**
+     * 编辑物品：名称 / 图标 / 数量 / 过期天数 / 归类 / 目标格（P0-3 PKG-04 功能面 1）。
+     *
+     * <p>口径（与 {@code PUT /items/{itemId}} 一一对应）：
+     * <ul>
+     *   <li>{@code name}/{@code category}：null 或空白 → 保留原值；非空 → trim 后落库；</li>
+     *   <li>{@code expireDays}：非 null 时优先于 {@code expireAt}：{@code <= 0} 清空过期日，
+     *       {@code > 0} 落 {@code today + days}；两者都为 null 时沿用旧语义（置空 expireAt）；</li>
+     *   <li>{@code iconKey}：命中 {@link ItemIconKeys} 白名单才落库，非法/空白不改变现有图标；</li>
+     *   <li>{@code quantity}：null 保留原值，非空防御性夹到 [{@value #DEFAULT_ITEM_QUANTITY}, {@value #MAX_ITEM_QUANTITY}]；</li>
+     *   <li>{@code compartmentId}：null 保留原格，非空必须是同屋企的格；</li>
+     *   <li>乐观锁：{@code expectedVersion} 与当前 version 不一致 → {@code CONFLICT}(409)。</li>
+     * </ul>
+     */
+    @Transactional
+    public MutationResult updateItem(
+            Long householdId,
+            Long itemId,
+            Long userId,
+            String name,
+            String category,
+            LocalDate expireAt,
+            Boolean seasonal,
+            Long compartmentId,
+            Integer expectedVersion,
+            String iconKey,
+            Integer quantity,
+            Integer expireDays
     ) {
         ItemEntity item = requireHouseholdItem(householdId, itemId);
         int currentVer = item.getVersion() == null ? 1 : item.getVersion();
@@ -453,6 +566,12 @@ public class ItemDomainService {
         String nextName = (name != null && !name.isBlank()) ? name.trim() : item.getName();
         String nextCategory = (category != null && !category.isBlank()) ? category.trim() : item.getCategory();
         boolean nextSeasonal = seasonal != null ? seasonal : Boolean.TRUE.equals(item.getSeasonal());
+        LocalDate nextExpireAt = resolveEditedExpireAt(expireDays, expireAt);
+        String whitelistedIcon = ItemIconKeys.normalize(iconKey);
+        String nextIcon = whitelistedIcon != null ? whitelistedIcon : item.getIcon();
+        int nextQuantity = quantity != null
+                ? normalizeQuantity(quantity)
+                : (item.getQuantity() == null ? DEFAULT_ITEM_QUANTITY : item.getQuantity());
         boolean textChanged = !Objects.equals(nextName, item.getName()) || !Objects.equals(nextCategory, item.getCategory());
         Instant now = Instant.now();
 
@@ -463,7 +582,9 @@ public class ItemDomainService {
                 .set(ItemEntity::getName, nextName)
                 .set(ItemEntity::getCategory, nextCategory)
                 .set(ItemEntity::getCompartmentId, targetCompId)
-                .set(ItemEntity::getExpireAt, expireAt)
+                .set(ItemEntity::getExpireAt, nextExpireAt)
+                .set(ItemEntity::getIcon, nextIcon)
+                .set(ItemEntity::getQuantity, nextQuantity)
                 .set(ItemEntity::getSeasonal, nextSeasonal)
                 .set(ItemEntity::getUpdatedBy, userId)
                 .set(ItemEntity::getUpdatedAt, now)
@@ -480,7 +601,9 @@ public class ItemDomainService {
         item.setName(nextName);
         item.setCategory(nextCategory);
         item.setCompartmentId(targetCompId);
-        item.setExpireAt(expireAt);
+        item.setExpireAt(nextExpireAt);
+        item.setIcon(nextIcon);
+        item.setQuantity(nextQuantity);
         item.setSeasonal(nextSeasonal);
         item.setUpdatedBy(userId);
         item.setUpdatedAt(now);
@@ -496,6 +619,189 @@ public class ItemDomainService {
         recordLog(householdId, userId, actorName, "UPDATE", summary, resolveLocationLabel(comp));
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
+    }
+
+    /** 编辑时的过期日口径：{@code expireDays} 优先（<=0 清空），否则用 {@code expireAt}（null 即清空）。 */
+    private static LocalDate resolveEditedExpireAt(Integer expireDays, LocalDate expireAt) {
+        if (expireDays != null) {
+            return expireDays > 0 ? LocalDate.now().plusDays(expireDays) : null;
+        }
+        return expireAt;
+    }
+
+    /**
+     * 跨格移动物品（P0-3 PKG-04 功能面 2）：目标格可以是另一家具、另一房间，只要同屋企即可。
+     *
+     * <p>移动后原格不再持有该物品（改的是同一行 {@code items.compartment_id}），因此刷新/重开一致；
+     * 目标格与当前格相同视为幂等成功（不报错、不 500）。
+     */
+    @Transactional
+    public MutationResult moveItem(
+            Long householdId,
+            Long itemId,
+            Long userId,
+            Long targetCompartmentId,
+            Integer expectedVersion
+    ) {
+        if (targetCompartmentId == null) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "目标储物格不能为空");
+        }
+        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        int currentVer = item.getVersion() == null ? 1 : item.getVersion();
+        if (expectedVersion != null && !expectedVersion.equals(currentVer)) {
+            throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
+        }
+        CompartmentEntity target = compartmentMapper.selectById(targetCompartmentId);
+        if (target == null || !householdId.equals(target.getHouseholdId())) {
+            throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
+        }
+
+        CompartmentEntity from = compartmentMapper.selectById(item.getCompartmentId());
+        Instant now = Instant.now();
+        int updated = itemMapper.update(
+                null,
+                new LambdaUpdateWrapper<ItemEntity>()
+                        .eq(ItemEntity::getId, itemId)
+                        .eq(ItemEntity::getHouseholdId, householdId)
+                        .eq(ItemEntity::getVersion, currentVer)
+                        .set(ItemEntity::getCompartmentId, targetCompartmentId)
+                        .set(ItemEntity::getUpdatedBy, userId)
+                        .set(ItemEntity::getUpdatedAt, now)
+                        .set(ItemEntity::getVersion, currentVer + 1)
+        );
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
+        }
+
+        item.setCompartmentId(targetCompartmentId);
+        item.setUpdatedBy(userId);
+        item.setUpdatedAt(now);
+        item.setVersion(currentVer + 1);
+
+        Map<Long, String> memberNames = loadMemberNames(householdId);
+        String actorName = memberNames.getOrDefault(userId, "我");
+        String fromLabel = resolveLocationLabel(from);
+        String toLabel = resolveLocationLabel(target);
+        String summary = "把「" + item.getName() + "」从 " + fromLabel + " 移到 " + toLabel;
+        recordLog(householdId, userId, actorName, "MOVE", summary, toLabel);
+        int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
+        return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
+    }
+
+    /** 批量入库单次上限（与 {@code BatchCreateRequest} 的 {@code @Size} 同源）。 */
+    public static final int MAX_BATCH_ROWS = 50;
+
+    /** 物品名称长度上限（与 {@code items.name VARCHAR(128)} 同源）。 */
+    private static final int MAX_ITEM_NAME_LENGTH = 128;
+
+    /** 分类长度上限（与 {@code items.category VARCHAR(32)} 同源）。 */
+    private static final int MAX_ITEM_CATEGORY_LENGTH = 32;
+
+    /**
+     * 批量入库（P0-3 PKG-04 功能面 4）：一次提交多件，**部分失败逐条可见**。
+     *
+     * <p>关键设计：每行一个独立事务（{@link #writeTxTemplate}，{@code PROPAGATION_REQUIRES_NEW}），
+     * 一行失败只回滚这一行，其余行照常落库；返回的 {@link BatchRowResult} 里第 index 行带
+     * {@code success/errorCode/errorMessage}，端侧据此逐条显示成败与原因。
+     *
+     * <p>批次号 {@code batchId} 落库在每行 {@code items.batch_id}（V8），并随 {@code GET /items} 回读。
+     * 整批没有一行成功时不写审计、不 bump 快照版本（避免空噪声），但批次号仍返回给端侧便于对账。
+     */
+    public BatchResult createItemsBatch(Long householdId, Long userId, List<BatchRowCommand> rows) {
+        if (rows == null || rows.isEmpty()) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "批量入库至少需要一行");
+        }
+        if (rows.size() > MAX_BATCH_ROWS) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "批量入库单次最多 " + MAX_BATCH_ROWS + " 行");
+        }
+        String batchId = newBatchId();
+        List<BatchRowResult> results = new java.util.ArrayList<>(rows.size());
+        int succeeded = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            BatchRowCommand row = rows.get(i);
+            String rowName = row.name() == null ? "" : row.name().trim();
+            String invalid = validateBatchRow(row, rowName);
+            if (invalid != null) {
+                results.add(new BatchRowResult(i, false, null, rowName,
+                        ErrorCode.BAD_REQUEST.name(), invalid));
+                continue;
+            }
+            try {
+                MutationResult res = runInOwnTransaction(() -> createItem(
+                        householdId,
+                        userId,
+                        row.compartmentId(),
+                        rowName,
+                        row.category(),
+                        row.expireDays(),
+                        row.expireAt(),
+                        row.seasonal(),
+                        row.photoObjectKey(),
+                        row.iconKey(),
+                        row.quantity(),
+                        batchId
+                ));
+                succeeded++;
+                results.add(new BatchRowResult(i, true, res.item().id(), rowName, null, null));
+            } catch (Exception ex) {
+                String code = ex instanceof BizException biz ? biz.getErrorCode().name() : ErrorCode.INTERNAL_ERROR.name();
+                String message = ex.getMessage() == null ? "入库失败" : ex.getMessage();
+                results.add(new BatchRowResult(i, false, null, rowName, code, message));
+                log.warn("Batch item ingest failed household={} batch={} row={}: {}",
+                        householdId, batchId, i, message);
+            }
+        }
+
+        Map<Long, String> memberNames = loadMemberNames(householdId);
+        String actorName = memberNames.getOrDefault(userId, "我");
+        int nextVer;
+        if (succeeded > 0) {
+            String summary = "批量入库 " + succeeded + " 件（批次 " + batchId + "）";
+            recordLog(householdId, userId, actorName, "BATCH_ADD", summary, "批量入库");
+            nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
+        } else {
+            nextVer = 0;
+        }
+        String summary = "批量入库 " + succeeded + " 成功 / " + (rows.size() - succeeded) + " 失败（批次 " + batchId + "）";
+        return new BatchResult(batchId, rows.size(), succeeded, rows.size() - succeeded,
+                nextVer, actorName, summary, results);
+    }
+
+    /** 逐行可读校验：返回 null 表示可入库；否则返回给端侧显示的失败原因。 */
+    private static String validateBatchRow(BatchRowCommand row, String trimmedName) {
+        if (row.compartmentId() == null) {
+            return "目标储物格不能为空";
+        }
+        if (trimmedName.isEmpty()) {
+            return "物品名称不能为空";
+        }
+        if (trimmedName.length() > MAX_ITEM_NAME_LENGTH) {
+            return "物品名称超出 " + MAX_ITEM_NAME_LENGTH + " 字上限";
+        }
+        if (row.category() != null && row.category().trim().length() > MAX_ITEM_CATEGORY_LENGTH) {
+            return "分类超出 " + MAX_ITEM_CATEGORY_LENGTH + " 字上限";
+        }
+        if (row.quantity() != null && (row.quantity() < DEFAULT_ITEM_QUANTITY || row.quantity() > MAX_ITEM_QUANTITY)) {
+            return "数量需为 " + DEFAULT_ITEM_QUANTITY + "~" + MAX_ITEM_QUANTITY + " 的正整数";
+        }
+        return null;
+    }
+
+    /** 在独立事务里执行一行；无事务管理器（纯单测）时直接执行，语义由调用方断言。 */
+    private MutationResult runInOwnTransaction(java.util.function.Supplier<MutationResult> action) {
+        if (writeTxTemplate == null) {
+            return action.get();
+        }
+        return writeTxTemplate.execute(status -> action.get());
+    }
+
+    /** 批次号：PB-yyyyMMdd-HHmmss-<6 位随机大写十六进制>（跨行唯一、人可读、可回读对照）。 */
+    private static String newBatchId() {
+        String stamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
+                .format(java.time.LocalDateTime.now());
+        String tail = java.util.UUID.randomUUID().toString().replace("-", "")
+                .substring(0, 6).toUpperCase();
+        return "PB-" + stamp + "-" + tail;
     }
 
     private void publishEmbeddingRequest(Long householdId, ItemEntity item) {
@@ -667,7 +973,8 @@ public class ItemDomainService {
                 Boolean.TRUE.equals(it.getSeasonal()),
                 it.getTakenByUserId() == null ? null : memberNames.getOrDefault(it.getTakenByUserId(), "家人"),
                 memberNames.getOrDefault(it.getUpdatedBy(), "成员"),
-                it.getVersion() == null ? 1 : it.getVersion()
+                it.getVersion() == null ? 1 : it.getVersion(),
+                it.getBatchId()
         );
     }
 }

@@ -84,7 +84,8 @@ public final class SpaceDtos {
             boolean seasonal,
             String takenByName,
             String updatedByName,
-            int version
+            int version,
+            String batchId
     ) {
     }
 

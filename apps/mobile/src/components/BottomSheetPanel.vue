@@ -14,6 +14,7 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   UserPlus,
   Users,
   ZoomIn
@@ -121,6 +122,10 @@ function selectTab(tab: NavTab | 'add'): void {
   }
   if (tab === 'search') {
     store.searchOpen = true;
+  }
+  // P0-3 PKG-04：清单页的 AI 余量徽章每次进页都从服务端重读（不缓存旧值）
+  if (tab === 'inventory') {
+    void store.refreshAiQuota();
   }
 }
 </script>
@@ -503,6 +508,35 @@ function selectTab(tab: NavTab | 'add'): void {
           <span class="text-[11px] text-[#756F67]">共 {{ filteredInventory.length }} 件</span>
         </div>
 
+        <!-- P0-3 PKG-04：AI 每日余量要（服务端真值）+ 批量入库入口 -->
+        <div class="flex items-center gap-2 flex-wrap mb-3">
+          <span
+            v-if="store.aiQuota"
+            data-testid="ai-quota-badge"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF5E6] text-[11px] font-semibold text-[#8E5D09] tabular-nums-strict"
+          >
+            <Sparkles class="w-3.5 h-3.5" />
+            今日剩余 {{ store.aiQuota.dailyRemaining }}/{{ store.aiQuota.dailyLimit }}
+          </span>
+          <span
+            v-else
+            data-testid="ai-quota-badge-empty"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F3F1EC] text-[11px] font-medium text-[#756F67]"
+          >
+            <Sparkles class="w-3.5 h-3.5" />
+            AI 余量待同步
+          </span>
+          <button
+            v-if="!isViewer"
+            type="button"
+            data-testid="batch-ingest-entry"
+            class="ml-auto px-3 py-1 rounded-full bg-[#2B2825] text-white text-[11px] font-semibold min-h-[28px]"
+            @click="store.openBatchIngest()"
+          >
+            批量入库
+          </button>
+        </div>
+
         <div class="flex items-center gap-1.5 flex-wrap mb-4">
           <button
             v-for="f in [
@@ -576,6 +610,13 @@ function selectTab(tab: NavTab | 'add'): void {
                   {{ store.locatePathForCompartment(it.compartmentId)?.furniture.shortName }}
                   {{ it.takenByName ? ` · ${it.takenByName}使用中` : '' }}
                 </div>
+                <div
+                  v-if="it.batchId"
+                  :data-testid="`item-batch-badge-${it.id}`"
+                  class="text-[10px] text-[#8E5D09] mt-0.5 truncate"
+                >
+                  批量批次 {{ it.batchId }}
+                </div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -599,6 +640,15 @@ function selectTab(tab: NavTab | 'add'): void {
                 <span>{{ formatExpiryBadge(it.expireAt)!.label }}</span>
               </span>
               <LocateFixed class="w-3.5 h-3.5 text-[#6E685F]" />
+              <button
+                v-if="!isViewer"
+                type="button"
+                :data-testid="`item-edit-btn-${it.id}`"
+                class="px-2 py-1 rounded-lg text-[10.5px] font-medium border border-[#E6E1D8] text-[#756F67] hover:border-[#D46B43] hover:text-[#AE4722] transition"
+                @click.stop="store.openItemLifecycle(it.id)"
+              >
+                编辑
+              </button>
             </div>
           </div>
         </div>

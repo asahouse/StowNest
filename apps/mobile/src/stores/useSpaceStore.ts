@@ -4,8 +4,12 @@ import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
 import {
   ApiError,
   apiClient,
+  type AiQuotaDto,
   type AuthResponseDto,
-  type PhotoScanResultDto
+  type BatchItemResultDto,
+  type BatchItemRowPayloadDto,
+  type PhotoScanResultDto,
+  type SearchHitDto
 } from '@/services/apiClient';
 import { nativeBridge } from '@/services/nativeBridge';
 import { subscribeSseLinkEvents, type SseLinkEvent } from '@/services/sseWatchdog';
@@ -38,6 +42,15 @@ export interface AiScanErrorState {
   kind: 'rate_limit_minute' | 'quota_daily' | 'service_unavailable' | 'unknown';
   message: string;
   retryAfterSec?: number;
+}
+
+/** 搜索结果的统一行（服务端 `/items/search` 与本地回退都用它，UI 不必分两条分支）。 */
+export interface ItemSearchRow {
+  id: string;
+  name: string;
+  /** 已拼好的位置文案，如「主卧 · 药箱抽屉」 */
+  locationLabel: string;
+  source: 'server' | 'local';
 }
 
 /**
@@ -104,8 +117,24 @@ export const useSpaceStore = defineStore('space', () => {
   /** 家庭管理 BottomSheet 开关（成员/邀请码/退出/转让/解散） */
   const householdManageOpen = ref<boolean>(false);
   const lastAiScanError = ref<AiScanErrorState | null>(null);
+  /**
+   * AI 每日余量（P0-3 PKG-04 功能面 6）：**服务端真值**，来自 `GET /households/{id}/ai/quota`，
+   * 不是端侧自己数的。清单页徽章「今日剩余 N/100」直接读这里。
+   */
+  const aiQuota = ref<AiQuotaDto | null>(null);
+  /** 搜索来源：`server` = 真实 `/items/search`；`local` = 断网/演示回退的端侧过滤。 */
+  const searchSource = ref<'server' | 'local'>('local');
+  /** 当前搜索结果行（服务端命中或本地回退命中，统一形状给 UI）。 */
+  const searchRows = ref<ItemSearchRow[]>([]);
+  const searchBusy = ref(false);
+  let searchRequestSeq = 0;
   /** PKG-03 空间编辑面板开关（打开后 3D 视口进入拖拽编辑模式） */
   const spaceEditOpen = ref<boolean>(false);
+  /** P0-3 PKG-04 物品编辑/移动/删除面板开关 + 目标物品 id */
+  const itemLifecycleOpen = ref<boolean>(false);
+  const itemLifecycleTargetId = ref<string | null>(null);
+  /** P0-3 PKG-04 批量入库面板开关 */
+  const batchIngestOpen = ref<boolean>(false);
   /** 编辑面板收起为悬浮条：保持 editMode（可继续在 3D 视口拖拽），把画布让出来。 */
   const spaceEditMinimized = ref<boolean>(false);
   const spaceEditTab = ref<'rooms' | 'furniture' | 'compartments'>('rooms');
@@ -495,6 +524,14 @@ export const useSpaceStore = defineStore('space', () => {
     householdManageOpen.value = false;
     inventoryFilter.value = 'all';
     lastAiScanError.value = null;
+    // P0-3 PKG-04：会话级残留也要清，免得上一个屋企的余量/搜索结果/面板在登出后还在
+    aiQuota.value = null;
+    searchRows.value = [];
+    searchSource.value = 'local';
+    searchBusy.value = false;
+    itemLifecycleOpen.value = false;
+    itemLifecycleTargetId.value = null;
+    batchIngestOpen.value = false;
   }
 
   /**
@@ -911,6 +948,207 @@ export const useSpaceStore = defineStore('space', () => {
       focusFurniture(path.furniture.id, path.compartment.id);
       showToast(`已入库「${payload.name}」并聚焦至 ${path.room.name} · ${path.furniture.shortName}`);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // P0-3 PKG-04 物品生命周期：编辑 / 跨格移动 / 删除 / 批量入库 / 真实搜索 / AI 余量
+  // ---------------------------------------------------------------------------
+
+  function guardItemWrite(): boolean {
+    if (activeHousehold.value.myRole === 'VIEWER') {
+      showToast('当前为访客只读身份，无法修改物品');
+      return false;
+    }
+    if (rejectWhileDisconnected()) return false;
+    return true;
+  }
+
+  /** 端侧本地过滤（断网/演示回退口径：名称 / 分类 / 房间名 / 家具名 命中即算）。
+   *
+   * <p>比较时剔空白与大小写：中文输入法常常不会输入名称里的空格（例如名称「PKG04 编辑后 123」
+   * 与关键词「PKG04编辑后123」），断网回落不能因此搜不到东西。
+   */
+  function localSearchRows(query: string): ItemSearchRow[] {
+    const norm = (raw: string): string => raw.toLowerCase().replace(/\s+/g, '');
+    const q = norm(query.trim());
+    if (!q) return [];
+    return activeItems.value
+      .filter((it) => {
+        const path = locatePathForCompartment(it.compartmentId);
+        return (
+          norm(it.name).includes(q) ||
+          norm(it.category).includes(q) ||
+          norm(path?.furniture.name ?? '').includes(q) ||
+          norm(path?.room.name ?? '').includes(q)
+        );
+      })
+      .map((it) => {
+        const path = locatePathForCompartment(it.compartmentId);
+        return {
+          id: it.id,
+          name: it.name,
+          locationLabel: path ? `${path.room.name} · ${path.furniture.shortName}` : '',
+          source: 'local' as const
+        };
+      });
+  }
+
+  function mapServerHits(hits: SearchHitDto[]): ItemSearchRow[] {
+    return hits.map((h) => {
+      const path = locatePathForCompartment(h.compartmentId);
+      const serverLabel = [h.roomName, h.furnitureName].filter(Boolean).join(' · ');
+      return {
+        id: h.id,
+        name: h.name,
+        locationLabel: path ? `${path.room.name} · ${path.furniture.shortName}` : serverLabel,
+        source: 'server' as const
+      };
+    });
+  }
+
+  /**
+   * 搜索：**默认真实接口** `/items/search`（P0-3 PKG-04 功能面 5）。
+   *
+   * <p>离线口径必须保留（PO 硬口径 2）：服务端不可达/断网/演示模式下回落端侧过滤，
+   * 并把 {@link searchSource} 置为 `local`，UI 据此显示「离线搜索 · 本地过滤」角标。
+   * 请求用序号丢弃过期响应（快打快停不会把旧结果盖在新输入上）。
+   */
+  async function runItemSearch(query: string): Promise<void> {
+    const q = query.trim();
+    const seq = ++searchRequestSeq;
+    if (!q) {
+      searchRows.value = [];
+      searchSource.value = 'local';
+      return;
+    }
+    if (backendMode.value === 'online') {
+      searchBusy.value = true;
+      try {
+        const hits = await apiClient.searchItems(activeHouseholdId.value, q);
+        if (seq !== searchRequestSeq) return;
+        searchRows.value = mapServerHits(hits ?? []);
+        searchSource.value = 'server';
+        return;
+      } catch {
+        // 走下面的本地回退（断网/500/超时都按「搜索不可达」处理）
+      } finally {
+        if (seq === searchRequestSeq) searchBusy.value = false;
+      }
+    }
+    if (seq !== searchRequestSeq) return;
+    searchRows.value = localSearchRows(q);
+    searchSource.value = 'local';
+  }
+
+  /** 读服务端 AI 每日余量（徽章数据源）；离线/失败时不编造数字，置 null 由 UI 隐藏。 */
+  async function refreshAiQuota(): Promise<void> {    if (backendMode.value !== 'online') {
+      aiQuota.value = null;
+      return;
+    }
+    try {
+      aiQuota.value = await apiClient.fetchAiQuota(activeHouseholdId.value);
+    } catch {
+      aiQuota.value = null;
+    }
+  }
+
+  /**
+   * 物品写路径（编辑/移动/删除/批量入库）在独立 chunk 里实现（`services/itemLifecycleActions`）：
+   * 主入口 chunk 有 220 KiB 预算门禁，这些低频面板的代码不该占首屏包体。
+   */
+  async function itemActionsModule(): Promise<typeof import('@/services/itemLifecycleActions')> {
+    return import('@/services/itemLifecycleActions');
+  }
+
+  function itemActionContext(): import('@/services/itemLifecycleActions').ItemActionContext {
+    return {
+      householdId: activeHouseholdId.value,
+      household: activeHousehold.value,
+      role: activeHousehold.value.myRole,
+      backendMode: backendMode.value,
+      nickname: currentUser.value.nickname,
+      toast: (message: string) => showToast(message),
+      refresh: refreshActiveSnapshot
+    };
+  }
+
+  /** 编辑物品（名称/图标/数量/过期天数/归类）：在线态落 PUT /items/{id} 并回读快照。 */
+  async function editItem(
+    itemId: string,
+    payload: {
+      name: string;
+      category: string;
+      iconKey: string;
+      quantity: number;
+      expireDays: number | null;
+      seasonal: boolean;
+    }
+  ): Promise<boolean> {
+    if (!guardItemWrite()) return false;
+    const { runItemEdit } = await itemActionsModule();
+    return runItemEdit(itemActionContext(), itemId, payload);
+  }
+
+  /** 跨格移动（含跨家具、跨房间）：在线态落 POST /items/{id}/move。 */
+  async function moveItem(itemId: string, targetCompartmentId: string): Promise<boolean> {
+    if (!guardItemWrite()) return false;
+    const path = locatePathForCompartment(targetCompartmentId);
+    const label = path
+      ? `${path.room.name} · ${path.furniture.shortName} · ${path.compartment.name}`
+      : '新位置';
+    const parsed = Number.parseInt(targetCompartmentId, 10);
+    const { runItemMove } = await itemActionsModule();
+    return runItemMove(
+      itemActionContext(),
+      itemId,
+      targetCompartmentId,
+      label,
+      Number.isFinite(parsed) ? parsed : null
+    );
+  }
+
+  /** 删除物品：在线态落 DELETE /items/{id}；成功后把该物品从搜索缓存里剔除。 */
+  async function deleteItem(itemId: string): Promise<boolean> {
+    if (!guardItemWrite()) return false;
+    const { runItemDelete } = await itemActionsModule();
+    const ok = await runItemDelete(itemActionContext(), itemId);
+    if (ok) searchRows.value = searchRows.value.filter((row) => row.id !== itemId);
+    return ok;
+  }
+
+  /** 批量入库：一次提交多行，部分失败逐条可见（结果结构由服务端逐行返回）。 */
+  async function batchAddItems(rows: BatchItemRowPayloadDto[]): Promise<BatchItemResultDto | null> {
+    if (!guardItemWrite()) return null;
+    const { runBatchAddItems } = await itemActionsModule();
+    const res = await runBatchAddItems(itemActionContext(), rows);
+    if (res && res.succeeded > 0) void refreshAiQuota();
+    return res;
+  }
+
+  function openItemLifecycle(itemId: string): void {
+    if (activeHousehold.value.myRole === 'VIEWER') {
+      showToast('访客仅可查看，无法编辑物品');
+      return;
+    }
+    itemLifecycleTargetId.value = itemId;
+    itemLifecycleOpen.value = true;
+  }
+
+  function closeItemLifecycle(): void {
+    itemLifecycleOpen.value = false;
+    itemLifecycleTargetId.value = null;
+  }
+
+  function openBatchIngest(): void {
+    if (activeHousehold.value.myRole === 'VIEWER') {
+      showToast('访客仅可查看，无法批量入库');
+      return;
+    }
+    batchIngestOpen.value = true;
+  }
+
+  function closeBatchIngest(): void {
+    batchIngestOpen.value = false;
   }
 
   async function scanPhotoWithAi(
@@ -1628,6 +1866,23 @@ export const useSpaceStore = defineStore('space', () => {
     alertPopoverOpen,
     addModalOpen,
     householdManageOpen,
+    itemLifecycleOpen,
+    itemLifecycleTargetId,
+    batchIngestOpen,
+    openItemLifecycle,
+    closeItemLifecycle,
+    openBatchIngest,
+    closeBatchIngest,
+    aiQuota,
+    refreshAiQuota,
+    searchSource,
+    searchRows,
+    searchBusy,
+    runItemSearch,
+    editItem,
+    moveItem,
+    deleteItem,
+    batchAddItems,
     splashVisible,
     toastMessage,
     lastAiScanError,

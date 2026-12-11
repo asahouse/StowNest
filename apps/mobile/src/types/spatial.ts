@@ -75,6 +75,11 @@ export interface StorageItem {
   takenByName: string | null;
   updatedByName: string;
   version: number;
+  /**
+   * 批量入库批次号（P0-3 PKG-04，后端 items.batch_id）：
+   * 单件入库为 null/缺省；同一次批量提交的每一行共享同一个批次号（端侧清单行会回显）。
+   */
+  batchId?: string | null;
 }
 
 export interface ActivityLog {

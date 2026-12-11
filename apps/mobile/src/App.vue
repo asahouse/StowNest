@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, defineAsyncComponent, onMounted } from 'vue';
 import { AlertTriangle, CloudOff, RefreshCw } from 'lucide-vue-next';
 import AuthPanel from '@/components/AuthPanel.vue';
 import SplashScreen from '@/components/SplashScreen.vue';
-import TopOverlayBar from '@/components/TopOverlayBar.vue';
-import RoomScrubber from '@/components/RoomScrubber.vue';
+import TopOverlayBar from '@/components/TopOverlayBar.vue';import RoomScrubber from '@/components/RoomScrubber.vue';
 import SpaceCanvas from '@/components/SpaceCanvas.vue';
 import BottomSheetPanel from '@/components/BottomSheetPanel.vue';
 import HouseholdManageSheet from '@/components/HouseholdManageSheet.vue';
 import PhotoScanModal from '@/components/PhotoScanModal.vue';
+// P0-3 PKG-04：物品编辑/移动/删除与批量入库面板只在「全屋物品清单」里按需打开，
+// 用异步组件拆到独立 chunk——主入口 chunk 有 220 KiB 预算门禁（CI），
+// 两条低频面板不该把首屏包体顶过门线。
+const ItemLifecycleSheet = defineAsyncComponent(() => import('@/components/ItemLifecycleSheet.vue'));
+const BatchIngestSheet = defineAsyncComponent(() => import('@/components/BatchIngestSheet.vue'));
 import SpaceEditSheet from '@/components/SpaceEditSheet.vue';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 
@@ -96,6 +100,8 @@ function handleViewportBackgroundClick(): void {
         @changed="store.refreshActiveSnapshot()"
       />
       <PhotoScanModal />
+      <ItemLifecycleSheet />
+      <BatchIngestSheet />
       <SpaceEditSheet />
     </template>
 

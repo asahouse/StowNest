@@ -28,6 +28,39 @@ export interface ItemDto {
   taken: boolean;
   photoUrl: string | null;
   version: number;
+  /** 批量入库批次号（P0-3 PKG-04，items.batch_id）；单件入库为 null。 */
+  batchId?: string | null;
+}
+
+/** AI 每日余量（`GET /households/{id}/ai/quota`）。 */
+export interface AiQuotaDto {
+  householdId: number;
+  date: string;
+  dailyLimit: number;
+  dailyUsed: number;
+  dailyRemaining: number;
+  minuteLimit: number;
+}
+
+/** 批量入库单行结果（部分失败逐条可见）。 */
+export interface BatchRowResultDto {
+  index: number;
+  success: boolean;
+  itemId: string | null;
+  name: string;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
+
+export interface BatchResultDto {
+  batchId: string;
+  total: number;
+  succeeded: number;
+  failed: number;
+  snapshotVersion: number;
+  actorName: string;
+  summary: string;
+  rows: BatchRowResultDto[];
 }
 
 export interface SnapshotDto {
@@ -179,7 +212,78 @@ export class BackendApi {
     return this.call('GET', `/households/${householdId}/items`, { token, householdId });
   }
 
-  search(token: string, householdId: number, q: string): Promise<Array<{ itemId: string; name: string }>> {
+  /** 编辑物品（P0-3 PKG-04）：名称/图标/数量/过期天数/归类/目标格，字段可选。 */
+  updateItem(
+    token: string,
+    householdId: number,
+    itemId: string,
+    payload: {
+      name?: string;
+      category?: string;
+      iconKey?: string;
+      quantity?: number;
+      expireDays?: number | null;
+      expireAt?: string | null;
+      seasonal?: boolean;
+      compartmentId?: number;
+      expectedVersion?: number;
+    }
+  ): Promise<{ item: ItemDto; snapshotVersion: number }> {
+    return this.call('PUT', `/households/${householdId}/items/${itemId}`, {
+      token,
+      householdId,
+      data: payload
+    });
+  }
+
+  /** 跨格移动物品（P0-3 PKG-04）。 */
+  moveItem(
+    token: string,
+    householdId: number,
+    itemId: string,
+    payload: { targetCompartmentId: number; expectedVersion?: number }
+  ): Promise<{ item: ItemDto; snapshotVersion: number }> {
+    return this.call('POST', `/households/${householdId}/items/${itemId}/move`, {
+      token,
+      householdId,
+      data: payload
+    });
+  }
+
+  /** 删除物品（P0-3 PKG-04）。 */
+  deleteItem(token: string, householdId: number, itemId: string): Promise<{ item: ItemDto }> {
+    return this.call('DELETE', `/households/${householdId}/items/${itemId}`, { token, householdId });
+  }
+
+  /** 批量入库（P0-3 PKG-04）：整批结果含每行成败与原因。 */
+  createItemsBatch(
+    token: string,
+    householdId: number,
+    rows: Array<{
+      compartmentId: number;
+      name: string;
+      category?: string;
+      expireDays?: number | null;
+      quantity?: number | null;
+    }>
+  ): Promise<BatchResultDto> {
+    return this.call('POST', `/households/${householdId}/items/batch`, {
+      token,
+      householdId,
+      data: { rows }
+    });
+  }
+
+  /** AI 每日余量（徽章真值）。 */
+  aiQuota(token: string, householdId: number): Promise<AiQuotaDto> {
+    return this.call('GET', `/households/${householdId}/ai/quota`, { token, householdId });
+  }
+
+  search(
+    token: string,
+    householdId: number,
+    q: string
+  ): Promise<Array<{ id: string; name: string; compartmentId?: string }>> {
     return this.call('GET', `/households/${householdId}/items/search?q=${encodeURIComponent(q)}`, {
       token,
       householdId
