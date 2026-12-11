@@ -203,6 +203,74 @@ export interface SnapshotVersionDto {
   snapshotVersion: number;
 }
 
+/**
+ * 编辑物品请求体（P0-3 PKG-04）：字段全部可选，null/undefined = 不修改。
+ *
+ * <p>与后端 {@code ItemController.UpdateItemRequest} 一一对应：
+ * {@code expireDays} 优先于 {@code expireAt}；{@code iconKey} 只接受图标白名单；
+ * {@code quantity} 1~999；{@code expectedVersion} 为乐观锁（不匹配服务端回 409）。
+ */
+export interface UpdateItemPayloadDto {
+  name?: string;
+  category?: string;
+  iconKey?: string;
+  quantity?: number;
+  expireDays?: number | null;
+  expireAt?: string | null;
+  seasonal?: boolean;
+  compartmentId?: number;
+  expectedVersion?: number;
+}
+
+/** 跨格移动请求体（P0-3 PKG-04）。 */
+export interface MoveItemPayloadDto {
+  targetCompartmentId: number;
+  expectedVersion?: number;
+}
+
+/** 批量入库单行（P0-3 PKG-04）。 */
+export interface BatchItemRowPayloadDto {
+  compartmentId: number;
+  name: string;
+  category?: string;
+  expireDays?: number | null;
+  seasonal?: boolean;
+  iconKey?: string;
+  quantity?: number | null;
+}
+
+/** 批量入库单行结果：成功/失败逐条可见。 */
+export interface BatchItemRowResultDto {
+  index: number;
+  success: boolean;
+  itemId: string | null;
+  name: string;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
+
+/** 批量入库整批结果（batchId 会落在每行 items.batch_id 上，GET /items 可回读）。 */
+export interface BatchItemResultDto {
+  batchId: string;
+  total: number;
+  succeeded: number;
+  failed: number;
+  snapshotVersion: number;
+  actorName: string;
+  summary: string;
+  rows: BatchItemRowResultDto[];
+}
+
+/** AI 每日余量（服务端 {@code GET /households/{id}/ai/quota} 回读）。 */
+export interface AiQuotaDto {
+  householdId: number;
+  date: string;
+  dailyLimit: number;
+  dailyUsed: number;
+  dailyRemaining: number;
+  minuteLimit: number;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -390,6 +458,57 @@ class ApiClient {
     return this.request(`/households/${householdId}/items/search?q=${encodeURIComponent(q)}`, {
       householdId
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 物品生命周期（P0-3 PKG-04）：编辑 / 跨格移动 / 删除 / 批量入库 / AI 余量
+  // ---------------------------------------------------------------------------
+
+  updateItem(
+    householdId: number,
+    itemId: string,
+    payload: UpdateItemPayloadDto
+  ): Promise<ItemMutationResultDto> {
+    return this.request(`/households/${householdId}/items/${itemId}`, {
+      method: 'PUT',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  moveItem(
+    householdId: number,
+    itemId: string,
+    payload: MoveItemPayloadDto
+  ): Promise<ItemMutationResultDto> {
+    return this.request(`/households/${householdId}/items/${itemId}/move`, {
+      method: 'POST',
+      householdId,
+      body: JSON.stringify(payload)
+    });
+  }
+
+  deleteItem(householdId: number, itemId: string): Promise<ItemMutationResultDto> {
+    return this.request(`/households/${householdId}/items/${itemId}`, {
+      method: 'DELETE',
+      householdId
+    });
+  }
+
+  createItemsBatch(
+    householdId: number,
+    rows: BatchItemRowPayloadDto[]
+  ): Promise<BatchItemResultDto> {
+    return this.request(`/households/${householdId}/items/batch`, {
+      method: 'POST',
+      householdId,
+      body: JSON.stringify({ rows })
+    });
+  }
+
+  /** AI 每日余量（服务端真值，用于「今日剩余 N/100」徽章）。 */
+  fetchAiQuota(householdId: number): Promise<AiQuotaDto> {
+    return this.request(`/households/${householdId}/ai/quota`, { householdId });
   }
 
   // ---------------------------------------------------------------------------

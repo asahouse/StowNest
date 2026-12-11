@@ -189,6 +189,7 @@ npx playwright test specs/02-auth-a2.spec.ts   # 单条（建议按组加，别�
 | `pnpm test:notify-live` | 新增 #3 通知（真后端临期提醒） |
 | `pnpm test:scan` | P0-1 扫描闭环（扫描入口 → 真 photo-scan → 入库 → 3D 定位） |
 | `pnpm test:space-edit` | PKG-03 空间编辑整链（房间/家具/抽屉 CRUD → 拖拽吸附 → 90° 旋转 → 杀 App 重启后一致） |
+| `pnpm test:item-lifecycle` | P0-3 / PKG-04 物品生命周期整链（AI 余量徽章 → 编辑 → 跨格移动 → 删除 → 批量入库含失败行 → 真实 `/items/search` → 断网回落本地过滤 + 离线角标） |
 | `pnpm probe:3d` | 端侧 3D 合成探针（诊断用，不是用例） |
 
 可选环境变量：`ANDROID_HOME`、`STOWNEST_AVD`、`STOWNEST_APK`、`STOWNEST_CDP_PORT`、

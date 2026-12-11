@@ -1,6 +1,6 @@
 # 06. 单柜级隐私可见性最小定型（REQ-16 / PKG-06）
 
-> **状态**：架构与契约最小定型（对应 Issue `#6`，基线 `origin/master`）。本笔仅定型，不落业务源码与 V8 迁移实体。
+> **状态**：架构与契约最小定型（对应 Issue `#6`，基线 `origin/master`）。本笔仅定型，不落业务源码与迁移实体（隐私迁移定型为 `V9`，见 §3）。
 
 ## 1. 落库方式与单点可见性谓词
 
@@ -20,9 +20,9 @@
 
 - **为何只有这三处读入口及第四类旁路闭合**：全仓物品/空间读接口仅 `GET /items`、`GET /snapshot`、`GET /items/search` 与新增 `GET /items/{itemId}`。其余潜在入口均**复用同一谓词、不留第二套 ad-hoc 判断**：① 单条写操作（`createItem`/`updateItem`/`updateItemPhoto`/`deleteItem`/`takeItem`/`returnItem`）与 `AiScanController#photoScan` 复用 `requireVisibleItem` / `requireVisibleCompartment`（无权 403）；② `SpaceDomainService#getSnapshot` 中既有 `activity_logs` 过滤（`household_id IS NOT NULL` 与 `<> 'household_dissolve'`）与 `furniture_id IS NULL OR furniture_id ∈ visibleFurnitureIds` 并入同一查询谓词；③ `MediaAssetDomainService#verifyReadable` 对已绑定 `ref_item_id` 的图片校验同一谓词（无权 403）；④ `HouseholdEventBroker` 对 `RESTRICTED` 柜变更仅按同一谓词定向推送给有权限 `userId`（`PUT /shares` 仅推中性刷新信号），不向未授权者广播受限物品名/位置文案；⑤ `HouseholdDomainService#removeMember`/`leaveHousehold` 同步清理该用户的 `furniture_shared_members`。
 
-## 3. 迁移需求（`V8__furniture_privacy_and_sharing.sql`）
+## 3. 迁移需求（`V9__furniture_privacy_and_sharing.sql`）
 
-迁移号连续递增（当前最高 `V7`，新增即 `V8`；**严禁改 V1~V7、严禁往 `db/migration/` 补 V2**；LF 换行、幂等可重入，参考 `V7`）：
+迁移号连续递增（当前最高 `V7`；按「谁先合入谁占号」的裁定，**`V8` 已被 PKG-04 物品生命周期占用（`V8__item_batch_id.sql`）**，本文件的隐私迁移定型为 `V9`，物品别名随后为 `V10`；**严禁改 V1~V8、严禁往 `db/migration/` 补 V2**；LF 换行、幂等可重入，参考 `V7`）：
 
 | 对象 | 列 / 约束 / 索引 | 可空性 | 默认值 | 回填策略 |
 | :--- | :--- | :---: | :--- | :--- |
@@ -47,7 +47,7 @@
 
 ## 附录
 
-### 附录 A：单点可见性谓词参考 SQL 与 V8 DDL 草案
+### 附录 A：单点可见性谓词参考 SQL 与 V9 DDL 草案
 
 > 以下为供实现 PR 直接落地的参考片段（本定型 PR 不新增 `.sql` 文件，不改 Java 源码）。
 
@@ -163,7 +163,7 @@ ORDER BY rrf.rrf_score DESC, i.id DESC
 LIMIT #{limit};
 ```
 
-#### A.2 `V8__furniture_privacy_and_sharing.sql` 参考 DDL 草案（幂等 / LF）
+#### A.2 `V9__furniture_privacy_and_sharing.sql` 参考 DDL 草案（幂等 / LF）
 
 ```sql
 -- PKG-06 / REQ-16: 单柜级隐私可见性与白名单共享（幂等可重入）

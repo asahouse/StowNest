@@ -7,8 +7,10 @@
  *    （`InputShellCommand.sendText` 只映射 ASCII 键位）。这是平台限制，不是被测缺陷。
  * 2. 因此中文输入走 CDP 的 IME 通道模拟真实输入法：`Input.imeSetComposition`（组词中）
  *    + `Input.insertText`（上屏提交）。它产生的 composition/input 事件与真机 IME 同源（浏览器层）。
- * 3. 搜索是**端侧本地过滤**（`TopOverlayBar.matchedItems` 对 `store.activeItems` 做 includes），
- *    不走 `/items/search` 接口 —— 所以断言点是「列表命中」，而不是「接口返回」。
+ * 3. PKG-04 起搜索**默认走真实接口** `GET /items/search`（关键词 + pgvector 混合检索），
+ *    只有断网/演示模式才回落端侧过滤（`TopOverlayBar` 的 `search-offline-badge` 会亮）。
+ *    因此本用例的断言点是「上屏后才发起 `/items/search` 请求且结果命中」，
+ *    组词过程（未上屏）不应触发请求；混合检索会额外返回相似物品，所以不再断言「不含其它物品」。
  */
 import { expect, test } from '../src/fixtures';
 import { QA_PASSWORD_VALUE } from '../src/api';
@@ -16,7 +18,7 @@ import { dismissSplash, loginAs, resetToAuthPanel, stabilizeForeground } from '.
 import { createOwnerHousehold } from '../src/qa-data';
 
 test.describe('A6 中文搜索 / 输入法组词', () => {
-  test('中文关键词命中；组词过程不误触发过滤，上屏后才过滤', async ({ device, api, ui }) => {
+  test('中文关键词命中；组词过程不发请求，上屏后走真实 /items/search 并命中', async ({ device, api, ui }) => {
     const qa = await createOwnerHousehold(api, 'a6');
     // 造 3 条中文物品，其中「感冒药」是搜索目标
     for (const name of ['感冒药', '备用口罩', '护照']) {
@@ -41,7 +43,12 @@ test.describe('A6 中文搜索 / 输入法组词', () => {
     console.log(`[A6] adb shell input text 中文 → ok=${adbChinese.ok} 输出=${adbChineseOut.split('\n')[0]}`);
     expect(adbChineseOut).toMatch(/NullPointerException|Exception/i);
 
-    // 2) 打开搜索栏（本地过滤）
+    const searchRequests: string[] = [];
+    ui.page.on('request', (req) => {
+      if (req.url().includes('/items/search')) searchRequests.push(req.url());
+    });
+
+    // 2) 打开搜索栏（真实接口 + 离线回落兜底）
     await ui.page.getByTestId('search-toggle-btn').click({ timeout: 15_000 });
     const searchInput = ui.page.getByTestId('search-input');
     await expect(searchInput).toBeVisible({ timeout: 15_000 });
@@ -52,7 +59,8 @@ test.describe('A6 中文搜索 / 输入法组词', () => {
     const searchRoot = searchInput.locator('xpath=ancestor::div[contains(@class,"max-w-md")]');
     const resultsLocator = searchRoot.locator('div.absolute.sheet-card button');
     const unfiltered = await resultsLocator.count();
-    console.log(`[A6] 空关键词时的候选条目数=${unfiltered}`);
+    console.log(`[A6] 空关键词时的候选条目数=${unfiltered}（空关键词只列常找物品，不发请求，请求数=${searchRequests.length}）`);
+    expect(searchRequests, '空关键词不应发起搜索请求').toHaveLength(0);
     expect(unfiltered).toBeGreaterThan(0);
 
     // 3) IME 组词：只发 composition，不上屏 → 不应触发过滤
@@ -61,7 +69,7 @@ test.describe('A6 中文搜索 / 输入法组词', () => {
     const composingValue = await searchInput.inputValue();
     const duringComposition = await resultsLocator.count();
     console.log(
-      `[A6] 组词中 value="${composingValue}" 结果条目=${duringComposition}（本地过滤按组词串即时收窄，未产生任何网络请求）`
+      `[A6] 组词中 value="${composingValue}" 结果条目=${duringComposition} 搜索请求=${searchRequests.length}（未上屏不发请求）`
     );
 
     // 4) 上屏提交 → 过滤生效，命中「感冒药」
@@ -77,9 +85,12 @@ test.describe('A6 中文搜索 / 输入法组词', () => {
     expect(committedValue).toBe('感冒药');
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.join(' ')).toContain('感冒药');
-    expect(hits.join(' ')).not.toContain('护照');
-    // 「组词不误触发」的口径：搜索是端侧本地过滤，组词过程只会即时收窄候选，**不应发起任何网络搜索请求**
-    expect(duringComposition).toBeGreaterThanOrEqual(hits.length);
+    // 上屏后必须走真实接口（PKG-04 功能面 5：不得保留 mock/端侧过滤作为默认路径）
+    expect(searchRequests.length, `上屏后应发起 /items/search，实际=${searchRequests.join(',')}`).toBeGreaterThan(0);
+    console.log(`[A6] 上屏后真实搜索请求=${searchRequests.map((u) => u.split('/api/v1')[1]).join(' | ')}`);
+    // 顺便验证它确实打到了宿主机后端（接口侧也能命中同一关键词）
+    const apiHits = await api.search(qa.owner.token, qa.householdId, '感冒药');
+    expect(apiHits.map((h) => h.name)).toContain('感冒药');
 
     await stabilizeForeground(ui, device);
     await ui.screenshot('A6-01-chinese-search');

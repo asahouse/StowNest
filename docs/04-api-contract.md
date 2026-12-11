@@ -118,6 +118,11 @@
 | `POST /households/{householdId}/items` | `MEMBER` | 单件或批量确认入库，并自动记录一条家庭动态 |
 | `POST /households/{householdId}/items/{itemId}/take` | `MEMBER` | 标记「我拿走了」（带 `version` 乐观锁防并发冲突） |
 | `POST /households/{householdId}/items/{itemId}/return` | `MEMBER` | 标记「已放回原位」 |
+| `PUT /households/{householdId}/items/{itemId}` | `MEMBER` | （PKG-04）编辑名称 / 图标 / 数量 / 过期天数 / 归类 / 目标格；带 `expectedVersion` 乐观锁，不匹配 **409 `CONFLICT`** |
+| `POST /households/{householdId}/items/{itemId}/move` | `MEMBER` | （PKG-04）跨格移动（可跨家具、跨房间，同屋企即可）；改的是同一行 `items.compartment_id`，原格不再持有该物品 |
+| `POST /households/{householdId}/items/batch` | `MEMBER` | （PKG-04）批量入库 1~50 行，**部分失败逐条返回** `success / errorCode / errorMessage`；成功行共享同一个 `batchId` |
+| `DELETE /households/{householdId}/items/{itemId}` | `MEMBER` | 删除物品（关联媒体进入 72h 宽限期 `DELETED`）；删除后 `GET /items` 与 `GET /items/search` 都不再命中 |
+| `GET /households/{householdId}/ai/quota` | `VIEWER` | AI 每日余量真值（`dailyLimit / dailyUsed / dailyRemaining / minuteLimit`），端侧「今日剩余 N/100」徽章数据源 |
 
 ### 5.1 单柜隐私可见性与 `ItemMapper.hybridSearch` 签名扩展（PKG-06 / REQ-16，定型契约）
 - **4 参签名追加 `viewerUserId`（向后兼容）**：
@@ -151,6 +156,69 @@
 - **旧客户端零回归**：不传 `iconKey` / `quantity` 时，请求语义与历史版本逐字节一致（`icon = expireAt ? 'sparkles' : 'package'`、`quantity = 1`），既有 `ItemCreateSeasonalContractIT` 等用例不受影响。
 - **`bbox` 不落库**：`photo-scan` 候选的 `bbox` 只用于前端候选缩略图的 DOM 框选高亮（`items.ai_bbox_json` 列保留给后续版本，本期不入库、不参与查询）。
 - 前端口径：`PhotoScanModal` 点选候选后把候选的 `iconKey` / `quantity` 带入表单，客户在表单里改动后**以输入为准**；未选图标/数量时不传这两个字段（保持上一条零回归语义）。
+
+---
+
+### 5.3 物品生命周期接口（PKG-04，P0-3）
+
+#### 5.3.1 编辑 `PUT /households/{householdId}/items/{itemId}`
+
+请求体全部字段可选（`null`/缺省 = 不修改）：
+
+| 字段 | 类型 | 口径 |
+| :--- | :--- | :--- |
+| `name` | `String` | 去首尾空白后落库；空白等价「不改」 |
+| `category` | `String` | 同上 |
+| `iconKey` | `String` | 命中 37 键白名单才落库；**非法/空白不改变现有图标**（与入库时「回退派生」刻意区分，编辑不得把图标洗成派生值） |
+| `quantity` | `Integer` | `1 ≤ quantity ≤ 999`（Bean Validation 越界 400）；`null` 保留原值 |
+| `expireDays` | `Integer` | 优先于 `expireAt`：`> 0` 落 `today + N`，`≤ 0` 清空过期日 |
+| `expireAt` | `LocalDate` | `expireDays` 缺省时生效；`null` 即清空 |
+| `seasonal` | `Boolean` | 严格反序列化（同入库） |
+| `compartmentId` | `Long` | 改到另一格（同屋企）；不传则不改格 |
+| `expectedVersion` | `Integer` | 乐观锁；与当前 `version` 不一致 → **409 `CONFLICT`** |
+
+响应 `data.item` 为更新后的 `ItemDto`；`GET /items` 回读一致（`ItemLifecycleContractIT` 同时校验响应、`GET /items` 与直连 SQL）。
+
+#### 5.3.2 跨格移动 `POST /households/{householdId}/items/{itemId}/move`
+
+```json
+{ "targetCompartmentId": 10007, "expectedVersion": 1 }
+```
+
+- 目标格必须属于当前屋企，否则 **403 `HOUSEHOLD_ACCESS_DENIED`**；`targetCompartmentId` 缺失 → **400 `BAD_REQUEST`**；
+- 只改 `items.compartment_id`，因此「原格不再有它 / 目标格有它」在刷新与重开后都一致；
+- 目标格与当前格相同视为幂等成功（不报错）。
+
+#### 5.3.3 批量入库 `POST /households/{householdId}/items/batch`
+
+```json
+{ "rows": [ { "compartmentId": 10003, "name": "口罩", "category": "日用", "quantity": 5, "expireDays": null } ] }
+```
+
+- `rows` 长度 1~50，越界 → **400 `BAD_REQUEST`**；空数组同样 400；
+- **每行独立事务**：某一行失败只回滚该行，其余行照常落库（不会整批 400，也不会整批回滚）；
+- 行内校验（返回逐行可读原因，`errorCode` 沿用既有错误码）：`name` 空白 / 超 128 字、`category` 超 32 字、`quantity` 越界、`compartmentId` 缺失或跨屋企；
+- 响应：
+
+```json
+{
+  "batchId": "PB-20261210-185629-8FDD5E",
+  "total": 2, "succeeded": 1, "failed": 1,
+  "snapshotVersion": 14, "actorName": "我",
+  "summary": "批量入库 1 成功 / 1 失败（批次 PB-...）",
+  "rows": [
+    { "index": 0, "success": true,  "itemId": "31", "name": "口罩", "errorCode": null, "errorMessage": null },
+    { "index": 1, "success": false, "itemId": null, "name": "", "errorCode": "BAD_REQUEST", "errorMessage": "物品名称不能为空" }
+  ]
+}
+```
+
+- **新增字段 `batchId` 落库可读**：同一批次的成功行共享 `items.batch_id`（迁移 `V8__item_batch_id.sql`，可空 + 部分索引），`GET /items` / `GET /snapshot` 的 `ItemDto.batchId` 回读；端侧清单行显示「批量批次 PB-…」。
+
+#### 5.3.4 AI 余量 `GET /households/{householdId}/ai/quota`
+
+返回 `{ householdId, date, dailyLimit, dailyUsed, dailyRemaining, minuteLimit }`（`VIEWER` 及以上可读）。
+端侧清单页徽章「今日剩余 N/100」直接读该接口，**不在端侧自行计数**；断网/不可达时不编造数字（徽章隐藏为「AI 余量待同步」）。
 
 ---
 

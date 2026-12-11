@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import {
   AlertCircle,
   Box,
   ChevronDown,
+  CloudOff,
   Eye,
   Maximize2,
   MousePointerClick,
@@ -50,17 +51,46 @@ const lensOptions = computed(() => [
 const matchedItems = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
   if (!q) {
-    return store.activeItems.slice(0, 5);
+    return store.activeItems.slice(0, 5).map((it) => ({
+      id: it.id,
+      name: it.name,
+      locationLabel: locationLabelOf(it.compartmentId)
+    }));
   }
-  return store.activeItems.filter((it) => {
-    const path = store.locatePathForCompartment(it.compartmentId);
-    return (
-      it.name.toLowerCase().includes(q) ||
-      it.category.toLowerCase().includes(q) ||
-      (path?.furniture.name.toLowerCase().includes(q) ?? false) ||
-      (path?.room.name.toLowerCase().includes(q) ?? false)
-    );
-  });
+  return store.searchRows;
+});
+
+function locationLabelOf(compartmentId: string): string {
+  const path = store.locatePathForCompartment(compartmentId);
+  return path ? `${path.room.name} · ${path.furniture.shortName}` : '';
+}
+
+/**
+ * 搜索走**真实接口** `/items/search`（P0-3 PKG-04 功能面 5）：输入停 250ms 才发请求，
+ * 避免中文输入法组词过程中每个字符都打一次接口。
+ *
+ * 离线口径（PO 硬口径 2）：断网/演示模式不报错、不空列表，而是回落端侧过滤（`store.searchSource='local'`）
+ * 并在下拉顶部显示「离线搜索 · 本地过滤」角标，既有「断网仍能找物」行为不变。
+ */
+let searchDebounceTimer: number | null = null;
+watch(searchQuery, (value) => {
+  if (searchDebounceTimer !== null) window.clearTimeout(searchDebounceTimer);
+  if (!store.searchOpen) return;
+  searchDebounceTimer = window.setTimeout(() => {
+    searchDebounceTimer = null;
+    void store.runItemSearch(value);
+  }, 250);
+});
+
+onUnmounted(() => {
+  if (searchDebounceTimer !== null) window.clearTimeout(searchDebounceTimer);
+});
+
+/** 离线角标文案：真断网与「接口暂时不可达」分开说，但两者都明确告知当前是本地过滤。 */
+const searchOfflineBadge = computed(() => {
+  if (!searchQuery.value.trim() || store.searchSource !== 'local') return null;
+  if (store.backendMode !== 'online') return '离线搜索 · 本地过滤';
+  return '搜索接口不可达 · 本地过滤';
 });
 
 function toggleSearch(open: boolean): void {
@@ -71,6 +101,8 @@ function toggleSearch(open: boolean): void {
     void nextTick(() => searchInputRef.value?.focus());
   } else {
     searchQuery.value = '';
+    store.searchRows = [];
+    store.searchSource = 'local';
   }
 }
 
@@ -300,6 +332,14 @@ function pickSearchItem(itemId: string): void {
       </div>
 
       <div class="absolute left-0 right-0 top-[calc(100%+8px)] sheet-card rounded-2xl p-2 max-h-64 overflow-y-auto custom-scroll z-40">
+        <div
+          v-if="searchOfflineBadge"
+          data-testid="search-offline-badge"
+          class="mx-1 mb-1 px-2.5 py-1 rounded-xl bg-[#FDF5E6] text-[10.5px] font-semibold text-[#8E5D09] inline-flex items-center gap-1"
+        >
+          <CloudOff class="w-3 h-3" />
+          <span>{{ searchOfflineBadge }}</span>
+        </div>
         <div v-if="!searchQuery.trim()" class="px-3 pt-1.5 pb-1 text-[10px] font-medium text-[#6E685F]">
           常找物品（直接输入关键词过滤）
         </div>
@@ -329,10 +369,7 @@ function pickSearchItem(itemId: string): void {
           >
             <div>
               <div class="text-xs font-medium text-[#2B2825]">{{ it.name }}</div>
-              <div class="text-[11px] text-[#756F67] mt-0.5">
-                {{ store.locatePathForCompartment(it.compartmentId)?.room.name }} ·
-                {{ store.locatePathForCompartment(it.compartmentId)?.furniture.shortName }}
-              </div>
+              <div class="text-[11px] text-[#756F67] mt-0.5">{{ it.locationLabel }}</div>
             </div>
             <span class="text-[11px] font-medium text-[#AE4722] shrink-0">放大定位 →</span>
           </button>

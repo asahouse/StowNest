@@ -29,6 +29,8 @@ public class ItemEntity {
     @Version
     private Integer version;
     private String embeddingModelVersion;
+    /** 批量入库批次号（PKG-04，V8）；单件入库为 null。 */
+    private String batchId;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -64,6 +66,8 @@ public class ItemEntity {
     public void setVersion(Integer version) { this.version = version; }
     public String getEmbeddingModelVersion() { return embeddingModelVersion; }
     public void setEmbeddingModelVersion(String embeddingModelVersion) { this.embeddingModelVersion = embeddingModelVersion; }
+    public String getBatchId() { return batchId; }
+    public void setBatchId(String batchId) { this.batchId = batchId; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

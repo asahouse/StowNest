@@ -191,7 +191,8 @@ public class SpaceDomainService {
                 Boolean.TRUE.equals(it.getSeasonal()),
                 it.getTakenByUserId() == null ? null : memberNames.getOrDefault(it.getTakenByUserId(), "家人"),
                 memberNames.getOrDefault(it.getUpdatedBy(), "成员"),
-                it.getVersion() == null ? 1 : it.getVersion()
+                it.getVersion() == null ? 1 : it.getVersion(),
+                it.getBatchId()
         )).toList();
 
         List<ActivityLogEntity> logEntities = activityLogMapper.selectList(
