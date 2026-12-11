@@ -16,7 +16,21 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
+      # fetch-depth: 0 不是为了构建，而是给下面的「取证/临时标记守卫」扫 PR 引入的提交标题用：
+      # 默认 depth=1 只拿得到合并提交，扫不出 PR 里到底有什么提交。
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # item 80：PR 分支里不许出现 `[EVIDENCE-ONLY]` / `[TEMP]` / `[SKIP-CI]` 这类取证/临时提交。
+      # 理由：item 79 曾在 PR 分支留过 663b934（[EVIDENCE-ONLY] 掐掉后端）+ 它的 revert，revert 之后 CI 是绿的，
+      # 但那个 commit 仍在历史里 —— bisect/cherry-pick 落到它会得到「CI 绿而后端没起」的假象，正是本笔要消灭的东西。
+      # 取证请走一次性分支（例 asahouse/ci-require-backend-proof，永不合并）。
+      # 放在本 workflow 而不是 ci-mobile.yml：ci-mobile 只在 apps/mobile/** 变化时触发，而 item 79 的取证提交
+      # 改的是 .github/workflows/ci-e2e-security.yml，恰好绕过它；本 workflow 对每个 PR 都触发，无路径过滤。
+      # 与既有 guard:icon-keys / guard:z-index / guard:text-token-* 同层：都在构建之前，命中即失败、无白名单。
+      - name: Commit marker guard (item 80)
+        run: node scripts/ci/guard-commit-markers.mjs
 
       - name: Set up Temurin JDK 21
         uses: actions/setup-java@v4

@@ -28,3 +28,22 @@ gh run view 48787774841 --log --job=149992505495 | grep backend-contract   # ③
 于是 `http://127.0.0.1:5173/api/v1/health`（vite 代理 → 后端）拿不到 200，`E2E_REQUIRE_BACKEND=1` 模式下探针必须 FAIL。
 该改动由紧随其后的 `1f6de0f` **revert 复原**（普通 revert commit，未 force-push，红 run 保留为证据）。
 临时改动只碰 e2e job 的 Playwright step，不涉及判据、断言、基线、`maxDiffPixelRatio`、门禁数字。
+
+> 上面那两行是**当时的做法**。事后 PO 裁定（item 80）：取证提交不该进 PR 分支——
+> 见下一节「⛔ 取证提交标记：禁止 cherry-pick / bisect 必须跳过」。新做法是一律走一次性分支。
+
+## ⛔ 取证提交标记：禁止 cherry-pick / bisect 必须跳过（item 80）
+
+`663b934` 与 `1f6de0f` 是 **item 79 的取证提交与其 revert**（已在 master 历史里，PR #53 合入的 merge 是 `fffddd3`）。
+
+- **禁止 cherry-pick** 这两个提交（尤其 `663b934`）：它的内容是在 e2e job 里 kill 掉后端。
+  单独摘出来用，就等于把「后端没起」当成正常状态，与 item 79 要消灭的假象完全一致。
+- **`git bisect` 落到 `663b934` 时必须跳过**（`git bisect skip 663b934`）：落到它会得到「CI 绿、但被测后端根本没起」的假象；
+  bisect 一旦把这种 commit 当作 good/bad 的采样点，结论就不可信。`1f6de0f` 是它的 revert，只是把上面那段删掉，同样不携带任何功能改动。
+- **正确取证姿势**：一次性分支 `asahouse/ci-require-backend-proof`（**永不合并**，用完即弃；PR 侧对应草稿 PR #57，只用来产生一次可引用的 run）：
+  - 真实 FAIL 日志：run [48797472488](https://github.com/asahouse/StowNest/actions/runs/48797472488) / job `e2e`（[150026358628](https://github.com/asahouse/StowNest/actions/runs/48797472488/job/150026358628)）——`探测 URL : http://127.0.0.1:5173/api/v1/health`、`探测结果 : HTTP 502`；
+  - 同一 run 的 golden job（[150026357960](https://github.com/asahouse/StowNest/actions/runs/48797472488/job/150026357960)）给出 SKIP + 「本 job 无后端为设计意图」。
+- **门禁兜底**：`scripts/ci/guard-commit-markers.mjs`（CI 步骤 `Commit marker guard (item 80)`）会对 PR 引入的提交标题
+  扫描 `EVIDENCE-ONLY` / `NO-MERGE` / `[TEMP]` / `[WIP]` / `[SKIP-CI]`，命中即 FAIL 并打印 `提交 SHA:标题`，无白名单。
+  非 PR 事件跳过（历史里已有的取证提交不追溯，否则 master 会永远红）。
+
