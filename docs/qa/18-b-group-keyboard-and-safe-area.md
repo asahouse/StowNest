@@ -435,3 +435,42 @@ $ git diff --stat tests/e2e/playwright.config.ts tests/e2e/specs/05-visual-golde
    需复核 `resizeOnFullScreen` 仍为 `false`，否则会回到双重避让。
 3. **`h-8/h-9` 这类非任意值的显式高度不在静态守卫口径内**（守卫只扫四类 `-[Npx]` 任意值）。当前由 09g 的运行时矩形断言兜住；
    若要把「代码形状」也挡住，下一轮可给守卫补一条「`<button>` 自身类里出现 `h-7/h-8/h-9` 即失败」的规则（需先排除图标行）。
+
+## 8. 端侧补证：真机 / 模拟器 IME（`a1cb638`，2026-12-11）
+
+证据目录 `docs/qa/artifacts/20261211-b-group-ime-device/`（逐项数值 + logcat 原文 + 截图 + 取证脚本）。
+设备 `emulator-5554`，Android 16（API 36），1080×2400@420 → CSS 412×867@dpr2.625，Gboard。
+APK 由 `a1cb638` 构建（`--variant debug`，构建期附 `VITE_USE_MOCK=true` 以绕开当时已下线的宿主后端；
+键盘行为与后端无关）。点按一律 `adb shell input tap` 真实触摸，矩形/变量由 CDP 读取。
+
+| # | 验收项 | 结果 | 关键数值 |
+| :-- | :--- | :--- | :--- |
+| 1 | 真实 IME 事件高度非 0 | 通过 | logcat `[kb-inset] 1:keyboardWillShow:336` / `2:keyboardDidShow:336` / `recheck+250ms height=336`；收起 `3:WillHide:0` / `4:DidHide:0` |
+| 2 | 保存条底边 vs 键盘上沿 ≤2px | 通过 | bar `bottom=531`，`innerH 867 − --kb-h 336 = 531` → **0.00px**；`data-kb="open"`；`tab-bar` DOM 计数 **0** |
+| 3 | 输入框与键盘矩形不相交 | 通过 | input `bottom=103.8` vs `kbTop=531` → 余量 **427.2px**；+250ms 复量不变 |
+| 4 | 取消 → 收键盘且不丢数据 | 通过 | 真实 tap → `WillHide:0`/`DidHide:0`、`--kb-h=0px`、5-Tab 回 DOM；有脏位弹 `[data-unsaved-confirm]`，继续编辑保留输入 |
+| 5 | 返回键 + 未保存 → 二次确认 | **不通过（缺陷 D1）** | 1 次 BACK 只收 IME；2 次 BACK 结束 Activity 回桌面，无确认层；IME 已收起时**单次 BACK 即退出** |
+| 6 | 130% × 360×640 紧凑编辑 | 通过 | 单列 `297px`；icon/move/delete/卡内保存 全下沉；`更多字段` 在；`barVsKb=0.00`；内容 212 vs 可视 210（精确 640 CSS 档） |
+| — | 三档 `font_scale` | 通过 | 1.0/1.15/1.3 → `data-fs-scale` 100/115/130、`.text-body` 14/16/18px；`body` 恒 16px（印证 §7.2 F3：body 不可作探针） |
+| — | 复原 | 已复原 | `wm size` = 1080x2400、`wm density` = 420、`font_scale` = 1.0；App 实测 412×867 / fsScale=100 / `--kb-h=0px`（截图 `14b-restored-fs100-default.png`） |
+
+### 8.1 缺陷 D1：硬件返回键不弹「放弃修改？」（端侧专属）
+
+- **形态**：卡片有未保存内容时按返回键 → 不出现 `[data-unsaved-confirm]`，Activity 直接 finish 回桌面
+  → 未保存内容被**静默丢弃**（R4 明确禁止）。
+- **logcat 关键行**：`onBackKeyPressed()` → `App paused` → `App stopped` → `ActivityFinishing` →
+  `App destroyed` → `CoreBackPreview: Setting back callback null`。Web 层的 `popstate` 没被调用
+  （按前 `history.length=2`、`history.state={"stownestUnsavedGuard":true}` 确实存在）。
+- **根因方向**：Android 13+ 预测性返回走 `OnBackInvokedCallback`；`BridgeActivity` 在
+  「WebView 无可后退历史」时 finish。哨兵用的是 `history.pushState('')` **同 URL** 条目，
+  WebView `canGoBack()` 对同 URL 条目可能判 false。修法需原生侧注册返回回调
+  （`@capacitor/app` 的 `backButton` 或 `OnBackPressedCallback`）再问前端「是否有未保存」。
+- **影响面**：仅硬件返回键/手势；应用内「取消 / X / 点遮罩」三条路径**都正常弹确认**（截图 02）。
+  网页 e2e（09g B7）用 `Escape` 覆盖的是应用内路径，测不到这条。
+- **状态**：按纪律**只报不修**，等 PM/PO 定修法与排期。
+
+### 8.2 备注：`wm size 360x640` 的真实 CSS 视口是 360×592
+
+`wm size 360x640` 是物理尺寸，系统状态栏 + 导航栏吃掉 48px → CSS 360×592，此时紧凑卡片内容 212 > 可视 162，
+需 50px 内部滚动。在 R4 原始口径（CSS 640 高，用 `wm size 360x688` 补偿系统栏验得）为 212 vs 210，
+等价于「刚好放得下」。两档数值都在 artifacts 报告里。
