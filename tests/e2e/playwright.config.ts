@@ -12,9 +12,13 @@ export default defineConfig({
   testDir: './specs',
   timeout: 45_000,
   fullyParallel: false,
-  // 每次运行前清空 test-results/golden-counts/：Golden 截图计数是落盘累加的，
-  // 不清空会让上一次运行的记录被当成本次覆盖率（本地连续两次运行尤其要注意）。
-  globalSetup: './support/golden-counts.global-setup.ts',
+  // 公共 fixture 入口（所有 spec 共用，任何用例之前跑一次）：
+  // 1) backend-contract：先断言「后端是当前分支的构建 / SSE connected 含 heartbeatMs」——
+  //    后端版本不对就**起跑即失败**，不再出现「跑到一半才红、还要人工复盘」的假红（issue #43 / item 70）；
+  // 2) golden-counts：清空 test-results/golden-counts/（计数是落盘累加的，不清空会把上一次运行
+  //    的记录当成本次覆盖率，本地连续两次运行尤其要注意）。
+  // 组合顺序与理由见 support/global-setup.ts。
+  globalSetup: './support/global-setup.ts',
   // SwiftShader 软件渲染环境下并发多个 WebGL 页面会导致浏览器 GPU 进程崩溃/页面冻结，
   // 故串行执行，保证 Golden Screenshots 与全栈 E2E 的可复现性（仅影响测试调度，不改变视口与截图参数）。
   workers: 1,

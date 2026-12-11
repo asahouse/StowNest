@@ -24,6 +24,93 @@
    $env:STOWNEST_INVITE_JOIN_PER_USER = "400"
    ```
 
+## 可信后端的三个判据（e2e 起跑契约断言，issue #43 / item 70）
+
+> **一句话：旧后端 / 缺 `heartbeatMs` 的实例不得当作可信后端。**
+> 本机 8080 上曾长期挂着一个 12 月 10 日构建的旧 jar（SSE `connected` 只有 `{"householdId":1001}`，没有 `heartbeatMs`），
+> 它把全栈 E2E 污染了三次（A 组 `02`/`03` 各一次、B 组 `03` 默认值守卫一次），每次都要人工判定「这是环境不是代码」。
+> 现在这条坑在**起跑时**就会被 fixture 拦下来（见下一节），但起后端的人仍然必须按下面三条起。
+
+### 三条判据（缺一不可，逐条核对）
+
+```powershell
+# ① 用 18080，不要用 8080（8080 是共享联调口，谁都能往上挂旧 jar）
+cd apps/server
+./mvnw.cmd -B -DskipTests package -pl stownest-api -am
+$env:SERVER_PORT = "18080"
+$env:SPRING_PROFILES_ACTIVE = "dev"
+$env:STOWNEST_LOGIN_IP_LIMIT = "400"
+$env:STOWNEST_PASSWORD_FORGOT_PER_IP = "400"
+$env:STOWNEST_PASSWORD_FORGOT_PER_ACCOUNT = "400"
+$env:STOWNEST_INVITE_JOIN_PER_USER = "400"
+java -jar stownest-api/target/stownest-api-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev 2>&1 | Tee-Object -FilePath ..\..\api-18080.log
+```
+
+```powershell
+# ② /actuator/health 必须 UP（不是 DOWN、不是连不上）
+curl.exe -s http://127.0.0.1:18080/actuator/health     # → {"...","status":"UP"}
+
+# ③ 启动日志必须出现这一行（服务端**运行期生效值**，不是文档承诺）
+Select-String -Path ..\..\api-18080.log -Pattern "SSE heartbeat configured heartbeat=25000ms"
+# → c.s.api.sse.HouseholdEventBroker - SSE heartbeat configured heartbeat=25000ms (...)
+```
+
+三条都满足后，让 e2e 指向它（前缀走哪一侧由你决定，二选一）：
+
+```powershell
+# A. 前端 dev server 的 /api 代理仍指向 8080 时：显式告诉 fixture 后端在哪一侧（推荐，最省事）
+$env:STOWNEST_E2E_URL = "http://localhost:5173"
+$env:STOWNEST_E2E_API_BASE = "http://127.0.0.1:18080"
+
+# B. 让浏览器也走 18080：临时 vite config 把 /api 代理到 18080（验收后删除，不入库）
+#    apps/mobile/vite.tmp-18080.config.ts → server.proxy['/api'].target = 'http://127.0.0.1:18080'
+```
+
+### 起跑即断言：`support/backend-contract.ts`（globalSetup，任何用例之前）
+
+- 入口：`playwright.config.ts` 的 `globalSetup = './support/global-setup.ts'`，其中**第一步**就是契约断言，
+  第二步才是清 `test-results/golden-counts/`。断言放在 globalSetup 而不是某个 spec 的 `beforeAll`：
+  `beforeAll` 换一个 `--grep` / `--project` 就能绕过，而「后端是不是当前分支的构建」是整轮运行的前提。
+- 判别优先级（与 `docs/04-api-contract.md` §7.2 对齐）：
+  1. **优先** `/actuator/info` 里的 build SHA：后端 SHA（`build.sha` / `git.commit.id` …）与前端产物里的 build SHA（`<meta name="build-sha">`）
+     比对，两侧都有且不一致 → 起跑失败；
+  2. **退路**（本仓库现状：`/actuator/info` 返回 `{}`，没有注入 build 信息）：用 SSE `connected` 事件**必须**含 `heartbeatMs`
+     做契约判别，并同时要求 `heartbeatMs == 25000`（`application.yml` 默认值；`STOWNEST_E2E_EXPECT_HEARTBEAT_MS` 可覆盖）
+     且被服务的**前端产物确实消费 `heartbeatMs`** —— 这就是「前后端各取一侧标识」的落点。
+- 失败文案自带两侧标识（旧后端实跑原文）：
+  ```
+  [backend-contract] FAIL 后端契约不匹配：SSE connected 事件缺 heartbeatMs 字段（旧后端：12 月 10 日及更早的 jar 就是这个形态）
+    后端标识 : event:connected data:{"householdId":1001}（http://localhost:5173；/actuator/info：端点不存在…）
+    前端标识 : doc-sha256=2e32123eb51b chunk-hash=(dev: 无 hash 文件名) scripts=/@vite/client,/src/main.ts?t=…
+    期望     : data.heartbeatMs=25000（契约判别口径见 tests/e2e/README.md「可信后端三判据」…）
+  ```
+- **后端完全不可达时只跳过、不算失败**：`e2e-visual-golden`（windows-latest）只起 Vite、没有后端，
+  剧本用 `page.route` / 本地 Mock；契约断言只负责「后端在，但它老了」这一种情况，跳过时打印原因。
+- 相关环境变量：`STOWNEST_E2E_URL`（前端，默认 `http://localhost:5173`）、
+  `STOWNEST_E2E_API_BASE`（后端直连，可选）、`STOWNEST_E2E_EXPECT_HEARTBEAT_MS`（期望心跳，默认 `25000`）。
+- 不变式（便于别的组直接复用）：**e2e 起跑 ⟺ 后端契约标识齐全且一致**（`heartbeatMs` 在位且等于期望值，前端产物消费该字段）。
+
+### 不依赖常驻旧进程的复现办法（临时起一个旧后端）
+
+`heartbeatMs` 是 `e2112b0 feat(sse): emit heartbeat as a named event` 引入的；它的父提交 `3929a67` 就是
+「最后一个 `connected` 不含 `heartbeatMs`」的形态。要复现「旧后端必红」，不需要在家里养一个僵尸进程：
+
+```bash
+# 从任意干净 worktree 起一个**临时**旧后端（用后即删）
+git worktree add /tmp/stownest-old-backend 3929a67
+cd /tmp/stownest-old-backend/apps/server && ./mvnw -B -DskipTests package -pl stownest-api -am
+SERVER_PORT=18081 java -jar stownest-api/target/stownest-api-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev
+# 交叉验证它确实是旧形态：
+#   curl -sN -H "Accept: text/event-stream" -H "Authorization: Bearer <token>" \
+#     http://127.0.0.1:18081/api/v1/households/1001/events  → data 里没有 heartbeatMs
+
+# 让 e2e 指过去，起跑即红：
+STOWNEST_E2E_URL=http://localhost:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:18081 \
+  node ./node_modules/@playwright/test/cli.js test specs/02-sse-dual-context-sync.spec.ts
+# → [backend-contract] FAIL 后端契约不匹配：SSE connected 事件缺 heartbeatMs 字段…
+# 收尾：git worktree remove /tmp/stownest-old-backend --force
+```
+
 ## 核心命令
 - 类型检查：`npx tsc --noEmit`
 - 全量 E2E 回归：`pnpm test`
@@ -69,8 +156,9 @@
   ```
   - `fs.appendFileSync` 追加**单行独立 JSON**，多 worker / 多次 attempt 并发写不会互相覆盖；
   - 读取时按 `state` 去重、取**最后一条**记录（重试成功就能覆盖上一次的 `failed`）；
-  - `playwright.config.ts` 的 `globalSetup`（`support/golden-counts.global-setup.ts`）每次运行前清空该目录，
+  - `playwright.config.ts` 的 `globalSetup`（`support/global-setup.ts` 里的 `golden-counts.global-setup.ts` 那一步）每次运行前清空该目录，
     避免上一次运行的残留被当成本次覆盖（CI 每次干净 checkout，本地连续跑两次要注意）；
+    （同一个 `globalSetup` 的**第一步**是后端契约断言，见「可信后端的三个判据」一节。）
   - 每档视口期望 9 个 state（`01..05` + `06..09`），状态分三类：`captured`（真的做了像素比对）、
     `failed`（该 state 用例失败，可能一张都没拍）、`missing`（从没被任何 attempt 记录过 = 真·未执行），另有 `skipped`（期望 0）。
     **`failed` 不算 `missing`**：用例跑到一半挂掉时报「该 state 用例失败」，只有完全没开始过的 state 才报「未执行」。
