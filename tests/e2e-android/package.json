@@ -21,6 +21,7 @@
     "test:scan": "playwright test specs/14-scan-flow.spec.ts",
     "test:space-edit": "playwright test specs/15-space-edit.spec.ts",
     "test:item-lifecycle": "playwright test specs/16-item-lifecycle-pkg04.spec.ts",
+    "test:confirm-kb": "playwright test specs/18-item82-confirm-layer-kb.spec.ts",
     "type-check": "tsc --noEmit",
     "gen:tls-cert": "node tools/gen-tls-cert.mjs",
     "probe:3d": "node tools/probe-3d-compositing.mjs",

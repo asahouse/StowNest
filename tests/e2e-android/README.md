@@ -189,6 +189,7 @@ npx playwright test specs/02-auth-a2.spec.ts   # 单条（建议按组加，别�
 | `pnpm test:notify-live` | 新增 #3 通知（真后端临期提醒） |
 | `pnpm test:scan` | P0-1 扫描闭环（扫描入口 → 真 photo-scan → 入库 → 3D 定位） |
 | `pnpm test:space-edit` | PKG-03 空间编辑整链（房间/家具/抽屉 CRUD → 拖拽吸附 → 90° 旋转 → 杀 App 重启后一致） |
+| `pnpm test:confirm-kb` | item 82：两个真实入口（硬件返回键 / 键盘条「取消」）都断言「确认层出现后 **200ms 内**两个按钮可点（`elementsFromPoint` 命中自身）且不被键盘覆盖（按钮矩形与该时刻 `--kb-h` 算出的键盘矩形不相交）」，并打印 `--kb-h`/`data-kb` 时间序列作诊断 |
 | `pnpm test:item-lifecycle` | P0-3 / PKG-04 物品生命周期整链（AI 余量徽章 → 编辑 → 跨格移动 → 删除 → 批量入库含失败行 → 真实 `/items/search` → 断网回落本地过滤 + 离线角标） |
 | `pnpm probe:3d` | 端侧 3D 合成探针（诊断用，不是用例） |
 
@@ -214,6 +215,7 @@ npx playwright test specs/02-auth-a2.spec.ts   # 单条（建议按组加，别�
 | `wm size` 后 App 重启 | 旧 WebView target 失效 | 改完分辨率重启 App 后 `reattach(ui)` |
 | `-gpu swiftshader_indirect` 下 3D 不可见 | 画布隐藏/显示的两张截图逐像素相同（`diff=0`），但 `/telemetry/frontend` 上报 `drawCalls=20` —— 引擎在画、合成没上屏；`-gpu host` 下同一读数仍是 `diff=0` | 与业务无关，是本机模拟器 GPU 翻译层问题；用 `pnpm probe:3d` 复现。端侧 3D 证据不要只靠截图，见报告 §5 |
 | Android 12+ 精确闹钟默认拒绝 | 入库带 `expireDays<=30` 的物品会排临期提醒，插件在 `SCHEDULE_EXACT_ALARM` 未授权时**跳到系统「闹钟和提醒」设置页**抢焦点，之后 CDP 截图直接挂死（实测 5 分钟用例超时） | 用例开头 `device.grantExactAlarms()` + 失败路径 `device.dismissSettingsPage()`；`waitForViewportIdle` 的截图已加 15s 超时，挂死会报错而不是白等 |
+| IME 打不开 / 打开了但 `--kb-h` 恒 0 | ①AVD 带硬件键盘时软键盘不弹；②Gboard 停在**手写/浮动**模式（只剩一条竖向浮动工具条 + 「Try out your stylus」引导）时 `mInputShown=true`，但 ime inset 恒 0，`--kb-h` 永远起不来 | `adb shell settings put secure show_ime_with_hard_keyboard 1`；Gboard 跑飞了用 `adb reboot`（或 `pm clear com.google.android.inputmethod.latin` 后把 stylus 引导一路点 Next 走完）。点输入框优先用真实触摸（`Input.dispatchTouchEvent` / `adb shell input tap`）。详见 `docs/qa/20` §6 |
 
 ---
 
