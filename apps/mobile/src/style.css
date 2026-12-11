@@ -115,6 +115,15 @@
   /* 5×3 适配用的最小 3D 视口高度（§1.5 / R2） */
   --scene-min-h: 96px;
 
+  /* === 键盘 / IME 避让（issue #41 §1.6 / §8.5 第 11/12 条）
+   * `--kb-h` 由 services/keyboardInset.ts 在真正的 keyboardWillShow/DidShow/WillHide/DidHide
+   * 事件里写成 `Npx`（默认 0px）；`html[data-kb="open"]` 只在键盘真的弹起时存在。
+   * 组件不自己算高度，只用这两个变量做避让（不做高度重算，避免动画期间抖动）。
+   */
+  --kb-h: 0px;
+  /* 键盘上方 sticky 保存条高度（R4：48 高，左取消 / 中字段名·模式 / 右保存） */
+  --kb-bar-h: 48px;
+
   /* === Safe Area 默认兜底 === */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -461,6 +470,21 @@ html.low-end-gpu .glass-pill {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+}
+
+/* === 键盘 / IME 避让工具类（issue #41 §1.6 / B 组 B1–B6）===
+ * `--kb-h` 是唯一真值，写入方只有 services/keyboardInset.ts（原生事件驱动）。
+ */
+
+/* 底边贴在键盘上沿：`bottom: var(--kb-h)` 的字面实现（fixed 元素直接用）。 */
+.kb-inset-bottom {
+  bottom: var(--kb-h);
+}
+
+/* 键盘态滚动区：内容底部多留 64px，并把聚焦字段滚进来时按这个 padding 计算（§1.6） */
+.kb-scroll {
+  padding-bottom: calc(var(--kb-h) + 64px);
+  scroll-padding-bottom: calc(var(--kb-h) + 64px);
 }
 
 /* 单行横向滚动容器（§1.4 抽屉胶囊 / R3）：不换行、隐藏滚动条、保留可滑动提示空间 */

@@ -16,7 +16,16 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustNothing"
             android:exported="true">
+            <!--
+              issue #41 §1.6 / B 组 B1：键盘避让只认**一个**机制。
+              adjustNothing 让系统不去缩窗口、不去推 WebView，键盘只作为 IME inset 上报
+              （@capacitor/keyboard 用 WindowInsetsCompat.Type.ime() 读高度），
+              再由前端 html[data-kb="open"] 与 CSS 变量 kb-h 把面板与保存条顶到键盘上沿。
+              改成 adjustResize 会形成双重避让：面板既被顶起、又被压短，键盘上方空出 2 倍键盘高。
+              与 capacitor.config.ts 的 Keyboard.resizeOnFullScreen: false 同向，两处必须一起改。
+            -->
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
