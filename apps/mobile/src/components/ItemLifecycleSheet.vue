@@ -158,8 +158,8 @@ async function removeItem(): Promise<void> {
         <div class="flex items-center gap-2 min-w-0">
           <PackageSearch class="w-4 h-4 text-[#D46B43] shrink-0" />
           <div class="min-w-0">
-            <div class="text-sm font-semibold text-[#2B2825] truncate">编辑「{{ target.name }}」</div>
-            <div data-testid="item-lifecycle-location" class="text-[10.5px] text-[#756F67] truncate">
+            <div class="text-body font-semibold text-[#2B2825] truncate">编辑「{{ target.name }}」</div>
+            <div data-testid="item-lifecycle-location" class="text-micro text-[#756F67] truncate">
               当前位置：{{ currentLocationLabel }}
             </div>
           </div>
@@ -178,44 +178,44 @@ async function removeItem(): Promise<void> {
 
       <div class="px-4 py-3 max-h-[62vh] overflow-y-auto custom-scroll flex flex-col gap-2.5">
         <label class="flex flex-col gap-1">
-          <span class="text-[11px] font-medium text-[#5E5850]">名称</span>
+          <span class="text-caption font-medium text-[#5E5850]">名称</span>
           <input
             v-model="form.name"
             data-testid="item-edit-name"
             type="text"
-            class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-sm text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+            class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-body text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
           />
         </label>
 
         <div class="grid grid-cols-2 gap-2">
           <label class="flex flex-col gap-1">
-            <span class="text-[11px] font-medium text-[#5E5850]">归类</span>
+            <span class="text-caption font-medium text-[#5E5850]">归类</span>
             <input
               v-model="form.category"
               data-testid="item-edit-category"
               type="text"
-              class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-sm text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+              class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-body text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
             />
           </label>
           <label class="flex flex-col gap-1">
-            <span class="text-[11px] font-medium text-[#5E5850]">数量</span>
+            <span class="text-caption font-medium text-[#5E5850]">数量</span>
             <input
               v-model.number="form.quantity"
               data-testid="item-edit-quantity"
               type="number"
               min="1"
               max="999"
-              class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-sm text-[#2B2825] tabular-nums-strict focus:outline-none focus:border-[#D46B43]"
+              class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-body text-[#2B2825] tabular-nums-strict focus:outline-none focus:border-[#D46B43]"
             />
           </label>
         </div>
 
         <label class="flex flex-col gap-1">
-          <span class="text-[11px] font-medium text-[#5E5850]">图标</span>
+          <span class="text-caption font-medium text-[#5E5850]">图标</span>
           <select
             v-model="form.iconKey"
             data-testid="item-edit-icon"
-            class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-sm text-[#2B2825] bg-white focus:outline-none focus:border-[#D46B43]"
+            class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-body text-[#2B2825] bg-white focus:outline-none focus:border-[#D46B43]"
           >
             <option v-for="opt in iconOptions" :key="opt.key" :value="opt.key">
               {{ opt.label }}
@@ -225,16 +225,16 @@ async function removeItem(): Promise<void> {
 
         <div class="grid grid-cols-2 gap-2 items-end">
           <label class="flex flex-col gap-1">
-            <span class="text-[11px] font-medium text-[#5E5850]">过期天数（留空=无期限）</span>
+            <span class="text-caption font-medium text-[#5E5850]">过期天数（留空=无期限）</span>
             <input
               v-model="form.expireDays"
               data-testid="item-edit-expire-days"
               type="number"
               min="0"
-              class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-sm text-[#2B2825] tabular-nums-strict focus:outline-none focus:border-[#D46B43]"
+              class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-body text-[#2B2825] tabular-nums-strict focus:outline-none focus:border-[#D46B43]"
             />
           </label>
-          <label class="flex items-center gap-2 min-h-[40px] text-xs text-[#2B2825]">
+          <label class="flex items-center gap-2 min-h-[40px] text-caption text-[#2B2825]">
             <input v-model="form.seasonal" type="checkbox" data-testid="item-edit-seasonal" class="w-4 h-4" />
             换季物品
           </label>
@@ -244,7 +244,7 @@ async function removeItem(): Promise<void> {
           type="button"
           data-testid="item-edit-save"
           :disabled="busy"
-          class="w-full min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-sm font-semibold disabled:opacity-60 flex items-center justify-center gap-1.5"
+          class="w-full min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-body font-semibold disabled:opacity-60 flex items-center justify-center gap-1.5"
           @click="save()"
         >
           <Check class="w-4 h-4" />
@@ -252,11 +252,11 @@ async function removeItem(): Promise<void> {
         </button>
 
         <div class="mt-1 pt-2.5 border-t border-[#F2EFE8] flex flex-col gap-2">
-          <div class="text-[11px] font-medium text-[#5E5850]">跨格移动（可跨家具、跨房间）</div>
+          <div class="text-caption font-medium text-[#5E5850]">跨格移动（可跨家具、跨房间）</div>
           <select
             v-model="moveTarget"
             data-testid="item-move-target"
-            class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-sm text-[#2B2825] bg-white focus:outline-none focus:border-[#D46B43]"
+            class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] text-body text-[#2B2825] bg-white focus:outline-none focus:border-[#D46B43]"
           >
             <option value="">选择目标储物格…</option>
             <option v-for="opt in compartmentOptions" :key="opt.id" :value="opt.id">
@@ -267,7 +267,7 @@ async function removeItem(): Promise<void> {
             type="button"
             data-testid="item-move-submit"
             :disabled="busy"
-            class="w-full min-h-[40px] rounded-2xl bg-[#FBF0EB] border border-[#D46B43]/50 text-[#AE4722] text-xs font-semibold disabled:opacity-60 flex items-center justify-center gap-1.5"
+            class="w-full min-h-[40px] rounded-2xl bg-[#FBF0EB] border border-[#D46B43]/50 text-[#AE4722] text-caption font-semibold disabled:opacity-60 flex items-center justify-center gap-1.5"
             @click="submitMove()"
           >
             <MoveRight class="w-4 h-4" />
@@ -280,7 +280,7 @@ async function removeItem(): Promise<void> {
             type="button"
             data-testid="item-delete-btn"
             :disabled="busy"
-            class="w-full min-h-[40px] rounded-2xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+            class="w-full min-h-[40px] rounded-2xl border text-caption font-semibold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
             :class="
               deleteArmed
                 ? 'bg-[#C84B31] border-[#C84B31] text-white'
@@ -291,7 +291,7 @@ async function removeItem(): Promise<void> {
             <Trash2 class="w-4 h-4" />
             <span>{{ deleteArmed ? '再点一次确认删除（不可恢复）' : '删除该物品' }}</span>
           </button>
-          <div v-if="deleteArmed" data-testid="item-delete-confirm" class="text-[10.5px] text-[#B03720] text-center">
+          <div v-if="deleteArmed" data-testid="item-delete-confirm" class="text-micro text-[#B03720] text-center">
             删除后清单与搜索都不再命中，需要重新入库
           </div>
         </div>

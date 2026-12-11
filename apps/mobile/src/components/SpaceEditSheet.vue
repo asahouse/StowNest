@@ -199,14 +199,14 @@ function formatM(value: number): string {
             <span class="w-7 h-7 rounded-xl bg-[#FBF0EB] text-[#AE4722] flex items-center justify-center">
               <Move3d class="w-4 h-4" />
             </span>
-            <h2 class="text-base font-semibold text-[#2B2825]">空间编辑</h2>
+            <h2 class="text-h2 font-semibold text-[#2B2825]">空间编辑</h2>
             <span
               v-if="store.spaceEditBusy"
               data-testid="space-edit-busy"
-              class="text-[10px] px-2 py-0.5 rounded-full bg-[#FDF5E6] text-[#8E5D09]"
+              class="text-micro px-2 py-0.5 rounded-full bg-[#FDF5E6] text-[#8E5D09]"
             >保存中…</span>
           </div>
-          <p class="text-[11px] text-[#756F67] mt-1.5 leading-relaxed">
+          <p class="text-caption text-[#756F67] mt-1.5 leading-relaxed">
             3D 视口内直接拖动家具，落点自动吸附 0.05m 网格与墙面；旋转按 90° 步进并持久化。
           </p>
         </div>
@@ -214,7 +214,7 @@ function formatM(value: number): string {
           <button
             type="button"
             data-testid="space-edit-minimize"
-            class="h-9 px-2.5 rounded-xl bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-[10.5px] font-medium flex items-center gap-1"
+            class="h-9 px-2.5 rounded-xl bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-micro font-medium flex items-center gap-1"
             title="收起面板，在 3D 视口继续拖动家具"
             @click="store.setSpaceEditorMinimized(true)"
           >
@@ -237,7 +237,7 @@ function formatM(value: number): string {
         <button
           type="button"
           data-testid="space-edit-tab-rooms"
-          class="flex-1 min-h-[38px] rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5"
+          class="flex-1 min-h-[38px] rounded-xl text-caption font-medium transition flex items-center justify-center gap-1.5"
           :class="store.spaceEditTab === 'rooms' ? 'bg-[#2B2825] text-white' : 'bg-[#F3F1EC] text-[#756F67]'"
           @click="store.spaceEditTab = 'rooms'"
         >
@@ -246,7 +246,7 @@ function formatM(value: number): string {
         <button
           type="button"
           data-testid="space-edit-tab-furniture"
-          class="flex-1 min-h-[38px] rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5"
+          class="flex-1 min-h-[38px] rounded-xl text-caption font-medium transition flex items-center justify-center gap-1.5"
           :class="store.spaceEditTab === 'furniture' ? 'bg-[#2B2825] text-white' : 'bg-[#F3F1EC] text-[#756F67]'"
           @click="store.spaceEditTab = 'furniture'"
         >
@@ -255,7 +255,7 @@ function formatM(value: number): string {
         <button
           type="button"
           data-testid="space-edit-tab-compartments"
-          class="flex-1 min-h-[38px] rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5"
+          class="flex-1 min-h-[38px] rounded-xl text-caption font-medium transition flex items-center justify-center gap-1.5"
           :class="store.spaceEditTab === 'compartments' ? 'bg-[#2B2825] text-white' : 'bg-[#F3F1EC] text-[#756F67]'"
           @click="store.spaceEditTab = 'compartments'"
         >
@@ -274,14 +274,14 @@ function formatM(value: number): string {
               class="rounded-2xl border border-[#EAE5DC] bg-[#FCFBF8] px-3 py-2.5"
             >
               <div class="flex items-center gap-2">
-                <span class="text-[10px] font-semibold text-[#A49E95] w-5 tabular-nums-strict">{{ idx + 1 }}</span>
+                <span class="text-micro font-semibold text-[#A49E95] w-5 tabular-nums-strict">{{ idx + 1 }}</span>
                 <button
                   type="button"
                   class="flex-1 text-left min-w-0"
                   @click="selectRoom(room.id)"
                 >
-                  <div class="text-sm font-medium text-[#2B2825] truncate">{{ room.name }}</div>
-                  <div class="text-[10.5px] text-[#6E685F] mt-0.5 tabular-nums-strict">
+                  <div class="text-body font-medium text-[#2B2825] truncate">{{ room.name }}</div>
+                  <div class="text-micro text-[#6E685F] mt-0.5 tabular-nums-strict">
                     {{ formatM(room.size.w) }} × {{ formatM(room.size.d) }} m · {{ room.areaSqm }} m² ·
                     {{ room.furnitures.length }} 件家具
                   </div>
@@ -319,7 +319,7 @@ function formatM(value: number): string {
                   <button
                     type="button"
                     :data-testid="`room-delete-${room.id}`"
-                    class="h-8 px-2 rounded-lg border flex items-center justify-center text-[10px] font-medium"
+                    class="h-8 px-2 rounded-lg border flex items-center justify-center text-micro font-medium"
                     :class="
                       pendingDelete === `room:${room.id}`
                         ? 'bg-[#B03720] border-[#B03720] text-white'
@@ -338,17 +338,17 @@ function formatM(value: number): string {
                 v-if="editingRoomId === room.id"
                 class="mt-2.5 pt-2.5 border-t border-[#EAE5DC] grid grid-cols-2 gap-2"
               >
-                <label class="col-span-2 text-[10.5px] text-[#6E685F]">
+                <label class="col-span-2 text-micro text-[#6E685F]">
                   房间名称
                   <input
                     v-model="roomEditForm.name"
                     data-testid="room-edit-name"
                     type="text"
                     maxlength="64"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
-                <label class="text-[10.5px] text-[#6E685F]">
+                <label class="text-micro text-[#6E685F]">
                   宽 (m)
                   <input
                     v-model.number="roomEditForm.widthM"
@@ -357,10 +357,10 @@ function formatM(value: number): string {
                     min="0.5"
                     max="50"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
-                <label class="text-[10.5px] text-[#6E685F]">
+                <label class="text-micro text-[#6E685F]">
                   深 (m)
                   <input
                     v-model.number="roomEditForm.depthM"
@@ -369,21 +369,21 @@ function formatM(value: number): string {
                     min="0.5"
                     max="50"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <div class="col-span-2 flex items-center gap-2">
                   <button
                     type="button"
                     data-testid="room-edit-save"
-                    class="flex-1 min-h-[38px] rounded-xl bg-[#D46B43] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                    class="flex-1 min-h-[38px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
                     @click="saveRoomEdit"
                   >
                     <Check class="w-3.5 h-3.5" />保存
                   </button>
                   <button
                     type="button"
-                    class="min-h-[38px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-xs font-medium"
+                    class="min-h-[38px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption font-medium"
                     @click="editingRoomId = null"
                   >取消</button>
                 </div>
@@ -392,11 +392,11 @@ function formatM(value: number): string {
           </div>
 
           <div class="mt-4 rounded-2xl border border-dashed border-[#DCD6CB] p-3">
-            <div class="text-xs font-semibold text-[#2B2825] mb-2 flex items-center gap-1.5">
+            <div class="text-caption font-semibold text-[#2B2825] mb-2 flex items-center gap-1.5">
               <Plus class="w-3.5 h-3.5 text-[#AE4722]" />新建房间
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <label class="col-span-2 text-[10.5px] text-[#6E685F]">
+              <label class="col-span-2 text-micro text-[#6E685F]">
                 房间名称
                 <input
                   v-model="roomForm.name"
@@ -404,10 +404,10 @@ function formatM(value: number): string {
                   type="text"
                   maxlength="64"
                   placeholder="例如：书房"
-                  class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                  class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                 />
               </label>
-              <label class="text-[10.5px] text-[#6E685F]">
+              <label class="text-micro text-[#6E685F]">
                 宽 (m)
                 <input
                   v-model.number="roomForm.widthM"
@@ -416,10 +416,10 @@ function formatM(value: number): string {
                   min="0.5"
                   max="50"
                   step="0.05"
-                  class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                  class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                 />
               </label>
-              <label class="text-[10.5px] text-[#6E685F]">
+              <label class="text-micro text-[#6E685F]">
                 深 (m)
                 <input
                   v-model.number="roomForm.depthM"
@@ -428,14 +428,14 @@ function formatM(value: number): string {
                   min="0.5"
                   max="50"
                   step="0.05"
-                  class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                  class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                 />
               </label>
             </div>
             <button
               type="button"
               data-testid="room-create-submit"
-              class="mt-2 w-full min-h-[40px] rounded-xl bg-[#2B2825] text-white text-xs font-semibold disabled:opacity-50"
+              class="mt-2 w-full min-h-[40px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
               :disabled="!roomForm.name.trim() || store.spaceEditBusy"
               @click="submitNewRoom"
             >
@@ -451,7 +451,7 @@ function formatM(value: number): string {
               v-for="room in store.sortedRooms"
               :key="room.id"
               type="button"
-              class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-medium border transition"
+              class="shrink-0 px-3 py-1.5 rounded-xl text-caption font-medium border transition"
               :class="
                 room.id === store.activeRoomId
                   ? 'bg-[#FBF0EB] border-[#D46B43]/50 text-[#AE4722]'
@@ -479,23 +479,23 @@ function formatM(value: number): string {
             >
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="text-sm font-medium text-[#2B2825] truncate">{{ fur.name }}</div>
-                  <div class="text-[10.5px] text-[#6E685F] mt-0.5 tabular-nums-strict">
+                  <div class="text-body font-medium text-[#2B2825] truncate">{{ fur.name }}</div>
+                  <div class="text-micro text-[#6E685F] mt-0.5 tabular-nums-strict">
                     {{ fur.shortName }} · {{ formatM(fur.size[0]) }}×{{ formatM(fur.size[1]) }}×{{ formatM(fur.size[2]) }} m ·
                     {{ fur.rotationY }}° · {{ fur.compartments.length }} 格
                   </div>
                 </div>
-                <span class="text-[10px] text-[#AE4722] shrink-0">拖动 →</span>
+                <span class="text-micro text-[#AE4722] shrink-0">拖动 →</span>
               </div>
             </button>
-            <div v-if="store.activeRoom.furnitures.length === 0" class="py-6 text-center text-xs text-[#756F67]">
+            <div v-if="store.activeRoom.furnitures.length === 0" class="py-6 text-center text-caption text-[#756F67]">
               本房间还没有家具，先在下方添加一件。
             </div>
           </div>
 
           <div v-if="activeFurniture" class="mt-3 rounded-2xl border border-[#EAE5DC] bg-white p-3">
             <div class="flex items-center justify-between gap-2">
-              <div class="text-xs font-semibold text-[#2B2825] truncate">{{ activeFurniture.name }}</div>
+              <div class="text-caption font-semibold text-[#2B2825] truncate">{{ activeFurniture.name }}</div>
               <div class="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
@@ -509,7 +509,7 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-rotate-${activeFurniture.id}`"
-                  class="h-8 px-2.5 rounded-lg bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-[10px] font-medium flex items-center gap-1"
+                  class="h-8 px-2.5 rounded-lg bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-micro font-medium flex items-center gap-1"
                   title="顺时针旋转 90°"
                   @click="store.rotateFurniture(activeFurniture.id, 90)"
                 >
@@ -527,7 +527,7 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-delete-${activeFurniture.id}`"
-                  class="h-8 px-2 rounded-lg border text-[10px] font-medium"
+                  class="h-8 px-2 rounded-lg border text-micro font-medium"
                   :class="
                     pendingDelete === `fur:${activeFurniture.id}`
                       ? 'bg-[#B03720] border-[#B03720] text-white'
@@ -539,34 +539,34 @@ function formatM(value: number): string {
                 </button>
               </div>
             </div>
-            <div class="text-[10.5px] text-[#6E685F] mt-1 tabular-nums-strict">
+            <div class="text-micro text-[#6E685F] mt-1 tabular-nums-strict">
               当前朝向 {{ activeFurniture.rotationY }}° · 位置
               ({{ formatM(activeFurniture.pos[0]) }}, {{ formatM(activeFurniture.pos[2]) }})
             </div>
 
             <div v-if="editingFurnitureId === activeFurniture.id" class="mt-2.5 pt-2.5 border-t border-[#EAE5DC]">
               <div class="grid grid-cols-2 gap-2">
-                <label class="col-span-2 text-[10.5px] text-[#6E685F]">
+                <label class="col-span-2 text-micro text-[#6E685F]">
                   家具名称
                   <input
                     v-model="furnitureEditForm.name"
                     data-testid="furniture-edit-name"
                     type="text"
                     maxlength="96"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
-                <label class="col-span-2 text-[10.5px] text-[#6E685F]">
+                <label class="col-span-2 text-micro text-[#6E685F]">
                   简称
                   <input
                     v-model="furnitureEditForm.shortName"
                     data-testid="furniture-edit-short-name"
                     type="text"
                     maxlength="32"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
-                <label class="text-[10.5px] text-[#6E685F]">
+                <label class="text-micro text-[#6E685F]">
                   宽 (m)
                   <input
                     v-model.number="furnitureEditForm.w"
@@ -575,10 +575,10 @@ function formatM(value: number): string {
                     min="0.1"
                     max="12"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
-                <label class="text-[10.5px] text-[#6E685F]">
+                <label class="text-micro text-[#6E685F]">
                   高 (m)
                   <input
                     v-model.number="furnitureEditForm.h"
@@ -587,10 +587,10 @@ function formatM(value: number): string {
                     min="0.1"
                     max="12"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
-                <label class="text-[10.5px] text-[#6E685F]">
+                <label class="text-micro text-[#6E685F]">
                   深 (m)
                   <input
                     v-model.number="furnitureEditForm.d"
@@ -599,21 +599,21 @@ function formatM(value: number): string {
                     min="0.1"
                     max="12"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <div class="col-span-2 flex items-center gap-2">
                   <button
                     type="button"
                     data-testid="furniture-edit-save"
-                    class="flex-1 min-h-[38px] rounded-xl bg-[#D46B43] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                    class="flex-1 min-h-[38px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
                     @click="saveFurnitureEdit"
                   >
                     <Check class="w-3.5 h-3.5" />保存尺寸
                   </button>
                   <button
                     type="button"
-                    class="min-h-[38px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-xs font-medium"
+                    class="min-h-[38px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption font-medium"
                     @click="editingFurnitureId = null"
                   >取消</button>
                 </div>
@@ -622,13 +622,13 @@ function formatM(value: number): string {
           </div>
 
           <div class="mt-3 rounded-2xl border border-dashed border-[#DCD6CB] p-3">
-            <div class="text-xs font-semibold text-[#2B2825] mb-2 flex items-center gap-1.5">
+            <div class="text-caption font-semibold text-[#2B2825] mb-2 flex items-center gap-1.5">
               <Plus class="w-3.5 h-3.5 text-[#AE4722]" />添加家具到「{{ store.activeRoom.name }}」
             </div>
             <select
               v-model="furnitureTemplate"
               data-testid="furniture-create-template"
-              class="w-full min-h-[40px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+              class="w-full min-h-[40px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
             >
               <option v-for="tpl in FURNITURE_TEMPLATE_OPTIONS" :key="tpl.type" :value="tpl.type">
                 {{ tpl.label }} · {{ formatM(tpl.size[0]) }}×{{ formatM(tpl.size[1]) }}×{{ formatM(tpl.size[2]) }} m
@@ -637,7 +637,7 @@ function formatM(value: number): string {
             <button
               type="button"
               data-testid="furniture-create-submit"
-              class="mt-2 w-full min-h-[40px] rounded-xl bg-[#2B2825] text-white text-xs font-semibold disabled:opacity-50"
+              class="mt-2 w-full min-h-[40px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
               :disabled="store.spaceEditBusy"
               @click="submitNewFurniture"
             >
@@ -653,7 +653,7 @@ function formatM(value: number): string {
               v-for="fur in store.activeRoom.furnitures"
               :key="fur.id"
               type="button"
-              class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-medium border transition"
+              class="shrink-0 px-3 py-1.5 rounded-xl text-caption font-medium border transition"
               :class="
                 fur.id === activeFurniture?.id
                   ? 'bg-[#FBF0EB] border-[#D46B43]/50 text-[#AE4722]'
@@ -665,7 +665,7 @@ function formatM(value: number): string {
             </button>
           </div>
 
-          <div v-if="!activeFurniture" class="py-8 text-center text-xs text-[#756F67]">
+          <div v-if="!activeFurniture" class="py-8 text-center text-caption text-[#756F67]">
             请先添加一件家具，再为它新建抽屉。
           </div>
 
@@ -678,10 +678,10 @@ function formatM(value: number): string {
                 class="rounded-2xl border border-[#EAE5DC] bg-[#FCFBF8] px-3 py-2.5"
               >
                 <div class="flex items-center gap-2">
-                  <span class="text-[10px] font-semibold text-[#A49E95] w-5 tabular-nums-strict">{{ idx + 1 }}</span>
+                  <span class="text-micro font-semibold text-[#A49E95] w-5 tabular-nums-strict">{{ idx + 1 }}</span>
                   <div class="flex-1 min-w-0">
-                    <div class="text-sm font-medium text-[#2B2825] truncate">{{ comp.name }}</div>
-                    <div class="text-[10.5px] text-[#6E685F] mt-0.5 tabular-nums-strict">
+                    <div class="text-body font-medium text-[#2B2825] truncate">{{ comp.name }}</div>
+                    <div class="text-micro text-[#6E685F] mt-0.5 tabular-nums-strict">
                       {{ comp.kind }} · {{ formatM(comp.size[0]) }}×{{ formatM(comp.size[1]) }}×{{ formatM(comp.size[2]) }} m
                     </div>
                   </div>
@@ -718,7 +718,7 @@ function formatM(value: number): string {
                     <button
                       type="button"
                       :data-testid="`compartment-delete-${comp.id}`"
-                      class="h-8 px-2 rounded-lg border text-[10px] font-medium"
+                      class="h-8 px-2 rounded-lg border text-micro font-medium"
                       :class="
                         pendingDelete === `comp:${comp.id}`
                           ? 'bg-[#B03720] border-[#B03720] text-white'
@@ -735,17 +735,17 @@ function formatM(value: number): string {
                   v-if="editingCompartmentId === comp.id"
                   class="mt-2.5 pt-2.5 border-t border-[#EAE5DC] grid grid-cols-3 gap-2"
                 >
-                  <label class="col-span-3 text-[10.5px] text-[#6E685F]">
+                  <label class="col-span-3 text-micro text-[#6E685F]">
                     抽屉名称
                     <input
                       v-model="compartmentEditForm.name"
                       data-testid="compartment-edit-name"
                       type="text"
                       maxlength="64"
-                      class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                      class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                     />
                   </label>
-                  <label class="text-[10.5px] text-[#6E685F]">
+                  <label class="text-micro text-[#6E685F]">
                     宽
                     <input
                       v-model.number="compartmentEditForm.w"
@@ -754,10 +754,10 @@ function formatM(value: number): string {
                       min="0.1"
                       max="12"
                       step="0.05"
-                      class="mt-1 w-full min-h-[38px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                      class="mt-1 w-full min-h-[38px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                     />
                   </label>
-                  <label class="text-[10.5px] text-[#6E685F]">
+                  <label class="text-micro text-[#6E685F]">
                     高
                     <input
                       v-model.number="compartmentEditForm.h"
@@ -766,10 +766,10 @@ function formatM(value: number): string {
                       min="0.1"
                       max="12"
                       step="0.05"
-                      class="mt-1 w-full min-h-[38px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                      class="mt-1 w-full min-h-[38px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                     />
                   </label>
-                  <label class="text-[10.5px] text-[#6E685F]">
+                  <label class="text-micro text-[#6E685F]">
                     深
                     <input
                       v-model.number="compartmentEditForm.d"
@@ -778,33 +778,33 @@ function formatM(value: number): string {
                       min="0.1"
                       max="12"
                       step="0.05"
-                      class="mt-1 w-full min-h-[38px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                      class="mt-1 w-full min-h-[38px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                     />
                   </label>
                   <div class="col-span-3 flex items-center gap-2">
                     <button
                       type="button"
                       data-testid="compartment-edit-save"
-                      class="flex-1 min-h-[38px] rounded-xl bg-[#D46B43] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                      class="flex-1 min-h-[38px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
                       @click="saveCompartmentEdit"
                     >
                       <Check class="w-3.5 h-3.5" />保存
                     </button>
                     <button
                       type="button"
-                      class="min-h-[38px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-xs font-medium"
+                      class="min-h-[38px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption font-medium"
                       @click="editingCompartmentId = null"
                     >取消</button>
                   </div>
                 </div>
               </div>
-              <div v-if="orderedCompartments.length === 0" class="py-5 text-center text-xs text-[#756F67]">
+              <div v-if="orderedCompartments.length === 0" class="py-5 text-center text-caption text-[#756F67]">
                 这件家具还没有抽屉，在下方新建一格。
               </div>
             </div>
 
             <div class="mt-3 rounded-2xl border border-dashed border-[#DCD6CB] p-3">
-              <div class="text-xs font-semibold text-[#2B2825] mb-2 flex items-center gap-1.5">
+              <div class="text-caption font-semibold text-[#2B2825] mb-2 flex items-center gap-1.5">
                 <Plus class="w-3.5 h-3.5 text-[#AE4722]" />为「{{ activeFurniture.shortName }}」新建抽屉
               </div>
               <input
@@ -813,12 +813,12 @@ function formatM(value: number): string {
                 type="text"
                 maxlength="64"
                 placeholder="例如：常用工具抽"
-                class="w-full min-h-[40px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                class="w-full min-h-[40px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
               />
               <button
                 type="button"
                 data-testid="compartment-create-submit"
-                class="mt-2 w-full min-h-[40px] rounded-xl bg-[#2B2825] text-white text-xs font-semibold disabled:opacity-50"
+                class="mt-2 w-full min-h-[40px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
                 :disabled="!compartmentName.trim() || store.spaceEditBusy"
                 @click="submitNewCompartment"
               >
@@ -839,10 +839,10 @@ function formatM(value: number): string {
   >
     <Move3d class="w-4 h-4 text-[#E9A17F] shrink-0" />
     <div class="min-w-0 flex-1">
-      <div class="text-[11px] font-medium truncate">
+      <div class="text-caption font-medium truncate">
         {{ activeFurniture ? `拖动「${activeFurniture.shortName}」` : '拖动家具' }} · 松手自动吸附 0.05m
       </div>
-      <div v-if="activeFurniture" class="text-[10px] text-white/65 tabular-nums-strict">
+      <div v-if="activeFurniture" class="text-micro text-white/65 tabular-nums-strict">
         {{ activeFurniture.rotationY }}° · ({{ formatM(activeFurniture.pos[0]) }}, {{ formatM(activeFurniture.pos[2]) }})
       </div>
     </div>
@@ -850,7 +850,7 @@ function formatM(value: number): string {
       v-if="activeFurniture"
       type="button"
       data-testid="space-edit-min-rotate"
-      class="h-8 px-2 rounded-lg bg-white/10 text-white text-[10px] font-medium flex items-center gap-1 shrink-0"
+      class="h-8 px-2 rounded-lg bg-white/10 text-white text-micro font-medium flex items-center gap-1 shrink-0"
       @click="store.rotateFurniture(activeFurniture.id, 90)"
     >
       <RotateCw class="w-3.5 h-3.5" />90°
@@ -858,13 +858,13 @@ function formatM(value: number): string {
     <button
       type="button"
       data-testid="space-edit-expand"
-      class="h-8 px-2.5 rounded-lg bg-[#D46B43] text-white text-[10px] font-semibold shrink-0"
+      class="h-8 px-2.5 rounded-lg bg-[#D46B43] text-white text-micro font-semibold shrink-0"
       @click="store.setSpaceEditorMinimized(false)"
     >展开</button>
     <button
       type="button"
       data-testid="space-edit-done"
-      class="h-8 px-2.5 rounded-lg bg-white/10 text-white text-[10px] font-medium shrink-0"
+      class="h-8 px-2.5 rounded-lg bg-white/10 text-white text-micro font-medium shrink-0"
       @click="store.closeSpaceEditor()"
     >完成</button>
   </div>

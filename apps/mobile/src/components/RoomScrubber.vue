@@ -174,7 +174,7 @@ function onLabelClick(roomId: string): void {
         :key="room.id"
         :data-testid="`room-label-${room.id}`"
         type="button"
-        class="vertical-text px-1.5 py-2 rounded-xl text-[11px] transition flex items-center justify-center"
+        class="vertical-text px-1.5 py-2 rounded-xl text-caption transition flex items-center justify-center"
         :class="
           room.id === store.activeRoomId && store.focusedMode
             ? 'bg-[#1C1B19] text-white font-semibold shadow-md py-2.5'

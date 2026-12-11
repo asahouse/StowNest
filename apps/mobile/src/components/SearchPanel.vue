@@ -143,7 +143,7 @@ watch(
           data-testid="search-input"
           type="text"
           placeholder="搜物品或房间，如“感冒药”“护照”“羽绒服”..."
-          class="w-full bg-transparent text-sm text-[#2B2825] placeholder-[#A49E95] focus:outline-none"
+          class="w-full bg-transparent text-body text-[#2B2825] placeholder-[#A49E95] focus:outline-none"
           autocomplete="off"
           @keydown.esc="closeSearch"
         />
@@ -166,12 +166,12 @@ watch(
         <div
           v-if="searchOfflineBadge"
           data-testid="search-offline-badge"
-          class="mx-1 mb-1 px-2.5 py-1 rounded-xl bg-[#FDF5E6] text-[10.5px] font-semibold text-[#8E5D09] inline-flex items-center gap-1"
+          class="mx-1 mb-1 px-2.5 py-1 rounded-xl bg-[#FDF5E6] text-micro font-semibold text-[#8E5D09] inline-flex items-center gap-1"
         >
           <CloudOff class="w-3 h-3" />
           <span>{{ searchOfflineBadge }}</span>
         </div>
-        <div v-if="!searchQuery.trim()" class="px-3 pt-1.5 pb-1 text-[10px] font-medium text-[#6E685F]">
+        <div v-if="!searchQuery.trim()" class="px-3 pt-1.5 pb-1 text-micro font-medium text-[#6E685F]">
           常找物品（直接输入关键词过滤）
         </div>
         <div v-if="matchedItems.length === 0" class="py-4 px-3 text-center">
@@ -180,11 +180,11 @@ watch(
             alt="没有找到相关物品"
             class="w-24 h-[72px] mx-auto mb-2 object-contain"
           />
-          <div class="text-xs font-medium text-[#2B2825]">没有找到“{{ searchQuery }}”</div>
-          <div class="text-[11px] text-[#6E685F] mt-0.5">试试换个关键词，如“药”“护照”“冬被”</div>
+          <div class="text-caption font-medium text-[#2B2825]">没有找到“{{ searchQuery }}”</div>
+          <div class="text-caption text-[#6E685F] mt-0.5">试试换个关键词，如“药”“护照”“冬被”</div>
           <button
             type="button"
-            class="mt-2.5 px-3 py-1 rounded-full bg-[#F3F1EC] hover:bg-[#EAE6DE] text-[11px] font-medium text-[#5E5850] transition"
+            class="mt-2.5 px-3 py-1 rounded-full bg-[#F3F1EC] hover:bg-[#EAE6DE] text-caption font-medium text-[#5E5850] transition"
             @click="searchQuery = ''"
           >
             清空搜索词
@@ -199,10 +199,10 @@ watch(
             @click.stop="pickSearchItem(it.id)"
           >
             <div class="min-w-0">
-              <div class="text-xs font-medium text-[#2B2825] truncate">{{ it.name }}</div>
-              <div class="text-[11px] text-[#756F67] mt-0.5 truncate">{{ it.locationLabel }}</div>
+              <div class="text-caption font-medium text-[#2B2825] truncate">{{ it.name }}</div>
+              <div class="text-caption text-[#756F67] mt-0.5 truncate">{{ it.locationLabel }}</div>
             </div>
-            <span class="text-[11px] font-medium text-[#AE4722] shrink-0">放大定位 →</span>
+            <span class="text-caption font-medium text-[#AE4722] shrink-0">放大定位 →</span>
           </button>
         </div>
       </div>

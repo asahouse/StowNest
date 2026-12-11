@@ -145,7 +145,7 @@ function selectTab(tab: NavTab | 'add'): void {
       @click="cycleSnap"
     >
       <div class="w-10 h-1 rounded-full bg-[#DCD6CB]" />
-      <div class="text-[10px] text-[#6E685F] mt-1 flex items-center gap-1">
+      <div class="text-micro text-[#6E685F] mt-1 flex items-center gap-1">
         <ChevronUp
           class="w-3 h-3 transition-transform"
           :class="store.sheetSnap === 'expanded' ? 'rotate-180' : ''"
@@ -171,7 +171,7 @@ function selectTab(tab: NavTab | 'add'): void {
       <!-- 离线预览与 VIEWER 只读横幅 -->
       <div
         v-if="store.backendMode === 'mock'"
-        class="mb-3 px-3 py-2 rounded-xl bg-[#EFECE6] border border-[#E6E1D8] flex items-center gap-2 text-xs text-[#5E5850]"
+        class="mb-3 px-3 py-2 rounded-xl bg-[#EFECE6] border border-[#E6E1D8] flex items-center gap-2 text-caption text-[#5E5850]"
       >
         <CloudOff class="w-3.5 h-3.5 shrink-0" />
         <span>当前为离线预览 · 变更将在联网后同步</span>
@@ -179,7 +179,7 @@ function selectTab(tab: NavTab | 'add'): void {
 
       <div
         v-if="isViewer"
-        class="mb-3 px-3 py-2 rounded-xl bg-[#EAE6DE]/75 border border-[#DCD6CB] flex items-center gap-2 text-xs text-[#5E5850]"
+        class="mb-3 px-3 py-2 rounded-xl bg-[#EAE6DE]/75 border border-[#DCD6CB] flex items-center gap-2 text-caption text-[#5E5850]"
       >
         <Eye class="w-3.5 h-3.5 shrink-0" />
         <span>访客 · 只读身份：仅支持查看空间与搜物，无权拿取或修改</span>
@@ -191,24 +191,24 @@ function selectTab(tab: NavTab | 'add'): void {
           <div class="flex items-center justify-between mb-3">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F3F1EC] hover:bg-[#EAE5DC] text-xs font-medium text-[#2B2825] transition"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#F3F1EC] hover:bg-[#EAE5DC] text-caption font-medium text-[#2B2825] transition"
               @click="store.returnToRoomOverview"
             >
               <ArrowLeft class="w-3.5 h-3.5" />
               <span>返回{{ store.activeRoom.name }}大视野</span>
             </button>
-            <span class="text-[11px] text-[#A49E95]">特写模式</span>
+            <span class="text-caption text-[#A49E95]">特写模式</span>
           </div>
 
           <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-[#EAE5DC]">
             <div>
               <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-[#D46B43]" />
-                <h2 class="text-base font-semibold text-[#2B2825]">
+                <h2 class="text-h2 font-semibold text-[#2B2825]">
                   {{ store.selectedFurniture.name }}
                 </h2>
               </div>
-              <p class="text-xs text-[#756F67] mt-1">
+              <p class="text-caption text-[#756F67] mt-1">
                 {{ store.activeRoom.name }} ({{ store.activeRoom.areaSqm }} m²) ·
                 {{ store.selectedFurniture.subtitle }}
               </p>
@@ -217,7 +217,7 @@ function selectTab(tab: NavTab | 'add'): void {
               <span
                 v-for="mid in store.selectedFurniture.sharedMemberIds"
                 :key="mid"
-                class="w-6 h-6 rounded-full text-[10px] font-semibold text-white flex items-center justify-center border-2 border-white -ml-1.5 first:ml-0"
+                class="w-6 h-6 rounded-full text-micro font-semibold text-white flex items-center justify-center border-2 border-white -ml-1.5 first:ml-0"
                 :style="{
                   background:
                     store.activeHousehold.members.find((m) => m.userId === mid)?.avatarBg ??
@@ -238,7 +238,7 @@ function selectTab(tab: NavTab | 'add'): void {
               v-for="comp in store.selectedFurniture.compartments"
               :key="comp.id"
               type="button"
-              class="px-3 py-1.5 rounded-xl text-[11px] font-medium transition"
+              class="px-3 py-1.5 rounded-xl text-caption font-medium transition"
               :class="
                 store.selectedCompartmentId === comp.id
                   ? 'bg-[#D46B43] text-white shadow-sm'
@@ -257,14 +257,14 @@ function selectTab(tab: NavTab | 'add'): void {
               alt="这格抽屉还空着"
               class="w-28 h-[84px] mx-auto mb-2.5 object-contain"
             />
-            <div class="text-xs font-medium text-[#2B2825]">这格抽屉还空着</div>
-            <div class="text-[11px] text-[#6E685F] mt-1">
+            <div class="text-caption font-medium text-[#2B2825]">这格抽屉还空着</div>
+            <div class="text-caption text-[#6E685F] mt-1">
               {{ isViewer ? '当前为只读访客，可切换其他储物格浏览' : '点下方居中「+」按钮，拍照或手动录入收纳' }}
             </div>
             <button
               v-if="!isViewer"
               type="button"
-              class="mt-3 px-3.5 py-1.5 rounded-full border border-[#D46B43]/60 text-[#AE4722] bg-[#FBF0EB]/60 hover:bg-[#FBF0EB] text-xs font-medium transition"
+              class="mt-3 px-3.5 py-1.5 rounded-full border border-[#D46B43]/60 text-[#AE4722] bg-[#FBF0EB]/60 hover:bg-[#FBF0EB] text-caption font-medium transition"
               @click="store.addModalOpen = true"
             >
               拍照或手动入库
@@ -294,13 +294,13 @@ function selectTab(tab: NavTab | 'add'): void {
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-1.5">
                   <span
-                    class="text-sm font-medium text-[#2B2825] truncate"
+                    class="text-body font-medium text-[#2B2825] truncate"
                     :class="{ 'line-through': Boolean(it.takenByName) }"
                   >
                     {{ it.name }}
                   </span>
                 </div>
-                <div class="text-[11px] text-[#756F67] mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <div class="text-caption text-[#756F67] mt-0.5 flex items-center gap-1.5 flex-wrap">
                   <span>{{ it.category }}</span>
                   <span>·</span>
                   <span>{{
@@ -311,7 +311,7 @@ function selectTab(tab: NavTab | 'add'): void {
               <div class="flex items-center gap-1.5 shrink-0">
                 <span
                   v-if="formatExpiryBadge(it.expireAt)"
-                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums-strict"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-medium tabular-nums-strict"
                   :class="formatExpiryBadge(it.expireAt)!.badgeClass"
                 >
                   <AlertTriangle
@@ -330,7 +330,7 @@ function selectTab(tab: NavTab | 'add'): void {
                 </span>
                 <span
                   v-if="it.seasonal"
-                  class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FBF0EB] text-[#AE4722]"
+                  class="px-2 py-0.5 rounded-full text-micro font-medium bg-[#FBF0EB] text-[#AE4722]"
                 >
                   换季
                 </span>
@@ -338,7 +338,7 @@ function selectTab(tab: NavTab | 'add'): void {
                   type="button"
                   :data-testid="`item-take-btn-${it.id}`"
                   :disabled="isViewer"
-                  class="px-2.5 py-1 min-h-[30px] rounded-lg text-[11px] font-medium border transition"
+                  class="px-2.5 py-1 min-h-[30px] rounded-lg text-caption font-medium border transition"
                   :class="
                     isViewer
                       ? 'bg-[#F3F1EC] border-[#E6E1D8] text-[#827B72] opacity-55 cursor-not-allowed'
@@ -360,28 +360,28 @@ function selectTab(tab: NavTab | 'add'): void {
           <div class="pb-4 border-b border-[#EAE5DC]">
             <div class="flex items-center justify-between">
               <div>
-                <span class="text-[11px] font-medium text-[#AE4722] tracking-wide">区间大视野</span>
-                <h2 class="text-lg font-semibold text-[#2B2825] mt-0.5">
+                <span class="text-caption font-medium text-[#AE4722] tracking-wide">区间大视野</span>
+                <h2 class="text-h1 font-semibold text-[#2B2825] mt-0.5">
                   {{ store.activeRoom.name }}空间概览
                 </h2>
               </div>
-              <span class="px-2.5 py-1 rounded-xl bg-[#F3F1EC] text-xs font-medium text-[#5E5850] tabular-nums-strict">
+              <span class="px-2.5 py-1 rounded-xl bg-[#F3F1EC] text-caption font-medium text-[#5E5850] tabular-nums-strict">
                 {{ store.activeRoom.areaSqm }} m²
               </span>
             </div>
 
             <div class="grid grid-cols-3 gap-2 mt-3.5">
               <div class="p-2.5 rounded-xl bg-[#F8F6F1]">
-                <div class="text-base font-semibold text-[#2B2825] tabular-nums-strict">{{ roomItems.length }}</div>
-                <div class="text-[10px] text-[#5E5850]">已收纳物品</div>
+                <div class="text-h2 font-semibold text-[#2B2825] tabular-nums-strict">{{ roomItems.length }}</div>
+                <div class="text-micro text-[#5E5850]">已收纳物品</div>
               </div>
               <div class="p-2.5 rounded-xl bg-[#FDF5E6]">
-                <div class="text-base font-semibold text-[#8E5D09] tabular-nums-strict">{{ roomExpCount }}</div>
-                <div class="text-[10px] text-[#8E5D09]">30天内临期</div>
+                <div class="text-h2 font-semibold text-[#8E5D09] tabular-nums-strict">{{ roomExpCount }}</div>
+                <div class="text-micro text-[#8E5D09]">30天内临期</div>
               </div>
               <div class="p-2.5 rounded-xl bg-[#FBF0EB]">
-                <div class="text-base font-semibold text-[#AE4722] tabular-nums-strict">{{ roomSeasCount }}</div>
-                <div class="text-[10px] text-[#AE4722]">换季物品</div>
+                <div class="text-h2 font-semibold text-[#AE4722] tabular-nums-strict">{{ roomSeasCount }}</div>
+                <div class="text-micro text-[#AE4722]">换季物品</div>
               </div>
             </div>
           </div>
@@ -392,13 +392,13 @@ function selectTab(tab: NavTab | 'add'): void {
               alt="这间屋企还空着"
               class="w-28 h-[84px] mx-auto mb-2.5 object-contain"
             />
-            <div class="text-xs font-medium text-[#2B2825]">这间屋企还空着</div>
-            <div class="text-[11px] text-[#6E685F] mt-1">
+            <div class="text-caption font-medium text-[#2B2825]">这间屋企还空着</div>
+            <div class="text-caption text-[#6E685F] mt-1">
               {{ isViewer ? '请联系主理人布置家具后再来查看' : '可在上方切换其他房间或等待布置家具' }}
             </div>
           </div>
           <div v-else class="mt-4">
-            <div class="text-xs font-medium text-[#756F67] mb-2.5">
+            <div class="text-caption font-medium text-[#756F67] mb-2.5">
               点击下方家具或 3D 模型，放大查看内部分层存储
             </div>
             <div class="flex flex-col gap-2">
@@ -410,10 +410,10 @@ function selectTab(tab: NavTab | 'add'): void {
                 @click="store.focusFurniture(fur.id)"
               >
                 <div>
-                  <div class="text-sm font-medium text-[#2B2825] group-hover:text-[#AE4722] transition">
+                  <div class="text-body font-medium text-[#2B2825] group-hover:text-[#AE4722] transition">
                     {{ fur.name }}
                   </div>
-                  <div class="text-[11px] text-[#6E685F] mt-0.5 tabular-nums-strict">
+                  <div class="text-caption text-[#6E685F] mt-0.5 tabular-nums-strict">
                     {{ fur.subtitle }} · {{ fur.compartments.length }} 格 · 共
                     {{ store.getItemsInFurniture(fur.id).length }} 件
                   </div>
@@ -421,7 +421,7 @@ function selectTab(tab: NavTab | 'add'): void {
                 <div class="flex items-center gap-2 shrink-0">
                   <span
                     v-if="store.getItemsInFurniture(fur.id).filter((i) => isExpiringSoon(i)).length > 0"
-                    class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FDF5E6] text-[#8E5D09] tabular-nums-strict"
+                    class="px-2 py-0.5 rounded-full text-micro font-medium bg-[#FDF5E6] text-[#8E5D09] tabular-nums-strict"
                   >
                     {{ store.getItemsInFurniture(fur.id).filter((i) => isExpiringSoon(i)).length }} 临期
                   </span>
@@ -435,8 +435,8 @@ function selectTab(tab: NavTab | 'add'): void {
 
       <!-- TAB 2: 极速寻物 -->
       <template v-else-if="store.activeTab === 'search'">
-        <h2 class="text-base font-semibold text-[#2B2825] mb-1">极速寻物捷径</h2>
-        <p class="text-xs text-[#756F67] mb-4">点任意条目，3D 镜头自动切至对应房间并拉出抽屉</p>
+        <h2 class="text-h2 font-semibold text-[#2B2825] mb-1">极速寻物捷径</h2>
+        <p class="text-caption text-[#756F67] mb-4">点任意条目，3D 镜头自动切至对应房间并拉出抽屉</p>
 
         <div class="grid grid-cols-3 gap-2 mb-5">
           <button
@@ -447,8 +447,8 @@ function selectTab(tab: NavTab | 'add'): void {
               store.activeTab = 'space';
             "
           >
-            <div class="text-lg font-semibold text-[#8E5D09] tabular-nums-strict">{{ store.expiringCount }}</div>
-            <div class="text-[11px] text-[#8E5D09] mt-0.5">临期预警</div>
+            <div class="text-h1 font-semibold text-[#8E5D09] tabular-nums-strict">{{ store.expiringCount }}</div>
+            <div class="text-caption text-[#8E5D09] mt-0.5">临期预警</div>
           </button>
           <button
             type="button"
@@ -458,8 +458,8 @@ function selectTab(tab: NavTab | 'add'): void {
               store.activeTab = 'space';
             "
           >
-            <div class="text-lg font-semibold text-[#AE4722] tabular-nums-strict">{{ store.seasonalCount }}</div>
-            <div class="text-[11px] text-[#AE4722] mt-0.5">换季待理</div>
+            <div class="text-h1 font-semibold text-[#AE4722] tabular-nums-strict">{{ store.seasonalCount }}</div>
+            <div class="text-caption text-[#AE4722] mt-0.5">换季待理</div>
           </button>
           <button
             type="button"
@@ -469,12 +469,12 @@ function selectTab(tab: NavTab | 'add'): void {
               store.activeTab = 'inventory';
             "
           >
-            <div class="text-lg font-semibold text-[#2B2825] tabular-nums-strict">{{ takenCount }}</div>
-            <div class="text-[11px] text-[#5E5850] mt-0.5">家人借出中</div>
+            <div class="text-h1 font-semibold text-[#2B2825] tabular-nums-strict">{{ takenCount }}</div>
+            <div class="text-caption text-[#5E5850] mt-0.5">家人借出中</div>
           </button>
         </div>
 
-        <div class="text-xs font-medium text-[#756F67] mb-2">高频常找物品（点击直达 3D 特写）</div>
+        <div class="text-caption font-medium text-[#756F67] mb-2">高频常找物品（点击直达 3D 特写）</div>
         <div class="flex flex-col gap-1.5">
           <button
             v-for="it in store.activeItems.slice(0, 6)"
@@ -484,8 +484,8 @@ function selectTab(tab: NavTab | 'add'): void {
             @click="store.locateItemIn3D(it.id)"
           >
             <div>
-              <div class="text-xs font-medium text-[#2B2825]">{{ it.name }}</div>
-              <div class="text-[11px] text-[#8D867C] mt-0.5">
+              <div class="text-caption font-medium text-[#2B2825]">{{ it.name }}</div>
+              <div class="text-caption text-[#8D867C] mt-0.5">
                 {{ store.locatePathForCompartment(it.compartmentId)?.room.name }} ·
                 {{ store.locatePathForCompartment(it.compartmentId)?.furniture.shortName }} ·
                 {{ store.locatePathForCompartment(it.compartmentId)?.compartment.name }}
@@ -499,8 +499,8 @@ function selectTab(tab: NavTab | 'add'): void {
       <!-- TAB 3: 全屋物品清单 -->
       <template v-else-if="store.activeTab === 'inventory'">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base font-semibold text-[#2B2825]">全屋物品清单</h2>
-          <span class="text-[11px] text-[#756F67]">共 {{ filteredInventory.length }} 件</span>
+          <h2 class="text-h2 font-semibold text-[#2B2825]">全屋物品清单</h2>
+          <span class="text-caption text-[#756F67]">共 {{ filteredInventory.length }} 件</span>
         </div>
 
         <!-- P0-3 PKG-04：AI 每日余量要（服务端真值）+ 批量入库入口 -->
@@ -508,7 +508,7 @@ function selectTab(tab: NavTab | 'add'): void {
           <span
             v-if="store.aiQuota"
             data-testid="ai-quota-badge"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF5E6] text-[11px] font-semibold text-[#8E5D09] tabular-nums-strict"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF5E6] text-caption font-semibold text-[#8E5D09] tabular-nums-strict"
           >
             <Sparkles class="w-3.5 h-3.5" />
             今日剩余 {{ store.aiQuota.dailyRemaining }}/{{ store.aiQuota.dailyLimit }}
@@ -516,7 +516,7 @@ function selectTab(tab: NavTab | 'add'): void {
           <span
             v-else
             data-testid="ai-quota-badge-empty"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F3F1EC] text-[11px] font-medium text-[#756F67]"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F3F1EC] text-caption font-medium text-[#756F67]"
           >
             <Sparkles class="w-3.5 h-3.5" />
             AI 余量待同步
@@ -526,7 +526,7 @@ function selectTab(tab: NavTab | 'add'): void {
             type="button"
             data-testid="batch-ingest-entry"
             data-open-task="bulkImport"
-            class="ml-auto px-3 py-1 rounded-full bg-[#2B2825] text-white text-[11px] font-semibold min-h-[28px]"
+            class="ml-auto px-3 py-1 rounded-full bg-[#2B2825] text-white text-caption font-semibold min-h-[28px]"
             @click="store.openBatchIngest()"
           >
             批量入库
@@ -543,7 +543,7 @@ function selectTab(tab: NavTab | 'add'): void {
             ] as const"
             :key="f.k"
             type="button"
-            class="px-3 py-1.5 rounded-full text-[11px] font-medium transition"
+            class="px-3 py-1.5 rounded-full text-caption font-medium transition"
             :class="
               store.inventoryFilter === f.k
                 ? 'bg-[#2B2825] text-white'
@@ -561,12 +561,12 @@ function selectTab(tab: NavTab | 'add'): void {
             alt="一切井井有条"
             class="w-28 h-[84px] mx-auto mb-2.5 object-contain"
           />
-          <div class="text-xs font-medium text-[#2B2825]">一切井井有条</div>
-          <div class="text-[11px] text-[#6E685F] mt-1">当前筛选条件下暂无物品</div>
+          <div class="text-caption font-medium text-[#2B2825]">一切井井有条</div>
+          <div class="text-caption text-[#6E685F] mt-1">当前筛选条件下暂无物品</div>
           <button
             v-if="store.inventoryFilter !== 'all'"
             type="button"
-            class="mt-3 px-3.5 py-1.5 rounded-full bg-[#F3F1EC] hover:bg-[#EAE6DE] text-[11px] font-medium text-[#5E5850] transition"
+            class="mt-3 px-3.5 py-1.5 rounded-full bg-[#F3F1EC] hover:bg-[#EAE6DE] text-caption font-medium text-[#5E5850] transition"
             @click="store.inventoryFilter = 'all'"
           >
             查看全屋全部物品
@@ -596,12 +596,12 @@ function selectTab(tab: NavTab | 'add'): void {
               </div>
               <div class="min-w-0">
                 <div
-                  class="text-sm font-medium text-[#2B2825] truncate"
+                  class="text-body font-medium text-[#2B2825] truncate"
                   :class="{ 'line-through opacity-65': Boolean(it.takenByName) }"
                 >
                   {{ it.name }}
                 </div>
-                <div class="text-[11px] text-[#756F67] mt-0.5 truncate">
+                <div class="text-caption text-[#756F67] mt-0.5 truncate">
                   {{ store.locatePathForCompartment(it.compartmentId)?.room.name }} ·
                   {{ store.locatePathForCompartment(it.compartmentId)?.furniture.shortName }}
                   {{ it.takenByName ? ` · ${it.takenByName}使用中` : '' }}
@@ -609,7 +609,7 @@ function selectTab(tab: NavTab | 'add'): void {
                 <div
                   v-if="it.batchId"
                   :data-testid="`item-batch-badge-${it.id}`"
-                  class="text-[10px] text-[#8E5D09] mt-0.5 truncate"
+                  class="text-micro text-[#8E5D09] mt-0.5 truncate"
                 >
                   批量批次 {{ it.batchId }}
                 </div>
@@ -618,7 +618,7 @@ function selectTab(tab: NavTab | 'add'): void {
             <div class="flex items-center gap-1.5 shrink-0">
               <span
                 v-if="formatExpiryBadge(it.expireAt) && isExpiringSoon(it)"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium tabular-nums-strict"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-medium tabular-nums-strict"
                 :class="formatExpiryBadge(it.expireAt)!.badgeClass"
               >
                 <AlertTriangle
@@ -641,7 +641,7 @@ function selectTab(tab: NavTab | 'add'): void {
                 type="button"
                 :data-testid="`item-edit-btn-${it.id}`"
                 data-open-task="itemEdit"
-                class="px-2 py-1 rounded-lg text-[10.5px] font-medium border border-[#E6E1D8] text-[#756F67] hover:border-[#D46B43] hover:text-[#AE4722] transition"
+                class="px-2 py-1 rounded-lg text-micro font-medium border border-[#E6E1D8] text-[#756F67] hover:border-[#D46B43] hover:text-[#AE4722] transition"
                 @click.stop="store.openItemLifecycle(it.id)"
               >
                 编辑
@@ -654,11 +654,11 @@ function selectTab(tab: NavTab | 'add'): void {
       <!-- TAB 4: 家与我（跨多家庭成员与角色） -->
       <template v-else>
         <div class="flex items-center justify-between gap-2 mb-1">
-          <h2 class="text-base font-semibold text-[#2B2825]">
+          <h2 class="text-h2 font-semibold text-[#2B2825]">
             {{ store.activeHousehold.name }} · 共享成员
           </h2>
           <span
-            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-micro font-medium"
             :class="
               store.backendMode === 'online'
                 ? 'bg-[#EEF5EE] text-[#3F6B42]'
@@ -674,12 +674,12 @@ function selectTab(tab: NavTab | 'add'): void {
           </span>
         </div>
         <div class="mb-3 flex items-center gap-2 flex-wrap">
-          <p class="text-xs text-[#756F67] flex items-center gap-1.5 flex-wrap min-w-0">
+          <p class="text-caption text-[#756F67] flex items-center gap-1.5 flex-wrap min-w-0">
             <span>当前账号：{{ store.currentUser.nickname }} ({{ store.currentUser.username }})</span>
             <span>·</span>
             <span>在本屋企身份：</span>
             <span
-              class="px-2 py-0.5 rounded-md text-[10px] font-medium"
+              class="px-2 py-0.5 rounded-md text-micro font-medium"
               :class="getRoleBadgeClass(store.activeHousehold.myRole)"
             >
               {{ formatRoleLabel(store.activeHousehold.myRole, true) }}
@@ -688,7 +688,7 @@ function selectTab(tab: NavTab | 'add'): void {
           <button
             type="button"
             data-testid="logout-btn"
-            class="ml-auto px-3 min-h-[44px] rounded-xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-[11px] font-medium text-[#6E685F] flex items-center justify-center gap-1.5 transition"
+            class="ml-auto px-3 min-h-[44px] rounded-xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-caption font-medium text-[#6E685F] flex items-center justify-center gap-1.5 transition"
             @click="store.logout()"
           >
             <LogOut class="w-3.5 h-3.5 text-[#AE4722]" />
@@ -698,7 +698,7 @@ function selectTab(tab: NavTab | 'add'): void {
 
         <!-- 多家庭账号快速切换体验（仅开发调试或环境变量开启时渲染） -->
         <div v-if="showDemoSwitcher" class="flex items-center gap-1.5 flex-wrap mb-3.5">
-          <span class="text-[10px] text-[#6E685F]">切换体验成员:</span>
+          <span class="text-micro text-[#6E685F]">切换体验成员:</span>
           <button
             v-for="acc in [
               { u: 'demo', label: '我 (demo)' },
@@ -708,7 +708,7 @@ function selectTab(tab: NavTab | 'add'): void {
             :key="acc.u"
             :data-testid="`account-switch-${acc.u}`"
             type="button"
-            class="px-2.5 py-1 rounded-lg text-[10.5px] font-medium border transition"
+            class="px-2.5 py-1 rounded-lg text-micro font-medium border transition"
             :class="
               store.currentUser.username === acc.u
                 ? 'bg-[#2B2825] text-white border-[#2B2825]'
@@ -727,14 +727,14 @@ function selectTab(tab: NavTab | 'add'): void {
             class="flex flex-col items-center gap-1"
           >
             <div
-              class="w-10 h-10 rounded-full text-sm font-semibold text-white flex items-center justify-center shadow-sm"
+              class="w-10 h-10 rounded-full text-body font-semibold text-white flex items-center justify-center shadow-sm"
               :style="{ background: m.avatarBg }"
             >
               {{ m.initials }}
             </div>
-            <span class="text-[11px] text-[#2B2825] font-medium">{{ m.name }}</span>
+            <span class="text-caption text-[#2B2825] font-medium">{{ m.name }}</span>
             <span
-              class="px-1.5 py-0.5 rounded text-[9px] font-medium"
+              class="px-1.5 py-0.5 rounded text-micro font-medium"
               :class="getRoleBadgeClass(m.role)"
             >
               {{ formatRoleLabel(m.role) }}
@@ -745,7 +745,7 @@ function selectTab(tab: NavTab | 'add'): void {
             v-if="!isViewer"
             type="button"
             data-testid="invite-btn"
-            class="ml-auto px-3 py-2 rounded-xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-xs font-medium text-[#2B2825] flex items-center gap-1.5 transition"
+            class="ml-auto px-3 py-2 rounded-xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-caption font-medium text-[#2B2825] flex items-center gap-1.5 transition"
             @click="store.createInviteCode()"
           >
             <UserPlus class="w-3.5 h-3.5 text-[#AE4722]" />
@@ -758,31 +758,31 @@ function selectTab(tab: NavTab | 'add'): void {
           type="button"
           data-testid="household-manage-entry"
           data-open-task="household"
-          class="w-full min-h-[44px] mb-5 px-3.5 rounded-2xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-xs font-medium text-[#2B2825] flex items-center justify-between transition"
+          class="w-full min-h-[44px] mb-5 px-3.5 rounded-2xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-caption font-medium text-[#2B2825] flex items-center justify-between transition"
           @click="store.householdManageOpen = true"
         >
           <span class="flex items-center gap-1.5">
             <Settings class="w-3.5 h-3.5 text-[#AE4722]" />
             家庭管理
           </span>
-          <span class="text-[10.5px] text-[#756F67]">
+          <span class="text-micro text-[#756F67]">
             {{ isViewer ? '查看成员 · 退出屋企' : '成员 · 邀请码 · 屋企设置' }}
           </span>
         </button>
 
-        <div class="text-xs font-medium text-[#756F67] mb-2.5">最近物品拿取与入库动态</div>
+        <div class="text-caption font-medium text-[#756F67] mb-2.5">最近物品拿取与入库动态</div>
         <div class="flex flex-col gap-2.5">
           <div
             v-for="log in store.activeHousehold.logs"
             :key="log.id"
             class="p-3 rounded-xl border border-[#F0ECE4] bg-white"
           >
-            <div class="flex items-center justify-between text-[11px] text-[#6E685F]">
+            <div class="flex items-center justify-between text-caption text-[#6E685F]">
               <span class="font-medium text-[#2B2825]">{{ log.member }}</span>
               <span>{{ log.time }}</span>
             </div>
-            <div class="text-xs text-[#2B2825] mt-1">{{ log.action }}</div>
-            <div class="text-[10px] text-[#6E685F] mt-1">{{ log.roomLabel }}</div>
+            <div class="text-caption text-[#2B2825] mt-1">{{ log.action }}</div>
+            <div class="text-micro text-[#6E685F] mt-1">{{ log.roomLabel }}</div>
           </div>
         </div>
       </template>
@@ -798,7 +798,7 @@ function selectTab(tab: NavTab | 'add'): void {
         @click="selectTab('space')"
       >
         <Box class="w-5 h-5 stroke-[1.75]" />
-        <span class="text-[10px] font-medium">3D 空间</span>
+        <span class="text-micro font-medium">3D 空间</span>
       </button>
       <button
         type="button"
@@ -808,7 +808,7 @@ function selectTab(tab: NavTab | 'add'): void {
         @click="selectTab('search')"
       >
         <Search class="w-5 h-5 stroke-[1.75]" />
-        <span class="text-[10px] font-medium">搜物</span>
+        <span class="text-micro font-medium">搜物</span>
       </button>
       <button
         type="button"
@@ -834,7 +834,7 @@ function selectTab(tab: NavTab | 'add'): void {
         @click="selectTab('inventory')"
       >
         <ListChecks class="w-5 h-5 stroke-[1.75]" />
-        <span class="text-[10px] font-medium">清单</span>
+        <span class="text-micro font-medium">清单</span>
       </button>
       <button
         type="button"
@@ -844,7 +844,7 @@ function selectTab(tab: NavTab | 'add'): void {
         @click="selectTab('family')"
       >
         <Users class="w-5 h-5 stroke-[1.75]" />
-        <span class="text-[10px] font-medium">家与我</span>
+        <span class="text-micro font-medium">家与我</span>
       </button>
     </nav>
   </aside>

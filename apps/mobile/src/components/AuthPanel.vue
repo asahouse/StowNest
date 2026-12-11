@@ -167,8 +167,8 @@ function handleSubmit(): void {
           <Lock class="w-5 h-5" />
         </div>
         <div class="min-w-0">
-          <h1 class="text-lg font-semibold tracking-wide text-[#2B2825]">屋企 3D</h1>
-          <p class="text-[11px] text-[#756F67]">
+          <h1 class="text-h1 font-semibold tracking-wide text-[#2B2825]">屋企 3D</h1>
+          <p class="text-caption text-[#756F67]">
             {{ mode === 'login' ? '登录后同步家人的每一格收纳' : mode === 'register' ? '创建账号，自动生成你的屋企' : '通过短信验证码找回密码' }}
           </p>
         </div>
@@ -185,7 +185,7 @@ function handleSubmit(): void {
           :key="tab.key"
           type="button"
           :data-testid="`auth-tab-${tab.key}`"
-          class="flex-1 min-h-[44px] rounded-xl text-xs font-medium transition"
+          class="flex-1 min-h-[44px] rounded-xl text-caption font-medium transition"
           :class="
             mode === tab.key
               ? 'bg-white text-[#2B2825] shadow-sm'
@@ -203,7 +203,7 @@ function handleSubmit(): void {
       >
         <!-- 登录 / 找回：账号 -->
         <label v-if="mode !== 'register'" class="flex flex-col gap-1.5">
-          <span class="text-[11px] font-medium text-[#6E685F]">账号（用户名或手机号）</span>
+          <span class="text-caption font-medium text-[#6E685F]">账号（用户名或手机号）</span>
           <div class="flex items-center gap-2 px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus-within:border-[#D46B43] min-h-[44px]">
             <UserRound class="w-4 h-4 text-[#A49E95] shrink-0" />
             <input
@@ -213,7 +213,7 @@ function handleSubmit(): void {
               autocomplete="username"
               inputmode="text"
               placeholder="demo 或 13800000001"
-              class="flex-1 min-w-0 bg-transparent text-sm text-[#2B2825] py-2.5 outline-none placeholder:text-[#A49E95]"
+              class="flex-1 min-w-0 bg-transparent text-body text-[#2B2825] py-2.5 outline-none placeholder:text-[#A49E95]"
             />
           </div>
         </label>
@@ -221,42 +221,42 @@ function handleSubmit(): void {
         <!-- 注册：用户名 / 昵称 / 可选手机号 -->
         <template v-if="mode === 'register'">
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] font-medium text-[#6E685F]">用户名</span>
+            <span class="text-caption font-medium text-[#6E685F]">用户名</span>
             <input
               v-model="username"
               data-testid="auth-register-username"
               type="text"
               autocomplete="username"
               placeholder="登录用用户名，如 linlin"
-              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-sm text-[#2B2825] outline-none placeholder:text-[#A49E95]"
+              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-body text-[#2B2825] outline-none placeholder:text-[#A49E95]"
             />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] font-medium text-[#6E685F]">昵称（可选）</span>
+            <span class="text-caption font-medium text-[#6E685F]">昵称（可选）</span>
             <input
               v-model="nickname"
               data-testid="auth-register-nickname"
               type="text"
               placeholder="家人看到的名字"
-              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-sm text-[#2B2825] outline-none placeholder:text-[#A49E95]"
+              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-body text-[#2B2825] outline-none placeholder:text-[#A49E95]"
             />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] font-medium text-[#6E685F]">手机号（可选，用于找回密码）</span>
+            <span class="text-caption font-medium text-[#6E685F]">手机号（可选，用于找回密码）</span>
             <input
               v-model="phone"
               data-testid="auth-register-phone"
               type="tel"
               inputmode="tel"
               placeholder="13800000000"
-              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-sm text-[#2B2825] outline-none placeholder:text-[#A49E95]"
+              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-body text-[#2B2825] outline-none placeholder:text-[#A49E95]"
             />
           </label>
         </template>
 
         <!-- 登录 / 注册：密码 -->
         <label v-if="mode !== 'forgot'" class="flex flex-col gap-1.5">
-          <span class="text-[11px] font-medium text-[#6E685F]">密码（8-64 位，含字母和数字）</span>
+          <span class="text-caption font-medium text-[#6E685F]">密码（8-64 位，含字母和数字）</span>
           <div class="flex items-center gap-2 px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus-within:border-[#D46B43] min-h-[44px]">
             <KeyRound class="w-4 h-4 text-[#A49E95] shrink-0" />
             <input
@@ -265,7 +265,7 @@ function handleSubmit(): void {
               :type="passwordVisible ? 'text' : 'password'"
               :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
               placeholder="请输入密码"
-              class="flex-1 min-w-0 bg-transparent text-sm text-[#2B2825] py-2.5 outline-none placeholder:text-[#A49E95]"
+              class="flex-1 min-w-0 bg-transparent text-body text-[#2B2825] py-2.5 outline-none placeholder:text-[#A49E95]"
             />
             <button
               type="button"
@@ -283,7 +283,7 @@ function handleSubmit(): void {
         <!-- 找回第二步：验证码 + 新密码 -->
         <template v-if="mode === 'forgot' && forgotStep === 'reset'">
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] font-medium text-[#6E685F]">短信验证码</span>
+            <span class="text-caption font-medium text-[#6E685F]">短信验证码</span>
             <input
               v-model="resetCode"
               data-testid="auth-reset-code-input"
@@ -291,18 +291,18 @@ function handleSubmit(): void {
               inputmode="numeric"
               autocomplete="one-time-code"
               placeholder="6 位验证码"
-              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-sm text-[#2B2825] outline-none placeholder:text-[#A49E95]"
+              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-body text-[#2B2825] outline-none placeholder:text-[#A49E95]"
             />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-[11px] font-medium text-[#6E685F]">新密码（8-64 位，含字母和数字）</span>
+            <span class="text-caption font-medium text-[#6E685F]">新密码（8-64 位，含字母和数字）</span>
             <input
               v-model="newPassword"
               data-testid="auth-reset-new-password"
               :type="passwordVisible ? 'text' : 'password'"
               autocomplete="new-password"
               placeholder="设置新密码"
-              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-sm text-[#2B2825] outline-none placeholder:text-[#A49E95]"
+              class="px-3 rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] focus:border-[#D46B43] min-h-[44px] text-body text-[#2B2825] outline-none placeholder:text-[#A49E95]"
             />
           </label>
         </template>
@@ -312,14 +312,14 @@ function handleSubmit(): void {
           v-if="errorMessage"
           data-testid="auth-error"
           role="alert"
-          class="px-3 py-2.5 rounded-2xl text-[11.5px] leading-relaxed bg-[#FDECE8] text-[#B03720] border border-[#F3C9BE]"
+          class="px-3 py-2.5 rounded-2xl text-label leading-relaxed bg-[#FDECE8] text-[#B03720] border border-[#F3C9BE]"
         >
           {{ errorMessage }}
         </p>
         <p
           v-if="infoMessage"
           data-testid="auth-info"
-          class="px-3 py-2.5 rounded-2xl text-[11.5px] leading-relaxed bg-[#EEF5EE] text-[#3F6B42] border border-[#CDE0CD]"
+          class="px-3 py-2.5 rounded-2xl text-label leading-relaxed bg-[#EEF5EE] text-[#3F6B42] border border-[#CDE0CD]"
         >
           {{ infoMessage }}
         </p>
@@ -328,7 +328,7 @@ function handleSubmit(): void {
           type="submit"
           data-testid="auth-submit-btn"
           :disabled="!canSubmit"
-          class="mt-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-2xl bg-[#D46B43] text-white text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
+          class="mt-1 flex items-center justify-center gap-1.5 min-h-[44px] rounded-2xl bg-[#D46B43] text-white text-body font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Loader2 v-if="submitting" class="w-4 h-4 animate-spin" />
           <span v-if="mode === 'login'">{{ submitting ? '登录中…' : '登录' }}</span>
@@ -342,7 +342,7 @@ function handleSubmit(): void {
           v-if="mode === 'forgot' && forgotStep === 'reset'"
           type="button"
           data-testid="auth-forgot-back"
-          class="flex items-center justify-center gap-1 min-h-[44px] rounded-2xl text-[11.5px] font-medium text-[#6E685F] hover:text-[#2B2825]"
+          class="flex items-center justify-center gap-1 min-h-[44px] rounded-2xl text-label font-medium text-[#6E685F] hover:text-[#2B2825]"
           @click="forgotStep = 'request'; resetMessages()"
         >
           <ArrowLeft class="w-3.5 h-3.5" />
@@ -350,7 +350,7 @@ function handleSubmit(): void {
         </button>
       </form>
 
-      <p class="mt-4 text-center text-[11px] leading-relaxed text-[#756F67]">
+      <p class="mt-4 text-center text-caption leading-relaxed text-[#756F67]">
         {{ mode === 'forgot'
           ? '为保护隐私，无论账号是否存在都返回同一提示；短信通道未开通时会明确告知。'
           : '登录后可邀请家人共享屋企，权限按 OWNER / ADMIN / MEMBER / VIEWER 隔离。' }}

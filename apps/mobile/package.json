@@ -10,6 +10,7 @@
     "type-check": "vue-tsc --noEmit",
     "guard:icon-keys": "node scripts/guard-item-icon-keys.mjs",
     "guard:z-index": "node scripts/guard-z-index-tokens.mjs",
+    "guard:text-tokens": "node scripts/guard-text-tokens.mjs",
     "guard:prod-probes": "node scripts/guard-prod-bundle-probes.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

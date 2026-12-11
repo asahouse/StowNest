@@ -132,8 +132,8 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
         <div class="flex items-center gap-2">
           <Layers class="w-4 h-4 text-[#D46B43]" />
           <div>
-            <div class="text-sm font-semibold text-[#2B2825]">批量入库</div>
-            <div class="text-[10.5px] text-[#756F67]">一次提交多件 · 失败逐条显示原因</div>
+            <div class="text-body font-semibold text-[#2B2825]">批量入库</div>
+            <div class="text-micro text-[#756F67]">一次提交多件 · 失败逐条显示原因</div>
           </div>
         </div>
         <button
@@ -156,7 +156,7 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
           class="rounded-2xl border border-[#F2EFE8] bg-[#FBFAF7] p-2.5 flex flex-col gap-1.5"
         >
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold text-[#5E5850]">第 {{ index + 1 }} 行</span>
+            <span class="text-caption font-semibold text-[#5E5850]">第 {{ index + 1 }} 行</span>
             <button
               type="button"
               :data-testid="`batch-row-remove-${index}`"
@@ -172,7 +172,7 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
             :data-testid="`batch-row-name-${index}`"
             type="text"
             placeholder="物品名称（必填）"
-            class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] bg-white text-sm text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+            class="w-full px-3 py-2 rounded-xl border border-[#E6E1D8] bg-white text-body text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
           />
           <div class="grid grid-cols-3 gap-1.5">
             <input
@@ -180,7 +180,7 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
               :data-testid="`batch-row-category-${index}`"
               type="text"
               placeholder="归类"
-              class="w-full px-2 py-1.5 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+              class="w-full px-2 py-1.5 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
             />
             <input
               v-model="row.quantity"
@@ -189,7 +189,7 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
               min="1"
               max="999"
               placeholder="数量"
-              class="w-full px-2 py-1.5 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] tabular-nums-strict focus:outline-none focus:border-[#D46B43]"
+              class="w-full px-2 py-1.5 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] tabular-nums-strict focus:outline-none focus:border-[#D46B43]"
             />
             <input
               v-model="row.expireDays"
@@ -197,13 +197,13 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
               type="number"
               min="0"
               placeholder="过期天数"
-              class="w-full px-2 py-1.5 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] tabular-nums-strict focus:outline-none focus:border-[#D46B43]"
+              class="w-full px-2 py-1.5 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] tabular-nums-strict focus:outline-none focus:border-[#D46B43]"
             />
           </div>
           <select
             v-model="row.compartmentId"
             :data-testid="`batch-row-compartment-${index}`"
-            class="w-full px-2 py-1.5 rounded-xl border border-[#E6E1D8] bg-white text-xs text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+            class="w-full px-2 py-1.5 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
           >
             <option v-for="opt in compartmentOptions" :key="opt.id" :value="opt.id">
               {{ opt.label }}
@@ -213,7 +213,7 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
           <div
             v-if="rowOutcome(index)"
             :data-testid="`batch-row-result-${index}`"
-            class="text-[11px] font-medium flex items-center gap-1"
+            class="text-caption font-medium flex items-center gap-1"
             :class="rowOutcome(index)!.success ? 'text-[#3F6B42]' : 'text-[#B03720]'"
           >
             <Check v-if="rowOutcome(index)!.success" class="w-3.5 h-3.5" />
@@ -225,7 +225,7 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
         <button
           type="button"
           data-testid="batch-row-add"
-          class="w-full min-h-[36px] rounded-2xl border border-dashed border-[#D46B43]/60 text-[#AE4722] text-xs font-medium flex items-center justify-center gap-1.5"
+          class="w-full min-h-[36px] rounded-2xl border border-dashed border-[#D46B43]/60 text-[#AE4722] text-caption font-medium flex items-center justify-center gap-1.5"
           @click="addRow()"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -236,7 +236,7 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
           type="button"
           data-testid="batch-submit"
           :disabled="busy"
-          class="w-full min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-sm font-semibold disabled:opacity-60"
+          class="w-full min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-body font-semibold disabled:opacity-60"
           @click="submit()"
         >
           {{ busy ? '提交中…' : '提交批量入库' }}
@@ -247,10 +247,10 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
           data-testid="batch-result-summary"
           class="rounded-2xl bg-[#F8F6F1] border border-[#EAE5DC] p-3 flex flex-col gap-1"
         >
-          <div class="text-xs font-semibold text-[#2B2825]">
+          <div class="text-caption font-semibold text-[#2B2825]">
             成功 {{ result.succeeded }} 件 / 失败 {{ result.failed }} 件（共 {{ result.total }} 件）
           </div>
-          <div data-testid="batch-id-badge" class="text-[11px] text-[#756F67]">
+          <div data-testid="batch-id-badge" class="text-caption text-[#756F67]">
             批量批次：{{ result.batchId }}
           </div>
         </div>
