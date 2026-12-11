@@ -202,15 +202,23 @@ html[data-fs-scale="130"] {
   --sheet-handle-h: 36px;
 }
 
-/* === C7 / F1（PO 2026-12-11 方案 A）：130% 档 = 「品牌文字隐藏档」 ===
- * 130% 下顶栏要同时装下「品牌胶囊 + 屋企名 + 角色徽章『主理人』+ 叹号 + 搜索」，
- * 412 CSS 宽（= 1080×2400@2.625）实测放不下：切换器压到叹号按钮上、徽章被切成「主理」。
- * 取舍（PO 定）：品牌文字整体隐藏（按钮保留 icon + aria-label，读屏仍能念出应用名），
- * 身份信息「主理人」必须完整保留——不许降级成只图标，也不许改成顶栏横滑。
- * 依据与端侧证据：docs/qa/artifacts/20261211-c7-fontscale/。
+/* === C7 / F1（PO 2026-12-12 规则式）：130% 不再单独成档，改成「顶栏这一行实测放不下就隐藏品牌文字」 ===
+ * TopOverlayBar.vue 里的 decideBrandCompact() 会：把品牌文字强制渲染出来（data-brand-measure）
+ * → 量左集群是否溢出 → 溢出就挂 data-brand-compact="true"。
+ * 好处：100/115/130、360/390/412/任意宽度与任意屋企名长度都自动覆盖，不需要维护档位表
+ * （枚举法曾经漏掉 115%：⌄ 箭头被信息按钮圆面盖住，见 docs/qa/artifacts/20261211-c7-fontscale/）。
+ * 文字隐藏后按钮保留 logo 图标与 aria-label，身份徽章「主理人」始终完整保留。
  */
-html[data-fs-scale="130"] [data-testid="brand-label"] {
+[data-brand-compact="true"] [data-testid="brand-label"] {
   display: none;
+}
+
+/* 测量态：只在同一个任务内短暂存在（写完立刻删属性），用来量「品牌文字渲染出来时」的宽度。
+ * 必须放在 compact 规则之后、且带 !important，否则隐藏状态下量出来永远是 0。
+ * 因为整个测量在同一 JS 任务里完成，浏览器不会绘制中间态，用户看不到闪烁。
+ */
+[data-brand-measure="true"] [data-testid="brand-label"] {
+  display: inline !important;
 }
 
 /* === 为何 `html` / `body` 都不声明 font-size（C7 探针纠错，别再加回来）===

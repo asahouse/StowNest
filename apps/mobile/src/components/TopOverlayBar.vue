@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   AlertCircle,
   Box,
@@ -21,6 +21,78 @@ const store = useSpaceStore();
  * 只改父节点会让「不可点」落到空处（正是 A2 要防的假绿）。
  */
 const topBarDegraded = computed(() => store.overlayTask !== 'none');
+
+/**
+ * C7 / F1：顶栏品牌文字的**规则式**显隐（PO 2026-12-12）。
+ *
+ * 判据只有一条：把品牌文字渲染出来，顶栏这一行还塞得下吗——
+ *   - 塞不下 → 隐藏文字（按钮保留 logo 图标与 `aria-label`，读屏仍能念出应用名）；
+ *   - 塞得下 → 正常显示。
+ * 不做「哪些宽度 / 哪些字号档要隐藏」的枚举：130% 曾漏掉 115%，枚举法永远有下一个组合，
+ * 而且 `w<400` 这样的阈值与真正的碰撞点并不对齐。
+ *
+ * 为什么必须「先强制渲染再量」：直接量当前状态的话，一旦隐藏必然「又放得下」，
+ * 于是显示/隐藏来回横跳。把测量固定成「品牌文字可见」这一种状态，判据就是单调的。
+ * 这个测量态只在同一个任务里存在（写完立刻删掉属性），不会进入绘制帧，也不会闪。
+ */
+const topBarRow = ref<HTMLElement | null>(null);
+const brandCompact = ref(false);
+/** 判定余量：亚像素级舍入不算「放不下」。 */
+const BRAND_FIT_TOLERANCE_PX = 1;
+
+function leftClusterOverflowWhenBrandRendered(): number | null {
+  const row = topBarRow.value;
+  if (!row) return null;
+  const left = row.querySelector<HTMLElement>('[data-top-bar-left]');
+  if (!left) return null;
+  row.dataset.brandMeasure = 'true';
+  const overflow = left.scrollWidth - left.clientWidth;
+  delete row.dataset.brandMeasure;
+  return overflow;
+}
+
+function decideBrandCompact(): void {
+  const overflow = leftClusterOverflowWhenBrandRendered();
+  if (overflow === null) return;
+  const next = overflow > BRAND_FIT_TOLERANCE_PX;
+  if (next !== brandCompact.value) brandCompact.value = next;
+}
+
+let brandFrame = 0;
+function scheduleBrandDecision(): void {
+  if (typeof requestAnimationFrame !== 'function') return;
+  if (brandFrame) cancelAnimationFrame(brandFrame);
+  brandFrame = requestAnimationFrame(() => {
+    brandFrame = 0;
+    decideBrandCompact();
+  });
+}
+
+let brandObserver: ResizeObserver | null = null;
+
+onMounted(() => {
+  // 首帧同步定下来，避免窄屏先闪一下文字再隐藏。
+  decideBrandCompact();
+  if (typeof ResizeObserver !== 'undefined') {
+    brandObserver = new ResizeObserver(() => scheduleBrandDecision());
+    const row = topBarRow.value;
+    if (row) {
+      brandObserver.observe(row);
+      const left = row.querySelector<HTMLElement>('[data-top-bar-left]');
+      const right = row.querySelector<HTMLElement>('[data-top-bar-right]');
+      if (left) brandObserver.observe(left);
+      if (right) brandObserver.observe(right);
+    }
+  }
+  window.addEventListener('resize', scheduleBrandDecision);
+});
+
+onBeforeUnmount(() => {
+  brandObserver?.disconnect();
+  brandObserver = null;
+  window.removeEventListener('resize', scheduleBrandDecision);
+  if (brandFrame) cancelAnimationFrame(brandFrame);
+});
 
 const lensOptions = computed(() => [
   {
@@ -84,14 +156,17 @@ function openSpaceEditor(): void {
     :class="{ 'inert-soft': topBarDegraded }"
     :aria-hidden="topBarDegraded ? 'true' : undefined"
   >
-    <!-- C3：130% 下顶栏必须单行。inner row 用 nowrap + min-h token（44/48/52），
-         宽度不够时靠品牌文字隐藏（R1）与名称 truncate 让位，不允许换行成两行。 -->
+    <!-- C3/F1：130% 下顶栏必须单行。inner row 用 nowrap + min-h token（44/48/52）。
+         宽度不够时的让位顺序：① 品牌文字按「实测放得下才显示」的规则隐藏（icon + aria-label 保留）；
+         ② 屋企名 truncate；③ 身份徽章不允许被降级，也不允许改成顶栏横滑。 -->
     <div
+      ref="topBarRow"
       data-testid="top-bar-row"
       class="flex flex-nowrap items-center justify-between gap-2 pointer-events-auto min-w-0 min-h-[var(--top-bar-h)]"
+      :data-brand-compact="brandCompact ? 'true' : undefined"
     >
       <!-- 左侧：品牌重播 + 多屋企切换胶囊 + 返回大视野 -->
-      <div class="flex items-center gap-2 min-w-0">
+      <div data-top-bar-left class="flex items-center gap-2 min-w-0">
         <button
           type="button"
           data-testid="replay-splash-btn"
@@ -103,8 +178,10 @@ function openSpaceEditor(): void {
           <div class="w-6 h-6 rounded-lg bg-[#D46B43] flex items-center justify-center text-white">
             <Box class="w-3.5 h-3.5" />
           </div>
-          <!-- R1：w < 400 只隐藏可见文字，节点与 aria-label 保留（读屏仍能念出应用名） -->
-          <span data-testid="brand-label" class="hidden min-[400px]:inline text-caption font-semibold tracking-wide text-[#2B2825]">屋企 3D</span>
+          <!-- F1：品牌文字是否显示由「渲染出来是否放得下」实测决定（见 script 里的 decideBrandCompact），
+               不再用 `hidden min-[400px]:inline` + `data-fs-scale=130` 这类枚举；
+               aria-label 始终在按钮上，所以文字隐藏后读屏仍能念出应用名。 -->
+          <span data-testid="brand-label" class="text-caption font-semibold tracking-wide text-[#2B2825]">屋企 3D</span>
         </button>
 
         <!-- 跨多家庭快速切换器 -->
@@ -177,7 +254,7 @@ function openSpaceEditor(): void {
       </div>
 
       <!-- 右侧：极简叹号提醒（含空间滤镜与操作提示） + 折叠搜索图标（44×44 dp 触摸热区） -->
-      <div class="relative flex items-center gap-1 shrink-0">
+      <div data-top-bar-right class="relative flex items-center gap-1 shrink-0">
         <button
           type="button"
           data-testid="alert-toggle-btn"

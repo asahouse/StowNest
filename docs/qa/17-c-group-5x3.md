@@ -225,6 +225,9 @@ PO 2026-12-11 预授权：C 组目标就是改字号与栅格，基线必然变�
 
 ### 7.1.7 F1 修复（PO 方案 A：130% = 品牌文字隐藏档）
 
+> **本节已被 §7.1.10 取代**：`html[data-fs-scale="130"]` 那条**档位枚举**判据已删除，改成规则式实测。
+> 下面保留的是当时的取证与修前/修后几何，作为历史对照。
+
 **改动**（只碰顶栏与一档 CSS，不动布局骨架）：
 
 | 文件 | 改动 |
@@ -306,12 +309,87 @@ PO 2026-12-11 预授权：C 组目标就是改字号与栅格，基线必然变�
   ↔ `screens-postfix/defect-fixed-top-bar-fs1.3-1080x2400-crop.png`（修后：徽章完整、箭头在、两个图标按钮留出空隙）。
 - 100% / 115% 那两行的「相交 3px / 32px」是 **44dp 按钮盒**（`w-11 h-11`）与切换器盒的相交，
   可见圆面是 `w-9 h-9`（盒内缩 4px），所以 100% 档视觉无重叠；e2e 用例比的是**可见圆面**，100%/115% 不报警。
-- **残留（未修，等 PO 定）**：115% 档可见圆面与切换器仍有 ≈28px 相交，被盖住的是切换器最右侧的 `⌄` 箭头
-  （`主理人` 徽章本身完整可见，`elementFromPoint` 也命中徽章）。本次方案 A 只覆盖 130% 档，
-  要不要把 115% 也算「品牌文字隐藏档」需要 PO 定口径：`screens-postfix/residual-top-bar-fs1.15-1080x2400-crop.png`。
+- ~~残留：115% 档 `⌄` 箭头仍被信息按钮圆面盖住 ≈28px~~ → **二轮已消除**（见 §7.1.10）：
+  115% 不再靠「档位枚举」而是走同一条规则式实测（412 宽 115% 强制渲染溢出 47px ⇒ 隐藏品牌文字 ⇒
+  切换器右缘 281.8、间隙 26.2px、箭头与徽章都完整）。修前证据仍保留在
+  `screens-postfix/residual-top-bar-fs1.15-1080x2400-crop.png` 作为对照。
 
 **设备复原**：本轮同样跑完即 `settings put system font_scale 1.0` + `wm size reset` + `wm density reset` + `am force-stop` +
 `adb forward --remove-all`，读回 `1.0 / Physical size: 1080x2400 / Physical density: 420`。
+
+### 7.1.10 二轮：把品牌文字显隐从「档位枚举」改成「规则式实测」（PO 2026-12-12）
+
+**为什么改**：`w<400` 与 `data-fs-scale="130"` 都是枚举。130% 那一版直接漏掉了 115%——真机 412 宽 115% 时
+切换器胶囊右缘 336 已经压到信息按钮可见圆面（左缘 308）上，`⌄` 箭头整块被盖住（`主理人` 徽章边缘也被盖 6.4px），
+而当时的断言只覆盖 130%，所以全绿。枚举法永远会有下一个未枚举到的组合（宽度 × 字号 × 屋企名长度）。
+
+**新判据（只有一条）**：把品牌文字渲染出来，顶栏这一行放得下就显示、放不下就隐藏（按钮保留 logo 图标与 `aria-label`）。
+
+| 落点 | 内容 |
+| :--- | :--- |
+| `TopOverlayBar.vue` | `decideBrandCompact()`：给行挂 `data-brand-measure="true"` → 量左集群 `scrollWidth − clientWidth` → 溢出 >1px 就挂 `data-brand-compact="true"`；`ResizeObserver` 观察行 / 左集群 / 右集群 + `window resize`，rAF 去抖 |
+| `style.css` | `[data-brand-compact="true"] [data-testid="brand-label"]{display:none}` + 测量态 `[data-brand-measure="true"] …{display:inline !important}` |
+| 为什么先「强制渲染」再量 | 直接量当前状态的话，一旦隐藏必然「又放得下」→ 显示/隐藏来回横跳；把测量固定成「文字可见」这一种状态，判据单调。测量态只在同一个 JS 任务里存在，不进绘制帧，无闪烁 |
+| `09e` 矩阵（C3） | 删掉 `if (width < 400 \|\| scale === 130)` 的期望表，改成断言**规则本身**（双向）+ 遮挡为零 |
+
+**旧判据删除作证（命令原样 + 输出原样）**
+
+```
+### A) 品牌文字的档位选择器：源码 0 命中
+$ git grep -n 'data-fs-scale="130"\] \[data-testid="brand-label"\]' -- apps/
+（无输出，exit=1）
+
+### B) data-fs-scale="130" 在源码里只剩「字号 token 覆盖」，不再关联品牌文字
+$ git grep -n 'data-fs-scale="130"' -- apps/mobile/src
+apps/mobile/src/style.css:181:html[data-fs-scale="130"] {
+
+### C) 品牌文字元素现在只受规则式属性控制（无 hidden / min-[400px]）
+$ git grep -n 'data-testid="brand-label"' -- apps/mobile/src
+apps/mobile/src/components/TopOverlayBar.vue:184:          <span data-testid="brand-label" class="text-caption font-semibold tracking-wide text-[#2B2825]">屋企 3D</span>
+apps/mobile/src/style.css:212:[data-brand-compact="true"] [data-testid="brand-label"] {
+apps/mobile/src/style.css:220:[data-brand-measure="true"] [data-testid="brand-label"] {
+
+### D) 旧枚举类的精确查找（`hidden min-[400px]:inline"` 这一组合）：0 命中
+$ git grep -n 'hidden min-\[400px\]:inline"' -- apps/mobile/src
+（无输出，exit=1）
+```
+
+**宽度阈值口径（避免误读成「新旧并存」）**
+
+| 遗留的 `min-[400px]` / 阈值 | 是不是判据 | 说明 |
+| :--- | :--- | :--- |
+| `BRAND_FIT_TOLERANCE_PX = 1`（`TopOverlayBar.vue:41`） | **测量阈值，不是档位判据** | 「左集群溢出量 > 1px 才算放不下」的亚像素余量；判据本身是「渲染出来是否溢出」这个实测值 |
+| `min-[400px]:inline-flex`（`TopOverlayBar.vue:200`） | 不是品牌文字判据 | 角色徽章 R1（<400 收进菜单），PO 未要求变更，本 PR 不动 |
+| `min-[400px]:max-w-[120px]`（`TopOverlayBar.vue:196`） | 不是品牌文字判据 | 屋企名 truncate 的最大宽度（既有设计），与品牌文字显隐无关 |
+
+角色徽章仍按 R1（`min-[400px]`）决定「顶栏显示 / 收进菜单」，这是 PO 未要求变更的部分，本 PR 未动。
+
+**四条回归格（先红后绿）**：412×115% / 412×130% / 390×115% / 390×130%
+
+| 格 | 修前（枚举版 `html[data-fs-scale="130"]`） | 修后（规则式） |
+| :--- | :--- | :--- |
+| 412×115% | **红**：切换器 [135.6, 343.4] ∩ 信息按钮圆面 [308, 344] = 35.4×36；徽章 80% 取样点 (304,38) `elementFromPoint` 命中 `alert-toggle-btn` | 绿：切换器右缘 281.8、间隙 26.2px；强制渲染溢出 47px ⇒ 品牌文字隐藏；`intersects/occluded/overflow` 全空 |
+| 412×130% | 绿但**靠的是档位枚举**（`scale=130` 直接硬隐藏，并非实测） | 绿：切换器右缘 294、间隙 14px；溢出 67px ⇒ 隐藏 |
+| 390×115% | 绿（`w<400` 把品牌文字藏了，属枚举） | 绿：切换器右缘 247.6、间隙 38.4px；溢出 0px ⇒ **品牌文字正常显示**（不再被无谓隐藏） |
+| 390×130% | 同上 | 绿：切换器右缘 255.3、间隙 30.7px；溢出 0px ⇒ 显示 |
+
+**两条反证（规则双向）**——`logs/f1b-green-after-rulefix.txt` 里的原始 diag：
+
+```
+[topbar-diag] 412×115% {"brandLabelVisible":false,"brandRule":{"overflowWhenRendered":47,"tolerance":1}, "intersects":[], "occluded":[]}
+[topbar-diag] 412×130% {"brandLabelVisible":false,"brandRule":{"overflowWhenRendered":67,"tolerance":1}, "intersects":[], "occluded":[]}
+[topbar-diag] 390×115%  {"brandLabelVisible":true, "brandRule":{"overflowWhenRendered":0,  "tolerance":1}, "intersects":[], "occluded":[]}
+[topbar-diag] 390×130%  {"brandLabelVisible":true, "brandRule":{"overflowWhenRendered":0,  "tolerance":1}, "intersects":[], "occluded":[]}
+```
+
+⇒ 窄了必隐（47/67px 溢出 ⇒ `data-brand-compact="true"`）、宽了必不隐（0px 溢出 ⇒ 不挂属性、品牌文字可见）。
+
+**计数**：`09e` 全量 **32 passed**（原 30 + 四格替换两格 = 32，`logs/f1b-09e-full.txt`）；
+golden **18/18 captured、failed=0、skipped=0**、`maxDiffPixelRatio` 仍 0.015（`logs/golden-gate-rulefix.txt`）。
+注意：390 宽下品牌文字现在由规则**显示**出来了（旧枚举 `w<400` 是隐藏的），与基线的像素差**低于 0.015 容差**，
+所以 gate 是绿而不是零变化——若要精确对齐，需要重定 android-golden 的 9 张（未做，等 PO 定）。
+
+**真机复测**见 7.1.9（同一套黑板，修后 4 档 × 2 屏）。
 
 ## 8. 验证命令与计数（原始输出在 `logs/`）
 

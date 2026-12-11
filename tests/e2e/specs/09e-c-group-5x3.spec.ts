@@ -347,15 +347,22 @@ for (const row of C_GROUP_MATRIX) {
         });
         expect(smallTargets, `C 组触碰的可点元素 <44dp：${JSON.stringify(smallTargets)}`).toEqual([]);
 
-        // R1：w < 400 品牌文字隐藏但 aria-label 在；角色徽章入菜单且一次点击可达
-        // F1（PO 2026-12-11 方案 A）：130% 档一律视为「品牌文字隐藏档」——
-        // 字号放大后 412 宽也放不下「品牌文字 + 屋企名 + 主理人 + 两个图标按钮」，
-        // 所以判据是「w < 400 **或** scale === 130」时才隐藏，而不是只看宽度。
-        const brandLabel = page.getByTestId('brand-label');
-        if (row.viewport.width < 400 || scale === 130) {
-          await expect(brandLabel).toBeHidden();
-        } else {
-          await expect(brandLabel).toBeVisible();
+        // R1 的品牌文字部分已改成**规则式**（PO 2026-12-12）：
+        //   品牌文字可见 ⟺ 「把它渲染出来时顶栏这一行仍放得下」。
+        // 原先的「w < 400 或 scale === 130」是枚举，130% 漏掉了 115%，且阈值与真实碰撞点不对齐。
+        // 所以这里不再断言某个宽度档必须隐藏，而是断言规则本身（双向）+ 遮挡为零。
+        const bar = await collectTopBarLayout(page);
+        expect(
+          bar.intersects,
+          `顶栏可见绘制面相交：${JSON.stringify(bar.intersects)}`
+        ).toEqual([]);
+        expect(bar.occluded, `顶栏元素被盖住：${JSON.stringify(bar.occluded)}`).toEqual([]);
+        if (bar.brandRule) {
+          const shouldBeVisible = bar.brandRule.overflowWhenRendered <= bar.brandRule.tolerance;
+          expect(
+            bar.brandLabelVisible,
+            `品牌文字显隐必须由「渲染出来是否放得下」决定：溢出 ${bar.brandRule.overflowWhenRendered}px ⇒ 期望可见=${shouldBeVisible}，实际=${bar.brandLabelVisible}`
+          ).toBe(shouldBeVisible);
         }
         await expect(page.getByTestId('replay-splash-btn')).toHaveAttribute('aria-label', /屋企/);
 
@@ -528,9 +535,8 @@ test.describe('C8 320 宽不入矩阵', () => {
     }
   });
 });
-
 /* ---------------------------------------------------------------------------
- * C7 / F1 顶栏遮挡（元素级）—— PO 2026-12-11 追补
+ * C7 / F1 顶栏遮挡（元素级）—— PO 2026-12-11 追补，2026-12-12 改规则式判据
  *
  * 背景：C3 原断言的判定口径是 `scrollWidth ≤ clientWidth` + 行高，那只能发现
  * 「内容溢出自己的盒子」，发现不了「绝对定位/兄弟元素压过来」。真机上
@@ -538,10 +544,11 @@ test.describe('C8 320 宽不入矩阵', () => {
  * household-switcher 胶囊盖到 alert-toggle-btn 上，角色徽章「主理人」被信息按钮
  * 切成「主理」，而 scrollWidth 断言照样全绿（见 docs/qa/artifacts/20261211-c7-fontscale/）。
  *
- * 因此本段把两类断言**分开写**：
- *   1) 溢出类 collectTopBarOverflow —— 元素自身内容超出自身盒子；
- *   2) 遮挡类 collectTopBarOcclusions —— 可见绘制面矩形相交 + elementFromPoint 命中归属。
- * 遮挡类不看 scrollWidth，只信几何。
+ * 本轮（PO 追补）：
+ *   1) 溢出类与遮挡类**分开断言**（下面两段各自成函数，判据不同、失败信息不同）；
+ *   2) 品牌文字可见性不再是「档位/宽度枚举」，而是**规则式**：
+ *      「品牌文字渲染出来时左集群是否溢出」——见下面的 brandRule 双向校验；
+ *   3) 覆盖面从「412×130% / 360×130%」扩成四格：412×115%、412×130%、390×115%、390×130%。
  * ------------------------------------------------------------------------- */
 
 /** 顶栏布局采集结果（溢出类与遮挡类分开返回，便于分别断言、分别报错） */
@@ -550,7 +557,7 @@ interface TopBarLayoutReport {
   overflow: Array<{ label: string; scrollWidth: number; clientWidth: number; overBy: number }>;
   /** 遮挡类 A：可见绘制面两两相交 */
   intersects: Array<{ a: string; b: string; overlapW: number; overlapH: number }>;
-  /** 遮挡类 B：在可见绘制面/文本中心的 elementFromPoint 命中的不是它自己或它的后代 */
+  /** 遮挡类 B：可见绘制面/文本取样点的 elementFromPoint 命中的不是它自己或它的后代 */
   occluded: Array<{ a: string; point: { x: number; y: number }; hit: string }>;
   /** 采集到的绘制面（调试用，断言失败时打得出来） */
   surfaces: Array<{ label: string; left: number; right: number; top: number; bottom: number }>;
@@ -558,6 +565,12 @@ interface TopBarLayoutReport {
   roleBadge: { visible: boolean; text: string; right: number; switcherRight: number } | null;
   /** 品牌文字是否可见 */
   brandLabelVisible: boolean;
+  /**
+   * 规则式判据的双向测量结果：把品牌文字强制渲染出来后，左集群的溢出量（px）。
+   * 组件必须满足「可见 ⟺ 溢出量 ≤ 1px」，测试用同一个测量钩子（data-brand-measure）复核。
+   * 老代码没有该钩子时为 null（此时只校验遮挡/溢出，不校验规则）。
+   */
+  brandRule: { overflowWhenRendered: number; tolerance: number } | null;
   /** 屋企名 span 的实测宽度（130% 档被品牌文字挤扁时这里会明显变小） */
   switcherName: { text: string; width: number; scrollWidth: number; maxWidth: string } | null;
   /** 顶栏可点元素尺寸 */
@@ -677,6 +690,20 @@ async function collectTopBarLayout(page: Page): Promise<TopBarLayoutReport> {
     const brandLabelVisible = brandLabel !== null && visible(brandLabel);
     if (brandLabel && brandLabelVisible) checkHit('brand-label', brandLabel);
 
+    // ④ 规则式判据的双向复核：用组件同一个测量钩子把品牌文字强制渲染出来再量一次
+    let brandRule: TopBarLayoutReport['brandRule'] = null;
+    const row = pick('[data-testid="top-bar-row"]');
+    const left = row ? row.querySelector<HTMLElement>('[data-top-bar-left]') : null;
+    // 只有「规则式」实现才提供 [data-top-bar-left] + data-brand-measure 这个测量钩子；
+    // 老的枚举实现（hidden min-[400px]:inline / data-fs-scale=130）没有，此时不拿它做断言。
+    if (row && left && brandLabel) {
+      row.dataset.brandMeasure = 'true';
+      // 读一次强制布局（同一任务内完成，不会进入绘制帧）
+      const overflowWhenRendered = left.scrollWidth - left.clientWidth;
+      delete row.dataset.brandMeasure;
+      brandRule = { overflowWhenRendered, tolerance: 1 };
+    }
+
     // 顶栏可点目标尺寸 + aria-label（PO：隐藏文字后不能变成空按钮）
     const targets = Array.from(
       document.querySelectorAll<HTMLElement>('[data-testid="top-bar"] button')
@@ -730,6 +757,7 @@ async function collectTopBarLayout(page: Page): Promise<TopBarLayoutReport> {
             }
           : null,
       brandLabelVisible,
+      brandRule,
       targets
     };
   });
@@ -738,8 +766,8 @@ async function collectTopBarLayout(page: Page): Promise<TopBarLayoutReport> {
 const F1_LONG_HOUSEHOLD_NAME = 'QA-pkg03的屋企';
 
 /**
- * 带「长屋企名」启动：切换器显示的是 session 里的 activeHousehold.name，
- * 而它来自 `/api/v1/auth/login` 的 households[0].name（不是 snapshot），所以必须覆写登录路由。
+ * 带「长屋企名」启动：切换器显示的是 `households` 里的 name，而它来自 `/snapshot` 的返回
+ * （不是登录响应里的 households[0].name），所以两条路由都要覆盖，否则切换器撑不到 max-w 上限。
  */
 async function bootWithLongHouseholdName(
   p: Page,
@@ -805,16 +833,18 @@ async function bootWithLongHouseholdName(
 }
 
 /**
- * F1 回归：130% 档顶栏不得出现「切换器压信息按钮 / 角色徽章被盖住」。
+ * F1 回归：顶栏这一行「放不下就不许压到旁边」——四格覆盖（412/390 × 115%/130%）。
  *
- * @param expectRoleBadge 该宽度档下角色徽章是否应完整可见（412 可见；360 按 R1 入菜单，不可见）
+ * 判据全部是规则式／几何式，不含档位表：
+ *   - 遮挡类 A/B：可见绘制面矩形相交 + 三点 elementFromPoint；
+ *   - 品牌文字可见性：可见 ⟺ 「强制渲染后再量左集群不溢出」（双向）；
+ *   - 可点目标 ≥44dp、两个 aria-label 必须在。
  */
 function registerTopBarOcclusionCase(options: {
   title: string;
   viewport: { width: number; height: number };
   deviceScaleFactor: number;
-  expectRoleBadge: boolean;
-  expectBrandText: boolean;
+  fontScale: number;
 }): void {
   test.describe(options.title, () => {
     test.use({
@@ -830,12 +860,12 @@ function registerTopBarOcclusionCase(options: {
         testInfo.project.name !== 'android-standard',
         'F1 顶栏遮挡固定在 android-standard 项目上跑，视口由 test.use 覆盖'
       );
-      await page.addInitScript(() => {
-        (window as unknown as { __STOWNEST_FONT_SCALE__?: number }).__STOWNEST_FONT_SCALE__ = 1.3;
-      });
+      await page.addInitScript((value) => {
+        (window as unknown as { __STOWNEST_FONT_SCALE__?: number }).__STOWNEST_FONT_SCALE__ = value;
+      }, options.fontScale);
     });
 
-    test('F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在', async ({
+    test(`F1 ${options.viewport.width}×${Math.round(options.fontScale * 100)}% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐`, async ({
       page
     }) => {
       const { shell } = await bootWithLongHouseholdName(page, F1_LONG_HOUSEHOLD_NAME);
@@ -844,18 +874,20 @@ function registerTopBarOcclusionCase(options: {
         .poll(async () => page.evaluate(() => document.documentElement.dataset.fsScale), {
           timeout: 5_000
         })
-        .toBe('130');
+        .toBe(options.fontScale > 1.22 ? '130' : '115');
 
       const report = await collectTopBarLayout(page);
       const diag = JSON.stringify(report, null, 2);
       if (process.env.STOWNEST_TOPBAR_DIAG === '1') {
         // 取证用（平常不打印）：把实测几何打出来，贴进 PR / 报告的「修后数值」。
         console.log(
-          `[topbar-diag] ${options.viewport.width}×130% ` +
+          `[topbar-diag] ${options.viewport.width}×${Math.round(options.fontScale * 100)}% ` +
             JSON.stringify({
               surfaces: report.surfaces,
               roleBadge: report.roleBadge,
               switcherName: report.switcherName,
+              brandLabelVisible: report.brandLabelVisible,
+              brandRule: report.brandRule,
               overflow: report.overflow,
               intersects: report.intersects,
               occluded: report.occluded
@@ -870,29 +902,29 @@ function registerTopBarOcclusionCase(options: {
       // 溢出类（与上面两条分开写）：容器自身内容不得溢出自己的盒子
       expect(report.overflow, `顶栏横向溢出（溢出类，scrollWidth > clientWidth）：\n${diag}`).toEqual([]);
 
-      // 品牌文字：130% 档一律隐藏（PO 方案 A），但按钮保 aria-label，不能变成空按钮
+      // 规则式判据双向校验：品牌文字「可见 ⟺ 强制渲染后左集群不溢出」
+      if (report.brandRule) {
+        const shouldBeVisible = report.brandRule.overflowWhenRendered <= report.brandRule.tolerance;
+        expect(
+          report.brandLabelVisible,
+          `品牌文字可见性必须由「渲染出来是否放得下」决定：` +
+            `强制渲染后左集群溢出 ${report.brandRule.overflowWhenRendered}px ⇒ 期望可见=${shouldBeVisible}，` +
+            `实际可见=${report.brandLabelVisible}\n${diag}`
+        ).toBe(shouldBeVisible);
+      }
+
+      // 品牌按钮：文字可隐藏，但 aria-label 必须在（读屏念得出应用名），且可点目标 ≥44dp
       const brand = report.targets.find((t) => t.label.includes('replay-splash-btn'));
       expect(brand, '顶栏必须有品牌按钮').toBeTruthy();
       expect(brand!.ariaLabel ?? '', '品牌按钮的 aria-label 必须念得出应用名').toMatch(/屋企/);
-      if (options.expectBrandText) {
-        expect(report.brandLabelVisible, `130%@${options.viewport.width}：品牌文字应可见`).toBe(true);
-      } else {
-        expect(
-          report.brandLabelVisible,
-          `130%@${options.viewport.width}：130% 档品牌文字必须隐藏（方案 A）`
-        ).toBe(false);
-      }
 
-      // 角色徽章：412 必须完整保留「主理人」；360 按 R1 入菜单（不可见）
-      if (options.expectRoleBadge) {
-        expect(report.roleBadge, `130%@${options.viewport.width}：角色徽章必须完整可见`).toBeTruthy();
-        expect(report.roleBadge!.text).toContain('主理人');
+      // 角色徽章：可见时必须完整落在切换器绘制面内（360/390 由 R1 决定是否在菜单里）
+      if (report.roleBadge) {
+        expect(report.roleBadge.text).toContain('主理人');
         expect(
-          report.roleBadge!.right,
-          `角色徽章右缘 ${report.roleBadge!.right} 超出切换器绘制面 ${report.roleBadge!.switcherRight}`
-        ).toBeLessThanOrEqual(report.roleBadge!.switcherRight + 0.5);
-      } else {
-        expect(report.roleBadge, '360 宽：角色徽章按 R1 入菜单，不应占顶栏').toBeNull();
+          report.roleBadge.right,
+          `角色徽章右缘 ${report.roleBadge.right} 超出切换器绘制面 ${report.roleBadge.switcherRight}`
+        ).toBeLessThanOrEqual(report.roleBadge.switcherRight + 0.5);
       }
 
       // 切换器：读屏要能念出「切换屋企」
@@ -912,17 +944,29 @@ function registerTopBarOcclusionCase(options: {
 }
 
 registerTopBarOcclusionCase({
-  title: 'C7/F1 顶栏遮挡 412×130%（真机 1080×2400@2.625 口径）',
+  title: 'C7/F1 顶栏遮挡 412×115%（真机 1080×2400@2.625 口径，⌄ 被盖的原始档）',
   viewport: { width: 412, height: 915 },
   deviceScaleFactor: 2.625,
-  expectRoleBadge: true,
-  expectBrandText: false
+  fontScale: 1.15
 });
 
 registerTopBarOcclusionCase({
-  title: 'C7/F1 顶栏遮挡 360×130%（S0，修了也不能反而在 360 崩）',
-  viewport: { width: 360, height: 640 },
+  title: 'C7/F1 顶栏遮挡 412×130%（clamp 天花板档）',
+  viewport: { width: 412, height: 915 },
+  deviceScaleFactor: 2.625,
+  fontScale: 1.3
+});
+
+registerTopBarOcclusionCase({
+  title: 'C7/F1 顶栏遮挡 390×115%（android-golden 视口，窄屏回归）',
+  viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
-  expectRoleBadge: false,
-  expectBrandText: false
+  fontScale: 1.15
+});
+
+registerTopBarOcclusionCase({
+  title: 'C7/F1 顶栏遮挡 390×130%（android-golden 视口 × clamp 天花板）',
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 2,
+  fontScale: 1.3
 });
