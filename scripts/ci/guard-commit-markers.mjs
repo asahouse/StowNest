@@ -11,9 +11,11 @@
  * 取证请走一次性分支（例：`asahouse/ci-require-backend-proof`，永不合并，用完即弃）。
  *
  * 判据（只扫提交标题 = subject 第一行，且大小写不敏感；扫 body 会把「解释这条规矩」的文字误判）：
- *   - `EVIDENCE-ONLY`（裸词；这个词不会出现在正当标题里）
- *   - `NO-MERGE` / `DO-NOT-MERGE`
- *   - `[TEMP]` / `[WIP]` / `[SKIP-CI]`（必须带方括号：`fix: temporary file cleanup` 这类正当标题不该被打红）
+ *   - 取证类：`EVIDENCE-ONLY`（裸词；这个词不会出现在正当标题里）、`NO-MERGE` / `DO-NOT-MERGE`
+ *     → 处置提示「走一次性分支」；
+ *   - 临时/在途类：`[TEMP]` / `[WIP]` / `[SKIP-CI]`（必须带方括号：`fix: temporary file cleanup` 这类正当标题不该被打红）
+ *     → 处置提示「合入前 squash 或改写标题；确属取证再走一次性分支」。
+ *   两类都 exit 1、都打印 `SHA:标题`，没有白名单。
  *
  * 扫描范围（只扫「本 PR 引入的提交」，不追溯历史——历史里已有的取证提交不该让 master 永远红）：
  *   - PR 事件（`GITHUB_EVENT_NAME=pull_request*`）：`<pull_request.base.sha>..HEAD`，取不到就让本次守卫**失败**
@@ -30,12 +32,27 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
+/** 两类标记的处置完全不同：把它们的提示分开，失败信息才「可行动」 */
+const REMEDIES = {
+  evidence: {
+    title: '取证类',
+    labels: 'EVIDENCE-ONLY / NO-MERGE / DO-NOT-MERGE',
+    action: '请走一次性分支（例 asahouse/ci-require-backend-proof，永不合并），不要进 PR'
+  },
+  // [WIP] / [TEMP] 更常见的情况是「忘了 squash」而不是取证，直接让人去开一次性分支会误导。
+  transient: {
+    title: '临时/在途类',
+    labels: '[TEMP] / [WIP] / [SKIP-CI]',
+    action: '请在合入前 squash 或改写提交标题；若确属取证用途，走一次性分支'
+  }
+};
+
 const MARKERS = [
-  { label: 'EVIDENCE-ONLY', pattern: /evidence-only/i },
-  { label: 'NO-MERGE / DO-NOT-MERGE', pattern: /(?:^|[^a-z])(?:do-)?no-merge(?:[^a-z]|$)/i },
-  { label: '[TEMP]', pattern: /\[\s*temp\s*\]/i },
-  { label: '[WIP]', pattern: /\[\s*wip\s*\]/i },
-  { label: '[SKIP-CI]', pattern: /\[\s*skip-ci\s*\]/i }
+  { label: 'EVIDENCE-ONLY', remedy: 'evidence', pattern: /evidence-only/i },
+  { label: 'NO-MERGE / DO-NOT-MERGE', remedy: 'evidence', pattern: /(?:^|[^a-z])(?:do-)?no-merge(?:[^a-z]|$)/i },
+  { label: '[TEMP]', remedy: 'transient', pattern: /\[\s*temp\s*\]/i },
+  { label: '[WIP]', remedy: 'transient', pattern: /\[\s*wip\s*\]/i },
+  { label: '[SKIP-CI]', remedy: 'transient', pattern: /\[\s*skip-ci\s*\]/i }
 ];
 
 const argv = process.argv.slice(2);
@@ -136,21 +153,32 @@ function main() {
   const hits = [];
   for (const sha of shas) {
     const subject = git(['show', '-s', '--format=%s', sha]);
-    const labels = MARKERS.filter((marker) => marker.pattern.test(subject)).map((m) => m.label);
-    if (labels.length > 0) {
-      hits.push({ sha, subject, labels });
-      console.log(`  ${sha.slice(0, 7)}:${subject} → 命中标记 ${labels.join(', ')}`);
+    const matched = MARKERS.filter((marker) => marker.pattern.test(subject));
+    if (matched.length > 0) {
+      const labels = matched.map((m) => m.label);
+      const remedies = [...new Set(matched.map((m) => m.remedy))];
+      hits.push({ sha, subject, labels, remedies });
+      const kind = remedies.map((r) => REMEDIES[r].title).join(' + ');
+      console.log(`  ${sha.slice(0, 7)}:${subject} → 命中标记 ${labels.join(', ')}（${kind}）`);
     }
   }
 
   if (hits.length > 0) {
     console.error(`[commit-markers] 命中 ${hits.length} 个取证/临时标记提交 ✗`);
     for (const hit of hits) console.error(`  ${hit.sha}:${hit.subject}`);
+    // 按标记类型给不同的、可执行的处置：取证类换分支，临时/在途类先改历史（squash / 改写标题）。
+    for (const remedy of ['evidence', 'transient']) {
+      const affected = hits.filter((hit) => hit.remedies.includes(remedy));
+      if (affected.length === 0) continue;
+      const { title, labels, action } = REMEDIES[remedy];
+      console.error(`[commit-markers] 处置 · ${title}（${labels}）：${action}`);
+      console.error(`[commit-markers]   ← ${affected.map((hit) => hit.sha.slice(0, 7)).join(', ')}`);
+    }
     console.error(
-      '[commit-markers] 取证类提交请走一次性分支（例 asahouse/ci-require-backend-proof，永不合并），不要进 PR：' +
-        '落到这种 commit 上会得到「CI 绿但被测环境没起」的假象（item 79 的 663b934 就是）。'
+      '[commit-markers] 为什么不让它进 PR：落到 `[EVIDENCE-ONLY]` 这种 commit 上会得到「CI 绿但被测环境没起」的假象' +
+        '（item 79 的 663b934 就是），bisect / cherry-pick 会把它当成正常状态。'
     );
-    console.error('::error title=Commit marker found in PR::见上方 SHA:标题 清单');
+    console.error('::error title=Commit marker found in PR::见上方 SHA:标题 清单与处置');
     process.exit(1);
   }
 
