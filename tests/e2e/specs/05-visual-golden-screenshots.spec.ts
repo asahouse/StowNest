@@ -122,6 +122,66 @@ async function waitForToastGone(page: Page, timeoutMs = 15_000): Promise<void> {
 }
 
 /**
+ * 启动页**自动消失**定时器的值（wall-clock，与 `apps/mobile/src/components/SplashScreen.vue`
+ * 的 `scheduleAutoDismiss()` 里的 `window.setTimeout(..., 2300)` 对齐）。
+ *
+ * 为什么 e2e 需要知道这个常量：`/health` 被挂住只能把 `authState` 钉在 `loading`，
+ * 钉不住组件内这条**兜底**定时器 —— 它到点就把启动页从 `opacity-100` 切成 `opacity-0`
+ * （元素仍在 DOM 里，`toBeVisible()` 也仍然为真，因为 Playwright 的可见性判定不看 opacity）。
+ * 于是「起跑慢一点 / runner 卡一下」就会拍到一张纯色空白底片。实测（windows-latest，PR #51）：
+ * actual 2743 字节纯奶油底 vs 基线 13956 字节，7289px / 3%，而且**失败当刻**的截图也是空白
+ * ——证明不是瞬时抖动，是启动页已经淡出。
+ */
+const SPLASH_AUTO_DISMISS_MS = 2300;
+
+/**
+ * 把启动页的**自动消失**定时器捏住（只针对这一条，按 delay 精确匹配），让 01 的抓图时点
+ * 由测试决定，而不是由 runner 的快慢决定。
+ *
+ * 为什么要捏住而不是「尽量早拍」：抓图前还要等 golden 的统一稳定条件（toast 退净 + 视口 idle），
+ * 这些耗时在慢 runner 上没有上界；「早一点」永远是概率，不是不变式。
+ *
+ * 不会悄悄失效：调用方在抓图**之前**硬断言 `[data-splash]` 的 `opacity === 1`。
+ * 如果启动页将来改了实现（换了 delay 或换了机制），本守卫就捏不住，
+ * 那条断言会立刻失败并指向这里，而不是拍一张空白底片混过去。
+ *
+ * 抓完 01 立刻 `release()`（只翻开关，不补跑被吞掉的定时器）：02 起的路径与原来完全一致。
+ */
+async function holdSplashAutoDismiss(page: Page): Promise<{ release: () => Promise<number> }> {
+  await page.addInitScript((dismissMs: number) => {
+    const host = window as unknown as {
+      __stownestSplashHold?: { dismissMs: number; held: number; released: boolean };
+    };
+    host.__stownestSplashHold = { dismissMs, held: 0, released: false };
+    const nativeSetTimeout = window.setTimeout.bind(window);
+    window.setTimeout = ((
+      handler: TimerHandler,
+      timeout?: number,
+      ...args: unknown[]
+    ) => {
+      const state = host.__stownestSplashHold;
+      if (state && !state.released && timeout === state.dismissMs) {
+        state.held += 1;
+        return 0;
+      }
+      return nativeSetTimeout(handler as never, timeout, ...(args as never[]));
+    }) as typeof window.setTimeout;
+  }, SPLASH_AUTO_DISMISS_MS);
+
+  return {
+    release: () =>
+      page.evaluate(() => {
+        const host = window as unknown as {
+          __stownestSplashHold?: { held: number; released: boolean };
+        };
+        if (!host.__stownestSplashHold) return -1;
+        host.__stownestSplashHold.released = true;
+        return host.__stownestSplashHold.held;
+      })
+  };
+}
+
+/**
  * 统一封装截图断言：保留原有的 animations/maxDiffPixelRatio 冻结参数（不放宽），
  * 并在每次真正执行 `toHaveScreenshot` 之后把「该 state 已 captured」落盘。
  * 落盘而不是进程内 ++：worker 因 retry 重启不会归零，多 worker 并发也不会互相覆盖。
@@ -311,6 +371,9 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     const healthGate = new Promise<void>((resolve) => {
       releaseHealth = resolve;
     });
+    // 01 抓图时点守卫：捏住启动页自身的 2300ms 自动消失定时器（说明见 holdSplashAutoDismiss）。
+    // 必须在 `gotoHome()` **之前**装：addInitScript 要赶在应用脚本之前生效。
+    const splashHold = await holdSplashAutoDismiss(page);
     await page.route('**/api/v1/health', async (route) => {
       await healthGate;
       await route.abort('failed');
@@ -323,7 +386,16 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
 
     // 01: Splash Screen（判定中：启动页是唯一的阻断层）
     await expect(shell.splashOverlay).toBeVisible();
+    // 抓图前硬断言：启动页面**完全不透明**。绿色分支说明自动消失定时器已被 holdSplashAutoDismiss 捏住；
+    // 一旦这条开始失败 → 启动页的自动消失实现变了（delay 或机制），请同步 SPLASH_AUTO_DISMISS_MS /
+    // holdSplashAutoDismiss，而不是放宽这里或重定基线。
+    await expect(
+      shell.splashOverlay,
+      '启动页必须在抓图时点保持 opacity=1（若失败：见 SPLASH_AUTO_DISMISS_MS 的守卫说明）'
+    ).toHaveCSS('opacity', '1');
     await expectGolden(page, '01-splash-screen.png');
+    // 抓完立刻放行：02 起的路径（releaseHealth → boot-error → 演示模式）与原来完全一致
+    await splashHold.release();
 
     // 放行判定 → 启动页必须从 DOM 销毁（09d 的硬口径；这里顺带守住，避免 02 起拍到半透明残留）
     releaseHealth();
