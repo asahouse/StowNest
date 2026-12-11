@@ -1,0 +1,193 @@
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.0
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+=== 1080x2400 font_scale=1.0 ===
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\c\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\docs\qa\artifacts\20261211-c7-fontscale\logs-postfix\top-bar-1080x2400-fs1.0.json'
+    at Object.readFileSync (node:fs:440:20)
+    at [eval]:2:40
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:451:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:449:60)
+    at evalFunction (node:internal/process/execution:283:30)
+    at evalTypeScript (node:internal/process/execution:295:3)
+    at node:internal/main/eval_string:71:3 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\c\\Users\\Benjamin\\orca\\workspaces\\StowNest\\c7-fontscale-verify\\docs\\qa\\artifacts\\20261211-c7-fontscale\\logs-postfix\\top-bar-1080x2400-fs1.0.json'
+}
+
+Node.js v24.12.0
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.15
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+=== 1080x2400 font_scale=1.15 ===
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\c\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\docs\qa\artifacts\20261211-c7-fontscale\logs-postfix\top-bar-1080x2400-fs1.15.json'
+    at Object.readFileSync (node:fs:440:20)
+    at [eval]:2:40
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:451:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:449:60)
+    at evalFunction (node:internal/process/execution:283:30)
+    at evalTypeScript (node:internal/process/execution:295:3)
+    at node:internal/main/eval_string:71:3 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\c\\Users\\Benjamin\\orca\\workspaces\\StowNest\\c7-fontscale-verify\\docs\\qa\\artifacts\\20261211-c7-fontscale\\logs-postfix\\top-bar-1080x2400-fs1.15.json'
+}
+
+Node.js v24.12.0
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.3
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+=== 1080x2400 font_scale=1.3 ===
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\c\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\docs\qa\artifacts\20261211-c7-fontscale\logs-postfix\top-bar-1080x2400-fs1.3.json'
+    at Object.readFileSync (node:fs:440:20)
+    at [eval]:2:40
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:451:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:449:60)
+    at evalFunction (node:internal/process/execution:283:30)
+    at evalTypeScript (node:internal/process/execution:295:3)
+    at node:internal/main/eval_string:71:3 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\c\\Users\\Benjamin\\orca\\workspaces\\StowNest\\c7-fontscale-verify\\docs\\qa\\artifacts\\20261211-c7-fontscale\\logs-postfix\\top-bar-1080x2400-fs1.3.json'
+}
+
+Node.js v24.12.0
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.5
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+=== 1080x2400 font_scale=1.5 ===
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\c\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\docs\qa\artifacts\20261211-c7-fontscale\logs-postfix\top-bar-1080x2400-fs1.5.json'
+    at Object.readFileSync (node:fs:440:20)
+    at [eval]:2:40
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:451:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:449:60)
+    at evalFunction (node:internal/process/execution:283:30)
+    at evalTypeScript (node:internal/process/execution:295:3)
+    at node:internal/main/eval_string:71:3 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\c\\Users\\Benjamin\\orca\\workspaces\\StowNest\\c7-fontscale-verify\\docs\\qa\\artifacts\\20261211-c7-fontscale\\logs-postfix\\top-bar-1080x2400-fs1.5.json'
+}
+
+Node.js v24.12.0
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.0
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+=== 360x640 font_scale=1.0 ===
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\c\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\docs\qa\artifacts\20261211-c7-fontscale\logs-postfix\top-bar-360x640-fs1.0.json'
+    at Object.readFileSync (node:fs:440:20)
+    at [eval]:2:40
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:451:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:449:60)
+    at evalFunction (node:internal/process/execution:283:30)
+    at evalTypeScript (node:internal/process/execution:295:3)
+    at node:internal/main/eval_string:71:3 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\c\\Users\\Benjamin\\orca\\workspaces\\StowNest\\c7-fontscale-verify\\docs\\qa\\artifacts\\20261211-c7-fontscale\\logs-postfix\\top-bar-360x640-fs1.0.json'
+}
+
+Node.js v24.12.0
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.15
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+=== 360x640 font_scale=1.15 ===
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\c\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\docs\qa\artifacts\20261211-c7-fontscale\logs-postfix\top-bar-360x640-fs1.15.json'
+    at Object.readFileSync (node:fs:440:20)
+    at [eval]:2:40
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:451:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:449:60)
+    at evalFunction (node:internal/process/execution:283:30)
+    at evalTypeScript (node:internal/process/execution:295:3)
+    at node:internal/main/eval_string:71:3 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\c\\Users\\Benjamin\\orca\\workspaces\\StowNest\\c7-fontscale-verify\\docs\\qa\\artifacts\\20261211-c7-fontscale\\logs-postfix\\top-bar-360x640-fs1.15.json'
+}
+
+Node.js v24.12.0
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.3
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+=== 360x640 font_scale=1.3 ===
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\c\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\docs\qa\artifacts\20261211-c7-fontscale\logs-postfix\top-bar-360x640-fs1.3.json'
+    at Object.readFileSync (node:fs:440:20)
+    at [eval]:2:40
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:451:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:449:60)
+    at evalFunction (node:internal/process/execution:283:30)
+    at evalTypeScript (node:internal/process/execution:295:3)
+    at node:internal/main/eval_string:71:3 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\c\\Users\\Benjamin\\orca\\workspaces\\StowNest\\c7-fontscale-verify\\docs\\qa\\artifacts\\20261211-c7-fontscale\\logs-postfix\\top-bar-360x640-fs1.3.json'
+}
+
+Node.js v24.12.0
+$ C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe -s emulator-5554 shell settings put system font_scale 1.5
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+=== 360x640 font_scale=1.5 ===
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open 'C:\c\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\docs\qa\artifacts\20261211-c7-fontscale\logs-postfix\top-bar-360x640-fs1.5.json'
+    at Object.readFileSync (node:fs:440:20)
+    at [eval]:2:40
+    at runScriptInThisContext (node:internal/vm:219:10)
+    at node:internal/process/execution:451:12
+    at [eval]-wrapper:6:24
+    at runScriptInContext (node:internal/process/execution:449:60)
+    at evalFunction (node:internal/process/execution:283:30)
+    at evalTypeScript (node:internal/process/execution:295:3)
+    at node:internal/main/eval_string:71:3 {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'C:\\c\\Users\\Benjamin\\orca\\workspaces\\StowNest\\c7-fontscale-verify\\docs\\qa\\artifacts\\20261211-c7-fontscale\\logs-postfix\\top-bar-360x640-fs1.5.json'
+}
+
+Node.js v24.12.0
+=== RESTORED font_scale=1.0 wm size reset wm density reset ===

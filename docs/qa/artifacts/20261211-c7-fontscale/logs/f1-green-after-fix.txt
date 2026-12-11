@@ -1,0 +1,10 @@
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts
+
+Running 2 tests using 1 worker
+
+[topbar-diag] 412×130% {"surfaces":[{"label":"brand","left":16,"right":66,"top":18,"bottom":62},{"label":"switcher","left":74,"right":294,"top":18,"bottom":62},{"label":"alert","left":308,"right":344,"top":22,"bottom":58},{"label":"search","left":356,"right":392,"top":22,"bottom":58}],"roleBadge":{"visible":true,"text":"主理人","right":265,"switcherRight":294},"switcherName":{"text":"QA-pkg03的屋企","width":120,"scrollWidth":127,"maxWidth":"120px"},"overflow":[],"intersects":[],"occluded":[]}
+  ok 1 [android-standard] › specs\09e-c-group-5x3.spec.ts:838:5 › C7/F1 顶栏遮挡 412×130%（真机 1080×2400@2.625 口径） › F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在 (3.5s)
+[topbar-diag] 360×130% {"surfaces":[{"label":"brand","left":12,"right":62,"top":18,"bottom":62},{"label":"switcher","left":70,"right":182,"top":18,"bottom":62},{"label":"alert","left":260,"right":296,"top":22,"bottom":58},{"label":"search","left":308,"right":344,"top":22,"bottom":58}],"roleBadge":null,"switcherName":{"text":"QA-pkg03的屋企","width":72,"scrollWidth":127,"maxWidth":"72px"},"overflow":[],"intersects":[],"occluded":[]}
+  ok 2 [android-standard] › specs\09e-c-group-5x3.spec.ts:838:5 › C7/F1 顶栏遮挡 360×130%（S0，修了也不能反而在 360 崩） › F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在 (3.1s)
+
+  2 passed (8.4s)

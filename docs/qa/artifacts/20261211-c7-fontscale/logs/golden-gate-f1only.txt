@@ -1,0 +1,39 @@
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts
+
+Running 10 tests using 1 worker
+
+[golden] beforeAll project=android-golden platform=win32 CI=false countsDir=C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts expectedStates=9 expectedTotal=18
+[golden] captured 01-splash-screen.png (project=android-golden captured=1/9 this run, source=test-results/golden-counts/)
+[golden] captured 02-bedroom-overview.png (project=android-golden captured=2/9 this run, source=test-results/golden-counts/)
+[golden] captured 03-medicine-focused.png (project=android-golden captured=3/9 this run, source=test-results/golden-counts/)
+[golden] captured 04-expiry-lens-xray.png (project=android-golden captured=4/9 this run, source=test-results/golden-counts/)
+[golden] captured 05-photo-scan-modal.png (project=android-golden captured=5/9 this run, source=test-results/golden-counts/)
+  ok  1 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:301:3 › Lane D Visual QA & Golden Screenshots Gate › Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal) (26.6s)
+[golden] captured 06-state-empty-room.png (project=android-golden captured=6/9 this run, source=test-results/golden-counts/)
+  ok  2 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:358:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 06: Empty Room (no furnitures) (3.7s)
+[golden] captured 07-state-empty-drawer.png (project=android-golden captured=7/9 this run, source=test-results/golden-counts/)
+  ok  3 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:387:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 07: Empty Drawer (0 items in focused compartment) (7.1s)
+[golden] captured 08-state-offline-banner.png (project=android-golden captured=8/9 this run, source=test-results/golden-counts/)
+  ok  4 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:443:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 08: Offline Banner & Family View (5.1s)
+[golden] captured 09-state-viewer-readonly.png (project=android-golden captured=9/9 this run, source=test-results/golden-counts/)
+[golden-counts] android-golden: captured=9 failed=0 missing=0 skipped=0
+  ok  5 [android-golden] › specs\05-visual-golden-screenshots.spec.ts:456:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode (9.0s)
+[golden] beforeAll project=desktop-preview platform=win32 CI=false countsDir=C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts expectedStates=9 expectedTotal=18
+[golden] captured 01-splash-screen.png (project=desktop-preview captured=1/9 this run, source=test-results/golden-counts/)
+[golden] captured 02-bedroom-overview.png (project=desktop-preview captured=2/9 this run, source=test-results/golden-counts/)
+[golden] captured 03-medicine-focused.png (project=desktop-preview captured=3/9 this run, source=test-results/golden-counts/)
+[golden] captured 04-expiry-lens-xray.png (project=desktop-preview captured=4/9 this run, source=test-results/golden-counts/)
+[golden] captured 05-photo-scan-modal.png (project=desktop-preview captured=5/9 this run, source=test-results/golden-counts/)
+  ok  6 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:301:3 › Lane D Visual QA & Golden Screenshots Gate › Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal) (38.9s)
+[golden] captured 06-state-empty-room.png (project=desktop-preview captured=6/9 this run, source=test-results/golden-counts/)
+  ok  7 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:358:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 06: Empty Room (no furnitures) (9.1s)
+[golden] captured 07-state-empty-drawer.png (project=desktop-preview captured=7/9 this run, source=test-results/golden-counts/)
+  ok  8 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:387:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 07: Empty Drawer (0 items in focused compartment) (9.2s)
+[golden] captured 08-state-offline-banner.png (project=desktop-preview captured=8/9 this run, source=test-results/golden-counts/)
+  ok  9 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:443:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 08: Offline Banner & Family View (8.1s)
+[golden] captured 09-state-viewer-readonly.png (project=desktop-preview captured=9/9 this run, source=test-results/golden-counts/)
+[golden-counts] desktop-preview: captured=9 failed=0 missing=0 skipped=0
+[golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0
+  ok 10 [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:456:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode (11.6s)
+
+  10 passed (2.3m)

@@ -1,0 +1,9 @@
+{
+  "id": 2,
+  "result": {
+    "result": {
+      "type": "string",
+      "value": "{\"innerWidth\":360,\"fsScaleAttr\":\"130\",\"brandLabelDisplay\":\"none\",\"els\":[{\"sel\":\"[data-testid=\\\"top-bar-row\\\"]\",\"left\":12,\"right\":348,\"top\":14,\"bottom\":66,\"w\":336,\"h\":52,\"visible\":true,\"fs\":\"16px\",\"text\":\"屋企 3DQA-pkg03的屋企\"},{\"sel\":\"[data-testid=\\\"brand-label\\\"]\",\"left\":0,\"right\":0,\"top\":0,\"bottom\":0,\"w\":0,\"h\":0,\"visible\":false,\"fs\":\"16px\",\"text\":\"屋企 3D\"},{\"sel\":\"[data-testid=\\\"household-switcher\\\"]\",\"left\":70,\"right\":182,\"top\":18,\"bottom\":62,\"w\":112,\"h\":44,\"visible\":true,\"fs\":\"16px\",\"text\":\"QA-pkg03的屋企 主理人\"},{\"sel\":\"[data-testid=\\\"household-role-badge\\\"]\",\"left\":0,\"right\":0,\"top\":0,\"bottom\":0,\"w\":0,\"h\":0,\"visible\":false,\"fs\":\"14px\",\"text\":\"主理人\"},{\"sel\":\"[data-testid=\\\"alert-toggle-btn\\\"]\",\"left\":256,\"right\":300,\"top\":18,\"bottom\":62,\"w\":44,\"h\":44,\"visible\":true,\"fs\":\"16px\",\"text\":\"\"},{\"sel\":\"[data-testid=\\\"search-toggle-btn\\\"]\",\"left\":304,\"right\":348,\"top\":18,\"bottom\":62,\"w\":44,\"h\":44,\"visible\":true,\"fs\":\"16px\",\"text\":\"\"}],\"pairs\":[{\"a\":\"[data-testid=\\\"top-bar-row\\\"]\",\"b\":\"[data-testid=\\\"household-switcher\\\"]\",\"overlapX\":112,\"overlapY\":44},{\"a\":\"[data-testid=\\\"top-bar-row\\\"]\",\"b\":\"[data-testid=\\\"alert-toggle-btn\\\"]\",\"overlapX\":44,\"overlapY\":44},{\"a\":\"[data-testid=\\\"top-bar-row\\\"]\",\"b\":\"[data-testid=\\\"search-toggle-btn\\\"]\",\"overlapX\":44,\"overlapY\":44}],\"hitTest\":{\"point\":{\"x\":-2,\"y\":0},\"badgeRect\":{\"left\":0,\"right\":0},\"hitTag\":null,\"hitTestId\":null,\"hitIsInsideBadge\":null}}"
+    }
+  }
+}

@@ -1,0 +1,194 @@
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts
+
+Running 2 tests using 1 worker
+
+  x  1 [android-standard] › specs\09e-c-group-5x3.spec.ts:835:5 › C7/F1 顶栏遮挡 412×130%（真机 1080×2400@2.625 口径） › F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在 (8.6s)
+  x  2 [android-standard] › specs\09e-c-group-5x3.spec.ts:835:5 › C7/F1 顶栏遮挡 360×130%（S0，修了也不能反而在 360 崩） › F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在 (3.6s)
+
+
+  1) [android-standard] › specs\09e-c-group-5x3.spec.ts:835:5 › C7/F1 顶栏遮挡 412×130%（真机 1080×2400@2.625 口径） › F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在 
+
+    Error: 顶栏可见绘制面相交（遮挡类 A，矩形相交）：
+    {
+      "switcherName": {
+        "text": "QA-pkg03的屋企",
+        "width": 120,
+        "scrollWidth": 127,
+        "maxWidth": "120px"
+      },
+      "overflow": [
+        {
+          "label": "div.flex items-center gap-2 min-w-0",
+          "scrollWidth": 347,
+          "clientWidth": 280,
+          "overBy": 67
+        }
+      ],
+      "intersects": [
+        {
+          "a": "switcher",
+          "b": "alert",
+          "overlapW": 36,
+          "overlapH": 36
+        },
+        {
+          "a": "switcher",
+          "b": "search",
+          "overlapW": 7.296875,
+          "overlapH": 36
+        }
+      ],
+      "occluded": [
+        {
+          "a": "switcher",
+          "point": {
+            "x": 319,
+            "y": 40
+          },
+          "hit": "circle.[object SVGAnimatedString]"
+        },
+        {
+          "a": "role-badge",
+          "point": {
+            "x": 307,
+            "y": 40
+          },
+          "hit": "span.relative glass-pill hover:bg-whi"
+        },
+        {
+          "a": "role-badge",
+          "point": {
+            "x": 323,
+            "y": 40
+          },
+          "hit": "svg.[object SVGAnimatedString]"
+        }
+      ],
+      "surfaces": [
+        {
+          "label": "brand",
+          "left": 16,
+          "right": 135.3,
+          "top": 18,
+          "bottom": 62
+        },
+        {
+          "label": "switcher",
+          "left": 143.3,
+          "right": 363.3,
+          "top": 18,
+          "bottom": 62
+        },
+        {
+          "label": "alert",
+          "left": 308,
+          "right": 344,
+          "top": 22,
+          "bottom": 58
+        },
+        {
+          "label": "search",
+          "left": 356,
+          "right": 392,
+          "top": 22,
+          "bottom": 58
+        }
+      ],
+      "roleBadge": {
+        "visible": true,
+        "text": "主理人",
+        "right": 334.3,
+        "switcherRight": 363.3
+      },
+      "brandLabelVisible": true,
+      "targets": [
+        {
+          "label": "[data-testid=\"replay-splash-btn\"]",
+          "w": 119.3,
+          "h": 44,
+          "ariaLabel": "屋企 3D 收纳（重播启动页）"
+        },
+        {
+          "label": "[data-testid=\"household-switcher\"]",
+          "w": 220,
+          "h": 44,
+          "ariaLabel": null
+        },
+        {
+          "label": "[data-testid=\"alert-toggle-btn\"]",
+          "w": 44,
+          "h": 44,
+          "ariaLabel": null
+        },
+        {
+          "label": "[data-testid=\"search-toggle-btn\"]",
+          "w": 44,
+          "h": 44,
+          "ariaLabel": null
+        }
+      ]
+    }
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 14
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "a": "switcher",
+    +     "b": "alert",
+    +     "overlapH": 36,
+    +     "overlapW": 36,
+    +   },
+    +   Object {
+    +     "a": "switcher",
+    +     "b": "search",
+    +     "overlapH": 36,
+    +     "overlapW": 7.296875,
+    +   },
+    + ]
+
+      848 |
+      849 |       // 遮挡类 A（PO 的第一判据）：可见绘制面不得相交 —— 先断这条，红的时候直接看到几何
+    > 850 |       expect(report.intersects, `顶栏可见绘制面相交（遮挡类 A，矩形相交）：\n${diag}`).toEqual([]);
+          |                                                                    ^
+      851 |       // 遮挡类 B：中心/两侧取样点必须命中的是自己（elementFromPoint，不看 scrollWidth）
+      852 |       expect(report.occluded, `顶栏元素被盖住（遮挡类 B，elementFromPoint）：\n${diag}`).toEqual([]);
+      853 |       // 溢出类（与上面两条分开写）：容器自身内容不得溢出自己的盒子
+        at C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\specs\09e-c-group-5x3.spec.ts:850:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\09e-c-group-5x3-C7-F1-顶栏遮挡-11cc4-交-徽章不被盖-热区-≥44-aria-label-在-android-standard\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\09e-c-group-5x3-C7-F1-顶栏遮挡-11cc4-交-徽章不被盖-热区-≥44-aria-label-在-android-standard\error-context.md
+
+  2) [android-standard] › specs\09e-c-group-5x3.spec.ts:835:5 › C7/F1 顶栏遮挡 360×130%（S0，修了也不能反而在 360 崩） › F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在 
+
+    Error: 切换器的 aria-label 必须念得出「切换屋企」
+
+    expect(received).toMatch(expected)
+
+    Expected pattern: /切换屋企/
+    Received string:  ""
+
+      882 |       const switcher = report.targets.find((t) => t.label.includes('household-switcher'));
+      883 |       expect(switcher, '顶栏必须有屋企切换器').toBeTruthy();
+    > 884 |       expect(switcher!.ariaLabel ?? '', '切换器的 aria-label 必须念得出「切换屋企」').toMatch(/切换屋企/);
+          |                                                                        ^
+      885 |
+      886 |       // 隐藏文字不能牺牲可点目标：顶栏所有按钮 ≥44dp
+      887 |       for (const target of report.targets) {
+        at C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\specs\09e-c-group-5x3.spec.ts:884:72
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\09e-c-group-5x3-C7-F1-顶栏遮挡-d3096-交-徽章不被盖-热区-≥44-aria-label-在-android-standard\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\09e-c-group-5x3-C7-F1-顶栏遮挡-d3096-交-徽章不被盖-热区-≥44-aria-label-在-android-standard\error-context.md
+
+  2 failed
+    [android-standard] › specs\09e-c-group-5x3.spec.ts:835:5 › C7/F1 顶栏遮挡 412×130%（真机 1080×2400@2.625 口径） › F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在 
+    [android-standard] › specs\09e-c-group-5x3.spec.ts:835:5 › C7/F1 顶栏遮挡 360×130%（S0，修了也不能反而在 360 崩） › F1 130% 顶栏：切换器与信息按钮不相交 / 徽章不被盖 / 热区 ≥44 / aria-label 在 

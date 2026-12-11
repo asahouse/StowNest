@@ -1,0 +1,155 @@
+# ============================================================================
+# 红（修复前）原始输出 —— 四格 412×115 / 412×130 / 390×115 / 390×130
+# 跑的源码状态：HEAD=21b78a1 但 apps/mobile/src/{style.css,TopOverlayBar.vue} 已被 checkout 成
+#   HEAD~1（= a24157b）的**枚举版**：html[data-fs-scale="130"] [data-testid="brand-label"]{display:none}
+#   即「档位枚举」判据仍在、规则式 decideBrandCompact() 不存在（无 data-brand-compact / data-top-bar-left 钩子）。
+#   tests/e2e/specs/09e 是**新四格断言**（未改动断言本身，只跑在新用例上）。
+# 恢复方式：git checkout HEAD -- apps/mobile/src/style.css apps/mobile/src/components/TopOverlayBar.vue
+# 生成时间/工作区：2026-12-11T01:47:25-08:00 / 21b78a1 + 上述两文件被替换
+# ============================================================================
+
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts
+
+Running 4 tests using 1 worker
+
+  x  1 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 412×115%（真机 1080×2400@2.625 口径，⌄ 被盖的原始档） › F1 412×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (3.5s)
+  ok 2 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 412×130%（clamp 天花板档） › F1 412×130% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (3.5s)
+  ok 3 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 390×115%（android-golden 视口，窄屏回归） › F1 390×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (2.5s)
+  ok 4 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 390×130%（android-golden 视口 × clamp 天花板） › F1 390×130% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (2.3s)
+
+
+  1) [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 412×115%（真机 1080×2400@2.625 口径，⌄ 被盖的原始档） › F1 412×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 
+
+    Error: 顶栏可见绘制面相交（遮挡类 A，矩形相交）：
+    {
+      "switcherName": {
+        "text": "QA-pkg03的屋企",
+        "width": 110.8,
+        "scrollWidth": 111,
+        "maxWidth": "120px"
+      },
+      "overflow": [
+        {
+          "label": "div.flex items-center gap-2 min-w-0",
+          "scrollWidth": 327,
+          "clientWidth": 280,
+          "overBy": 47
+        }
+      ],
+      "intersects": [
+        {
+          "a": "switcher",
+          "b": "alert",
+          "overlapW": 35.40625,
+          "overlapH": 36
+        }
+      ],
+      "occluded": [
+        {
+          "a": "role-badge",
+          "point": {
+            "x": 304,
+            "y": 38
+          },
+          "hit": "[data-testid=\"alert-toggle-btn\"]"
+        }
+      ],
+      "surfaces": [
+        {
+          "label": "brand",
+          "left": 16,
+          "right": 127.6,
+          "top": 16,
+          "bottom": 60
+        },
+        {
+          "label": "switcher",
+          "left": 135.6,
+          "right": 343.4,
+          "top": 16,
+          "bottom": 60
+        },
+        {
+          "label": "alert",
+          "left": 308,
+          "right": 344,
+          "top": 20,
+          "bottom": 56
+        },
+        {
+          "label": "search",
+          "left": 356,
+          "right": 392,
+          "top": 20,
+          "bottom": 56
+        }
+      ],
+      "roleBadge": {
+        "visible": true,
+        "text": "主理人",
+        "right": 314.4,
+        "switcherRight": 343.4
+      },
+      "brandLabelVisible": true,
+      "brandRule": null,
+      "targets": [
+        {
+          "label": "[data-testid=\"replay-splash-btn\"]",
+          "w": 111.6,
+          "h": 44,
+          "ariaLabel": "屋企 3D 收纳（重播启动页）"
+        },
+        {
+          "label": "[data-testid=\"household-switcher\"]",
+          "w": 207.8,
+          "h": 44,
+          "ariaLabel": "切换屋企：QA-pkg03的屋企，当前角色主理人"
+        },
+        {
+          "label": "[data-testid=\"alert-toggle-btn\"]",
+          "w": 44,
+          "h": 44,
+          "ariaLabel": null
+        },
+        {
+          "label": "[data-testid=\"search-toggle-btn\"]",
+          "w": 44,
+          "h": 44,
+          "ariaLabel": null
+        }
+      ]
+    }
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 8
+
+    - Array []
+    + Array [
+    +   Object {
+    +     "a": "switcher",
+    +     "b": "alert",
+    +     "overlapH": 36,
+    +     "overlapW": 35.40625,
+    +   },
+    + ]
+
+      897 |
+      898 |       // 遮挡类 A（PO 的第一判据）：可见绘制面不得相交 —— 先断这条，红的时候直接看到几何
+    > 899 |       expect(report.intersects, `顶栏可见绘制面相交（遮挡类 A，矩形相交）：\n${diag}`).toEqual([]);
+          |                                                                    ^
+      900 |       // 遮挡类 B：中心/两侧取样点必须命中的是自己（elementFromPoint，不看 scrollWidth）
+      901 |       expect(report.occluded, `顶栏元素被盖住（遮挡类 B，elementFromPoint）：\n${diag}`).toEqual([]);
+      902 |       // 溢出类（与上面两条分开写）：容器自身内容不得溢出自己的盒子
+        at C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\specs\09e-c-group-5x3.spec.ts:899:68
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\09e-c-group-5x3-C7-F1-顶栏遮挡-2757d--≥44-aria-label-在-品牌文字按规则显隐-android-standard\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\09e-c-group-5x3-C7-F1-顶栏遮挡-2757d--≥44-aria-label-在-品牌文字按规则显隐-android-standard\error-context.md
+
+  1 failed
+    [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 412×115%（真机 1080×2400@2.625 口径，⌄ 被盖的原始档） › F1 412×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 
+  3 passed (14.1s)

@@ -202,6 +202,35 @@ html[data-fs-scale="130"] {
   --sheet-handle-h: 36px;
 }
 
+/* === C7 / F1（PO 2026-12-12 规则式）：130% 不再单独成档，改成「顶栏这一行实测放不下就隐藏品牌文字」 ===
+ * TopOverlayBar.vue 里的 decideBrandCompact() 会：把品牌文字强制渲染出来（data-brand-measure）
+ * → 量左集群是否溢出 → 溢出就挂 data-brand-compact="true"。
+ * 好处：100/115/130、360/390/412/任意宽度与任意屋企名长度都自动覆盖，不需要维护档位表
+ * （枚举法曾经漏掉 115%：⌄ 箭头被信息按钮圆面盖住，见 docs/qa/artifacts/20261211-c7-fontscale/）。
+ * 文字隐藏后按钮保留 logo 图标与 aria-label，身份徽章「主理人」始终完整保留。
+ */
+[data-brand-compact="true"] [data-testid="brand-label"] {
+  display: none;
+}
+
+/* 测量态：只在同一个任务内短暂存在（写完立刻删属性），用来量「品牌文字渲染出来时」的宽度。
+ * 必须放在 compact 规则之后、且带 !important，否则隐藏状态下量出来永远是 0。
+ * 因为整个测量在同一 JS 任务里完成，浏览器不会绘制中间态，用户看不到闪烁。
+ */
+[data-brand-measure="true"] [data-testid="brand-label"] {
+  display: inline !important;
+}
+
+/* === 为何 `html` / `body` 都不声明 font-size（C7 探针纠错，别再加回来）===
+ * 1) 加了也没验收意义：字号阶梯的载体是 `--fs-*` 与 `.text-body` 等 7 个工具类，
+ *    直接量 `document.body` 的 computed fontSize 恒为 UA 默认 16px（端侧 4 档实测 16/16/16/16）。
+ * 2) 写到 `html` 上会连带改 rem 基准：Tailwind 的 `--spacing: .25rem`、`.p-3{padding:calc(var(--spacing)*3)}`
+ *    会把**所有间距/尺寸**按 root 字号比例缩放（root 14px ⇒ p-3 由 12px 变 10.5px），整页布局缩 12.5%。
+ * 3) `body/#app` 兜底会改变“未打 token 的文本”的实际字号：实测 VIEWER 只读态会多出 5940 px
+ *    像素差异（ratio 0.02 > 0.015），golden 门禁未过，PO 未批准 → 本次不入。
+ *    证据：docs/qa/artifacts/20261211-c7-fontscale/logs/golden-gate.txt
+ */
+
 @theme {
   --color-studio: var(--bg-studio);
   --color-surface: var(--bg-surface);

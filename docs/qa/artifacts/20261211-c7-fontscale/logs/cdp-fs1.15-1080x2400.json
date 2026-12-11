@@ -1,0 +1,9 @@
+{
+  "id": 2,
+  "result": {
+    "result": {
+      "type": "string",
+      "value": "{\"href\":\"https://localhost/\",\"innerWidth\":412,\"innerHeight\":867,\"dpr\":2.625,\"fsScaleAttr\":\"115\",\"nativeFontScale\":1.149999976158142,\"bridgePresent\":true,\"bodyFontSize\":\"16px\",\"htmlFontSize\":\"16px\",\"appFontSize\":\"16px\",\"textBodyComputed\":{\"fs\":\"16px\",\"lh\":\"22px\",\"text\":\"衣柜 A · 起始收纳抽屉\"},\"textLabelComputed\":null,\"textH2Computed\":{\"fs\":\"18px\",\"lh\":\"24px\",\"text\":\"0\"},\"tokens\":{\"display\":\"25px\",\"h1\":\"23px\",\"h2\":\"18px\",\"body\":\"16px\",\"label\":\"15px\",\"caption\":\"14px\",\"micro\":\"13px\"},\"leafTextSizeHistogram\":{\"14px\":10,\"13px\":10,\"23px\":1,\"18px\":3,\"16px\":1},\"leafTextCount\":25,\"untokenizedLeafTexts\":[],\"untokenizedCount\":0,\"overflowingNonScrollable\":[{\"kind\":\"x-clipped\",\"tag\":\"div\",\"cls\":\"flex items-center gap-2 min-w-0\",\"scrollW\":320,\"clientW\":280,\"text\":\"屋企 3DQA-pkg03的屋企 主理人\",\"key\":\"div|flex items-center gap-2 min-w-0|屋企 3DQA-pkg03的屋企 主理人\"}],\"overlapCount\":0,\"overlapSamples\":[],\"outOfViewport\":[],\"elementCount\":147}"
+    }
+  }
+}

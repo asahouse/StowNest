@@ -61,6 +61,13 @@ jobs:
       - name: text token guard (issue #41 C2/C9)
         run: pnpm guard:text-tokens
 
+      # issue #41 C2/C7（PO 2026-12-12）：模板里任何叶子文本（text / {{ }}）都必须有 token 祖先，
+      # 否则它吃的是浏览器默认 16px，既不在 3 档里、也不跟随系统字号。
+      # 这条替代了「给 body 加 font-size 兜底」的运行时方案（全局副作用换静态漏检，且会经
+      # Tailwind --spacing:.25rem 把整页间距按 root 字号比例缩放）。无白名单，违规即失败。
+      - name: text token ancestor guard (issue #41 C2/C7)
+        run: pnpm guard:text-token-ancestors
+
       - name: Production build & bundle size gate
         run: |
           pnpm build

@@ -1,0 +1,90 @@
+# ============================================================================
+# font-size 兜底 / root 字号 的布局后果实测（行盒 strut + Tailwind --spacing rem）
+# 源码：HEAD=e60209f，apps/mobile 工作区干净（本文件为纯测量，未改产品代码）
+# 方法：Playwright + overlayHarness 起 VIEWER 只读态（390×844 dpr2），页内运行时改字号再量
+#   A) document.body.style.fontSize=14px；#app 同 —— 等价于被放弃的 runtime fallback
+#   B) document.documentElement.style.fontSize=14px —— 等价于「在 root 上写 font-size」
+#   量完立即还原内联样式，不写任何文件、不碰基线。
+# 生成时间：2026-12-11T01:55:19-08:00
+# ============================================================================
+
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts
+Running 1 test using 1 worker
+[A] body/#app=14px: {
+  "htmlFontSize": "16px",
+  "elements": 148,
+  "fontSizeChanged": 90,
+  "geometryChanged": 30,
+  "samples": [
+    {
+      "tag": "div",
+      "cls": "pb-4 border-b border-[#EAE5DC]",
+      "fontSize": "16px → 14px",
+      "height": "139 → 136",
+      "top": "548.8 → 548.8",
+      "sample": "区间大视野主卧空间概览 14.5 m² 2已"
+    },
+    {
+      "tag": "div",
+      "cls": "flex items-center justify-between",
+      "fontSize": "16px → 14px",
+      "height": "52 → 49",
+      "top": "548.8 → 548.8",
+      "sample": "区间大视野主卧空间概览 14.5 m²"
+    },
+    {
+      "tag": "div",
+      "cls": "",
+      "fontSize": "16px → 14px",
+      "height": "52 → 49",
+      "top": "548.8 → 548.8",
+      "sample": "区间大视野主卧空间概览"
+    },
+    {
+      "tag": "span",
+      "cls": "text-caption font-medium text-[#AE4722] tracking-wide",
+      "fontSize": "12px → 12px",
+      "height": "16 → 16",
+      "top": "553.8 → 551.8",
+      "sample": "区间大视野"
+    },
+    {
+      "tag": "h2",
+      "cls": "text-h1 font-semibold text-[#2B2825] mt-0.5",
+      "fontSize": "20px → 20px",
+      "height": "26 → 26",
+      "top": "574.8 → 571.8",
+      "sample": "主卧空间概览"
+    },
+    {
+      "tag": "span",
+      "cls": "px-2.5 py-1 rounded-xl bg-[#F3F1EC] text-caption font-me",
+      "fontSize": "12px → 12px",
+      "height": "24 → 24",
+      "top": "562.8 → 561.3",
+      "sample": "14.5 m²"
+    }
+  ]
+}
+[B] html=14px: {
+  "before": {
+    "html": "16px",
+    "spacingVar": "0.25rem",
+    "probeClass": "flex items-center gap-2 px-3 py-2 min-h-",
+    "paddingTop": "8px",
+    "paddingLeft": "12px",
+    "sheetHeight": 388.2,
+    "tabBarHeight": 59
+  },
+  "after": {
+    "html": "14px",
+    "spacingVar": "0.25rem",
+    "probeClass": "flex items-center gap-2 px-3 py-2 min-h-",
+    "paddingTop": "7px",
+    "paddingLeft": "10.5px",
+    "sheetHeight": 388.2,
+    "tabBarHeight": 56
+  }
+}
+  ok 1 [android-standard] › specs\zz-tmp-strut-evidence.spec.ts:13:3 › TMP strut evidence › A/B measurement (3.0s)
+  1 passed (4.3s)

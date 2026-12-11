@@ -1,0 +1,152 @@
+# 顶栏遮挡专项（C7 端侧 130% 崩版取证）
+#
+# 每格命令（逐格执行，原生重读 Configuration 后才量）：
+#   "$ADB" -s emulator-5554 shell settings put system font_scale <1.0|1.15|1.3|1.5>
+#   "$ADB" -s emulator-5554 shell wm size <360x640|1080x2400>
+#   "$ADB" -s emulator-5554 shell wm density <160|420>
+#   "$ADB" -s emulator-5554 shell am force-stop com.stownest.app
+#   "$ADB" -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+#   "$ADB" -s emulator-5554 shell pidof com.stownest.app            # → pid
+#   "$ADB" -s emulator-5554 forward --remove-all
+#   "$ADB" -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_<pid>
+#   node .qa-tmp/cdp-eval.mjs .qa-tmp/probe-topbar.js 9333          # 原文见 top-bar-<screen>-fs<x>.json
+#
+# probe 内容：getBoundingClientRect 逐个顶层控件 + 两两相交面积 + 角色徽章右缘 10% 处的
+#             document.elementFromPoint（命中谁 = 谁盖在上面）。
+#
+
+=== screen=360x640 font_scale=1.0 ===
+viewport(css)=360  data-fs-scale=100  brand-label display=none
+  [data-testid="top-bar-row"]
+      font-size=16px  x=[12, 348]  w=336  visible=true  text="屋企 3DQA-pkg03的屋企"
+  [data-testid="brand-label"]
+      font-size=12px  x=[0, 0]  w=0  visible=false  text="屋企 3D"
+  [data-testid="household-switcher"]
+      font-size=12px  x=[70, 182]  w=112  visible=true  text="QA-pkg03的屋企 主理人"
+  [data-testid="household-role-badge"]
+      font-size=11px  x=[0, 0]  w=0  visible=false  text="主理人"
+  [data-testid="alert-toggle-btn"]
+      font-size=16px  x=[256, 300]  w=44  visible=true  text=""
+  [data-testid="search-toggle-btn"]
+      font-size=16px  x=[304, 348]  w=44  visible=true  text=""
+  pairwise overlap: [{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-switcher\"]","overlapX":112,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":44,"overlapY":44}]
+  elementFromPoint: {"point":{"x":-2,"y":0},"badgeRect":{"left":0,"right":0},"hitTag":null,"hitTestId":null,"hitIsInsideBadge":null}
+
+=== screen=360x640 font_scale=1.15 ===
+viewport(css)=360  data-fs-scale=115  brand-label display=none
+  [data-testid="top-bar-row"]
+      font-size=16px  x=[12, 348]  w=336  visible=true  text="屋企 3DQA-pkg03的屋企"
+  [data-testid="brand-label"]
+      font-size=14px  x=[0, 0]  w=0  visible=false  text="屋企 3D"
+  [data-testid="household-switcher"]
+      font-size=14px  x=[70, 182]  w=112  visible=true  text="QA-pkg03的屋企 主理人"
+  [data-testid="household-role-badge"]
+      font-size=13px  x=[0, 0]  w=0  visible=false  text="主理人"
+  [data-testid="alert-toggle-btn"]
+      font-size=16px  x=[256, 300]  w=44  visible=true  text=""
+  [data-testid="search-toggle-btn"]
+      font-size=16px  x=[304, 348]  w=44  visible=true  text=""
+  pairwise overlap: [{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-switcher\"]","overlapX":112,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":44,"overlapY":44}]
+  elementFromPoint: {"point":{"x":-2,"y":0},"badgeRect":{"left":0,"right":0},"hitTag":null,"hitTestId":null,"hitIsInsideBadge":null}
+
+=== screen=360x640 font_scale=1.3 ===
+viewport(css)=360  data-fs-scale=130  brand-label display=none
+  [data-testid="top-bar-row"]
+      font-size=16px  x=[12, 348]  w=336  visible=true  text="屋企 3DQA-pkg03的屋企"
+  [data-testid="brand-label"]
+      font-size=16px  x=[0, 0]  w=0  visible=false  text="屋企 3D"
+  [data-testid="household-switcher"]
+      font-size=16px  x=[70, 182]  w=112  visible=true  text="QA-pkg03的屋企 主理人"
+  [data-testid="household-role-badge"]
+      font-size=14px  x=[0, 0]  w=0  visible=false  text="主理人"
+  [data-testid="alert-toggle-btn"]
+      font-size=16px  x=[256, 300]  w=44  visible=true  text=""
+  [data-testid="search-toggle-btn"]
+      font-size=16px  x=[304, 348]  w=44  visible=true  text=""
+  pairwise overlap: [{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-switcher\"]","overlapX":112,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":44,"overlapY":44}]
+  elementFromPoint: {"point":{"x":-2,"y":0},"badgeRect":{"left":0,"right":0},"hitTag":null,"hitTestId":null,"hitIsInsideBadge":null}
+
+=== screen=360x640 font_scale=1.5 ===
+viewport(css)=360  data-fs-scale=130  brand-label display=none
+  [data-testid="top-bar-row"]
+      font-size=16px  x=[12, 348]  w=336  visible=true  text="屋企 3DQA-pkg03的屋企"
+  [data-testid="brand-label"]
+      font-size=16px  x=[0, 0]  w=0  visible=false  text="屋企 3D"
+  [data-testid="household-switcher"]
+      font-size=16px  x=[70, 182]  w=112  visible=true  text="QA-pkg03的屋企 主理人"
+  [data-testid="household-role-badge"]
+      font-size=14px  x=[0, 0]  w=0  visible=false  text="主理人"
+  [data-testid="alert-toggle-btn"]
+      font-size=16px  x=[256, 300]  w=44  visible=true  text=""
+  [data-testid="search-toggle-btn"]
+      font-size=16px  x=[304, 348]  w=44  visible=true  text=""
+  pairwise overlap: [{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-switcher\"]","overlapX":112,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":44,"overlapY":44}]
+  elementFromPoint: {"point":{"x":-2,"y":0},"badgeRect":{"left":0,"right":0},"hitTag":null,"hitTestId":null,"hitIsInsideBadge":null}
+
+=== screen=1080x2400 font_scale=1.0 ===
+viewport(css)=412  data-fs-scale=100  brand-label display=block
+  [data-testid="top-bar-row"]
+      font-size=16px  x=[16, 396]  w=380  visible=true  text="屋企 3DQA-pkg03的屋企"
+  [data-testid="brand-label"]
+      font-size=12px  x=[61, 104]  w=44  visible=true  text="屋企 3D"
+  [data-testid="household-switcher"]
+      font-size=12px  x=[125, 307]  w=182  visible=true  text="QA-pkg03的屋企 主理人"
+  [data-testid="household-role-badge"]
+      font-size=11px  x=[234, 279]  w=45  visible=true  text="主理人"
+  [data-testid="alert-toggle-btn"]
+      font-size=16px  x=[304, 348]  w=44  visible=true  text=""
+  [data-testid="search-toggle-btn"]
+      font-size=16px  x=[352, 396]  w=44  visible=true  text=""
+  pairwise overlap: [{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"brand-label\"]","overlapX":43,"overlapY":16},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-switcher\"]","overlapX":182,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-role-badge\"]","overlapX":45,"overlapY":18},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"household-role-badge\"]","overlapX":45,"overlapY":18},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":3,"overlapY":44}]
+  elementFromPoint: {"point":{"x":274,"y":36},"badgeRect":{"left":234,"right":279},"hitTag":"span","hitTestId":"household-role-badge","hitIsInsideBadge":true}
+
+=== screen=1080x2400 font_scale=1.15 ===
+viewport(css)=412  data-fs-scale=115  brand-label display=block
+  [data-testid="top-bar-row"]
+      font-size=16px  x=[16, 396]  w=380  visible=true  text="屋企 3DQA-pkg03的屋企"
+  [data-testid="brand-label"]
+      font-size=14px  x=[61, 112]  w=51  visible=true  text="屋企 3D"
+  [data-testid="household-switcher"]
+      font-size=14px  x=[132, 336]  w=203  visible=true  text="QA-pkg03的屋企 主理人"
+  [data-testid="household-role-badge"]
+      font-size=13px  x=[256, 307]  w=51  visible=true  text="主理人"
+  [data-testid="alert-toggle-btn"]
+      font-size=16px  x=[304, 348]  w=44  visible=true  text=""
+  [data-testid="search-toggle-btn"]
+      font-size=16px  x=[352, 396]  w=44  visible=true  text=""
+  pairwise overlap: [{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"brand-label\"]","overlapX":51,"overlapY":18},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-switcher\"]","overlapX":204,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-role-badge\"]","overlapX":51,"overlapY":20},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"household-role-badge\"]","overlapX":51,"overlapY":20},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":32,"overlapY":44},{"a":"[data-testid=\"household-role-badge\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":3,"overlapY":20}]
+  elementFromPoint: {"point":{"x":302,"y":38},"badgeRect":{"left":256,"right":307},"hitTag":"span","hitTestId":"household-role-badge","hitIsInsideBadge":true}
+
+=== screen=1080x2400 font_scale=1.3 ===
+viewport(css)=412  data-fs-scale=130  brand-label display=block
+  [data-testid="top-bar-row"]
+      font-size=16px  x=[16, 396]  w=380  visible=true  text="屋企 3DQA-pkg03的屋企"
+  [data-testid="brand-label"]
+      font-size=16px  x=[61, 119]  w=58  visible=true  text="屋企 3D"
+  [data-testid="household-switcher"]
+      font-size=16px  x=[140, 359]  w=220  visible=true  text="QA-pkg03的屋企 主理人"
+  [data-testid="household-role-badge"]
+      font-size=14px  x=[276, 331]  w=54  visible=true  text="主理人"
+  [data-testid="alert-toggle-btn"]
+      font-size=16px  x=[304, 348]  w=44  visible=true  text=""
+  [data-testid="search-toggle-btn"]
+      font-size=16px  x=[352, 396]  w=44  visible=true  text=""
+  pairwise overlap: [{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"brand-label\"]","overlapX":58,"overlapY":20},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-switcher\"]","overlapX":219,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-role-badge\"]","overlapX":55,"overlapY":22},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"household-role-badge\"]","overlapX":55,"overlapY":22},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":7,"overlapY":44},{"a":"[data-testid=\"household-role-badge\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":27,"overlapY":22}]
+  elementFromPoint: {"point":{"x":325,"y":40},"badgeRect":{"left":276,"right":331},"hitTag":"svg","hitTestId":"alert-toggle-btn","hitIsInsideBadge":false}
+
+=== screen=1080x2400 font_scale=1.5 ===
+viewport(css)=412  data-fs-scale=130  brand-label display=block
+  [data-testid="top-bar-row"]
+      font-size=16px  x=[16, 396]  w=380  visible=true  text="屋企 3DQA-pkg03的屋企"
+  [data-testid="brand-label"]
+      font-size=16px  x=[61, 119]  w=58  visible=true  text="屋企 3D"
+  [data-testid="household-switcher"]
+      font-size=16px  x=[140, 359]  w=220  visible=true  text="QA-pkg03的屋企 主理人"
+  [data-testid="household-role-badge"]
+      font-size=14px  x=[276, 331]  w=54  visible=true  text="主理人"
+  [data-testid="alert-toggle-btn"]
+      font-size=16px  x=[304, 348]  w=44  visible=true  text=""
+  [data-testid="search-toggle-btn"]
+      font-size=16px  x=[352, 396]  w=44  visible=true  text=""
+  pairwise overlap: [{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"brand-label\"]","overlapX":58,"overlapY":20},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-switcher\"]","overlapX":219,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"household-role-badge\"]","overlapX":55,"overlapY":22},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"top-bar-row\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"household-role-badge\"]","overlapX":55,"overlapY":22},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":44,"overlapY":44},{"a":"[data-testid=\"household-switcher\"]","b":"[data-testid=\"search-toggle-btn\"]","overlapX":7,"overlapY":44},{"a":"[data-testid=\"household-role-badge\"]","b":"[data-testid=\"alert-toggle-btn\"]","overlapX":27,"overlapY":22}]
+  elementFromPoint: {"point":{"x":325,"y":40},"badgeRect":{"left":276,"right":331},"hitTag":"svg","hitTestId":"alert-toggle-btn","hitIsInsideBadge":false}

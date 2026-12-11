@@ -1,0 +1,909 @@
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts
+
+Running 900 tests using 1 worker
+
+  ok   1 [android-compact] › specs\01-splash-and-baselines.spec.ts:6:3 › StowNest 4 Core UX Baselines › Baseline 1: Splash screen auto-dismiss, early enter, and brand replay (11.7s)
+  ok   2 [android-compact] › specs\01-splash-and-baselines.spec.ts:46:3 › StowNest 4 Core UX Baselines › Baseline 2: Arrowless vertical RoomScrubber switch and inverted return button (16.3s)
+  ok   3 [android-compact] › specs\01-splash-and-baselines.spec.ts:71:3 › StowNest 4 Core UX Baselines › Baseline 3: Top search bar defaults collapsed, focuses on open, locates item, and closes on ESC (15.7s)
+  ok   4 [android-compact] › specs\01-splash-and-baselines.spec.ts:92:3 › StowNest 4 Core UX Baselines › Baseline 4: Top-right alert popover and 3-lens switching (normal / expiry / seasonal) (15.8s)
+  -    5 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → itemEdit：旧层同帧消失，新层唯一
+  -    6 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → bulkImport：旧层同帧消失，新层唯一
+  -    7 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → household：旧层同帧消失，新层唯一
+  -    8 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → scan：旧层同帧消失，新层唯一
+  -    9 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → spaceEdit：旧层同帧消失，新层唯一
+  -   10 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → search：旧层同帧消失，新层唯一
+  -   11 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → bulkImport：旧层同帧消失，新层唯一
+  -   12 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → household：旧层同帧消失，新层唯一
+  -   13 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → scan：旧层同帧消失，新层唯一
+  -   14 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → spaceEdit：旧层同帧消失，新层唯一
+  -   15 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → search：旧层同帧消失，新层唯一
+  -   16 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → itemEdit：旧层同帧消失，新层唯一
+  -   17 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → household：旧层同帧消失，新层唯一
+  -   18 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → scan：旧层同帧消失，新层唯一
+  -   19 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → spaceEdit：旧层同帧消失，新层唯一
+  -   20 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → search：旧层同帧消失，新层唯一
+  -   21 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → itemEdit：旧层同帧消失，新层唯一
+  -   22 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → bulkImport：旧层同帧消失，新层唯一
+  -   23 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → scan：旧层同帧消失，新层唯一
+  -   24 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → spaceEdit：旧层同帧消失，新层唯一
+  -   25 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → search：旧层同帧消失，新层唯一
+  -   26 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → itemEdit：旧层同帧消失，新层唯一
+  -   27 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → bulkImport：旧层同帧消失，新层唯一
+  -   28 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → household：旧层同帧消失，新层唯一
+  -   29 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → spaceEdit：旧层同帧消失，新层唯一
+  -   30 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → search：旧层同帧消失，新层唯一
+  -   31 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → itemEdit：旧层同帧消失，新层唯一
+  -   32 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → bulkImport：旧层同帧消失，新层唯一
+  -   33 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → household：旧层同帧消失，新层唯一
+  -   34 [android-compact] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → scan：旧层同帧消失，新层唯一
+  -   35 [android-compact] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 search 不叠两层
+  -   36 [android-compact] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 itemEdit 不叠两层
+  -   37 [android-compact] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 bulkImport 不叠两层
+  -   38 [android-compact] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 household 不叠两层
+  -   39 [android-compact] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 scan 不叠两层
+  -   40 [android-compact] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 spaceEdit 不叠两层
+  -   41 [android-compact] › specs\09-overlay-exclusivity.spec.ts:106:3 › A2/A3 顶栏与楼层导航的降级/恢复 › 打开物品编辑：顶栏 opacity ≤ .45 + pointer-events:none，导航不可见；关闭后全部恢复
+  -   42 [android-compact] › specs\09-overlay-exclusivity.spec.ts:135:3 › A2/A3 顶栏与楼层导航的降级/恢复 › Escape 也能退出任务层（[data-close-task] 之外的第二条路径）
+  -   43 [android-compact] › specs\09-overlay-exclusivity.spec.ts:149:3 › A4 锚定气泡与任务层互斥 › 气泡先开 → 开 task 必须关气泡；task 打开期间点气泡入口不弹
+  -   44 [android-compact] › specs\09-overlay-exclusivity.spec.ts:171:3 › A5 状态条（StatusStrip）在文档流 › ?state=offline 注入生效：状态条与 canvas、储物面板矩形零相交
+  -   45 [android-compact] › specs\09-overlay-exclusivity.spec.ts:202:3 › A6 面板内二级页（push）不新增浮层 › 家庭管理 → 邀请码管理：全程只有 1 个 [data-overlay-task]，返回箭头可逐层退回
+  -   46 [android-compact] › specs\09-overlay-exclusivity.spec.ts:226:3 › A8 物品编辑时只保留被编辑那一件 Pin › 编辑卡片打开：editing Pin 恰 1 个、outline ≥ 2px，其余 Pin 不可见
+  -   47 [android-compact] › specs\09-overlay-exclusivity.spec.ts:254:3 › A9 空间编辑的 Pin 例外层 › 空间编辑打开：Pin 保留但 opacity ≤ .3、pointer-events:none；退出恢复
+  -   48 [android-compact] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="search"] 能打开 [data-overlay-task="search"]
+  -   49 [android-compact] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="scan"] 能打开 [data-overlay-task="scan"]
+  -   50 [android-compact] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="household"] 能打开 [data-overlay-task="household"]
+  -   51 [android-compact] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="bulkImport"] 能打开 [data-overlay-task="bulkImport"]
+  -   52 [android-compact] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="itemEdit"] 能打开 [data-overlay-task="itemEdit"]
+  -   53 [android-compact] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="spaceEdit"] 能打开 [data-overlay-task="spaceEdit"]
+  -   54 [android-compact] › specs\09-overlay-exclusivity.spec.ts:334:3 › 截图证据（411×914 @130%） › 六个任务层各 1 张 + 组合 2 张
+  -   55 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -   56 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -   57 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -   58 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -   59 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -   60 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -   61 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -   62 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -   63 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -   64 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -   65 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -   66 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -   67 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -   68 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -   69 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -   70 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层
+  -   71 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层
+  -   72 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -   73 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -   74 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -   75 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -   76 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -   77 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -   78 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -   79 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -   80 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -   81 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -   82 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -   83 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -   84 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -   85 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -   86 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -   87 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -   88 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层
+  -   89 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -   90 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -   91 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -   92 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -   93 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -   94 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -   95 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -   96 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -   97 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -   98 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -   99 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  100 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  101 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  102 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  103 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  104 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  105 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  106 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  107 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  108 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  109 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  110 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  111 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  112 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  113 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  114 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  115 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  116 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  117 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  118 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  119 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  120 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  121 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  122 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  123 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  124 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  125 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  126 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层
+  -  127 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  128 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  129 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  130 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  131 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  132 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  133 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  134 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  135 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  136 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  137 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  138 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  139 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  140 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  141 [android-compact] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  142 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  143 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层
+  -  144 [android-compact] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层
+  -  145 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  146 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  147 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  148 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  149 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  150 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  151 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  152 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  153 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  154 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  155 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  156 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  157 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  158 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  159 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  160 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  161 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  162 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  163 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  164 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  165 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  166 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  167 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  168 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  169 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  170 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  171 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  172 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  173 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  174 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  175 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  176 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  177 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  178 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  179 [android-compact] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  180 [android-compact] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  ok 181 [android-golden] › specs\01-splash-and-baselines.spec.ts:6:3 › StowNest 4 Core UX Baselines › Baseline 1: Splash screen auto-dismiss, early enter, and brand replay (11.7s)
+  ok 182 [android-golden] › specs\01-splash-and-baselines.spec.ts:46:3 › StowNest 4 Core UX Baselines › Baseline 2: Arrowless vertical RoomScrubber switch and inverted return button (13.9s)
+  ok 183 [android-golden] › specs\01-splash-and-baselines.spec.ts:71:3 › StowNest 4 Core UX Baselines › Baseline 3: Top search bar defaults collapsed, focuses on open, locates item, and closes on ESC (15.1s)
+  ok 184 [android-golden] › specs\01-splash-and-baselines.spec.ts:92:3 › StowNest 4 Core UX Baselines › Baseline 4: Top-right alert popover and 3-lens switching (normal / expiry / seasonal) (16.2s)
+  -  185 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → itemEdit：旧层同帧消失，新层唯一
+  -  186 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → bulkImport：旧层同帧消失，新层唯一
+  -  187 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → household：旧层同帧消失，新层唯一
+  -  188 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → scan：旧层同帧消失，新层唯一
+  -  189 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → spaceEdit：旧层同帧消失，新层唯一
+  -  190 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → search：旧层同帧消失，新层唯一
+  -  191 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → bulkImport：旧层同帧消失，新层唯一
+  -  192 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → household：旧层同帧消失，新层唯一
+  -  193 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → scan：旧层同帧消失，新层唯一
+  -  194 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → spaceEdit：旧层同帧消失，新层唯一
+  -  195 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → search：旧层同帧消失，新层唯一
+  -  196 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → itemEdit：旧层同帧消失，新层唯一
+  -  197 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → household：旧层同帧消失，新层唯一
+  -  198 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → scan：旧层同帧消失，新层唯一
+  -  199 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → spaceEdit：旧层同帧消失，新层唯一
+  -  200 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → search：旧层同帧消失，新层唯一
+  -  201 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → itemEdit：旧层同帧消失，新层唯一
+  -  202 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → bulkImport：旧层同帧消失，新层唯一
+  -  203 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → scan：旧层同帧消失，新层唯一
+  -  204 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → spaceEdit：旧层同帧消失，新层唯一
+  -  205 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → search：旧层同帧消失，新层唯一
+  -  206 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → itemEdit：旧层同帧消失，新层唯一
+  -  207 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → bulkImport：旧层同帧消失，新层唯一
+  -  208 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → household：旧层同帧消失，新层唯一
+  -  209 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → spaceEdit：旧层同帧消失，新层唯一
+  -  210 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → search：旧层同帧消失，新层唯一
+  -  211 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → itemEdit：旧层同帧消失，新层唯一
+  -  212 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → bulkImport：旧层同帧消失，新层唯一
+  -  213 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → household：旧层同帧消失，新层唯一
+  -  214 [android-golden] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → scan：旧层同帧消失，新层唯一
+  -  215 [android-golden] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 search 不叠两层
+  -  216 [android-golden] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 itemEdit 不叠两层
+  -  217 [android-golden] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 bulkImport 不叠两层
+  -  218 [android-golden] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 household 不叠两层
+  -  219 [android-golden] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 scan 不叠两层
+  -  220 [android-golden] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 spaceEdit 不叠两层
+  -  221 [android-golden] › specs\09-overlay-exclusivity.spec.ts:106:3 › A2/A3 顶栏与楼层导航的降级/恢复 › 打开物品编辑：顶栏 opacity ≤ .45 + pointer-events:none，导航不可见；关闭后全部恢复
+  -  222 [android-golden] › specs\09-overlay-exclusivity.spec.ts:135:3 › A2/A3 顶栏与楼层导航的降级/恢复 › Escape 也能退出任务层（[data-close-task] 之外的第二条路径）
+  -  223 [android-golden] › specs\09-overlay-exclusivity.spec.ts:149:3 › A4 锚定气泡与任务层互斥 › 气泡先开 → 开 task 必须关气泡；task 打开期间点气泡入口不弹
+  -  224 [android-golden] › specs\09-overlay-exclusivity.spec.ts:171:3 › A5 状态条（StatusStrip）在文档流 › ?state=offline 注入生效：状态条与 canvas、储物面板矩形零相交
+  -  225 [android-golden] › specs\09-overlay-exclusivity.spec.ts:202:3 › A6 面板内二级页（push）不新增浮层 › 家庭管理 → 邀请码管理：全程只有 1 个 [data-overlay-task]，返回箭头可逐层退回
+  -  226 [android-golden] › specs\09-overlay-exclusivity.spec.ts:226:3 › A8 物品编辑时只保留被编辑那一件 Pin › 编辑卡片打开：editing Pin 恰 1 个、outline ≥ 2px，其余 Pin 不可见
+  -  227 [android-golden] › specs\09-overlay-exclusivity.spec.ts:254:3 › A9 空间编辑的 Pin 例外层 › 空间编辑打开：Pin 保留但 opacity ≤ .3、pointer-events:none；退出恢复
+  -  228 [android-golden] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="search"] 能打开 [data-overlay-task="search"]
+  -  229 [android-golden] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="scan"] 能打开 [data-overlay-task="scan"]
+  -  230 [android-golden] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="household"] 能打开 [data-overlay-task="household"]
+  -  231 [android-golden] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="bulkImport"] 能打开 [data-overlay-task="bulkImport"]
+  -  232 [android-golden] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="itemEdit"] 能打开 [data-overlay-task="itemEdit"]
+  -  233 [android-golden] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="spaceEdit"] 能打开 [data-overlay-task="spaceEdit"]
+  -  234 [android-golden] › specs\09-overlay-exclusivity.spec.ts:334:3 › 截图证据（411×914 @130%） › 六个任务层各 1 张 + 组合 2 张
+  -  235 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  236 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  237 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  238 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  239 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  240 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  241 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  242 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  243 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  244 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  245 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  246 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  247 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  248 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  249 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  250 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层
+  -  251 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层
+  -  252 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  253 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  254 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  255 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  256 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  257 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  258 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  259 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  260 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  261 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  262 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  263 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  264 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  265 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  266 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  267 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  268 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层
+  -  269 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  270 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  271 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  272 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  273 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  274 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  275 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  276 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  277 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  278 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  279 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  280 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  281 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  282 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  283 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  284 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  285 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  286 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  287 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  288 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  289 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  290 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  291 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  292 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  293 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  294 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  295 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  296 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  297 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  298 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  299 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  300 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  301 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  302 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  303 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  304 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  305 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  306 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层
+  -  307 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  308 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  309 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  310 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  311 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  312 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  313 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  314 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  315 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  316 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  317 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  318 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  319 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  320 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  321 [android-golden] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  322 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  323 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层
+  -  324 [android-golden] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层
+  -  325 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  326 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  327 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  328 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  329 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  330 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  331 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  332 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  333 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  334 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  335 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  336 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  337 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  338 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  339 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  340 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  341 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  342 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  343 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  344 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  345 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  346 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  347 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  348 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  349 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  350 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  351 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  352 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  353 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  354 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  355 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  356 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  357 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  358 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  359 [android-golden] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  360 [android-golden] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  ok 361 [android-standard] › specs\01-splash-and-baselines.spec.ts:6:3 › StowNest 4 Core UX Baselines › Baseline 1: Splash screen auto-dismiss, early enter, and brand replay (12.3s)
+  ok 362 [android-standard] › specs\01-splash-and-baselines.spec.ts:46:3 › StowNest 4 Core UX Baselines › Baseline 2: Arrowless vertical RoomScrubber switch and inverted return button (15.9s)
+  ok 363 [android-standard] › specs\01-splash-and-baselines.spec.ts:71:3 › StowNest 4 Core UX Baselines › Baseline 3: Top search bar defaults collapsed, focuses on open, locates item, and closes on ESC (13.5s)
+  ok 364 [android-standard] › specs\01-splash-and-baselines.spec.ts:92:3 › StowNest 4 Core UX Baselines › Baseline 4: Top-right alert popover and 3-lens switching (normal / expiry / seasonal) (13.5s)
+  ok 365 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → itemEdit：旧层同帧消失，新层唯一 (4.0s)
+  ok 366 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → bulkImport：旧层同帧消失，新层唯一 (4.4s)
+  ok 367 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → household：旧层同帧消失，新层唯一 (4.2s)
+  ok 368 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → scan：旧层同帧消失，新层唯一 (11.9s)
+  ok 369 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → spaceEdit：旧层同帧消失，新层唯一 (4.3s)
+  ok 370 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → search：旧层同帧消失，新层唯一 (2.8s)
+  ok 371 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → bulkImport：旧层同帧消失，新层唯一 (9.3s)
+  ok 372 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → household：旧层同帧消失，新层唯一 (4.3s)
+  ok 373 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → scan：旧层同帧消失，新层唯一 (6.0s)
+  ok 374 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → spaceEdit：旧层同帧消失，新层唯一 (7.7s)
+  ok 375 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → search：旧层同帧消失，新层唯一 (5.4s)
+  ok 376 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → itemEdit：旧层同帧消失，新层唯一 (3.6s)
+  ok 377 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → household：旧层同帧消失，新层唯一 (3.6s)
+  ok 378 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → scan：旧层同帧消失，新层唯一 (4.8s)
+  ok 379 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → spaceEdit：旧层同帧消失，新层唯一 (4.5s)
+  ok 380 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → search：旧层同帧消失，新层唯一 (3.2s)
+  ok 381 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → itemEdit：旧层同帧消失，新层唯一 (3.6s)
+  ok 382 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → bulkImport：旧层同帧消失，新层唯一 (3.3s)
+  ok 383 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → scan：旧层同帧消失，新层唯一 (4.5s)
+  ok 384 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → spaceEdit：旧层同帧消失，新层唯一 (4.1s)
+  ok 385 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → search：旧层同帧消失，新层唯一 (3.4s)
+  ok 386 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → itemEdit：旧层同帧消失，新层唯一 (2.3s)
+  ok 387 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → bulkImport：旧层同帧消失，新层唯一 (3.3s)
+  ok 388 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → household：旧层同帧消失，新层唯一 (3.1s)
+  ok 389 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → spaceEdit：旧层同帧消失，新层唯一 (4.6s)
+  ok 390 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → search：旧层同帧消失，新层唯一 (4.3s)
+  ok 391 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → itemEdit：旧层同帧消失，新层唯一 (4.6s)
+  ok 392 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → bulkImport：旧层同帧消失，新层唯一 (3.6s)
+  ok 393 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → household：旧层同帧消失，新层唯一 (5.1s)
+  ok 394 [android-standard] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → scan：旧层同帧消失，新层唯一 (11.1s)
+  ok 395 [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 search 不叠两层 (4.0s)
+  ok 396 [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 itemEdit 不叠两层 (3.5s)
+  ok 397 [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 bulkImport 不叠两层 (6.9s)
+  ok 398 [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 household 不叠两层 (4.1s)
+  ok 399 [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 scan 不叠两层 (4.6s)
+  ok 400 [android-standard] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 spaceEdit 不叠两层 (8.1s)
+  ok 401 [android-standard] › specs\09-overlay-exclusivity.spec.ts:106:3 › A2/A3 顶栏与楼层导航的降级/恢复 › 打开物品编辑：顶栏 opacity ≤ .45 + pointer-events:none，导航不可见；关闭后全部恢复 (4.9s)
+  ok 402 [android-standard] › specs\09-overlay-exclusivity.spec.ts:135:3 › A2/A3 顶栏与楼层导航的降级/恢复 › Escape 也能退出任务层（[data-close-task] 之外的第二条路径） (3.0s)
+  ok 403 [android-standard] › specs\09-overlay-exclusivity.spec.ts:149:3 › A4 锚定气泡与任务层互斥 › 气泡先开 → 开 task 必须关气泡；task 打开期间点气泡入口不弹 (3.2s)
+  ok 404 [android-standard] › specs\09-overlay-exclusivity.spec.ts:171:3 › A5 状态条（StatusStrip）在文档流 › ?state=offline 注入生效：状态条与 canvas、储物面板矩形零相交 (3.8s)
+  ok 405 [android-standard] › specs\09-overlay-exclusivity.spec.ts:202:3 › A6 面板内二级页（push）不新增浮层 › 家庭管理 → 邀请码管理：全程只有 1 个 [data-overlay-task]，返回箭头可逐层退回 (4.5s)
+  ok 406 [android-standard] › specs\09-overlay-exclusivity.spec.ts:226:3 › A8 物品编辑时只保留被编辑那一件 Pin › 编辑卡片打开：editing Pin 恰 1 个、outline ≥ 2px，其余 Pin 不可见 (3.6s)
+  ok 407 [android-standard] › specs\09-overlay-exclusivity.spec.ts:254:3 › A9 空间编辑的 Pin 例外层 › 空间编辑打开：Pin 保留但 opacity ≤ .3、pointer-events:none；退出恢复 (3.7s)
+  ok 408 [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="search"] 能打开 [data-overlay-task="search"] (2.5s)
+  ok 409 [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="scan"] 能打开 [data-overlay-task="scan"] (3.2s)
+  ok 410 [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="household"] 能打开 [data-overlay-task="household"] (3.0s)
+  ok 411 [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="bulkImport"] 能打开 [data-overlay-task="bulkImport"] (2.6s)
+  ok 412 [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="itemEdit"] 能打开 [data-overlay-task="itemEdit"] (2.5s)
+  ok 413 [android-standard] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="spaceEdit"] 能打开 [data-overlay-task="spaceEdit"] (3.0s)
+  ok 414 [android-standard] › specs\09-overlay-exclusivity.spec.ts:334:3 › 截图证据（411×914 @130%） › 六个任务层各 1 张 + 组合 2 张 (19.6s)
+  ok 415 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit (3.3s)
+  ok 416 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan (3.8s)
+  ok 417 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport (3.4s)
+  ok 418 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit (3.9s)
+  ok 419 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household (3.4s)
+  ok 420 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search (3.0s)
+  ok 421 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan (4.4s)
+  ok 422 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit (3.5s)
+  ok 423 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit (4.5s)
+  ok 424 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport (3.2s)
+  ok 425 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan (4.1s)
+  ok 426 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household (2.9s)
+  ok 427 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport (3.2s)
+  ok 428 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search (2.9s)
+  ok 429 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit (2.8s)
+  ok 430 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层 (2.9s)
+  ok 431 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层 (2.8s)
+  ok 432 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层 (3.3s)
+  ok 433 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit (2.8s)
+  ok 434 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan (3.8s)
+  ok 435 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport (2.9s)
+  ok 436 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit (3.7s)
+  ok 437 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household (3.2s)
+  ok 438 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search (2.9s)
+  ok 439 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan (3.3s)
+  ok 440 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit (3.1s)
+  ok 441 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit (4.3s)
+  ok 442 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport (2.9s)
+  ok 443 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan (4.1s)
+  ok 444 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household (4.0s)
+  ok 445 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport (3.7s)
+  ok 446 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search (3.5s)
+  ok 447 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit (4.5s)
+  ok 448 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层 (4.1s)
+  ok 449 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层 (4.8s)
+  ok 450 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层 (3.8s)
+  ok 451 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit (4.0s)
+  ok 452 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan (3.6s)
+  ok 453 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport (3.7s)
+  ok 454 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit (3.4s)
+  ok 455 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household (4.3s)
+  ok 456 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search (3.4s)
+  ok 457 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan (3.9s)
+  ok 458 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit (3.5s)
+  ok 459 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit (3.4s)
+  ok 460 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport (3.5s)
+  ok 461 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan (2.9s)
+  ok 462 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household (2.3s)
+  ok 463 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport (3.9s)
+  ok 464 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search (3.3s)
+  ok 465 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit (4.1s)
+  ok 466 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层 (3.7s)
+  ok 467 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层 (2.9s)
+  ok 468 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层 (4.1s)
+  ok 469 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit (2.8s)
+  ok 470 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan (4.4s)
+  ok 471 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport (2.3s)
+  ok 472 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit (2.8s)
+  ok 473 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household (2.3s)
+  ok 474 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search (2.5s)
+  ok 475 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan (2.8s)
+  ok 476 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit (2.4s)
+  ok 477 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit (4.0s)
+  ok 478 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport (3.4s)
+  ok 479 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan (4.5s)
+  ok 480 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household (2.7s)
+  ok 481 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport (2.5s)
+  ok 482 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search (3.8s)
+  ok 483 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit (3.8s)
+  ok 484 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层 (3.3s)
+  ok 485 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层 (4.3s)
+  ok 486 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层 (4.0s)
+  ok 487 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit (3.4s)
+  ok 488 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan (4.4s)
+  ok 489 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport (3.5s)
+  ok 490 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit (4.9s)
+  ok 491 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household (4.3s)
+  ok 492 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search (3.6s)
+  ok 493 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan (4.1s)
+  ok 494 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit (3.8s)
+  ok 495 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit (5.3s)
+  ok 496 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport (3.6s)
+  ok 497 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan (2.7s)
+  ok 498 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household (2.5s)
+  ok 499 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport (2.3s)
+  ok 500 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search (4.6s)
+  ok 501 [android-standard] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit (3.9s)
+  ok 502 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层 (5.4s)
+  ok 503 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层 (3.8s)
+  ok 504 [android-standard] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层 (5.3s)
+  ok 505 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.4s)
+  ok 506 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (2.8s)
+  ok 507 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.3s)
+  ok 508 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.3s)
+  ok 509 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (2.0s)
+  ok 510 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.4s)
+  ok 511 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (2.3s)
+  ok 512 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (7.7s)
+  ok 513 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (2.7s)
+  ok 514 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (7.2s)
+  ok 515 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (2.6s)
+  ok 516 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (9.3s)
+  ok 517 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.3s)
+  ok 518 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (2.7s)
+  ok 519 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.3s)
+  ok 520 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.4s)
+  ok 521 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.7s)
+  ok 522 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.4s)
+  ok 523 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.5s)
+  ok 524 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (2.9s)
+  ok 525 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.3s)
+  ok 526 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (2.9s)
+  ok 527 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.3s)
+  ok 528 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.0s)
+  ok 529 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.9s)
+  ok 530 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (4.1s)
+  ok 531 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.9s)
+  ok 532 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.9s)
+  ok 533 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (2.0s)
+  ok 534 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.6s)
+  ok 535 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.8s)
+  ok 536 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.2s)
+  ok 537 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.3s)
+  ok 538 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.1s)
+  ok 539 [android-standard] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.6s)
+  ok 540 [android-standard] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (3.8s)
+  ok 541 [tablet-portrait] › specs\01-splash-and-baselines.spec.ts:6:3 › StowNest 4 Core UX Baselines › Baseline 1: Splash screen auto-dismiss, early enter, and brand replay (8.7s)
+  ok 542 [tablet-portrait] › specs\01-splash-and-baselines.spec.ts:46:3 › StowNest 4 Core UX Baselines › Baseline 2: Arrowless vertical RoomScrubber switch and inverted return button (17.9s)
+  ok 543 [tablet-portrait] › specs\01-splash-and-baselines.spec.ts:71:3 › StowNest 4 Core UX Baselines › Baseline 3: Top search bar defaults collapsed, focuses on open, locates item, and closes on ESC (11.4s)
+  ok 544 [tablet-portrait] › specs\01-splash-and-baselines.spec.ts:92:3 › StowNest 4 Core UX Baselines › Baseline 4: Top-right alert popover and 3-lens switching (normal / expiry / seasonal) (17.0s)
+  -  545 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → itemEdit：旧层同帧消失，新层唯一
+  -  546 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → bulkImport：旧层同帧消失，新层唯一
+  -  547 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → household：旧层同帧消失，新层唯一
+  -  548 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → scan：旧层同帧消失，新层唯一
+  -  549 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → spaceEdit：旧层同帧消失，新层唯一
+  -  550 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → search：旧层同帧消失，新层唯一
+  -  551 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → bulkImport：旧层同帧消失，新层唯一
+  -  552 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → household：旧层同帧消失，新层唯一
+  -  553 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → scan：旧层同帧消失，新层唯一
+  -  554 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → spaceEdit：旧层同帧消失，新层唯一
+  -  555 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → search：旧层同帧消失，新层唯一
+  -  556 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → itemEdit：旧层同帧消失，新层唯一
+  -  557 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → household：旧层同帧消失，新层唯一
+  -  558 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → scan：旧层同帧消失，新层唯一
+  -  559 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → spaceEdit：旧层同帧消失，新层唯一
+  -  560 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → search：旧层同帧消失，新层唯一
+  -  561 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → itemEdit：旧层同帧消失，新层唯一
+  -  562 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → bulkImport：旧层同帧消失，新层唯一
+  -  563 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → scan：旧层同帧消失，新层唯一
+  -  564 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → spaceEdit：旧层同帧消失，新层唯一
+  -  565 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → search：旧层同帧消失，新层唯一
+  -  566 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → itemEdit：旧层同帧消失，新层唯一
+  -  567 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → bulkImport：旧层同帧消失，新层唯一
+  -  568 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → household：旧层同帧消失，新层唯一
+  -  569 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → spaceEdit：旧层同帧消失，新层唯一
+  -  570 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → search：旧层同帧消失，新层唯一
+  -  571 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → itemEdit：旧层同帧消失，新层唯一
+  -  572 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → bulkImport：旧层同帧消失，新层唯一
+  -  573 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → household：旧层同帧消失，新层唯一
+  -  574 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → scan：旧层同帧消失，新层唯一
+  -  575 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 search 不叠两层
+  -  576 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 itemEdit 不叠两层
+  -  577 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 bulkImport 不叠两层
+  -  578 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 household 不叠两层
+  -  579 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 scan 不叠两层
+  -  580 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 spaceEdit 不叠两层
+  -  581 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:106:3 › A2/A3 顶栏与楼层导航的降级/恢复 › 打开物品编辑：顶栏 opacity ≤ .45 + pointer-events:none，导航不可见；关闭后全部恢复
+  -  582 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:135:3 › A2/A3 顶栏与楼层导航的降级/恢复 › Escape 也能退出任务层（[data-close-task] 之外的第二条路径）
+  -  583 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:149:3 › A4 锚定气泡与任务层互斥 › 气泡先开 → 开 task 必须关气泡；task 打开期间点气泡入口不弹
+  -  584 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:171:3 › A5 状态条（StatusStrip）在文档流 › ?state=offline 注入生效：状态条与 canvas、储物面板矩形零相交
+  -  585 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:202:3 › A6 面板内二级页（push）不新增浮层 › 家庭管理 → 邀请码管理：全程只有 1 个 [data-overlay-task]，返回箭头可逐层退回
+  -  586 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:226:3 › A8 物品编辑时只保留被编辑那一件 Pin › 编辑卡片打开：editing Pin 恰 1 个、outline ≥ 2px，其余 Pin 不可见
+  -  587 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:254:3 › A9 空间编辑的 Pin 例外层 › 空间编辑打开：Pin 保留但 opacity ≤ .3、pointer-events:none；退出恢复
+  -  588 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="search"] 能打开 [data-overlay-task="search"]
+  -  589 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="scan"] 能打开 [data-overlay-task="scan"]
+  -  590 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="household"] 能打开 [data-overlay-task="household"]
+  -  591 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="bulkImport"] 能打开 [data-overlay-task="bulkImport"]
+  -  592 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="itemEdit"] 能打开 [data-overlay-task="itemEdit"]
+  -  593 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="spaceEdit"] 能打开 [data-overlay-task="spaceEdit"]
+  -  594 [tablet-portrait] › specs\09-overlay-exclusivity.spec.ts:334:3 › 截图证据（411×914 @130%） › 六个任务层各 1 张 + 组合 2 张
+  -  595 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  596 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  597 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  598 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  599 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  600 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  601 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  602 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  603 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  604 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  605 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  606 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  607 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  608 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  609 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  610 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层
+  -  611 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层
+  -  612 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  613 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  614 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  615 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  616 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  617 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  618 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  619 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  620 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  621 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  622 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  623 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  624 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  625 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  626 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  627 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  628 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层
+  -  629 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  630 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  631 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  632 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  633 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  634 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  635 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  636 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  637 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  638 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  639 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  640 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  641 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  642 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  643 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  644 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  645 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  646 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  647 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  648 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  649 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  650 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  651 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  652 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  653 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  654 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  655 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  656 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  657 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  658 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  659 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  660 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  661 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  662 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  663 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  664 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  665 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  666 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层
+  -  667 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  668 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  669 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  670 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  671 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  672 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  673 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  674 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  675 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  676 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  677 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  678 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  679 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  680 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  681 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  682 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  683 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层
+  -  684 [tablet-portrait] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层
+  -  685 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  686 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  687 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  688 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  689 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  690 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  691 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  692 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  693 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  694 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  695 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  696 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  697 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  698 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  699 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  700 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  701 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  702 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  703 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  704 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  705 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  706 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  707 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  708 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  709 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  710 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  711 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  712 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  713 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  714 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  715 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  716 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  717 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  718 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  719 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  720 [tablet-portrait] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  ok 721 [desktop-preview] › specs\01-splash-and-baselines.spec.ts:6:3 › StowNest 4 Core UX Baselines › Baseline 1: Splash screen auto-dismiss, early enter, and brand replay (6.5s)
+  ok 722 [desktop-preview] › specs\01-splash-and-baselines.spec.ts:46:3 › StowNest 4 Core UX Baselines › Baseline 2: Arrowless vertical RoomScrubber switch and inverted return button (13.1s)
+  ok 723 [desktop-preview] › specs\01-splash-and-baselines.spec.ts:71:3 › StowNest 4 Core UX Baselines › Baseline 3: Top search bar defaults collapsed, focuses on open, locates item, and closes on ESC (13.6s)
+  ok 724 [desktop-preview] › specs\01-splash-and-baselines.spec.ts:92:3 › StowNest 4 Core UX Baselines › Baseline 4: Top-right alert popover and 3-lens switching (normal / expiry / seasonal) (14.2s)
+  -  725 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → itemEdit：旧层同帧消失，新层唯一
+  -  726 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → bulkImport：旧层同帧消失，新层唯一
+  -  727 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → household：旧层同帧消失，新层唯一
+  -  728 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → scan：旧层同帧消失，新层唯一
+  -  729 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › search → spaceEdit：旧层同帧消失，新层唯一
+  -  730 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → search：旧层同帧消失，新层唯一
+  -  731 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → bulkImport：旧层同帧消失，新层唯一
+  -  732 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → household：旧层同帧消失，新层唯一
+  -  733 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → scan：旧层同帧消失，新层唯一
+  -  734 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › itemEdit → spaceEdit：旧层同帧消失，新层唯一
+  -  735 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → search：旧层同帧消失，新层唯一
+  -  736 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → itemEdit：旧层同帧消失，新层唯一
+  -  737 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → household：旧层同帧消失，新层唯一
+  -  738 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → scan：旧层同帧消失，新层唯一
+  -  739 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › bulkImport → spaceEdit：旧层同帧消失，新层唯一
+  -  740 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → search：旧层同帧消失，新层唯一
+  -  741 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → itemEdit：旧层同帧消失，新层唯一
+  -  742 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → bulkImport：旧层同帧消失，新层唯一
+  -  743 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → scan：旧层同帧消失，新层唯一
+  -  744 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › household → spaceEdit：旧层同帧消失，新层唯一
+  -  745 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → search：旧层同帧消失，新层唯一
+  -  746 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → itemEdit：旧层同帧消失，新层唯一
+  -  747 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → bulkImport：旧层同帧消失，新层唯一
+  -  748 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → household：旧层同帧消失，新层唯一
+  -  749 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › scan → spaceEdit：旧层同帧消失，新层唯一
+  -  750 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → search：旧层同帧消失，新层唯一
+  -  751 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → itemEdit：旧层同帧消失，新层唯一
+  -  752 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → bulkImport：旧层同帧消失，新层唯一
+  -  753 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → household：旧层同帧消失，新层唯一
+  -  754 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:57:5 › A1 任务层全局单例（30 个有序组合） › spaceEdit → scan：旧层同帧消失，新层唯一
+  -  755 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 search 不叠两层
+  -  756 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 itemEdit 不叠两层
+  -  757 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 bulkImport 不叠两层
+  -  758 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 household 不叠两层
+  -  759 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 scan 不叠两层
+  -  760 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:90:5 › A1′ 重复打开同一层（6 个重入） › 重复打开 spaceEdit 不叠两层
+  -  761 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:106:3 › A2/A3 顶栏与楼层导航的降级/恢复 › 打开物品编辑：顶栏 opacity ≤ .45 + pointer-events:none，导航不可见；关闭后全部恢复
+  -  762 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:135:3 › A2/A3 顶栏与楼层导航的降级/恢复 › Escape 也能退出任务层（[data-close-task] 之外的第二条路径）
+  -  763 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:149:3 › A4 锚定气泡与任务层互斥 › 气泡先开 → 开 task 必须关气泡；task 打开期间点气泡入口不弹
+  -  764 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:171:3 › A5 状态条（StatusStrip）在文档流 › ?state=offline 注入生效：状态条与 canvas、储物面板矩形零相交
+  -  765 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:202:3 › A6 面板内二级页（push）不新增浮层 › 家庭管理 → 邀请码管理：全程只有 1 个 [data-overlay-task]，返回箭头可逐层退回
+  -  766 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:226:3 › A8 物品编辑时只保留被编辑那一件 Pin › 编辑卡片打开：editing Pin 恰 1 个、outline ≥ 2px，其余 Pin 不可见
+  -  767 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:254:3 › A9 空间编辑的 Pin 例外层 › 空间编辑打开：Pin 保留但 opacity ≤ .3、pointer-events:none；退出恢复
+  -  768 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="search"] 能打开 [data-overlay-task="search"]
+  -  769 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="scan"] 能打开 [data-overlay-task="scan"]
+  -  770 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="household"] 能打开 [data-overlay-task="household"]
+  -  771 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="bulkImport"] 能打开 [data-overlay-task="bulkImport"]
+  -  772 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="itemEdit"] 能打开 [data-overlay-task="itemEdit"]
+  -  773 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:314:5 › 入口契约：6 个 data-open-task 真实路径 › [data-open-task="spaceEdit"] 能打开 [data-overlay-task="spaceEdit"]
+  -  774 [desktop-preview] › specs\09-overlay-exclusivity.spec.ts:334:3 › 截图证据（411×914 @130%） › 六个任务层各 1 张 + 组合 2 张
+  -  775 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  776 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  777 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  778 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  779 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  780 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  781 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  782 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  783 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  784 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  785 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  786 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  787 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  788 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  789 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  790 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层
+  -  791 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层
+  -  792 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  793 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  794 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  795 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  796 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  797 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  798 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  799 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  800 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  801 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  802 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  803 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  804 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  805 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  806 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  807 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  808 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 itemEdit 不叠两层
+  -  809 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  810 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 411x914-fs115（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  811 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  812 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  813 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  814 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  815 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  816 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  817 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  818 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  819 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  820 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  821 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  822 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  823 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  824 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  825 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  826 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 bulkImport 不叠两层
+  -  827 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  828 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs100（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  829 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  830 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  831 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  832 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  833 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  834 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  835 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  836 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  837 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  838 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  839 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  840 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  841 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  842 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  843 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  844 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 household 不叠两层
+  -  845 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  846 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x640-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层
+  -  847 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → itemEdit
+  -  848 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › search → scan
+  -  849 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → bulkImport
+  -  850 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → spaceEdit
+  -  851 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → household
+  -  852 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → search
+  -  853 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → scan
+  -  854 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → itemEdit
+  -  855 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → spaceEdit
+  -  856 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → bulkImport
+  -  857 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › itemEdit → scan
+  -  858 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › scan → household
+  -  859 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › household → bulkImport
+  -  860 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › bulkImport → search
+  -  861 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:48:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › spaceEdit → itemEdit
+  -  862 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 scan 不叠两层
+  -  863 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 spaceEdit 不叠两层
+  -  864 [desktop-preview] › specs\09b-overlay-matrix.spec.ts:64:7 › 矩阵 360x800-fs130（抽 1/3 + 六个必跑组合 + 3 个重入） › 重入 search 不叠两层
+  -  865 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  866 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  867 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  868 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  869 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x640-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  870 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x640-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  871 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  872 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  873 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  874 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  875 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  876 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1080x2400-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  877 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  878 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  879 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  880 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  881 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 411x914-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  882 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 411x914-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  883 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  884 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  885 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  886 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  887 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 360x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  888 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 360x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  889 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  890 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  891 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  892 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  893 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 800x1280-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  894 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 800x1280-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  895 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  896 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  897 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs115 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  898 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs115 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+  -  899 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:191:5 › 09d 首屏可见性 · 1280x800-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入
+  -  900 [desktop-preview] › specs\09d-auth-first-screen.spec.ts:262:5 › 09d 首屏可见性 · 1280x800-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层
+
+  Slow test file: [android-standard] › specs\09b-overlay-matrix.spec.ts (5.3m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  704 skipped
+  196 passed (19.5m)
