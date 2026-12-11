@@ -1,4 +1,5 @@
 import { reactive, readonly } from 'vue';
+import { Capacitor } from '@capacitor/core';
 
 /**
  * 键盘 / IME 避让 inset 桥（issue #41 §1.6 / §6.2 R4 / §8.5 第 14 条 · B 组 B1–B3）。
@@ -20,6 +21,20 @@ import { reactive, readonly } from 'vue';
  *
  * `@capacitor/keyboard` 走**动态 import**：Web / E2E 预览里根本用不到它，
  * 静态 import 会让这几 KB 常驻主 chunk（本组体积口径只认「主 chunk + 首屏 eager 闭包」）。
+ *
+ * ## 平台门控（PR #49 首轮 CI 的 35 failed 就是这条没做）
+ *
+ * Web 上 Capacitor 的 `Keyboard` 只是「未实现」的壳：`Keyboard.addListener()` 会返回
+ * 一个 **rejected** 的 Promise（`"Keyboard" plugin is not implemented on web`）。
+ * `main.ts` 是 `void installKeyboardInset()`（不 await），于是这个 rejection 没人接 →
+ * `unhandledrejection` → `pageerror` → `03/04/06` 三个 e2e spec 的「零异常」断言全红。
+ *
+ * 修法三条（缺一不可）：
+ *  1. **平台判定前置**：只有 `Capacitor.isNativePlatform()` 为真才去 `import('@capacitor/keyboard')`；
+ *     web 上直接不 import、不 attach，只留 `visualViewport` 兜底。
+ *  2. **`attach()` 整体容错**：不只是 import，注册监听也可能失败（插件缺失/版本不匹配），
+ *     整个 attach 包一层 try/catch，并且**每个事件各包一层**，一个事件失败不影响另外三个。
+ *  3. **失败要留一行可见日志**，下一个接手的人能在 console 里看到「为什么键盘避让没生效」。
  */
 
 /** `html[data-kb]` 的取值：只有键盘真的在的时候才 `open`，其余情况属性整个摘掉 */
@@ -169,6 +184,20 @@ export type KeyboardListener = {
  * 原生桥的最小接口（`@capacitor/keyboard` 的 `Keyboard` 对象满足它，单测可直接注入假实现）。
  * 只声明本模块用到的 `addListener`，不引整个 plugin 类型。
  */
+/**
+ * 原生平台判定（默认实现）。
+ *
+ * 用 `@capacitor/core` 的 `isNativePlatform()`（与 `services/nativeBridge.ts` 同一判据），
+ * 并兜一层 try/catch：`Capacitor` 在极早期（core 还没注入）也可能不可用，那时按「非原生」处理。
+ */
+export function defaultIsNativePlatform(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
 export interface KeyboardNativeBridge {
   addListener(
     event: KeyboardEventName,
@@ -185,55 +214,84 @@ function clearRecheckTimer(): void {
   }
 }
 
+export interface KeyboardInsetOptions {
+  /**
+   * 原生桥。`undefined` = 由平台判定决定是否 `import('@capacitor/keyboard')`；
+   * 传对象 = 单测注入的假实现（**只在平台判定为原生时才会被使用**）；`null` = 没有原生桥。
+   */
+  bridge?: KeyboardNativeBridge | null;
+  /** 平台判定（单测注入；默认 {@link defaultIsNativePlatform}） */
+  isNativePlatform?: () => boolean;
+}
+
 /**
  * 装配键盘 inset 桥。返回清理函数（单测 / 热重载 / 组件卸载用）。
  *
- * - 原生平台：`import('@capacitor/keyboard')` 后挂 4 个生命周期事件；
- * - 任意平台：再挂一个 `visualViewport.resize` 兜底（纯 Web 预览 / 原生事件缺失时仍能避让）。
- *
- * `bridge` 参数只给单测用：传假实现即可在 happy-dom 里跑完整的「事件 → DOM 写入」链路。
+ * - **web（非原生）**：不 import `@capacitor/keyboard`、不 attach，只挂 `visualViewport` 兜底；
+ * - **原生**：动态 import 插件后挂 4 个生命周期事件，每一步都容错并留日志；
+ * - 任何一步失败都**不向 window 抛**（调用方是 `void installKeyboardInset()`，抛了就是
+ *   unhandledrejection → pageerror）。
  */
 export async function installKeyboardInset(
-  bridge?: KeyboardNativeBridge | null
+  options: KeyboardInsetOptions = {}
 ): Promise<() => void> {
   const removers: Array<() => void> = [];
+  const isNative = options.isNativePlatform ?? defaultIsNativePlatform;
 
+  /** 逐事件注册；单个事件失败只记日志，不冒泡 */
   const attach = async (native: KeyboardNativeBridge | null): Promise<void> => {
     if (!native) return;
     for (const event of KEYBOARD_EVENTS) {
-      const listener = await native.addListener(event, (info) => {
-        const height = applyKeyboardInset(info?.keyboardHeight ?? 0, event);
-        if (event === 'keyboardWillShow' || event === 'keyboardDidShow') {
-          scrollFocusedFieldIntoView();
-        }
-        if (event === 'keyboardDidShow') {
-          clearRecheckTimer();
-          recheckTimer = window.setTimeout(() => {
-            recheckTimer = null;
-            // 动效结束后再校正一次位置与可见区（R4 硬要求），不重算高度（高度由原生事件定）
+      try {
+        const listener = await native.addListener(event, (info) => {
+          const height = applyKeyboardInset(info?.keyboardHeight ?? 0, event);
+          if (event === 'keyboardWillShow' || event === 'keyboardDidShow') {
             scrollFocusedFieldIntoView();
-            console.log(`[kb-inset] recheck+${KB_DID_SHOW_RECHECK_MS}ms height=${height}`);
-          }, KB_DID_SHOW_RECHECK_MS);
-        }
-        if (event === 'keyboardWillHide' || event === 'keyboardDidHide') {
-          clearRecheckTimer();
-        }
-      });
-      removers.push(() => void listener.remove());
+          }
+          if (event === 'keyboardDidShow') {
+            clearRecheckTimer();
+            recheckTimer = window.setTimeout(() => {
+              recheckTimer = null;
+              // 动效结束后再校正一次位置与可见区（R4 硬要求），不重算高度（高度由原生事件定）
+              scrollFocusedFieldIntoView();
+              console.log(`[kb-inset] recheck+${KB_DID_SHOW_RECHECK_MS}ms height=${height}`);
+            }, KB_DID_SHOW_RECHECK_MS);
+          }
+          if (event === 'keyboardWillHide' || event === 'keyboardDidHide') {
+            clearRecheckTimer();
+          }
+        });
+        removers.push(() => void listener.remove());
+      } catch (error) {
+        // 典型：web / 插件缺失时 Capacitor 抛「… is not implemented on web」
+        console.warn(`[kb-inset] 注册 ${event} 失败，已跳过该事件：${String(error)}`);
+      }
     }
   };
 
-  let native = bridge ?? null;
-  if (native === null && bridge === undefined) {
+  // 平台判定是**唯一闸门**：非原生平台连 import 都不做、也不接受注入的桥。
+  // 这样「web 下不注册任何 listener」是结构性质，而不是靠每个调用点自觉。
+  let native: KeyboardNativeBridge | null = null;
+  if (!isNative()) {
+    console.log('[kb-inset] 非原生平台：跳过 @capacitor/keyboard，仅保留 visualViewport 兜底');
+  } else if (options.bridge === undefined) {
     try {
       const mod = await import('@capacitor/keyboard');
       native = mod.Keyboard as unknown as KeyboardNativeBridge;
-    } catch {
-      // Web / 未安装插件：不阻断启动，交给 visualViewport 兜底
+    } catch (error) {
+      console.warn(`[kb-inset] 加载 @capacitor/keyboard 失败，降级为 visualViewport 兜底：${String(error)}`);
       native = null;
     }
+  } else {
+    native = options.bridge;
   }
-  await attach(native);
+
+  try {
+    await attach(native);
+  } catch (error) {
+    // attach 内部已逐事件容错，这里是最后一道闸：任何遗漏都不许冒成 unhandledrejection
+    console.warn(`[kb-inset] 键盘监听装配失败，降级为 visualViewport 兜底：${String(error)}`);
+  }
 
   if (typeof window !== 'undefined' && window.visualViewport) {
     const onViewportResize = (): void => {

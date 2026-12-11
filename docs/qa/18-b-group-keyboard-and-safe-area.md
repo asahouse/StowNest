@@ -16,7 +16,7 @@
 | B6/B7 紧凑编辑 | 360×640@130% 键盘态：字段单列（`grid-template-columns` = 1 列）、低频字段沉到「更多字段」、内容高度 ≤ 可视高度、焦点框与键盘矩形不相交 |
 | B7 未保存二次确认 | 取消 / Escape / Android 返回键（哨兵 history）统一走 `requestClose`；`[data-unsaved-confirm]`「放弃修改？」继续编辑不丢数据、放弃才关 |
 | B9（回归发现，功能缺陷） | 打开家具详情后内容区 `scrollTop` 修前 **13**（390×844）/ **160**（360×640）→ 修后 **0**；09g B9 断言 ±0 |
-| 体积 | 主 chunk 155738 → **158397 B（+2659）**；首屏 eager 闭包 830650 → **833360 B（+2710），仍 6 文件** |
+| 体积 | 主 chunk 155738 → **158942 B（+3204）**；首屏 eager 闭包 830650 → **833905 B（+3255），仍 6 文件** |
 | 回归 | 01+09+09b = **160 passed / 560 skipped / 0 failed**；09c+09d+09e+09f+09g = **75 passed / 385 skipped / 0 failed**（09g 加 B10 后单独复跑 **8 passed**）；vitest **176 passed**；四条守卫全绿 |
 | golden | **18/18 captured、failed=0、missing=0、skipped=0**（同一次全量 `--update-snapshots` 写基线 → 紧接同口径全量验证）；重定 3 张：`03-medicine-focused` / `04-expiry-lens-xray` / `09-state-viewer-readonly`，其余 15 张字节未变（见 §5） |
 
@@ -126,6 +126,28 @@ exit=1
 | 二次校正 | `keyboardDidShow` +250ms 对焦点字段再 `scrollIntoView({ block:'center' })`（R4） |
 | 体积 | `@capacitor/keyboard` 走**动态 import**，不进主 chunk（新增 lazy chunk `esm-*.js` 0.29 kB） |
 
+### 2.2.1 平台门控（PR #49 首轮 CI 的 35 failed 就是这条没做）
+
+Web 上 Capacitor 的 `Keyboard` 只是「未实现」的壳：`Keyboard.addListener()` 返回 **rejected** Promise
+（`"Keyboard" plugin is not implemented on web`）。`main.ts` 是 `void installKeyboardInset()`（不 await），
+rejection 没人接 → `unhandledrejection` → `pageerror` → `03/04/06/04` 四个 spec 的「零异常」断言全红
+（35 = 7 条用例 × 5 个项目）。
+
+修法三条（`services/keyboardInset.ts`）：
+
+1. **平台判定前置**：`Capacitor.isNativePlatform()`（与 `nativeBridge.ts` 同一判据）为假时
+   **连 `import('@capacitor/keyboard')` 都不做、也不 attach**，只留 `visualViewport` 兜底；
+   `isNativePlatform` 是唯一闸门，注入的桥在非原生平台也不会被使用。
+2. **`attach()` 整体容错 + 逐事件 try/catch**：一个事件注册失败不影响另外三个，也不冒泡到 window；
+   失败留 `[kb-inset] 注册 <event> 失败，已跳过该事件：…` 一行可见日志。
+3. **模块级契约断言**（比 E2E 便宜且稳定）：`keyboardInset.spec.ts` 新增 4 条 ——
+   web 下 `addListener` 调用次数必须为 0；注入抛「not implemented on web」的桥被逐事件兜住（4 条日志）；
+   web 分支仍可用同一 commit 路径驱动 `data-kb`；反向反证原生时 4 个事件全注册。
+4. E2E 侧另一道闸：`09g` **B12**「web 装桥后零 pageerror / 零 unhandledrejection」。
+   **没有改任何 e2e 断言**（`expect(errors/pageErrors).toEqual([])` 一个字未动）——它正是抓到这条缺陷的探针。
+
+体积代价：主 chunk `158397 → 158942`（+545 B），首屏 eager `833360 → 833905`（+545 B）。
+
 **为什么 `resizeOnFullScreen: false` + `adjustNothing` 必须同时改**：Android 上窗口级 `adjustResize`
 与插件的「全屏下也帮你 resize WebView」workaround 都会缩一次容器，再叠加 `--kb-h` 就是**双重避让**
 （面板既被顶起、又被压短，键盘上方空出 2× 键盘高）。本组只认一个机制：`--kb-h`。
@@ -195,9 +217,9 @@ Test Files  1 passed (1) / Tests  12 passed (12)
 | 2 | B1–B3 键盘桥 + token + 单测 | 157764 | +2026 | 832676 | +2026 |
 | 3 | B4–B7 保存条 / 5-Tab / 紧凑编辑 / 二次确认 | 158145 | +381 | 833108 | +432 |
 | 4 | B9 scrollTop 归位 + 空间编辑面板热区 + 09g | 158397 | +252 | 833360 | +252 |
-| — | **合计** | **158397** | **+2659** | **833360** | **+2710** |
+| — | **合计** | **158942** | **+3204** | **833905** | **+3255** |
 
-- 门禁 225280 余量 **66883 B**；任务书 8 KB 停止线内（+2710 ≪ 8192），无需减重方案。
+- 门禁 225280 余量 **66338 B**；任务书 8 KB 停止线内（+3255 ≪ 8192），无需减重方案。
 - `225280` / `chunkSizeWarningLimit` / golden 容差（`maxDiffPixelRatio: 0.015`）**一个字没动**。
 - 首屏文件数仍 **6**（没有把任何 lazy chunk 拉回首屏）；`@capacitor/keyboard` 是新增的 **lazy** chunk（0.29 kB）。
 - 第 3 步 eager 增量（+432）比主 chunk 增量（+381）多 51 B：`vendor-vue` 因模块顺序变化 +51 B（`vendor-icons` / `spatial` / `three` / `telemetry` 字节未变）。
@@ -248,8 +270,8 @@ ok 8 B8 认证面板：密码可见性按钮 44×44（原 min-w/min-h 32）
 | :--- | :--- |
 | `01-splash-and-baselines` + `09-overlay-exclusivity` + `09b-overlay-matrix`（全 5 档视口） | **160 passed / 560 skipped / 0 failed** |
 | `09c` + `09d` + `09e` + `09f` + `09g` | **75 passed / 385 skipped / 0 failed** |
-| `09g`（加 B10/B11 后单独复跑） | **9 passed / 0 failed** |
-| vitest | **176 passed**（基线 157 + 键盘桥 12 + 保存条/卡片 7） |
+| `09g`（加 B10/B11/B12 后单独复跑） | **10 passed / 0 failed** |
+| vitest | **180 passed**（基线 157 + 键盘桥 12 + 平台门控契约 4 + 保存条/卡片 7） |
 | `pnpm type-check` | 通过 |
 | `guard:z-index` / `guard:text-tokens` / `guard:touch-targets` / `guard:icon-keys` | 全绿 |
 | `guard:prod-probes` | 生产包无任何 dev/E2E 探针 ✓ |

@@ -437,6 +437,59 @@ test.describe('B 组：键盘与安全区（issue #41 §1.6 / R4）', () => {
   });
 });
 
+test.describe('B12 Web 分支：装键盘桥不得产生 pageerror / 未处理 rejection', () => {
+  test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-standard', 'B12 固定在 android-standard project 上跑，避免 5 档重复');
+  });
+
+  /**
+   * CI 回归（PR #49 首轮 e2e：35 failed / 285 passed）就是这条抓到的：
+   * `pageerror: "Keyboard" plugin is not implemented on web`。
+   *
+   * 根因：`main.ts` 无条件 `void installKeyboardInset()`，而 web 上 Capacitor 的 Keyboard 只是
+   * 「未实现」的壳，`Keyboard.addListener()` 会 reject；原来的 try/catch 只兜住了 `import()`，
+   * 没兜住 `attach()` 本身 → 未处理的 rejection → pageerror → 03/04/06 三个 spec 的「零异常」断言全红。
+   *
+   * 这条用例是**模块级契约**的 E2E 侧：web 上装完桥，页面必须零 error、零未处理 rejection。
+   * 模块级（web 下不注册任何 listener + 仍保留 visualViewport 兜底）见
+   * `apps/mobile/src/__tests__/services/keyboardInset.spec.ts`。
+   */
+  test('web 平台装桥后零 pageerror / 零 unhandledrejection', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.addInitScript(() => {
+      const w = window as unknown as { __unhandledRejections?: string[] };
+      w.__unhandledRejections = [];
+      window.addEventListener('unhandledrejection', (event) => {
+        const reason = (event as PromiseRejectionEvent).reason;
+        w.__unhandledRejections?.push(String(reason));
+      });
+    });
+
+    await installMockedOnlineBackend(page);
+    const shell = new SpaceShellPage(page);
+    await page.goto('/');
+    await shell.dismissSplashIfVisible();
+    await shell.ensureSession();
+    await expect(shell.canvas).toBeVisible({ timeout: 20_000 });
+    // 给 `void installKeyboardInset()` 的 async 分支足够时间把 rejection 抛出来
+    await page.waitForTimeout(1500);
+
+    const unhandled = await page.evaluate(
+      () => (window as unknown as { __unhandledRejections?: string[] }).__unhandledRejections ?? []
+    );
+    expect(pageErrors, `web 上冒出了页面异常：${JSON.stringify(pageErrors)}`).toEqual([]);
+    expect(unhandled, `web 上冒出了未处理 rejection：${JSON.stringify(unhandled)}`).toEqual([]);
+
+    // web 分支仍要保留 visualViewport 兜底：注入键盘高度照样能驱动 data-kb / --kb-h
+    await setKeyboard(page, KB_HEIGHT);
+    await expect(page.locator('html')).toHaveAttribute('data-kb', 'open');
+    await resetKeyboard(page);
+  });
+});
+
 test.describe('B11 行内按钮放大到 44dp 后不产生新遮挡/挤压（PO 对 State 03 重定的硬条件）', () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 

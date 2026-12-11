@@ -122,7 +122,7 @@ describe('keyboardInset / applyKeyboardInset 写 DOM', () => {
 describe('keyboardInset / installKeyboardInset 真实事件链路', () => {
   it('四个原生生命周期事件全部挂上，并按顺序驱动 data-kb / --kb-h', async () => {
     const fake = createFakeBridge();
-    const dispose = await installKeyboardInset(fake.bridge);
+    const dispose = await installKeyboardInset({ bridge: fake.bridge, isNativePlatform: () => true });
     expect([...fake.handlers.keys()].sort()).toEqual([...KEYBOARD_EVENTS].sort());
 
     fake.emit('keyboardWillShow', 280);
@@ -153,7 +153,7 @@ describe('keyboardInset / installKeyboardInset 真实事件链路', () => {
   it('keyboardDidShow +250ms 再校正一次焦点字段（R4 硬要求）', async () => {
     vi.useFakeTimers();
     const fake = createFakeBridge();
-    const dispose = await installKeyboardInset(fake.bridge);
+    const dispose = await installKeyboardInset({ bridge: fake.bridge, isNativePlatform: () => true });
 
     const input = document.createElement('input');
     document.body.appendChild(input);
@@ -178,7 +178,7 @@ describe('keyboardInset / installKeyboardInset 真实事件链路', () => {
   it('keyboardWillHide 会取消 pending 的 +250ms 校正，不让迟到的定时器把游标拽回去', async () => {
     vi.useFakeTimers();
     const fake = createFakeBridge();
-    const dispose = await installKeyboardInset(fake.bridge);
+    const dispose = await installKeyboardInset({ bridge: fake.bridge, isNativePlatform: () => true });
 
     const input = document.createElement('input');
     document.body.appendChild(input);
@@ -197,6 +197,78 @@ describe('keyboardInset / installKeyboardInset 真实事件链路', () => {
   });
 });
 
+describe('keyboardInset / 平台门控契约（PR #49 CI 35 failed 的回归）', () => {
+  /**
+   * 契约三条（PO 追加验收）：
+   *  ① web 下 `installKeyboardInset()` 不产生任何 pageerror / 未处理 rejection；
+   *  ② web 下**不注册任何** `native.addListener`（连 import 都不做）；
+   *  ③ 仍保留 `visualViewport` 兜底可用。
+   * 再保留一条正向反证：原生（`isNativePlatform() === true`）时 4 个事件都注册上。
+   */
+
+  it('① + ② web 平台：不 import 插件、不调用 addListener、不抛错', async () => {
+    // 只要这个假桥被用到就说明平台门控失效了 —— 调用即失败
+    const addListener = vi.fn(() => {
+      throw new Error('web 平台不该调用 addListener');
+    });
+    const forbiddenBridge: KeyboardNativeBridge = { addListener };
+
+    // 注入 bridge 但平台判定为 web：按契约 web 下不应 attach（本用例断言 addListener 调用次数为 0）
+    const dispose = await installKeyboardInset({
+      bridge: forbiddenBridge,
+      isNativePlatform: () => false
+    });
+    dispose();
+
+    // 不注入 bridge + 平台判定为 web：走真正的 web 分支（连 import 都不做）
+    const disposeWeb = await installKeyboardInset({ isNativePlatform: () => false });
+    disposeWeb();
+
+    expect(addListener).not.toHaveBeenCalled();
+    // 不抛错 = 没有冒到 window 的未处理 rejection（E2E 侧由 09g B12 用 pageerror 兜）
+    expect(root.hasAttribute(KB_ATTR)).toBe(false);
+  });
+
+  it('① 桥本身抛「not implemented on web」时逐事件兜住，不冒到调用方', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const throwingBridge: KeyboardNativeBridge = {
+      addListener() {
+        throw new Error('"Keyboard" plugin is not implemented on web');
+      }
+    };
+
+    // 直接注入抛错桥（跳过平台门控，模拟「原生判定为 true 但插件实际不可用」）
+    await expect(
+      installKeyboardInset({ bridge: throwingBridge, isNativePlatform: () => true })
+    ).resolves.toBeTypeOf('function');
+    // 四个事件各失败一次 → 四条可见日志，便于排查
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes('[kb-inset] 注册'))).toHaveLength(
+      KEYBOARD_EVENTS.length
+    );
+    warn.mockRestore();
+  });
+
+  it('③ web 分支仍保留 visualViewport 兜底（安装后能用同一 commit 路径驱动 data-kb）', async () => {
+    const dispose = await installKeyboardInset({ isNativePlatform: () => false });
+    // happy-dom 没有 visualViewport，这里只断言「安装过程本身不抛、且 commit 路径可用」
+    expect(() => setKeyboardInsetForTest(200)).not.toThrow();
+    expect(root.getAttribute(KB_ATTR)).toBe(KB_ATTR_OPEN);
+    setKeyboardInsetForTest(0);
+    expect(root.hasAttribute(KB_ATTR)).toBe(false);
+    dispose();
+  });
+
+  it('反向证明：原生平台时 4 个事件全部注册', async () => {
+    const fake = createFakeBridge();
+    const dispose = await installKeyboardInset({
+      bridge: fake.bridge,
+      isNativePlatform: () => true
+    });
+    expect([...fake.handlers.keys()].sort()).toEqual([...KEYBOARD_EVENTS].sort());
+    dispose();
+  });
+});
+
 describe('keyboardInset / 测试注入与原生事件走同一路径', () => {
   it('setKeyboardInsetForTest 与原生事件写入同样的 DOM', () => {
     setKeyboardInsetForTest(300);
@@ -210,7 +282,7 @@ describe('keyboardInset / 测试注入与原生事件走同一路径', () => {
 
   it('注入期间的原生事件不受影响（测试钩子不是旁路）', async () => {
     const fake = createFakeBridge();
-    const dispose = await installKeyboardInset(fake.bridge);
+    const dispose = await installKeyboardInset({ bridge: fake.bridge, isNativePlatform: () => true });
     setKeyboardInsetForTest(200);
     fake.emit('keyboardWillShow', 320);
     expect(root.style.getPropertyValue(KB_HEIGHT_VAR)).toBe('320px');
