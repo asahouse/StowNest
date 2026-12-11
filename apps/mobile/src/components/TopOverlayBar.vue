@@ -137,6 +137,20 @@ let brandObserver: ResizeObserver | null = null;
 onMounted(() => {
   // 首帧同步定下来，避免窄屏先闪一下文字再隐藏。
   decideBrandCompact();
+  /**
+   * 字体就绪后**再判一次**（D5 回归时发现的既有竞态）：
+   * 首次决策发生在系统/回退字体尚未就绪的第一帧，量到的是 fallback 字形的宽度；
+   * 一旦判成「放不下」就永久锁死（之后只有宽度变化才会重判），
+   * 于是同一份代码在「字体缓存冷/热」两种时序下会出现品牌文字显隐不一致，
+   * golden 基线也会随首帧时序漂移（实测 03/04/05 的 390 视口就是因此翻的）。
+   * `document.fonts.ready` 之后再判一次，结果只取决于真实字形宽度，不再取决于加载时序。
+   */
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    void document.fonts.ready.then(() => {
+      decideBrandCompact();
+      scheduleBrandDecision();
+    });
+  }
   if (typeof ResizeObserver !== 'undefined') {
     brandObserver = new ResizeObserver(() => scheduleBrandDecision());
     const row = topBarRow.value;
