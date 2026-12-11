@@ -101,14 +101,14 @@ function handleViewportBackgroundClick(): void {
         <div class="w-11 h-11 mx-auto rounded-2xl bg-[#FDECE8] flex items-center justify-center text-[#B03720]">
           <CloudOff class="w-5 h-5" />
         </div>
-        <h2 class="mt-3 text-base font-semibold text-[#2B2825]">暂时无法连接服务端</h2>
-        <p data-testid="boot-error-message" class="mt-1.5 text-[11.5px] leading-relaxed text-[#756F67]">
+        <h2 class="mt-3 text-h2 font-semibold text-[#2B2825]">暂时无法连接服务端</h2>
+        <p data-testid="boot-error-message" class="mt-1.5 text-label leading-relaxed text-[#756F67]">
           {{ store.bootstrapError }}
         </p>
         <button
           type="button"
           data-testid="boot-retry-btn"
-          class="mt-4 w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-sm font-semibold"
+          class="mt-4 w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-body font-semibold"
           @click="store.bootstrap()"
         >
           <RefreshCw class="w-4 h-4" />
@@ -118,7 +118,7 @@ function handleViewportBackgroundClick(): void {
           v-if="demoEntryEnabled"
           type="button"
           data-testid="enter-demo-mode-btn"
-          class="mt-2 w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-2xl bg-white border border-[#E6E1D8] text-[#6E685F] text-xs font-medium"
+          class="mt-2 w-full flex items-center justify-center gap-1.5 min-h-[44px] rounded-2xl bg-white border border-[#E6E1D8] text-[#6E685F] text-caption font-medium"
           @click="store.enterDemoMode()"
         >
           <AlertTriangle class="w-3.5 h-3.5 text-[#D99B26]" />
@@ -165,7 +165,7 @@ function handleViewportBackgroundClick(): void {
     <!-- Toast 轻提示（data-testid 供 golden 用例等「瞬态提示消失」再截图，不改变任何渲染） -->
     <div
       data-testid="toast"
-      class="fixed top-5 left-1/2 -translate-x-1/2 z-[var(--z-toast)] bg-[#2B2825] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl pointer-events-none transition-all duration-300"
+      class="fixed top-5 left-1/2 -translate-x-1/2 z-[var(--z-toast)] bg-[#2B2825] text-white text-caption font-medium px-4 py-2.5 rounded-full shadow-xl pointer-events-none transition-all duration-300"
       :class="
         store.toastMessage
           ? 'opacity-100 translate-y-0'

@@ -56,6 +56,11 @@ jobs:
       - name: z-index token guard (issue #41 A7)
         run: pnpm guard:z-index
 
+      # issue #41 C 组（C2/C9）：字号只能取 3 档 token（text-display/h1/h2/body/label/caption/micro），
+      # 任意 text-[Npx]、半像素 font-size/line-height、<11px 字号、token 表缺档/行高<字号 全部挡在构建前。
+      - name: text token guard (issue #41 C2/C9)
+        run: pnpm guard:text-tokens
+
       - name: Production build & bundle size gate
         run: |
           pnpm build

@@ -38,10 +38,29 @@ interface ViewportRow {
  *  - `360×640@130%`：最小屏 + 最大字号，登录表单最容易溢出/被压；
  *  - `1080×2400@100%`：超长屏（宽视口也会走 md: 断点，覆盖「桌面尺寸下 fixed inset-0 阻断层」这条几何）。
  */
-export const FIRST_SCREEN_VIEWPORTS: readonly ViewportRow[] = [
-  { name: '360x640-fs130', viewport: { width: 360, height: 640 }, fsScale: '130' },
-  { name: '1080x2400-fs100', viewport: { width: 1080, height: 2400 }, fsScale: '100' }
-];
+/**
+ * C 组（item:66）只在这里加视口维度，断言体一行不动：
+ *  - 6 档视口 × 3 档字号 = 18 行，覆盖「启动页与 AuthPanel 同为 --z-blocker、靠 DOM 顺序决胜」的修复；
+ *  - 360×640@130%（最小屏 + 最大字号）与 1080×2400@100% 是派发单硬要求，保留在最前；
+ *  - 其余 4 档为规范 §7.1 的 S1 基准 / S1″ 高危变体 / S2 平板竖 / S3 平板横。
+ */
+const C_GROUP_VIEWPORTS = [
+  { name: '360x640', viewport: { width: 360, height: 640 } },
+  { name: '1080x2400', viewport: { width: 1080, height: 2400 } },
+  { name: '411x914', viewport: { width: 411, height: 914 } },
+  { name: '360x800', viewport: { width: 360, height: 800 } },
+  { name: '800x1280', viewport: { width: 800, height: 1280 } },
+  { name: '1280x800', viewport: { width: 1280, height: 800 } }
+] as const;
+const C_GROUP_FS_SCALES = ['100', '115', '130'] as const;
+
+export const FIRST_SCREEN_VIEWPORTS: readonly ViewportRow[] = C_GROUP_VIEWPORTS.flatMap((row) =>
+  C_GROUP_FS_SCALES.map((fsScale) => ({
+    name: `${row.name}-fs${fsScale}`,
+    viewport: row.viewport,
+    fsScale
+  }))
+);
 
 /** 一次几何命中读数（全部在页面里算，避免「外面算的坐标」和「浏览器算的坐标」不是同一套） */
 interface HitReadout {

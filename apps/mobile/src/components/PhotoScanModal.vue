@@ -320,8 +320,8 @@ function submitForm(): void {
             <Sparkles class="w-4 h-4" />
           </span>
           <div>
-            <h3 class="text-sm font-semibold text-[#2B2825]">AI 拍照识物入库</h3>
-            <p class="text-[11px] text-[#756F67]">{{ currentTargetLabel }}</p>
+            <h3 class="text-body font-semibold text-[#2B2825]">AI 拍照识物入库</h3>
+            <p class="text-caption text-[#756F67]">{{ currentTargetLabel }}</p>
           </div>
         </div>
         <button
@@ -340,7 +340,7 @@ function submitForm(): void {
           type="button"
           data-testid="ai-capture-btn"
           :disabled="aiCaptureDisabled"
-          class="w-full py-2.5 px-4 rounded-xl border border-dashed text-xs font-medium flex items-center justify-center gap-2 transition"
+          class="w-full py-2.5 px-4 rounded-xl border border-dashed text-caption font-medium flex items-center justify-center gap-2 transition"
           :class="
             aiCaptureDisabled
               ? 'border-[#E6E1D8] bg-[#F3F1EC] text-[#827B72] opacity-75 cursor-not-allowed'
@@ -363,7 +363,7 @@ function submitForm(): void {
         <!-- 区分式 429 限流 / 503 降级温和提示条（保留照片与表单不丢失） -->
         <div
           v-if="store.lastAiScanError"
-          class="rounded-xl px-3.5 py-2.5 flex items-start gap-2 text-xs"
+          class="rounded-xl px-3.5 py-2.5 flex items-start gap-2 text-caption"
           :class="
             store.lastAiScanError.kind === 'quota_daily'
               ? 'bg-[#FDECE8] border border-[#C84B31]/30 text-[#B03720]'
@@ -387,7 +387,7 @@ function submitForm(): void {
             alt="照片暂未加载"
             class="w-16 h-12 object-contain shrink-0"
           />
-          <span class="text-xs text-[#6E685F]">照片暂未加载，可直接手动补充名称保存</span>
+          <span class="text-caption text-[#6E685F]">照片暂未加载，可直接手动补充名称保存</span>
         </div>
         <img
           v-else-if="previewPhotoUrl"
@@ -399,7 +399,7 @@ function submitForm(): void {
         />
 
         <div>
-          <div class="text-xs font-medium text-[#756F67] mb-2">
+          <div class="text-caption font-medium text-[#756F67] mb-2">
             {{ scanCandidates.length ? 'AI 识别候选（框选处为识别位置，点选可切换）' : '点选 AI 自动识别候选结果' }}
           </div>
 
@@ -445,8 +445,8 @@ function submitForm(): void {
                 ></div>
               </div>
               <div class="p-2">
-                <div class="text-xs font-medium text-[#2B2825] truncate">{{ candidate.name }}</div>
-                <div class="text-[10px] mt-0.5 text-[#756F67] truncate">
+                <div class="text-caption font-medium text-[#2B2825] truncate">{{ candidate.name }}</div>
+                <div class="text-micro mt-0.5 text-[#756F67] truncate">
                   {{ candidate.category }} · 置信 {{ Math.round(candidate.confidence * 100) }}%
                   <span v-if="candidate.quantity > 1"> · ×{{ candidate.quantity }}</span>
                 </div>
@@ -464,8 +464,8 @@ function submitForm(): void {
               class="text-left p-2.5 rounded-xl border border-[#EAE5DC] hover:border-[#D46B43] hover:bg-[#FBF0EB]/50 transition"
               @click="applyPreset(preset)"
             >
-              <div class="text-xs font-medium text-[#2B2825]">{{ preset.title }}</div>
-              <div class="text-[10px] mt-0.5" :class="preset.subtitleClass">
+              <div class="text-caption font-medium text-[#2B2825]">{{ preset.title }}</div>
+              <div class="text-micro mt-0.5" :class="preset.subtitleClass">
                 {{ preset.subtitle }}
               </div>
             </button>
@@ -474,24 +474,24 @@ function submitForm(): void {
 
         <form class="flex flex-col gap-3" @submit.prevent="submitForm">
           <div>
-            <label class="block text-xs font-medium text-[#756F67] mb-1">物品名称</label>
+            <label class="block text-caption font-medium text-[#756F67] mb-1">物品名称</label>
             <input
               v-model="itemName"
               data-testid="item-name-input"
               type="text"
               required
               placeholder="例如：护手霜、备用数据线..."
-              class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-sm focus:outline-none focus:border-[#D46B43]"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-body focus:outline-none focus:border-[#D46B43]"
               :class="{ 'ring-2 ring-[#D46B43]/30': Boolean(store.lastAiScanError) }"
             />
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-medium text-[#756F67] mb-1">放入储物格</label>
+              <label class="block text-caption font-medium text-[#756F67] mb-1">放入储物格</label>
               <select
                 v-model="compartmentId"
-                class="w-full px-3 py-2.5 rounded-xl border border-[#E6E1D8] text-xs bg-white focus:outline-none focus:border-[#D46B43]"
+                class="w-full px-3 py-2.5 rounded-xl border border-[#E6E1D8] text-caption bg-white focus:outline-none focus:border-[#D46B43]"
               >
                 <option v-for="opt in compartmentOptions" :key="opt.id" :value="opt.id">
                   {{ opt.label }}
@@ -500,19 +500,19 @@ function submitForm(): void {
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-[#756F67] mb-1">距过期天数（可选）</label>
+              <label class="block text-caption font-medium text-[#756F67] mb-1">距过期天数（可选）</label>
               <input
                 v-model="expireDays"
                 type="number"
                 min="1"
                 max="1000"
                 placeholder="如 15"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-xs focus:outline-none focus:border-[#D46B43]"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-caption focus:outline-none focus:border-[#D46B43]"
               />
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-[#756F67] mb-1" for="quantity-input">数量</label>
+              <label class="block text-caption font-medium text-[#756F67] mb-1" for="quantity-input">数量</label>
               <input
                 id="quantity-input"
                 v-model="quantity"
@@ -523,9 +523,9 @@ function submitForm(): void {
                 :max="MAX_ITEM_QUANTITY"
                 placeholder="1"
                 aria-describedby="quantity-hint"
-                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-xs focus:outline-none focus:border-[#D46B43]"
+                class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#E6E1D8] text-caption focus:outline-none focus:border-[#D46B43]"
               />
-              <p id="quantity-hint" data-testid="quantity-hint" class="mt-1 text-[10px] text-[#827B72]">
+              <p id="quantity-hint" data-testid="quantity-hint" class="mt-1 text-micro text-[#827B72]">
                 可填 1–999，留空按 1 件入库
               </p>
             </div>
@@ -533,13 +533,13 @@ function submitForm(): void {
 
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-medium text-[#756F67]">图标（可选，默认按到期自动选）</span>
+              <span class="text-caption font-medium text-[#756F67]">图标（可选，默认按到期自动选）</span>
               <button
                 v-if="iconKey"
                 type="button"
                 data-testid="icon-reset"
                 aria-label="恢复默认图标（按到期自动选）"
-                class="text-[10px] min-h-[44px] px-2 text-[#AE4722] underline decoration-dotted"
+                class="text-micro min-h-[44px] px-2 text-[#AE4722] underline decoration-dotted"
                 @click="iconKey = null"
               >
                 恢复默认
@@ -576,14 +576,14 @@ function submitForm(): void {
             </div>
             <p
               data-testid="icon-selected-label"
-              class="mt-1.5 text-[11px] text-[#2B2825]"
+              class="mt-1.5 text-caption text-[#2B2825]"
               aria-live="polite"
             >
               已选：{{ iconKey ? ITEM_ICON_LABELS[iconKey] : '默认（按到期自动选）' }}
             </p>
           </div>
 
-          <label class="flex items-center gap-2 text-xs text-[#2B2825] cursor-pointer select-none pt-1">
+          <label class="flex items-center gap-2 text-caption text-[#2B2825] cursor-pointer select-none pt-1">
             <input v-model="seasonal" type="checkbox" class="rounded accent-[#D46B43] w-4 h-4" />
             <span>标记为「换季物品」（换季滤镜下自动高亮）</span>
           </label>
@@ -591,7 +591,7 @@ function submitForm(): void {
           <button
             type="submit"
             data-testid="submit-item-btn"
-            class="mt-2 w-full bg-[#D46B43] hover:bg-[#BE5B35] text-white py-3 rounded-2xl text-sm font-medium transition shadow-md shadow-[#D46B43]/20"
+            class="mt-2 w-full bg-[#D46B43] hover:bg-[#BE5B35] text-white py-3 rounded-2xl text-body font-medium transition shadow-md shadow-[#D46B43]/20"
           >
             确认入库并聚焦到 3D 柜体
           </button>

@@ -1,0 +1,17 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "label": "desktop-preview"
+  },
+  "result": {
+    "fonts": [],
+    "overlaps": [],
+    "rowMetrics": {
+      "h": 44,
+      "sw": 972,
+      "cw": 972
+    },
+    "horizontalOverflow": false
+  }
+}

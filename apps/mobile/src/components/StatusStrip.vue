@@ -31,7 +31,7 @@ const visible = computed(() => store.connectionBanner !== null);
       v-if="store.connectionBanner"
       data-testid="offline-banner"
       :data-state="store.connectionBanner.state"
-      class="h-full flex items-center gap-2 px-3 rounded-xl border border-[#F3D3CB] bg-[#FDECE8] text-xs text-[#8A3A22]"
+      class="h-full flex items-center gap-2 px-3 rounded-xl border border-[#F3D3CB] bg-[#FDECE8] text-caption text-[#8A3A22]"
       role="status"
       aria-live="polite"
     >

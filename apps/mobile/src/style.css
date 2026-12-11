@@ -69,11 +69,137 @@
   /* 状态条（StatusStrip）固定行高：文档流内一行，canvas 让位时按它下移 */
   --status-strip-h: 36px;
 
+  /* === 字号 / 行高 token（issue #41 §2.2，C 组）」 ===
+   * 只允许整数 px；运行时零计算，三档由 html[data-fs-scale] 覆盖。
+   * 静态门禁：apps/mobile/scripts/guard-text-tokens.mjs（pnpm guard:text-tokens）。
+   */
+  --fs-display: 22px;
+  --lh-display: 28px;
+  --fs-h1: 20px;
+  --lh-h1: 26px;
+  --fs-h2: 16px;
+  --lh-h2: 22px;
+  --fs-body: 14px;
+  --lh-body: 20px;
+  --fs-label: 13px;
+  --lh-label: 18px;
+  --fs-caption: 12px;
+  --lh-caption: 16px;
+  --fs-micro: 11px;
+  --lh-micro: 14px;
+
+  /* === 栅格与纵向节奏 token（issue #41 §1.2 / §1.3 / §1.5 / §2.3）
+   * 默认值 = S0（360×640）。断点在下面按 §1.2 覆盖；只说 CSS px，不猜物理像素。
+   */
+  --gutter: 12px;
+  --gutter-x: 8px;
+  --block-gap: 8px;
+  --content-max-w: none;
+  --grid-cols: 4;
+  --top-bar-h: 44px;
+  --tab-bar-h: 56px;
+  --row-h: 48px;
+  --capsule-h: 28px;
+  --pin-h: 48px;
+  --sheet-handle-h: 32px;
+  /* 顶栏实际占位：顶栏行高 + 顶部安全区（取 max，不叠加，与 TopOverlayBar 的 pt 一致） */
+  --chrome-top-h: calc(var(--top-bar-h) + max(0.875rem, var(--safe-top)));
+
+  /* 面板 expanded 上限（§1.5）：短屏不允许 82vh 吃掉 3D 视口，至少给 canvas 留 96px。
+     减去状态条高度按「有横幅」的最坏情况算，宁少不多。 */
+  --sheet-expanded-h: min(
+    82vh,
+    calc(100dvh - var(--chrome-top-h) - var(--status-strip-h) - 96px)
+  );
+
+  /* 5×3 适配用的最小 3D 视口高度（§1.5 / R2） */
+  --scene-min-h: 96px;
+
   /* === Safe Area 默认兜底 === */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* === S1 起断点（issue #41 §1.2） === */
+@media (min-width: 390px) {
+  :root {
+    --gutter: 16px;
+    --gutter-x: 12px;
+    --block-gap: 12px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 20px;
+    --gutter-x: 16px;
+    --block-gap: 16px;
+    --content-max-w: 720px;
+    --grid-cols: 8;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 24px;
+    --gutter-x: 16px;
+    --block-gap: 20px;
+    --content-max-w: 720px;
+    --grid-cols: 12;
+  }
+}
+
+/* === 3 档字号（issue #41 §2.2 / §2.3）：100 为 :root 默认，115 与 130 逐档覆盖 ===
+ * data-fs-scale 由原生 fontScale 注入并 clamp 到 100/115/130（services/fontScale.ts）。
+ * 只覆盖 token，不写任何运行时计算；字号/行高全部整数。
+ */
+html[data-fs-scale="115"] {
+  --fs-display: 25px;
+  --lh-display: 32px;
+  --fs-h1: 23px;
+  --lh-h1: 30px;
+  --fs-h2: 18px;
+  --lh-h2: 24px;
+  --fs-body: 16px;
+  --lh-body: 22px;
+  --fs-label: 15px;
+  --lh-label: 20px;
+  --fs-caption: 14px;
+  --lh-caption: 18px;
+  --fs-micro: 13px;
+  --lh-micro: 16px;
+
+  --top-bar-h: 48px;
+  --row-h: 52px;
+  --capsule-h: 30px;
+  --pin-h: 52px;
+  --sheet-handle-h: 34px;
+}
+
+html[data-fs-scale="130"] {
+  --fs-display: 29px;
+  --lh-display: 36px;
+  --fs-h1: 26px;
+  --lh-h1: 34px;
+  --fs-h2: 21px;
+  --lh-h2: 28px;
+  --fs-body: 18px;
+  --lh-body: 26px;
+  --fs-label: 17px;
+  --lh-label: 22px;
+  --fs-caption: 16px;
+  --lh-caption: 20px;
+  --fs-micro: 14px;
+  --lh-micro: 18px;
+
+  --top-bar-h: 52px;
+  --tab-bar-h: 60px;
+  --row-h: 56px;
+  --capsule-h: 32px;
+  --pin-h: 56px;
+  --sheet-handle-h: 36px;
 }
 
 @theme {
@@ -237,4 +363,89 @@ html.low-end-gpu .glass-pill {
 .inert-soft *::before,
 .inert-soft *::after {
   pointer-events: none !important;
+}
+
+/* === 字号工具类（issue #41 §2.2 / §8.1）：组件里只允许用这 7 个，禁止任意 text-[Npx]。
+ * 自定义类不放进 @layer utilities，因此行高以 token 为准，不会被遗留的 leading-* 拉回。
+ */
+.text-display {
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+}
+
+.text-h1 {
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+}
+
+.text-h2 {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+}
+
+.text-body {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.text-label {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+}
+
+.text-caption {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+
+.text-micro {
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+}
+
+/* 44dp 触摸热区（§1.4）：视觉尺寸不变，热区外扩到 44×44 */
+.hot-44 {
+  position: relative;
+}
+
+.hot-44::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* 单行省略 / 两行钳制（§5.1） */
+.truncate-1 {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* 单行横向滚动容器（§1.4 抽屉胶囊 / R3）：不换行、隐藏滚动条、保留可滑动提示空间 */
+.scroll-x-single {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-x-single::-webkit-scrollbar {
+  display: none;
 }

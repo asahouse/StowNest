@@ -66,8 +66,8 @@ onUnmounted(() => {
         </svg>
       </div>
 
-      <h1 class="text-2xl font-semibold tracking-wider text-[#2B2825]">屋企 3D</h1>
-      <p class="text-xs text-[#756F67] mt-2 tracking-wide">
+      <h1 class="text-display font-semibold tracking-wider text-[#2B2825]">屋企 3D</h1>
+      <p class="text-caption text-[#756F67] mt-2 tracking-wide">
         日式暖木空间收纳 · 把家的每一格装进掌心
       </p>
 
@@ -84,7 +84,7 @@ onUnmounted(() => {
       <button
         type="button"
         data-testid="splash-enter-btn"
-        class="mt-6 px-6 py-2.5 rounded-full bg-[#2B2825] hover:bg-[#D46B43] text-white text-xs font-medium tracking-wide shadow-md transition flex items-center gap-2"
+        class="mt-6 px-6 py-2.5 rounded-full bg-[#2B2825] hover:bg-[#D46B43] text-white text-caption font-medium tracking-wide shadow-md transition flex items-center gap-2"
         @click="dismiss"
       >
         <span>进入我的屋企</span>
@@ -92,7 +92,7 @@ onUnmounted(() => {
       </button>
       <span
         data-testid="splash-caption"
-        class="text-[10px] text-[#A49E95] mt-3"
+        class="text-micro text-[#A49E95] mt-3"
       >
         {{ store.households.length > 0
           ? `${store.sortedRooms.map((r) => r.name).join(' · ')} · 已同步 ${store.activeHousehold.members.length} 位家庭成员`

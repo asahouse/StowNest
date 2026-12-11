@@ -80,24 +80,31 @@ function openSpaceEditor(): void {
 <template>
   <div
     data-testid="top-bar"
-    class="relative z-[var(--z-chrome)] px-4 pt-[max(0.875rem,env(safe-area-inset-top))] md:px-6 md:pt-5 pointer-events-auto flex flex-col gap-2.5 w-full"
+    class="relative z-[var(--z-chrome)] px-[var(--gutter)] pt-[max(0.875rem,env(safe-area-inset-top))] pointer-events-auto flex flex-col gap-[var(--block-gap)] w-full"
     :class="{ 'inert-soft': topBarDegraded }"
     :aria-hidden="topBarDegraded ? 'true' : undefined"
   >
-    <div class="flex items-center justify-between gap-2 pointer-events-auto min-w-0">
+    <!-- C3：130% 下顶栏必须单行。inner row 用 nowrap + min-h token（44/48/52），
+         宽度不够时靠品牌文字隐藏（R1）与名称 truncate 让位，不允许换行成两行。 -->
+    <div
+      data-testid="top-bar-row"
+      class="flex flex-nowrap items-center justify-between gap-2 pointer-events-auto min-w-0 min-h-[var(--top-bar-h)]"
+    >
       <!-- 左侧：品牌重播 + 多屋企切换胶囊 + 返回大视野 -->
       <div class="flex items-center gap-2 min-w-0">
         <button
           type="button"
           data-testid="replay-splash-btn"
-          class="flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-2xl glass-pill hover:bg-white transition shrink-0"
+          aria-label="屋企 3D 收纳（重播启动页）"
+          class="flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-2xl glass-pill hover:bg-white transition shrink-0"
           title="重播启动页"
           @click="store.replaySplash()"
         >
           <div class="w-6 h-6 rounded-lg bg-[#D46B43] flex items-center justify-center text-white">
             <Box class="w-3.5 h-3.5" />
           </div>
-          <span class="text-xs font-semibold tracking-wide text-[#2B2825]">屋企 3D</span>
+          <!-- R1：w < 400 只隐藏可见文字，节点与 aria-label 保留（读屏仍能念出应用名） -->
+          <span data-testid="brand-label" class="hidden min-[400px]:inline text-caption font-semibold tracking-wide text-[#2B2825]">屋企 3D</span>
         </button>
 
         <!-- 跨多家庭快速切换器 -->
@@ -105,12 +112,14 @@ function openSpaceEditor(): void {
           <button
             type="button"
             data-testid="household-switcher"
-            class="flex items-center gap-1.5 px-2.5 py-2 min-h-[40px] rounded-2xl glass-pill hover:bg-white text-[11px] font-medium text-[#2B2825] transition"
+            class="flex items-center gap-1.5 px-2.5 py-2 min-h-[44px] rounded-2xl glass-pill hover:bg-white text-caption font-medium text-[#2B2825] transition"
             @click.stop="store.togglePopover('householdMenu')"
           >
-            <span class="truncate max-w-[72px]">{{ store.activeHousehold.name }}</span>
+            <span class="truncate max-w-[72px] min-[400px]:max-w-[120px]">{{ store.activeHousehold.name }}</span>
+            <!-- R1：w < 400 角色徽章移入菜单，只保留「一次点击可达」的菜单首行 -->
             <span
-              class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-medium"
+              data-testid="household-role-badge"
+              class="hidden min-[400px]:inline-flex shrink-0 whitespace-nowrap items-center gap-0.5 px-1.5 py-0.5 rounded-md text-micro font-medium"
               :class="getRoleBadgeClass(store.activeHousehold.myRole)"
             >
               <Eye v-if="store.activeHousehold.myRole === 'VIEWER'" class="w-3 h-3 shrink-0" />
@@ -124,7 +133,7 @@ function openSpaceEditor(): void {
             data-popover="householdMenu"
             class="absolute left-0 top-[calc(100%+8px)] w-52 sheet-card rounded-2xl p-1.5 z-[var(--z-popover)]"
           >
-            <p class="px-3 pt-2 pb-1.5 text-[10.5px] text-[#756F67]">
+            <p data-testid="household-menu-role" class="px-3 pt-2 pb-1.5 text-micro text-[#756F67]">
               当前角色：
               <span class="font-medium text-[#2B2825]">{{ formatRoleLabel(store.activeHousehold.myRole) }}</span>
             </p>
@@ -133,7 +142,7 @@ function openSpaceEditor(): void {
               :key="hh.householdId"
               :data-testid="`household-option-${hh.householdId}`"
               type="button"
-              class="w-full px-3 py-2.5 rounded-xl text-left text-xs flex items-center justify-between transition"
+              class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-left text-caption flex items-center justify-between transition"
               :class="
                 hh.householdId === store.activeHouseholdId
                   ? 'bg-[#FBF0EB] text-[#AE4722] font-semibold'
@@ -146,7 +155,7 @@ function openSpaceEditor(): void {
             >
               <span>{{ hh.name }}</span>
               <span
-                class="px-1.5 py-0.5 rounded-md text-[10px]"
+                class="px-1.5 py-0.5 rounded-md text-micro"
                 :class="getRoleBadgeClass(hh.myRole)"
               >
                 {{ formatRoleLabel(hh.myRole, true) }}
@@ -158,7 +167,7 @@ function openSpaceEditor(): void {
         <button
           v-if="store.focusedMode"
           type="button"
-          class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-2xl bg-[#2B2825] hover:bg-[#D46B43] text-white text-xs font-medium shadow-lg transition shrink-0"
+          class="hidden sm:flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-2xl bg-[#2B2825] hover:bg-[#D46B43] text-white text-caption font-medium shadow-lg transition shrink-0"
           @click="store.returnToRoomOverview"
         >
           <Maximize2 class="w-3.5 h-3.5" />
@@ -197,8 +206,8 @@ function openSpaceEditor(): void {
           class="absolute right-12 top-[calc(100%+6px)] w-56 sheet-card rounded-2xl p-2.5 z-[var(--z-popover)]"
         >
           <div class="flex items-center justify-between px-1.5 pb-2 mb-1.5 border-b border-[#F2EFE8]">
-            <span class="text-[11px] font-semibold text-[#2B2825]">空间状态提醒</span>
-            <span class="text-[10px] text-[#756F67]">
+            <span class="text-caption font-semibold text-[#2B2825]">空间状态提醒</span>
+            <span class="text-micro text-[#756F67]">
               {{
                 store.lens === 'normal'
                   ? '点击筛选'
@@ -215,7 +224,7 @@ function openSpaceEditor(): void {
               :key="lensItem.key"
               :data-testid="`lens-btn-${lensItem.key}`"
               type="button"
-              class="w-full px-2.5 py-2 rounded-xl text-xs transition flex items-center justify-between"
+              class="w-full px-2.5 py-2 rounded-xl text-caption transition flex items-center justify-between"
               :class="
                 store.lens === lensItem.key
                   ? lensItem.activeClass
@@ -230,7 +239,7 @@ function openSpaceEditor(): void {
                 <span class="w-1.5 h-1.5 rounded-full" :class="lensItem.dotClass" />
                 {{ lensItem.label }}
               </span>
-              <span class="text-[10px]" :class="lensItem.metaClass">
+              <span class="text-micro" :class="lensItem.metaClass">
                 {{ lensItem.metaText }}
               </span>
             </button>
@@ -242,18 +251,18 @@ function openSpaceEditor(): void {
               type="button"
               data-testid="space-edit-entry"
               data-open-task="spaceEdit"
-              class="w-full px-2.5 py-2 rounded-xl text-xs text-[#2B2825] hover:bg-[#FBF0EB] transition flex items-center justify-between"
+              class="w-full px-2.5 py-2 rounded-xl text-caption text-[#2B2825] hover:bg-[#FBF0EB] transition flex items-center justify-between"
               @click.stop="openSpaceEditor"
             >
               <span class="flex items-center gap-2">
                 <Pencil class="w-3.5 h-3.5 text-[#D46B43]" />
                 编辑空间布局
               </span>
-              <span class="text-[10px] text-[#756F67]">房间 · 家具 · 抽屉</span>
+              <span class="text-micro text-[#756F67]">房间 · 家具 · 抽屉</span>
             </button>
           </div>
 
-          <div class="mt-2 pt-2 border-t border-[#F2EFE8] px-1.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-[#756F67]">
+          <div class="mt-2 pt-2 border-t border-[#F2EFE8] px-1.5 flex items-start gap-1.5 text-micro leading-relaxed text-[#756F67]">
             <MousePointerClick class="w-3.5 h-3.5 text-[#D46B43] shrink-0 mt-0.5" />
             <span>{{
               store.focusedMode

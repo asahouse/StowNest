@@ -26,25 +26,43 @@ const editingFurnitureId = computed<string | null>(() => {
 });
 
 /**
- * Pin 层的三种形态（§4.4）：
- * - `hidden`：搜索/扫描/批量入库/家庭管理，以及面板 expanded → Pin 全隐（opacity:0 不行，要 display:none）
+ * expanded 时必须保留的「上下文目标」（issue #41 C4 / R2）：
+ * S0 expanded 后 canvas 只剩 96px，必须仍能看到被选中/正在编辑的那一件（高亮），
+ * 否则用户会失去「我看的是哪个柜子」的锚点。
+ */
+const expandedTargetFurnitureId = computed<string | null>(
+  () => editingFurnitureId.value ?? store.selectedFurnitureId ?? null
+);
+
+/**
+ * Pin 层的四种形态（§4.4 + C4/R2）：
+ * - `hidden`：搜索/扫描/批量入库/家庭管理 → Pin 全隐（opacity:0 不行，要 display:none）
  * - `editingOnly`：物品编辑卡片 → 只留被编辑那一件
+ * - `selectedOnly`：面板 expanded 且存在选中/编辑目标 → 只留目标并高亮（R2 例外）
  * - `all`：常规 / 空间编辑（空间编辑是 .25 低亮不可点，由 pinsDimmed 控制）
  */
-const pinMode = computed<'all' | 'editingOnly' | 'hidden'>(() => {
+const pinMode = computed<'all' | 'editingOnly' | 'selectedOnly' | 'hidden'>(() => {
   const task = store.overlayTask;
   if (task === 'itemEdit') return 'editingOnly';
   if (task !== 'none' && task !== 'spaceEdit') return 'hidden';
-  if (store.sheetSnap === 'expanded') return 'hidden';
+  if (store.sheetSnap === 'expanded') return expandedTargetFurnitureId.value ? 'selectedOnly' : 'hidden';
   return 'all';
 });
 
 const renderedPins = computed<ProjectedPin[]>(() => {
   if (pinMode.value === 'all') return pins.value;
   if (pinMode.value === 'hidden') return [];
-  const target = pins.value.find((pin) => pin.furnitureId === editingFurnitureId.value);
+  const targetId =
+    pinMode.value === 'editingOnly' ? editingFurnitureId.value : expandedTargetFurnitureId.value;
+  const target = pins.value.find((pin) => pin.furnitureId === targetId);
   return target ? [target] : [];
 });
+
+/** 编辑态或 expanded 上下文目标：2px 赤陶描边（R2 的「高亮」） */
+function isPinHighlighted(pin: ProjectedPin): boolean {
+  if (pin.furnitureId === editingFurnitureId.value) return true;
+  return pinMode.value === 'selectedOnly' && pin.furnitureId === expandedTargetFurnitureId.value;
+}
 
 /** 常规态可点；任务层打开（含空间编辑）一律不可点，防误触 */
 const pinsInteractive = computed(() => store.overlayTask === 'none');
@@ -218,8 +236,8 @@ function resetCamera(): void {
         class="w-16 h-12 object-contain rounded-lg shrink-0"
       />
       <div class="min-w-0">
-        <div class="text-xs font-semibold text-[#2B2825]">3D 视图正在恢复，可在下方清单继续操作</div>
-        <div class="text-[11px] text-[#756F67] mt-0.5">查找、拿走与放回功能依然完整可用</div>
+        <div class="text-caption font-semibold text-[#2B2825]">3D 视图正在恢复，可在下方清单继续操作</div>
+        <div class="text-caption text-[#756F67] mt-0.5">查找、拿走与放回功能依然完整可用</div>
       </div>
     </div>
 
@@ -236,7 +254,7 @@ function resetCamera(): void {
         :style="{
           transform: `translate3d(${pin.x}px, ${pin.y}px, 0) translate(-50%, -100%)`,
           opacity: pinsDimmed ? 0.25 : 1,
-          ...(pin.furnitureId === editingFurnitureId ? editingPinStyle : {})
+          ...(isPinHighlighted(pin) ? editingPinStyle : {})
         }"
         @click.stop="onPinClick(pin)"
       >
@@ -246,7 +264,7 @@ function resetCamera(): void {
           class="px-2.5 py-1 rounded-xl bg-white/95 backdrop-blur border border-[#D46B43]/60 shadow-lg flex items-center gap-1.5"
         >
           <span class="w-1.5 h-1.5 rounded-full shrink-0 bg-[#D46B43]" />
-          <div class="leading-tight text-[11px] font-semibold text-[#2B2825] max-w-[120px] truncate">
+          <div class="leading-tight text-caption font-semibold text-[#2B2825] max-w-[120px] truncate">
             {{ shortPinName(pin.shortName) }}
           </div>
         </div>
@@ -261,8 +279,8 @@ function resetCamera(): void {
             :style="{ background: pin.dotColor }"
           />
           <div class="leading-tight max-w-[120px]">
-            <div class="text-[11px] font-semibold text-[#2B2825] truncate">{{ pin.shortName }}</div>
-            <div class="text-[9.5px] text-[#756F67] truncate">
+            <div class="text-caption font-semibold text-[#2B2825] truncate">{{ pin.shortName }}</div>
+            <div class="text-micro text-[#756F67] truncate">
               {{ pin.itemCount }} 件{{ pin.expiringCount > 0 ? ` · ${pin.expiringCount} 临期` : '' }}
             </div>
           </div>
@@ -283,7 +301,7 @@ function resetCamera(): void {
       <button
         type="button"
         data-testid="xray-toggle-btn"
-        class="glass-pill hover:bg-white px-3 py-2 rounded-xl text-xs font-medium text-[#2B2825] flex items-center gap-1.5 transition"
+        class="glass-pill hover:bg-white px-3 py-2 rounded-xl text-caption font-medium text-[#2B2825] flex items-center gap-1.5 transition"
         :class="{ 'ring-2 ring-[#D46B43] text-[#AE4722]': store.xray }"
         title="切换轻透视模式"
         @click="toggleXray"
