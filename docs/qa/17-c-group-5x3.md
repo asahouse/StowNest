@@ -139,6 +139,61 @@ PO 2026-12-11 预授权：C 组目标就是改字号与栅格，基线必然变�
 - `guard:prod-probes` 绿：生产包无 `__stowTest` / `state=offline` / 开发面关键字，且未生成 dev/e2e chunk。
 - 启动页 DOM 顺序修复：09d 扩成 6×3×2 链 = 36 passed，`[data-splash] count=0` 硬断言与 `elementFromPoint + focus + 真实 fill` 三件套原样保留；360×640@130% 两链均绿。
 
+## 7.1 C7 端侧（Android WebView）字号档验证 —— 20261211 补测
+
+> 触发：PO 判定 §4 末尾「本机无 Android 设备」那句等于「没试」。本节在 `emulator-5554`（AVD `StowNest_API36_google`，API 36）上把原生路径补齐。
+> 本节为**追加**，不改上文任何结论；§4「C7 真机」那段的验证范围以本节为准。
+> 证据目录：`docs/qa/artifacts/20261211-c7-fontscale/`（8 张截图 + `fontscale-matrix.json` + `logs/`）。
+> 口径：只加验证，`apps/` `tests/` `.github/` **零改动**（`git status --porcelain` 仅本证据目录一条 `??`）。
+
+### 7.1.1 做法
+
+1. debug APK 走官方脚本 `node apps/mobile/scripts/android-build.mjs --variant debug`（只有它会注入 `allowMixedContent=1`，否则 `https://localhost` 页面里的 `http://10.0.2.2:8080` 会被混合内容策略拦死，App 停在「无法连接服务端」错误页，拍到的就不是首屏）。
+2. 每格：`settings put system font_scale <x>` → `wm size` / `wm density` → `am force-stop` → `am start`（原生进程重读 `Configuration.fontScale`）。
+3. 就绪门禁：`body` 元素数 ≥120 **且** `[data-splash]` 已卸完才截图（第一轮没这道门禁，1.3 那一格拍到了启动页，已重跑修正；过程留在 `logs/adb-matrix.txt`）。
+4. 读数：`adb forward tcp:9333 localabstract:webview_devtools_remote_<pid>` + CDP `Runtime.evaluate`，一次读 `data-fs-scale`、`document.body` 字号、`--fs-*` token、`.text-body` 实际字号、`StowNestNative.getFontScale()` 原生回读。
+5. 两档屏幕：A `wm size 360x640` + `wm density 160` ⇒ CSS 360×592 / dpr 1.0；B `wm size 1080x2400` + `wm density 420` ⇒ CSS 412×867 / dpr 2.625。
+
+### 7.1.2 逐条断言
+
+| # | PO 断言 | 结果 | 实测 |
+| :-: | :--- | :--- | :--- |
+| A1 | `data-fs-scale` = `clamp(100, native, 130)` | **PASS** 8/8 | 1.0→100、1.15→115、1.3→130、**1.5→130**（原生回读 1.0 / 1.15 / 1.3 / 1.5） |
+| A2 | 3 档 token 阶梯 | **PASS** 8/8 | body 14/16/18、label 13/15/17、caption 12/14/16、micro 11/13/14、h2 16/18/21、h1 20/23/26、display 22/25/29 |
+| A3 | `1.0→14` / `1.15→16` / `1.3→18` / **`1.5→18`（clamp）** | **PASS**（`.text-body` 实测 14/16/18/18） | 两档屏幕完全一致 |
+| A4 | `getComputedStyle(document.body).fontSize` 同 A3 | **FAIL（口径，不是 clamp 失效）** | `document.body` 四档恒为 `16px`：`style.css` 的 `html, body, #app` 没有 `font-size` 声明，正文阶梯只在 `--fs-*` / `.text-body` 上 |
+| A5 | `1.5` 与 `1.3` 渲染一致 | **PASS（逐像素）** | 同状态连拍噪声基线 = **0 差分像素**；1.3 vs 1.5 差异**全部在状态栏**（bbox y 2–21 @360 / 5–56 @1080），**状态栏以下 0 像素不同** |
+| A6 | `1.5` 逐屏不崩版 | **360×640 PASS / 1080×2400（CSS 412）FAIL** | 见 7.1.3 |
+| A7 | `textZoom=100` 生效 | **PASS** | 1.3/1.5 逐像素相同（若二次缩放，1.5 必然比 1.3 大 15%）；computed 全为整数 px；`1.0→1.15` 有 11.7%(360)/9.5%(1080) 像素变化，`1.15→1.3` 有 12.4% |
+
+### 7.1.3 真缺陷（已停手，未修布局）：130% 在 412 CSS 宽的顶栏遮挡
+
+`font_scale=1.3`（及被 clamp 到同档的 `1.5`）在 **1080×2400 / density 420 ⇒ CSS 412 宽** 下：
+
+| 量 | 1.0 | 1.15 | **1.3 / 1.5** |
+| :--- | ---: | ---: | ---: |
+| `household-switcher` 与 `alert-toggle-btn` 相交 | 3px | 32px | **44px（整个按钮宽）** |
+| `household-switcher` 与 `search-toggle-btn` 相交 | 0 | 0 | **7px** |
+| `household-role-badge` 被 `alert-toggle-btn` 压住 | 0 | 3px | **27px** |
+| 徽章右缘 10% 处 `elementFromPoint` | 命中徽章 | 命中徽章 | **命中 `alert-toggle-btn`** |
+| 左侧集群容器 `scrollWidth/clientWidth` | 291/280 | 320/280 | **343/280（溢出 63px）** |
+
+视觉表现：`主理人` 被切成 `主理`、`⌄` 箭头整块消失、`QA-pkg03的…` 胶囊底色钻到两个圆形按钮下面（`screens/defect-top-bar-fs1.3-1080x2400-crop.png`）。**360 CSS 宽不触发**（品牌文字与角色徽章都被 C3 的 `w<400` 降级隐藏）。
+
+- 为什么 09e 18 档全绿却没抓到：C3 的断言口径是 `scrollWidth ≤ clientWidth` + 行高，**只查自身溢出，查不到绝对定位兄弟之间的相互遮挡**。这是矩阵断言的一个盲点，不是重定基线能解决的问题。
+- 复现：`settings put system font_scale 1.3` → `wm size 1080x2400` → `wm density 420` → 强杀重开 → 看顶栏。
+- 修法未定（需要 PO 定口径：412 是否也算「品牌文字可显示」的宽度档、130% 时角色徽章是否该再降级）。按任务书**先停手**，未动 `TopOverlayBar.vue`。
+
+### 7.1.4 非阻塞观察
+
+1. `document.body` 不承载字号（A4）。首屏 147 个元素的**叶子文本全部带 token 类**（8 格 `untokenizedCount=0`），当前无实害；但将来漏加 token 类的文本会落在 `body` 的 16px 上且完全不跟随系统字号。要彻底封死需给 `body` 补 `font-size: var(--fs-body)`（产品改动，本次未做）。
+2. 3D 场景水印文字（`SpaceCanvas` 里的 `主卧 / PKG03 空间编辑 53144 / 验收房间` 淡化标签）在 130% 下多出 3 处 2px 级裁切（100% 已有 3 处）。属 canvas 层装饰、不遮挡控件，A6 未计为崩版。
+3. `.truncate` 胶囊（`max-w-[72px]`）在 130% 下 `scrollWidth 122 / clientWidth 72`，是**设计内的省略号截断**，不计缺陷。
+
+### 7.1.5 设备复原
+
+跑完立即 `settings put system font_scale 1.0` + `wm size reset` + `wm density reset` + `am force-stop` + `adb forward --remove-all`；读回 `1.0 / Physical size: 1080x2400 / Physical density: 420`，与上手前一致。
+
 ## 8. 验证命令与计数（原始输出在 `logs/`）
 
 | 命令 | 结果 |

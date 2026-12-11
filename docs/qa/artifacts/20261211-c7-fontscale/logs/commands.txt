@@ -1,0 +1,80 @@
+# C7 端侧字号档验证 —— 完整命令台账（逐条按执行顺序）
+# 主机：Windows + Git Bash；ADB 不在 PATH，务必用全路径。
+#   ADB=C:/Users/Benjamin/AppData/Local/Android/Sdk/platform-tools/adb.exe
+# 模拟器：emulator-5554（AVD StowNest_API36_google，Android API 36）
+# 仓库：StowNest worktree，branch asahouse/c7-fontscale-verify @ master 4dce020
+
+## 0. 环境与基线
+"$ADB" devices
+"$ADB" -s emulator-5554 shell "wm size; wm density; settings get system font_scale; getprop ro.build.version.sdk"
+#   Physical size: 1080x2400 / Physical density: 420 / font_scale 1.0 / sdk 36
+
+## 1. 组包（debug，必须走官方脚本：只有它会注入 allowMixedContent=1，否则 https 页面会被混合内容策略
+##    拦掉 http://10.0.2.2:8080，App 停在「无法连接服务端」错误页，看到的就不是首屏）
+pnpm --dir apps/mobile install --offline
+node apps/mobile/scripts/android-build.mjs --variant debug
+#   → vite build --mode android + npx cap sync android + gradlew :app:assembleDebug
+#   → apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk（18,772,380 B）
+#   产物断言：android/app/src/main/assets/capacitor.config.json  "allowMixedContent": true
+
+## 2. 装包 / 起服务
+"$ADB" -s emulator-5554 install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+#   Success
+
+## 3. 每格（4 档 font_scale × 2 档屏幕 = 8 格）固定套路
+#    设置档位 → 设屏幕 → 强杀 → 重开（原生重读 Configuration.fontScale）
+#   （屏幕 A）360×640：physical 360x640 @ density 160 ⇒ CSS 视口 360×592，dpr 1.0
+#   （屏幕 B）1080×2400：physical 1080x2400 @ density 420（设备物理密度）⇒ CSS 视口 412×867，dpr 2.625
+for fs in 1.0 1.15 1.3 1.5; do
+  "$ADB" -s emulator-5554 shell settings put system font_scale "$fs"
+  "$ADB" -s emulator-5554 shell wm size <360x640|1080x2400>
+  "$ADB" -s emulator-5554 shell wm density <160|420>
+  "$ADB" -s emulator-5554 shell am force-stop com.stownest.app
+  "$ADB" -s emulator-5554 shell am start -n com.stownest.app/.MainActivity
+  # 原生侧读回（证明 settings 真的生效）。注：adb-matrix.txt 里这条命令 exit=1 是命令末尾那个
+  # `dumpsys activity activities | grep -m1 mConfiguration` 没匹配到（新版 Android 输出格式变了），
+  # 不是 adb 失败；真正的原生档位证据是 JS 桥回读的 StowNestNative.getFontScale()（见 cdp-fs*.json）。
+  "$ADB" -s emulator-5554 shell "settings get system font_scale; wm size; wm density"
+  # WebView 就绪（pid 会变，forward 要跟着走）
+  "$ADB" -s emulator-5554 shell pidof com.stownest.app
+  "$ADB" -s emulator-5554 forward --remove-all
+  "$ADB" -s emulator-5554 forward tcp:9333 localabstract:webview_devtools_remote_<pid>
+  # 就绪门禁：body 元素数 ≥120 且 [data-splash] 已卸完（否则会拍到启动页 → 假绿）
+  #   → 实测每格 read 出 "147 0 1"（147 个元素 / 0 个 splash 节点 / 1 个 canvas）
+  curl -s http://127.0.0.1:9333/json/list
+  node .qa-tmp/cdp-eval.mjs .qa-tmp/probe.js 9333 > logs/cdp-fs<fs>-<screen>.json
+  "$ADB" -s emulator-5554 exec-out screencap -p > screens/fs<fs>-<screen>.png
+  "$ADB" -s emulator-5554 exec-out screencap       > .qa-tmp/raw/fs<fs>-<screen>.raw   # 像素比对用
+done
+
+## 4. CDP 读法（Runtime.evaluate，原文见 logs/cdp-fs*.json）
+# 读的值：
+#   document.documentElement.dataset.fsScale           → data-fs-scale
+#   getComputedStyle(document.body).fontSize           → body（PO 指定口径）
+#   getComputedStyle(document.documentElement).getPropertyValue('--fs-body'/'--fs-label'/…) → token
+#   getComputedStyle(document.querySelector('.text-body')).fontSize → 实际的正文载体
+#   window.StowNestNative.getFontScale()               → 原生桥回读的 Configuration.fontScale
+#   elementFromPoint / getBoundingClientRect           → 顶栏遮挡与溢出
+
+## 5. 同状态连拍（像素噪声基线）与 1.3 vs 1.5 像素比对
+"$ADB" -s emulator-5554 exec-out screencap > .qa-tmp/raw/fs1.3-<screen>.repeat.raw
+node .qa-tmp/diff-raw.mjs .qa-tmp/raw/fs1.3-<screen>.raw .qa-tmp/raw/fs1.3-<screen>.repeat.raw 60
+node .qa-tmp/diff-raw.mjs .qa-tmp/raw/fs1.3-<screen>.raw .qa-tmp/raw/fs1.5-<screen>.raw 60
+node .qa-tmp/diff-raw.mjs .qa-tmp/raw/fs1.0-<screen>.raw .qa-tmp/raw/fs1.15-<screen>.raw 60
+#   结果见 logs/pixel-diff.txt
+
+## 6. 复原（跑完立刻执行，并读回验证）
+"$ADB" -s emulator-5554 shell settings put system font_scale 1.0
+"$ADB" -s emulator-5554 shell wm size reset
+"$ADB" -s emulator-5554 shell wm density reset
+"$ADB" -s emulator-5554 shell am force-stop com.stownest.app
+"$ADB" -s emulator-5554 forward --remove-all
+# 复原后读回：
+#   "$ADB" -s emulator-5554 shell "settings get system font_scale; wm size; wm density"
+#   → 1.0 / Physical size: 1080x2400 / Physical density: 420（与上手前一致）
+
+## 7. 复现缺口自查（写在这里便于复核者直接重跑）
+#   探针与临时脚本全部在 .qa-tmp/（已 gitignore），产品代码 0 改动：
+#   git status --porcelain            → 仅 "?? docs/qa/artifacts/20261211-c7-fontscale/"
+#   git diff --stat HEAD -- apps tests .github   → 空（apps/tests/CI 一个字节都没改）
+#   注：本机 local branch `master` 停在旧的 f9c7610，base 以 origin/master=4dce020 为准。
