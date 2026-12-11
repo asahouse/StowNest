@@ -101,6 +101,12 @@
   --row-h: 48px;
   --capsule-h: 28px;
   --pin-h: 48px;
+  /* Pin 宽度上限（issue #41 D8）：S0 120 / S1 160 / 桌面 200，按断点覆盖。
+   * Pin 里所有文本都必须 truncate，超长只省略不撑宽（D6/D8）。
+   * 断言口径与 apps/mobile/src/engine/pinLayout.ts 的 PIN_MAX_WIDTH_TIERS 一一对应。 */
+  --pin-max-w: 120px;
+  /* 状态条行间距 + 同屏最多 2 行（issue #41 D7）；行高仍是 --status-strip-h。 */
+  --status-row-gap: 4px;
   --sheet-handle-h: 32px;
   /* 顶栏实际占位：顶栏行高 + 顶部安全区（取 max，不叠加，与 TopOverlayBar 的 pt 一致） */
   --chrome-top-h: calc(var(--top-bar-h) + max(0.875rem, var(--safe-top)));
@@ -137,6 +143,7 @@
     --gutter: 16px;
     --gutter-x: 12px;
     --block-gap: 12px;
+    --pin-max-w: 160px;
   }
 }
 
@@ -157,6 +164,7 @@
     --block-gap: 20px;
     --content-max-w: 720px;
     --grid-cols: 12;
+    --pin-max-w: 200px;
   }
 }
 
@@ -378,6 +386,27 @@ body,
 
 .splash-spinner {
   animation: spinQuarter 0.9s linear infinite;
+}
+
+/**
+ * 无障碍硬要求（a11y · issue #41 D 组同口径补入）：系统开启「减弱动态效果」时，
+ * 启动页的两条 **infinite** 动画必须停掉——`splash-progress-indeterminate`（1.4s 来回平移）
+ * 与 `splash-spinner`（0.9s 旋转）在 reduce 下会造成持续运动，前庭敏感用户会不适。
+ *
+ * 取舍（关闭动画不能把「加载中」变成「静止无反馈」）：
+ *  - `.splash-progress-indeterminate` 的**宽度仍是 40%**（见上面的规则），静止时是一条可见的进度条，
+ *    不是 `display:none`；它不是「卡住」的假象吗？不是——判定态的文字提示仍然在
+ *    （`data-testid="splash-caption"`：「正在连接服务端…」），用户仍能读到「还在等」，
+ *    且判定一有结论启动页整棵子树就移除（#56 的 `authBooting` 驱动），不存在停在不定态不动的情况。
+ *  - `.splash-spinner` 停转，但 CTA 文案与几何不变。
+ * 只影响 `prefers-reduced-motion: reduce`；默认（CI 与绝大多数用户）渲染一字不变，
+ * 18 张 golden 的默认口径零变化。
+ */
+@media (prefers-reduced-motion: reduce) {
+  .splash-progress-indeterminate,
+  .splash-spinner {
+    animation: none;
+  }
 }
 
 @keyframes pulseRing {
