@@ -5,6 +5,20 @@ import { BottomSheetPage } from '../pages/BottomSheetPage';
 test.describe('StowNest 4 Core UX Baselines', () => {
   test('Baseline 1: Splash screen auto-dismiss, early enter, and brand replay', async ({ page }) => {
     const shell = new SpaceShellPage(page);
+
+    // 启动页的存在窗口 = 「还在判定登录状态」（`authBooting`）那一段时间（item:71 / 09d）。
+    // 基线 1 要断言启动页本体，就把 `/health` 挂在判定中：判定不仅不阻塞下面两句断言，
+    // 反而把「启动页可见 + 提前进入 + 重播」变成确定性时序（不再与服务端响应竞速）。
+    let releaseHealth!: () => void;
+    const healthGate = new Promise<void>((resolve) => {
+      releaseHealth = resolve;
+    });
+    await page.route('**/api/v1/health', async (route) => {
+      await healthGate;
+      // 放行到原有链路（本地无后端 → boot-error；CI 有真后端 → AuthPanel），不改成打桩
+      await route.continue();
+    });
+
     await shell.gotoHome();
 
     await expect(shell.splashOverlay).toBeVisible();
@@ -12,6 +26,11 @@ test.describe('StowNest 4 Core UX Baselines', () => {
 
     await shell.splashEnterBtn.click();
     await expect(shell.splashOverlay).toHaveClass(/pointer-events-none/);
+
+    // 放行判定：启动页必须从 DOM 移除（判定完成即销毁，不再靠 z / DOM 顺序让位）
+    releaseHealth();
+    await expect(page.locator('[data-splash]')).toHaveCount(0);
+    await expect(page.locator('[data-auth-panel], [data-testid="boot-error-panel"]').first()).toBeVisible();
 
     // PKG-01：不再有 demo 自动登录，重播启动页按钮位于登录后的主界面顶栏，故先完成登录
     await shell.ensureSession();

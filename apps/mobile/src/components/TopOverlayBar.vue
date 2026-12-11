@@ -80,7 +80,7 @@ function openSpaceEditor(): void {
           data-testid="replay-splash-btn"
           class="flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-2xl glass-pill hover:bg-white transition shrink-0"
           title="重播启动页"
-          @click="store.splashVisible = true"
+          @click="store.replaySplash()"
         >
           <div class="w-6 h-6 rounded-lg bg-[#D46B43] flex items-center justify-center text-white">
             <Box class="w-3.5 h-3.5" />

@@ -1,0 +1,14 @@
+{
+  "splashCount": 1,
+  "center": [
+    192,
+    302.4
+  ],
+  "hitTag": "H1",
+  "hitTestId": null,
+  "hitInsideSplash": true,
+  "hitInsideAuthPanel": false,
+  "hitIsAccountInput": false
+}
+CLICK_BLOCKED after 1015ms: [2m      - <h1 fmp_c="1" class="text-2xl font-semibold tracking-wider text-[#2B2825]">屋企 3D</h1> from <div fmp_c="1" data-splash="" data-testid="splash-overlay" class="fixed inset-0 z-[var(--z-blocker)] studio-grid flex flex-col items-center justify-center px-6 transition-all duration-500 opacity-100 scale-100">…</div> subtree intercepts pointer events[22m
+CLICK_OK after waiting 1492ms（启动页 2.3s 自动消失后才点得进去）
