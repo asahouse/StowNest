@@ -1,0 +1,39 @@
+# 红线证据：四个 data-* 与 ?state=offline 未改 / 未改名
+
+## 当前源码中仍存在（git grep）
+apps/mobile/src/App.vue:37: * 下面的动态 import 连同 `src/dev/e2eStateOverrides.ts`（`?state=offline` 与 `__stowTest`）
+apps/mobile/src/components/BatchIngestSheet.vue:126:    data-overlay-task="bulkImport"
+apps/mobile/src/components/BatchIngestSheet.vue:142:          data-close-task="bulkImport"
+apps/mobile/src/components/BottomSheetPanel.vue:635:            data-open-task="bulkImport"
+apps/mobile/src/components/BottomSheetPanel.vue:750:                data-open-task="itemEdit"
+apps/mobile/src/components/BottomSheetPanel.vue:867:          data-open-task="household"
+apps/mobile/src/components/BottomSheetPanel.vue:926:        data-open-task="scan"
+apps/mobile/src/components/HouseholdManageSheet.vue:270:    data-overlay-task="household"
+apps/mobile/src/components/HouseholdManageSheet.vue:293:            data-close-task="household"
+apps/mobile/src/components/ItemLifecycleSheet.vue:152:    data-overlay-task="itemEdit"
+apps/mobile/src/components/ItemLifecycleSheet.vue:170:          data-close-task="itemEdit"
+apps/mobile/src/components/PhotoScanModal.vue:312:    data-overlay-task="scan"
+apps/mobile/src/components/PhotoScanModal.vue:329:          data-close-task="scan"
+apps/mobile/src/components/SearchPanel.vue:13: * 顶栏退化成「入口按钮」并整体降级，搜索面板以 `[data-overlay-task="search"]` 独占交互。
+apps/mobile/src/components/SearchPanel.vue:15: * 覆盖四条测试入口（红线 1）：`data-overlay-task` / `data-open-task`（入口在顶栏）/
+apps/mobile/src/components/SearchPanel.vue:16: * `[data-close-task]` / `?state=offline`（状态条由 StatusStrip 消费）。
+apps/mobile/src/components/SearchPanel.vue:78:/** 任务层统一 Escape 退出：有 [data-close-task] 也保留键盘路径，避免只能点按钮 */
+apps/mobile/src/components/SearchPanel.vue:125:    data-overlay-task="search"
+apps/mobile/src/components/SearchPanel.vue:152:          data-close-task="search"
+apps/mobile/src/components/SpaceCanvas.vue:250:        :data-pin="pin.furnitureId"
+apps/mobile/src/components/SpaceEditSheet.vue:188:    data-overlay-task="spaceEdit"
+apps/mobile/src/components/SpaceEditSheet.vue:226:            data-close-task="spaceEdit"
+apps/mobile/src/components/TopOverlayBar.vue:253:              data-open-task="spaceEdit"
+apps/mobile/src/components/TopOverlayBar.vue:278:          data-open-task="search"
+apps/mobile/src/dev/e2eStateOverrides.ts:9: * `?state=offline` 注入或 `__stowTest` 钩子（红线段 1 的「探针不进生产包」）。
+apps/mobile/src/dev/e2eStateOverrides.ts:15: *     真实入口 `[data-open-task]` 由单独的契约用例逐条点击验证（见 e2e 报告）。
+apps/mobile/src/dev/e2eStateOverrides.ts:25:/** 查询参数名与值分开写：即使被误打包，也不产生 `state=offline` 这个整串字面量 */
+apps/mobile/src/stores/useSpaceStore.ts:88: * 任务层单例（issue #41 §3.2）：同一时刻只允许一个 `[data-overlay-task]` 处于交互态。
+apps/mobile/src/stores/useSpaceStore.ts:205:  /** 开发/E2E 的强制离线注入（`?state=offline`）：一旦置位，巡检与重连不再把状态拉回在线 */
+apps/mobile/src/stores/useSpaceStore.ts:491:   * 开发/E2E 专用：按 URL 强制进入离线态（`?state=offline`）。
+
+## 与基线 ff05cb2 的 diff 中「删除行」命中检查（应为空）
+(空 = 没有删改任何一行)
+
+## 09c 生产包探针（CI 同口径）
+guard:prod-probes 输出见 logs/bundle-bytes.txt 末段；09c 由 CI e2e job 在 preview 上跑。

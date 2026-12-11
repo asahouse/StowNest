@@ -1,0 +1,47 @@
+# C 组体积台账（唯一两个口径：主 chunk 字节 + 首屏 eager 闭包字节）
+
+采集环境：Windows / Node 24.12.0 / pnpm 11.28.5 / vite 8.4.2；每步 `rm -rf dist && pnpm build` 后实测。
+首屏 eager 闭包口径：dist/index.html 的 1 条 <script type=module> + 5 条 modulepreload，共 6 个 JS，按文件字节求和
+（与 docs/qa/artifacts/20261213-bundle-split/runtime-lazy-load-and-bytes.txt 的采集方法一致）。
+
+## 基线（ff05cb2 = master，含 PR #45/#46）
+
+$ git rev-parse --short HEAD
+ff05cb2
+$ wc -c dist/assets/index-*.js
+151587 dist/assets/index-CJ95YM7H.js
+$ node -e "<index.html script + modulepreload 汇总>"
+files 6 total 826499
+
+## 逐步台账（每步一次真实构建）
+
+| 步 | 动作 | 主 chunk before → after | Δ | 首屏 eager 闭包 after（= main + 674912） |
+|---|---|---:|---:|---:|
+| 0 | 基线 ff05cb2 | — → 151587 | — | 826499 |
+| 1 | 字号 3 档 token + 栅格/纵向 token + text-[Npx] 157→0（commit f6a5168） | 151587 → 151741 | +154 | 826653 |
+| 2 | 顶栏 C3/R1：品牌文字 <400 隐藏 + aria-label、角色徽章 shrink-0、行高/间距 token | 151741 → 152084 | +343 | 826996 |
+| 3 | 面板 C4/C5：expanded `min(82vh, 100dvh−顶栏−状态条−96px)`、抽屉胶囊单行/下拉「共 N 个」、expanded 选中 Pin 例外 | 152084 → 154828 | +2744 | 829740 |
+| 4 | C7：`fontScale.ts` clamp 100/115/130 + `installFontScale()` + Android `textZoom=100` 只读桥 | 154828 → 155738 | +910 | 830650 |
+
+说明：首屏 eager 闭包里的 vendor-vue / vendor-icons / spatial / vendor-three / vendor-telemetry 五个文件字节未变，
+所以 eager 闭包增量恒等于主 chunk 增量；表中 after 值由「实测主 chunk + 674912（=826499−151587）」得出，
+最终值 830650 为独立实测。
+
+## 落地（最终构建，工作区 HEAD 之上）
+
+$ wc -c dist/assets/index-*.js
+155738 dist/assets/index-HZJIcTtY.js
+$ node -e "<index.html script + modulepreload 汇总>"
+/assets/index-HZJIcTtY.js 155738
+/assets/vendor-vue-wmcp9rAJ.js 77833
+/assets/vendor-icons-BZgYhxhm.js 11122
+/assets/spatial-DgTtkq1D.js 13859
+/assets/vendor-three-D_JvbaZ4.js 536813
+/assets/vendor-telemetry-DVD84GLT.js 35285
+files 6 total 830650
+
+## 增量与门禁
+
+- 主 chunk：151587 → 155738 = **+4151 B**（< 任务书 8 KB 停止线）；门禁 225280 余量 **69542 B**。
+- 首屏 eager 闭包：826499 → 830650 = **+4151 B**；文件数仍为 **6**（没有把任何懒 chunk 拉回首屏）。
+- `.github/workflows/ci-mobile.yml` 的 225280、`chunkSizeWarningLimit`、golden 容差、基线指纹均未改动。

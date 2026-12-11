@@ -1,0 +1,16 @@
+# C9 字号清零复量（基线 157 → 落地 0）
+
+$ git grep -o "text-\[[0-9.]*px\]" -- apps/mobile/src | wc -l
+0
+
+$ git grep -oh "text-\[[0-9.]*px\]" -- apps/mobile/src | sort | uniq -c
+
+$ git grep -o "text-\[[0-9.]*px\]" -- apps/mobile/src
+(无输出 = 清零)
+
+$ pnpm guard:text-tokens
+$ node scripts/guard-text-tokens.mjs
+[text-tokens] 允许的字号工具类 = text-display / text-h1 / text-h2 / text-body / text-label / text-caption / text-micro
+[text-tokens] 硬下限 = 11px · 禁止半像素 · 禁止任意 text-[Npx]
+[text-tokens] 扫描目录 = src
+[text-tokens] 全仓字号已收敛到 3 档 token，无任意 px / 半像素 / 低于 11px ✓

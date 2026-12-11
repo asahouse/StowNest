@@ -1,0 +1,4 @@
+# C7 原生桥编译验证（无真机，仅编译）
+$ cd apps/mobile/android && ANDROID_HOME="$LOCALAPPDATA/Android/Sdk" ./gradlew :app:compileDebugJavaWithJavac --offline -q
+注: 某些输入文件使用了未经检查或不安全的操作。
+EXIT=0
