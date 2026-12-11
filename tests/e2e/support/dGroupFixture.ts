@@ -137,6 +137,11 @@ export interface BootDOptions {
   /** 登录返回的 households 列表（默认与 snapshot 同名） */
   householdName?: string;
   myRole?: string;
+  /**
+   * 所有 mock 接口统一延迟多少毫秒再返回（>3000 用于「慢网」档：验证启动页停留更久时
+   * 品牌 compact 判定与启动页移除的先后顺序）。0 = 立即（默认）。
+   */
+  delayMs?: number;
 }
 
 /**
@@ -146,15 +151,21 @@ export interface BootDOptions {
 export async function bootDGroup(page: Page, options: BootDOptions): Promise<void> {
   const name = options.householdName ?? '我的屋企';
   const role = options.myRole ?? 'OWNER';
-  await page.route('**/api/v1/health', (route) =>
-    route.fulfill({
+  const delayMs = options.delayMs ?? 0;
+  const delay = async (): Promise<void> => {
+    if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+  };
+  await page.route('**/api/v1/health', async (route) => {
+    await delay();
+    await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(json({ service: 'stownest-api', status: 'UP' }))
-    })
-  );
-  await page.route('**/api/v1/auth/login', (route) =>
-    route.fulfill({
+    });
+  });
+  await page.route('**/api/v1/auth/login', async (route) => {
+    await delay();
+    await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(
@@ -169,34 +180,48 @@ export async function bootDGroup(page: Page, options: BootDOptions): Promise<voi
           households: [{ householdId: 1001, name, role, snapshotVersion: 12 }]
         })
       )
-    })
-  );
-  await page.route('**/api/v1/households/1001/snapshot', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(json(options.snapshot)) })
-  );
-  await page.route('**/api/v1/households/1001/events', (route) =>
-    route.fulfill({
+    });
+  });
+  await page.route('**/api/v1/households/1001/snapshot', async (route) => {
+    await delay();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(json(options.snapshot))
+    });
+  });
+  await page.route('**/api/v1/households/1001/events', async (route) => {
+    await delay();
+    await route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
       body: 'event: connected\ndata: {"householdId":1001,"heartbeatMs":25000}\n\n'
-    })
-  );
-  await page.route('**/api/v1/households/1001/ai/quota', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(json({ dailyLimit: 100, dailyRemaining: 100 })) })
-  );
-  await page.route('**/api/v1/households/1001/members', (route) =>
-    route.fulfill({
+    });
+  });
+  await page.route('**/api/v1/households/1001/ai/quota', async (route) => {
+    await delay();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(json({ dailyLimit: 100, dailyRemaining: 100 }))
+    });
+  });
+  await page.route('**/api/v1/households/1001/members', async (route) => {
+    await delay();
+    await route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(json([{ userId: 1, displayName: '我', role, joinedAt: null }]))
-    })
-  );
-  await page.route('**/api/v1/households/1001/invites', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(json([])) })
-  );
-  await page.route('**/api/v1/households/1001/items/search**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(json([])) })
-  );
+    });
+  });
+  await page.route('**/api/v1/households/1001/invites', async (route) => {
+    await delay();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(json([])) });
+  });
+  await page.route('**/api/v1/households/1001/items/search**', async (route) => {
+    await delay();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(json([])) });
+  });
 
   await page.goto(options.query ? `/?${options.query}` : '/');
   const splash = page.locator('[data-testid="splash-overlay"]');

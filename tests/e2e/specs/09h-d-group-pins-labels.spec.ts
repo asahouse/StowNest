@@ -547,3 +547,181 @@ test.describe('D 组跨档守卫（D2 候选数）', () => {
     );
   });
 });
+
+/**
+ * 交叉确认（PR #56 启动页生命周期 × D 组的「字体就绪后再判 compact」）与 a11y 补项。
+ *
+ * 这些用例放在 D 组 spec 里，是因为它们守的是**本次改动**引入/修复的两处时序：
+ *  1. `data-brand-compact` 只在启动页已从 DOM 移除之后才被读取/重算（顺序方向）；
+ *  2. `document.fonts.ready` 的重算只是挂一个 `then`，**不阻塞**渲染，字体事件永不来也不会把
+ *     启动页或 `authBooting` 的 15s 上限绕过去（反方向）；
+ *  3. `prefers-reduced-motion: reduce` 下启动页两条 infinite 动画停转，但文字等待提示仍在。
+ */
+
+async function readBrandState(page: Page): Promise<{
+  compact: string | null;
+  splashCount: number;
+  brandVisible: boolean | null;
+  overflowWhenRendered: number | null;
+}> {
+  return page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>('[data-testid="top-bar-row"]');
+    const left = row?.querySelector<HTMLElement>('[data-top-bar-left]');
+    let overflowWhenRendered: number | null = null;
+    if (row && left) {
+      row.dataset.brandMeasure = 'true';
+      // 读一次强制布局（同一任务内完成，不进入绘制帧）
+      overflowWhenRendered = left.scrollWidth - left.clientWidth;
+      delete row.dataset.brandMeasure;
+    }
+    const label = document.querySelector<HTMLElement>('[data-testid="brand-label"]');
+    return {
+      compact: row?.dataset.brandCompact ?? null,
+      splashCount: document.querySelectorAll('[data-splash]').length,
+      brandVisible: label ? getComputedStyle(label).display !== 'none' : null,
+      overflowWhenRendered
+    };
+  });
+}
+
+/** 等字体就绪 + 两帧（品牌重判走 `document.fonts.ready.then` + rAF） */
+async function waitFontsAndFrames(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    if (fonts?.ready) await fonts.ready.catch(() => undefined);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+}
+
+test.describe('D 组交叉确认：启动页生命周期 × 品牌 compact 判定', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-standard', '交叉确认固定跑在 android-standard project');
+  });
+
+  test('正常网络：读 compact 时 [data-splash] 必须为 0，且字体就绪前后判定一致', async ({ page }) => {
+    const { snapshot } = buildDSnapshot({ furnitures: BEDROOM_FURNITURES });
+    await bootDGroup(page, { snapshot });
+    const shell = new SpaceShellPage(page);
+    await shell.waitForViewportIdle();
+
+    const beforeFonts = await readBrandState(page);
+    expect(beforeFonts.splashCount, '读 compact 时启动页必须已从 DOM 移除（#56 的 authBooting 驱动）').toBe(0);
+
+    await waitFontsAndFrames(page);
+    const afterFonts = await readBrandState(page);
+    expect(afterFonts.splashCount, '字体就绪后启动页仍应为 0').toBe(0);
+    expect(afterFonts.compact, '字体就绪后 compact 判定不得翻转（首帧决定必须可被字体就绪重算收敛到同一值）').toBe(
+      beforeFonts.compact
+    );
+    // 判定与「规则式」判据一致：渲染出来放得下（overflow ≤ 1px）就不该 compact
+    if (afterFonts.overflowWhenRendered !== null) {
+      const shouldCompact = afterFonts.overflowWhenRendered > 1;
+      expect(afterFonts.compact === 'true', `overflow=${afterFonts.overflowWhenRendered} 与 compact=${afterFonts.compact} 不一致`).toBe(
+        shouldCompact
+      );
+    }
+  });
+
+  test('慢网 >3s：启动页移除仍先于 compact 判定，判定稳定不翻转', async ({ page }) => {
+    const { snapshot } = buildDSnapshot({ furnitures: BEDROOM_FURNITURES });
+    const bootStartedAt = Date.now();
+    // 所有 mock 接口统一 +3.5s（>3s 档），覆盖「启动页停留更久」的时序
+    await bootDGroup(page, { snapshot, delayMs: 3500 });
+    const shell = new SpaceShellPage(page);
+    await shell.waitForViewportIdle();
+    const bootMs = Date.now() - bootStartedAt;
+
+    const first = await readBrandState(page);
+    expect(first.splashCount, '慢网下启动页移除仍必须早于 compact 判定').toBe(0);
+    await waitFontsAndFrames(page);
+    const second = await readBrandState(page);
+    expect(second.compact, '慢网下字体就绪后 compact 仍不得翻转').toBe(first.compact);
+    // 慢网档的可核验读数（报告里引用；>3s 是档位定义，不是断言阈值）
+    expect(bootMs, '慢网档应确实慢于 3s（否则这条不算慢网证据）').toBeGreaterThan(3_000);
+  });
+
+  test('反方向：document.fonts.ready 永不来时，启动页仍移除、不绕过 15s 上限', async ({ page }) => {
+    // 让字体就绪事件永远不来：只覆盖 `document.fonts.ready`，不碰 FontFaceSet 其它能力
+    await page.addInitScript(() => {
+      const stuck = new Promise<never>(() => {});
+      Object.defineProperty(document, 'fonts', {
+        configurable: true,
+        get: () => ({ ready: stuck })
+      });
+    });
+    const { snapshot } = buildDSnapshot({ furnitures: BEDROOM_FURNITURES });
+    const startedAt = Date.now();
+    await bootDGroup(page, { snapshot });
+    const shell = new SpaceShellPage(page);
+    await shell.waitForViewportIdle();
+    const elapsed = Date.now() - startedAt;
+
+    const state = await readBrandState(page);
+    expect(state.splashCount, '字体事件缺失时启动页仍必须已被移除（不能把 authBooting 挂住）').toBe(0);
+    // 判定可以保留首帧结论（不重算），但必须有确定值/缺省，不能抛错或空转
+    expect([null, 'true']).toContain(state.compact);
+    expect(typeof state.brandVisible).toBe('boolean');
+    expect(elapsed, '不等待字体：整个启动过程仍应在 15s deadline 内完成并渲染主壳').toBeLessThan(15_000);
+  });
+});
+
+test.describe('D 组 a11y：prefers-reduced-motion 下启动页动画停转但等待提示仍在', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce'
+  });
+  test.describe.configure({ timeout: 120_000 });
+
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-standard', 'a11y reduce 用例固定跑在 android-standard project');
+  });
+
+  test('reduce 档：不定态条与旋转弧 animation=none，文字提示仍在，判定结束即移除启动页', async ({ page }) => {
+    // 挂住 /health 让启动页停在「判定中」窗口，量 reduce 下的样式
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/api/v1/health', async (route) => {
+      await gate;
+      await route.abort('failed');
+    });
+    const shell = new SpaceShellPage(page);
+    await page.goto('/');
+    await expect(page.locator('[data-splash]')).toBeVisible();
+    await expect(page.locator('[data-testid="splash-caption"]')).toContainText('正在连接服务端');
+
+    const styles = await page.evaluate(() => {
+      const indeterminate = document.querySelector<HTMLElement>('.splash-progress-indeterminate');
+      const spinner = document.querySelector<HTMLElement>('.splash-spinner');
+      const track = document.querySelector<HTMLElement>('[data-testid="splash-progress"]');
+      const cs = (el: HTMLElement | null) => (el ? getComputedStyle(el) : null);
+      return {
+        indeterminateAnimation: cs(indeterminate)?.animationName ?? null,
+        spinnerAnimation: cs(spinner)?.animationName ?? null,
+        indeterminateDisplay: cs(indeterminate)?.display ?? null,
+        indeterminateWidth: indeterminate ? indeterminate.getBoundingClientRect().width : 0,
+        trackWidth: track ? track.getBoundingClientRect().width : 0,
+        reduceMatched: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      };
+    });
+    expect(styles.reduceMatched, 'Chromium 必须真的开启了 reduce（否则这条是假绿）').toBe(true);
+    expect(styles.indeterminateAnimation, 'reduce 下不定态条必须 animation:none').toBe('none');
+    expect(styles.spinnerAnimation, 'reduce 下旋转弧必须 animation:none').toBe('none');
+    expect(styles.indeterminateDisplay, '静止时不能 display:none（要保留可见的 40% 条）').not.toBe('none');
+    expect(styles.indeterminateWidth / styles.trackWidth, '静止时保持原 40% 宽度').toBeCloseTo(0.4, 1);
+    await expect(page.locator('[data-testid="splash-caption"]')).toBeVisible();
+    await expect(page.locator('[data-testid="splash-caption"]')).toHaveText('正在连接服务端…');
+
+    // 判定给出结论 → 启动页整棵子树移除（reduce 不会把启动页留住）
+    release();
+    await expect(page.locator('[data-splash]')).toHaveCount(0, { timeout: 15_000 });
+    await expect(shell.bootErrorPanel).toBeVisible();
+  });
+});

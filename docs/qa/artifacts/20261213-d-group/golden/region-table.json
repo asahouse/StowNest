@@ -1,0 +1,223 @@
+[
+ {
+  "state": "02-bedroom-overview",
+  "project": "android-golden",
+  "ratio": 0.15,
+  "bbox": [
+   0,
+   14,
+   389,
+   784
+  ],
+  "topbar": 17610,
+  "strip": 20298,
+  "nav_safe": 0,
+  "canvas": 72710,
+  "shift36_residual": 114640,
+  "pixels_gt16": 110618
+ },
+ {
+  "state": "02-bedroom-overview",
+  "project": "desktop-preview",
+  "ratio": 0.11,
+  "bbox": [
+   24,
+   0,
+   1439,
+   894
+  ],
+  "topbar": 12397,
+  "strip": 13348,
+  "nav_safe": 2537,
+  "canvas": 198303,
+  "shift36_residual": 178722,
+  "pixels_gt16": 289419
+ },
+ {
+  "state": "03-medicine-focused",
+  "project": "android-golden",
+  "ratio": 0.17,
+  "bbox": [
+   0,
+   0,
+   389,
+   784
+  ],
+  "topbar": 24089,
+  "strip": 15323,
+  "nav_safe": 0,
+  "canvas": 78659,
+  "shift36_residual": 124729,
+  "pixels_gt16": 118071
+ },
+ {
+  "state": "03-medicine-focused",
+  "project": "desktop-preview",
+  "ratio": 0.1,
+  "bbox": [
+   0,
+   0,
+   1439,
+   899
+  ],
+  "topbar": 30745,
+  "strip": 24892,
+  "nav_safe": 9654,
+  "canvas": 210347,
+  "shift36_residual": 161620,
+  "pixels_gt16": 327096
+ },
+ {
+  "state": "04-expiry-lens-xray",
+  "project": "android-golden",
+  "ratio": 0.17,
+  "bbox": [
+   0,
+   0,
+   389,
+   784
+  ],
+  "topbar": 24089,
+  "strip": 13877,
+  "nav_safe": 0,
+  "canvas": 86702,
+  "shift36_residual": 128004,
+  "pixels_gt16": 124668
+ },
+ {
+  "state": "04-expiry-lens-xray",
+  "project": "desktop-preview",
+  "ratio": 0.1,
+  "bbox": [
+   0,
+   0,
+   1416,
+   899
+  ],
+  "topbar": 25198,
+  "strip": 25569,
+  "nav_safe": 7033,
+  "canvas": 199303,
+  "shift36_residual": 141371,
+  "pixels_gt16": 310509
+ },
+ {
+  "state": "05-photo-scan-modal",
+  "project": "android-golden",
+  "ratio": 0.05,
+  "bbox": [
+   0,
+   0,
+   339,
+   100
+  ],
+  "topbar": 25063,
+  "strip": 0,
+  "nav_safe": 0,
+  "canvas": 0,
+  "shift36_residual": 35940,
+  "pixels_gt16": 25063
+ },
+ {
+  "state": "05-photo-scan-modal",
+  "project": "desktop-preview",
+  "ratio": 0.06,
+  "bbox": [
+   0,
+   0,
+   1420,
+   899
+  ],
+  "topbar": 30583,
+  "strip": 17718,
+  "nav_safe": 4604,
+  "canvas": 97015,
+  "shift36_residual": 90332,
+  "pixels_gt16": 190832
+ },
+ {
+  "state": "07-state-empty-drawer",
+  "project": "desktop-preview",
+  "ratio": 0.02,
+  "bbox": [
+   1,
+   0,
+   1439,
+   899
+  ],
+  "topbar": 10460,
+  "strip": 1431,
+  "nav_safe": 2769,
+  "canvas": 16300,
+  "shift36_residual": 104273,
+  "pixels_gt16": 50855
+ },
+ {
+  "state": "08-state-offline-banner",
+  "project": "android-golden",
+  "ratio": 0.17,
+  "bbox": [
+   0,
+   14,
+   389,
+   784
+  ],
+  "topbar": 17610,
+  "strip": 20298,
+  "nav_safe": 0,
+  "canvas": 63466,
+  "shift36_residual": 116980,
+  "pixels_gt16": 101374
+ },
+ {
+  "state": "08-state-offline-banner",
+  "project": "desktop-preview",
+  "ratio": 0.12,
+  "bbox": [
+   24,
+   0,
+   1415,
+   778
+  ],
+  "topbar": 6696,
+  "strip": 12681,
+  "nav_safe": 0,
+  "canvas": 198303,
+  "shift36_residual": 178319,
+  "pixels_gt16": 274648
+ },
+ {
+  "state": "09-state-viewer-readonly",
+  "project": "android-golden",
+  "ratio": 0.17,
+  "bbox": [
+   0,
+   0,
+   389,
+   766
+  ],
+  "topbar": 24413,
+  "strip": 15017,
+  "nav_safe": 0,
+  "canvas": 52487,
+  "shift36_residual": 95767,
+  "pixels_gt16": 91917
+ },
+ {
+  "state": "09-state-viewer-readonly",
+  "project": "desktop-preview",
+  "ratio": 0.1,
+  "bbox": [
+   0,
+   0,
+   1439,
+   899
+  ],
+  "topbar": 30123,
+  "strip": 24598,
+  "nav_safe": 5163,
+  "canvas": 125127,
+  "shift36_residual": 92624,
+  "pixels_gt16": 219978
+ }
+]
