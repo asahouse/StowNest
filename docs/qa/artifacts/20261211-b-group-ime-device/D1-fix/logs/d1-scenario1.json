@@ -1,0 +1,177 @@
+{
+  "start": {
+    "url": "https://localhost/",
+    "histLen": 1,
+    "histState": "null",
+    "dataKb": null,
+    "kbH": 0,
+    "kbTop": 867,
+    "innerH": 867,
+    "innerW": 412,
+    "tabBarCount": 1,
+    "sheetOpen": false,
+    "unsavedConfirm": false,
+    "confirmCardRect": null,
+    "keepRect": null,
+    "discardRect": null,
+    "nameValue": null,
+    "overlayTask": null,
+    "horizontalOverflow": null
+  },
+  "originalName": "布洛芬缓释胶囊",
+  "dirty": {
+    "url": "https://localhost/",
+    "histLen": 2,
+    "histState": "{\"stownestUnsavedGuard\":true}",
+    "dataKb": null,
+    "kbH": 0,
+    "kbTop": 867,
+    "innerH": 867,
+    "innerW": 412,
+    "tabBarCount": 1,
+    "sheetOpen": true,
+    "unsavedConfirm": false,
+    "confirmCardRect": null,
+    "keepRect": null,
+    "discardRect": null,
+    "nameValue": "端侧-返回键-放弃路径",
+    "overlayTask": "itemEdit",
+    "horizontalOverflow": {
+      "scrollW": 382,
+      "clientW": 382
+    }
+  },
+  "afterBack": {
+    "url": "https://localhost/",
+    "histLen": 2,
+    "histState": "{\"stownestUnsavedGuard\":true}",
+    "dataKb": null,
+    "kbH": 0,
+    "kbTop": 867,
+    "innerH": 867,
+    "innerW": 412,
+    "tabBarCount": 1,
+    "sheetOpen": true,
+    "unsavedConfirm": true,
+    "confirmCardRect": {
+      "x": 46.1,
+      "y": 360.8,
+      "w": 320,
+      "h": 145.5,
+      "bottom": 506.3
+    },
+    "keepRect": {
+      "x": 62.9,
+      "y": 445.5,
+      "w": 139.2,
+      "h": 44,
+      "bottom": 489.5,
+      "right": 202.1
+    },
+    "discardRect": {
+      "x": 210.1,
+      "y": 445.5,
+      "w": 139.2,
+      "h": 44,
+      "bottom": 489.5,
+      "right": 349.3
+    },
+    "nameValue": "端侧-返回键-放弃路径",
+    "overlayTask": "itemEdit",
+    "horizontalOverflow": {
+      "scrollW": 382,
+      "clientW": 382
+    }
+  },
+  "shotConfirm": "d1-01-confirm-shown",
+  "logcat": "--------- beginning of main\r\n12-11 05:24:44.290 I/StylusModule( 1408): StylusModule.onUpdateToolType():801 Update tool type = 0\r\n--------- beginning of system\r\n12-11 05:24:44.319 D/AutofillManagerService(  706): onBackKeyPressed()\r\n12-11 05:24:44.342 I/StowNestBackGuard( 7543): [back-guard] can-leave=false -> ask front-end to confirm\r\n12-11 05:24:45.282 D/BoundBrokerSvc( 1458): onUnbind: Intent { act=com.google.firebase.dynamiclinks.service.START xflg=0x4 pkg=com.google.android.gms }\r\n12-11 05:24:45.605 D/WifiClientModeImpl[13280:wlan0](  706): updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=1 freq=2437 RxLinkSpeed=2\r\n12-11 05:24:45.605 D/WifiDataStall(  706): tx tput in kbps: 37000\r\n12-11 05:24:45.605 D/WifiDataStall(  706): rx tput in kbps: 37000\r\n12-11 05:24:45.606 V/WifiConfigManager(  706): Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for \"AndroidWifi\"NONE\r\n12-11 05:24:45.606 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:24:45.606 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:24:45.606 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:24:45.606 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:24:45.606 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:24:45.606 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:24:45.606 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:24:45.606 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:24:45.606 D/WifiScoreCard(  706): BSSID update SIGNAL_POLL ID: 141764694 SSID: \"AndroidWifi\", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 1Mbps, Tx Link speed: 1Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>\"AndroidWifi\"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>\r\n12-11 05:24:45.606 D/WifiScoreCard(  706): txRate: 1 txSpeed: 1\r\n12-11 05:24:45.606 D/WifiScoreCard(  706): network update SIGNAL_POLL \"AndroidWifi\" ID: 910544026 RSSI -50 txSpeed -1\r\n12-11 05:24:45.606 D/WifiClientModeImpl[13280:wlan0](  706):  ClientModeImpl$L2ConnectedState screen=on 1 0 \"AndroidWifi\" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=1 tx=0.9, 0.0, 0.0 rx=0.8 bcn=0 [on:0 tx:0 rx:0 period:3004] from screen [on:0 period:1699155878] score=60\r\n12-11 05:24:46.062 W/screencap( 7656): Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL\r\n12-11 05:24:46.063 W/BpBinder( 7656): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.\r\n12-11 05:24:46.063 W/ProcessState( 7656): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.\r\n12-11 05:24:46.090 E/HwcComposer(  562): getLuts failed Status(-8, EX_SERVICE_SPECIFIC): '8: '\r\n12-11 05:24:46.090 E/HWComposer(  562): getLuts: getLuts failed for display 4619827259835644672: UNSUPPORTED (8)\r\n--------- beginning of kernel\r\n12-11 05:24:46.074 I/servicemanager(    0): Caller(pid=7656,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.\r\n12-11 05:24:46.084 I/servicemanager(    0): Caller(pid=7656,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.\r\n12-11 05:24:46.094 I/servicemanager(    0): Caller(pid=7656,uid=2000,sid=u:r:shell:s0) Found mapper/ranchu in device VINTF manifest.\r\n",
+  "appAliveAfterBack": true,
+  "afterKeep": {
+    "url": "https://localhost/",
+    "histLen": 2,
+    "histState": "{\"stownestUnsavedGuard\":true}",
+    "dataKb": null,
+    "kbH": 0,
+    "kbTop": 867,
+    "innerH": 867,
+    "innerW": 412,
+    "tabBarCount": 1,
+    "sheetOpen": true,
+    "unsavedConfirm": false,
+    "confirmCardRect": null,
+    "keepRect": null,
+    "discardRect": null,
+    "nameValue": "端侧-返回键-放弃路径",
+    "overlayTask": "itemEdit",
+    "horizontalOverflow": {
+      "scrollW": 382,
+      "clientW": 382
+    }
+  },
+  "shotKeep": "d1-02-after-keep",
+  "appAliveAfterKeep": true,
+  "afterBack2": {
+    "url": "https://localhost/",
+    "histLen": 2,
+    "histState": "{\"stownestUnsavedGuard\":true}",
+    "dataKb": null,
+    "kbH": 0,
+    "kbTop": 867,
+    "innerH": 867,
+    "innerW": 412,
+    "tabBarCount": 1,
+    "sheetOpen": true,
+    "unsavedConfirm": true,
+    "confirmCardRect": {
+      "x": 46.1,
+      "y": 360.8,
+      "w": 320,
+      "h": 145.5,
+      "bottom": 506.3
+    },
+    "keepRect": {
+      "x": 62.9,
+      "y": 445.5,
+      "w": 139.2,
+      "h": 44,
+      "bottom": 489.5,
+      "right": 202.1
+    },
+    "discardRect": {
+      "x": 210.1,
+      "y": 445.5,
+      "w": 139.2,
+      "h": 44,
+      "bottom": 489.5,
+      "right": 349.3
+    },
+    "nameValue": "端侧-返回键-放弃路径",
+    "overlayTask": "itemEdit",
+    "horizontalOverflow": {
+      "scrollW": 382,
+      "clientW": 382
+    }
+  },
+  "shotConfirm2": "d1-03-confirm-again",
+  "afterDiscard": {
+    "url": "https://localhost/",
+    "histLen": 2,
+    "histState": "null",
+    "dataKb": null,
+    "kbH": 0,
+    "kbTop": 867,
+    "innerH": 867,
+    "innerW": 412,
+    "tabBarCount": 1,
+    "sheetOpen": false,
+    "unsavedConfirm": false,
+    "confirmCardRect": null,
+    "keepRect": null,
+    "discardRect": null,
+    "nameValue": null,
+    "overlayTask": null,
+    "horizontalOverflow": null
+  },
+  "shotDiscard": "d1-04-after-discard",
+  "appAliveAfterDiscard": true
+}

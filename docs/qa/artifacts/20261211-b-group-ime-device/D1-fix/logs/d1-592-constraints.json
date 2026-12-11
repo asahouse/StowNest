@@ -1,0 +1,100 @@
+{
+  "viewport": {
+    "url": "https://localhost/",
+    "histLen": 1,
+    "histState": "null",
+    "dataKb": null,
+    "kbH": 0,
+    "kbTop": 592,
+    "innerH": 592,
+    "innerW": 360,
+    "tabBarCount": 1,
+    "sheetOpen": false,
+    "unsavedConfirm": false,
+    "confirmCardRect": null,
+    "keepRect": null,
+    "discardRect": null,
+    "nameValue": null,
+    "overlayTask": null,
+    "horizontalOverflow": null
+  },
+  "tap": {
+    "x": 178,
+    "y": 283,
+    "off": 24,
+    "dpr": 1
+  },
+  "imeUp": {
+    "url": "https://localhost/",
+    "histLen": 2,
+    "histState": "{\"stownestUnsavedGuard\":true}",
+    "dataKb": "open",
+    "kbH": 299,
+    "kbTop": 293,
+    "innerH": 592,
+    "innerW": 360,
+    "tabBarCount": 0,
+    "sheetOpen": true,
+    "unsavedConfirm": false,
+    "confirmCardRect": null,
+    "keepRect": null,
+    "discardRect": null,
+    "nameValue": "布洛芬缓释胶囊",
+    "overlayTask": "itemEdit",
+    "horizontalOverflow": {
+      "scrollW": 329,
+      "clientW": 329
+    }
+  },
+  "scrolledBottom": {
+    "kbH": 299,
+    "kbTop": 293,
+    "innerH": 592,
+    "innerW": 360,
+    "bar": {
+      "x": 0,
+      "y": 245,
+      "w": 360,
+      "h": 48,
+      "bottom": 293,
+      "right": 360
+    },
+    "barInsideScroller": false,
+    "barPos": "fixed",
+    "barVisible": true,
+    "inputR": {
+      "x": 29,
+      "y": 134,
+      "bottom": 178,
+      "right": 326
+    },
+    "scrollTop": 62,
+    "scrollH": 224,
+    "clientH": 162,
+    "horizontal": {
+      "scrollW": 329,
+      "clientW": 329
+    },
+    "cardHoriz": {
+      "scrollW": 334,
+      "clientW": 334
+    },
+    "docHoriz": {
+      "scrollW": 360,
+      "clientW": 360
+    }
+  },
+  "shotBottom": "d1-14-592-scrolled-to-bottom-bar-visible",
+  "restored": {
+    "wmSize": "Physical size: 1080x2400",
+    "wmDensity": "Physical density: 420",
+    "fontScale": "1.0"
+  },
+  "restoredState": {
+    "w": 412,
+    "h": 867,
+    "kbH": 0,
+    "dataKb": null,
+    "tabBar": 1
+  }
+}
