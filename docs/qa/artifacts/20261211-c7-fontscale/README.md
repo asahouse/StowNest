@@ -117,6 +117,19 @@
 - 真机复测（规则式，4 档 × 2 屏）：`screens-rulefix/` + `logs-rulefix/`；115% 的 ⌄ 遮挡消除（间隙 27px），
   360 宽品牌文字正常显示（间隙 22/15/8px），全部 0 相交。
 
+## 5.3 第四轮（PO 2026-12-12 定论）：运行时兜底放弃，改静态守卫
+
+- **不实现** `font-size` 兜底（最终形态；此前 `golden-gate/` 三张图保留作决策证据）。
+- 新增静态守卫 `pnpm guard:text-token-ancestors`（CI 紧跟 `guard:text-tokens`）：
+  模板里任何叶子文本必须有 token 祖先，输出 `文件:行号 → 选择器 → 文本`，无白名单。
+  反证两段（合成违规变红指 230 行 → 还原复绿）：`logs/guard-token-ancestors-reproof.txt`。
+- 实测纠正：VIEWER 只读提示条**本来就有** `text-caption`（`BottomSheetPanel.vue:227`），
+  守卫跑真实代码 0 违规；因此「补 token 类」是空操作。
+- 那次兜底造成的 5940px 差异，真正机制是**没有 token 类的容器**的 line-box strut（1.5 × 容器字号）
+  从 24px 变 21px（例：`div.pb-4.border-b` 139→136、内层 52→49），累积整列上移。
+- 因此**不重定** `09-state-viewer-readonly`：本次没有任何会改该 state 的改动，golden 在 head `d26c118`
+  仍是 18/18 failed=0（`logs/golden-gate-rulefix.txt`），基线字节未动。
+
 ## 6. 目录
 
 ```
@@ -156,7 +169,8 @@
     ├── f1b-red-before-rulefix.txt   # 四格红（源码换回枚举版 a24157b 后重跑，首行标了状态）
     ├── f1b-green-after-rulefix.txt  # 四格绿（含 STOWNEST_TOPBAR_DIAG 的几何与溢出量）
     ├── f1b-09e-full.txt             # 09e 全量 32 passed
-    └── golden-gate-rulefix.txt      # 规则式版的 golden：18/18 failed=0
+    ├── golden-gate-rulefix.txt      # 规则式版的 golden：18/18 failed=0
+    └── guard-token-ancestors-reproof.txt  # 新守卫的反证两段（合成违规变红 → 还原复绿）
 ├── logs-postfix/                 # 修后同一套黑板：adb-matrix / top-bar-overlap / top-bar-*.json
 └── logs-rulefix/                 # 规则式版真机黑板：同上三类
 ```

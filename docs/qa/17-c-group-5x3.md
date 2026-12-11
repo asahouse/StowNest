@@ -281,8 +281,10 @@ PO 2026-12-11 预授权：C 组目标就是改字号与栅格，基线必然变�
 
 - 归因双向验证：把 `apps/mobile` 的改动 stash 掉跑同一条用例 —— pristine 下该 state **failed=0**（只有「覆盖不降 1/9」的聚合守卫报错）；
   再只贴 `body/#app` 那 4 行 —— 复现 **5940 px / ratio 0.02**，与整包改动同一数字。即：**5940 px 全部来自 font-size 兜底，F1 贡献 0**。
-- 机制：VIEWER 只读态的「访客 · 只读身份…」提示条没有 token 类，原来吃 UA 的 16px，兜底后变 14px ⇒ 提示条变矮 ⇒
-  下方列表整体上移，diff 图上从该行往下**全红**（不是零散字形差异）。
+- 机制（**2026-12-12 用 DOM 逐元素比对修正过一次**）：不是「提示条没有 token 类」——那条提示条的外层
+  `div` 本来就带 `text-caption`（`BottomSheetPanel.vue:227`），不受兜底影响。真正变的是若干**没有 token 类的容器**
+  （例：`div.pb-4.border-b` 高 139→136、其内层容器 52→49）：容器的行盒（line-box strut）按自身 font-size × 1.5
+  计算，16→14 让 strut 从 24 变 21，每个这样的容器矮 3px，累积成整列上移 ⇒ diff 图上从该行往下**全红**。
 - 正反证据：`golden-gate/09-state-viewer-readonly-android-golden-expected.png`（基线）、
   `...-actual-with-fontsize-fallback.png`（加了兜底）、`...-diff-with-fontsize-fallback.png`（全红分布）；
   原始输出 `logs/golden-gate.txt`。
@@ -447,6 +449,53 @@ expect(visible).toBe(overflow <= 1);                         // 可见 ⟺ 放�
 
 **不在本 PR 范围**：R1 角色徽章的 `min-[400px]:`（3 处）本身也是枚举，400px 与真实碰撞点未必对齐；
 按 PO 指示不动，已进 backlog，后续按同一套 `decideXxxCompact()` 思路改成实测判据。
+
+### 7.1.13 静态守卫 `guard:text-token-ancestors`（替代被放弃的运行时兜底）
+
+PO 定论（2026-12-12）：运行时 `font-size` 兜底**放弃**（全局副作用换静态漏检；`html` 上写 font-size 还会经
+Tailwind `--spacing:.25rem` 把整页间距按 root 字号比例缩放 12.5%）。改为静态守卫。
+
+**守卫口径**（`apps/mobile/scripts/guard-text-token-ancestors.mjs`，`pnpm guard:text-token-ancestors`，
+CI 里紧跟 `guard:text-tokens` 执行）：用 `vue/compiler-sfc` 解析每个 `.vue` 模板，
+**任何叶子文本（文本节点 / `{{ }}` 插值）都必须有祖先元素声明 7 个字号 token 类之一**；
+违规输出 `文件:行号 → 选择器 → 文本片段`，>0 即 exit 1。**无文件/行号白名单**（白名单会让守卫变摆设）。
+
+**反证两段（原始输出 `logs/guard-token-ancestors-reproof.txt`）**
+
+```
+### 第 0 步：真实代码（绿）
+$ DEBUG_GUARD=1 pnpm guard:text-token-ancestors
+[text-token-ancestors][debug] 扫描 14 个 .vue；叶子文本 415 处；其中有 token 祖先 415 处
+[text-token-ancestors] 全部叶子文本都有 token 祖先 ✓        [exit=0]
+
+### 第 1 步：注入 1 处合成违规（摘掉 VIEWER 只读提示条外层 div 的 text-caption）
+-        class="mb-3 px-3 py-2 rounded-xl bg-[#EAE6DE]/75 border border-[#DCD6CB] flex items-center gap-2 text-caption text-[#5E5850]"
++        class="mb-3 px-3 py-2 rounded-xl bg-[#EAE6DE]/75 border border-[#DCD6CB] flex items-center gap-2 text-[#5E5850]"
+
+$ pnpm guard:text-token-ancestors
+[text-token-ancestors] 违规 1 处：
+  src\components\BottomSheetPanel.vue:230 → span → "访客 · 只读身份：仅支持查看空间与搜物，无权拿取或修改"
+[exit=1]
+
+### 第 2 步：还原（复绿）
+$ git checkout -- apps/mobile/src/components/BottomSheetPanel.vue && DEBUG_GUARD=1 pnpm guard:text-token-ancestors
+[text-token-ancestors][debug] 扫描 14 个 .vue；叶子文本 415 处；其中有 token 祖先 415 处
+[text-token-ancestors] 全部叶子文本都有 token 祖先 ✓        [exit=0]
+```
+
+**PO 原计划的 ②「给 VIEWER 只读提示条补 token 类」= 空操作**：那条提示条的两层都有 token 类
+（外层 `div` `BottomSheetPanel.vue:227` 带 `text-caption`，内层 `span:230` 继承），守卫跑真实代码 **0 违规**。
+上面第 1 步的「红」是把它的 `text-caption` 人为摘掉造出来的**反证**，不是现状缺陷。
+
+**PO 原计划的 ③「重定 09-state-viewer-readonly」= 不需要**：本次不落地任何会改变该 state 的改动
+（兜底放弃、提示条本来就合规），golden 在 head `d26c118` 上仍是
+`18/18 captured、failed=0、skipped=0`（`logs/golden-gate-rulefix.txt`）。按红线「不自行重定」，
+**没有跑 `--update-snapshots`**，基线一个字节未动。若仍要重定，需要 PO 明确一句「为哪一处改动重定」，否则就是无因重定。
+
+**守卫覆盖不到的一类（新发现，非本 PR 范围）**：容器自身的 **line-box strut** 依赖自身 font-size
+（没有 token 类的 `div` 包着 tokened 的 inline 子元素时，行盒高度 = 1.5 × 容器字号）。
+这类不是「叶子文本缺 token」，静态分析要判「谁会形成行盒」成本高、易出假阳性，
+建议后续按 §7.1.12 的实测思路单独立项，本 PR 不动。
 
 ## 8. 验证命令与计数（原始输出在 `logs/`）
 

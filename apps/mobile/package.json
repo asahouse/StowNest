@@ -11,6 +11,7 @@
     "guard:icon-keys": "node scripts/guard-item-icon-keys.mjs",
     "guard:z-index": "node scripts/guard-z-index-tokens.mjs",
     "guard:text-tokens": "node scripts/guard-text-tokens.mjs",
+    "guard:text-token-ancestors": "node scripts/guard-text-token-ancestors.mjs",
     "guard:prod-probes": "node scripts/guard-prod-bundle-probes.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

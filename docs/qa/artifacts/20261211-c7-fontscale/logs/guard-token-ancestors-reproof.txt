@@ -1,0 +1,56 @@
+# ============================================================================
+# guard:text-token-ancestors —— 反证两段：合成违规变红（指行号）→ 还原复绿
+# 源码：HEAD=d26c118 + 本 PR 新增 apps/mobile/scripts/guard-text-token-ancestors.mjs
+# 合成违规故意打在 PO 点名的「VIEWER 只读提示条」上（BottomSheetPanel.vue 的 bg-[#EAE6DE]/75 那个 div）
+# 生成时间：2026-12-11T01:52:13-08:00
+# ============================================================================
+
+### 第 0 步：真实代码（应绿）
+$ cd apps/mobile && DEBUG_GUARD=1 pnpm guard:text-token-ancestors
+$ node scripts/guard-text-token-ancestors.mjs
+[text-token-ancestors] 允许集（7 个字号 token 类）：text-display / text-h1 / text-h2 / text-body / text-label / text-caption / text-micro
+[text-token-ancestors] 口径：模板里任何叶子文本（text / {{ }}）都必须有祖先声明其中之一
+[text-token-ancestors] 无白名单：不允许按文件或行号豁免
+[text-token-ancestors][debug] 扫描 14 个 .vue；叶子文本 415 处；其中有 token 祖先 415 处
+[text-token-ancestors] 全部叶子文本都有 token 祖先 ✓
+[exit=0]
+
+### 第 1 步：注入 1 处合成违规——把 VIEWER 只读提示条外层 div 的 text-caption 摘掉
+$ git diff -U3 apps/mobile/src/components/BottomSheetPanel.vue
+diff --git a/apps/mobile/src/components/BottomSheetPanel.vue b/apps/mobile/src/components/BottomSheetPanel.vue
+index b3e1108..463ea01 100644
+--- a/apps/mobile/src/components/BottomSheetPanel.vue
++++ b/apps/mobile/src/components/BottomSheetPanel.vue
+@@ -224,7 +224,7 @@ function selectTab(tab: NavTab | 'add'): void {
+ 
+       <div
+         v-if="isViewer"
+-        class="mb-3 px-3 py-2 rounded-xl bg-[#EAE6DE]/75 border border-[#DCD6CB] flex items-center gap-2 text-caption text-[#5E5850]"
++        class="mb-3 px-3 py-2 rounded-xl bg-[#EAE6DE]/75 border border-[#DCD6CB] flex items-center gap-2 text-[#5E5850]"
+       >
+         <Eye class="w-3.5 h-3.5 shrink-0" />
+         <span>访客 · 只读身份：仅支持查看空间与搜物，无权拿取或修改</span>
+
+$ cd apps/mobile && pnpm guard:text-token-ancestors
+$ node scripts/guard-text-token-ancestors.mjs
+[text-token-ancestors] 允许集（7 个字号 token 类）：text-display / text-h1 / text-h2 / text-body / text-label / text-caption / text-micro
+[text-token-ancestors] 口径：模板里任何叶子文本（text / {{ }}）都必须有祖先声明其中之一
+[text-token-ancestors] 无白名单：不允许按文件或行号豁免
+
+[text-token-ancestors] 违规 1 处：
+  src\components\BottomSheetPanel.vue:230 → span → "访客 · 只读身份：仅支持查看空间与搜物，无权拿取或修改"
+
+修法：把对应元素（或它的祖先）的 class 换成 7 个 token 类之一，不要在 body/html 上加全局 font-size 兜底。
+[ELIFECYCLE] Command failed with exit code 1.
+[exit=1]
+
+### 第 2 步：还原（应复绿）
+$ git checkout -- apps/mobile/src/components/BottomSheetPanel.vue
+$ cd apps/mobile && DEBUG_GUARD=1 pnpm guard:text-token-ancestors
+$ node scripts/guard-text-token-ancestors.mjs
+[text-token-ancestors] 允许集（7 个字号 token 类）：text-display / text-h1 / text-h2 / text-body / text-label / text-caption / text-micro
+[text-token-ancestors] 口径：模板里任何叶子文本（text / {{ }}）都必须有祖先声明其中之一
+[text-token-ancestors] 无白名单：不允许按文件或行号豁免
+[text-token-ancestors][debug] 扫描 14 个 .vue；叶子文本 415 处；其中有 token 祖先 415 处
+[text-token-ancestors] 全部叶子文本都有 token 祖先 ✓
+[exit=0]
