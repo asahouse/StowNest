@@ -68,6 +68,14 @@ jobs:
       - name: text token ancestor guard (issue #41 C2/C7)
         run: pnpm guard:text-token-ancestors
 
+      # issue #41 B 组 B8 / §1.4 规则 + §8.6 第 15 条：可交互元素的触控盒 N<44dp 即违规。
+      # 规则式、**不枚举档位**（38/40/36/32/30/28 都是历史漏网项）：扫 min-h/min-w/h/w-[Npx]
+      # 四类写法，正则用 (?<![a-z-]) 负向锚定（避免把 min-h-[38px] 尾部误计成 h-[38px]）；
+      # 装饰元素按**元素类型**判定（非 button/a/input/select/textarea，且无 click/role/tabindex），
+      # 豁免逐条打印、可审；输出「文件:行号 选择器 属性=值」，>0 即失败。
+      - name: touch target guard (issue #41 B8)
+        run: pnpm guard:touch-targets
+
       - name: Production build & bundle size gate
         run: |
           pnpm build

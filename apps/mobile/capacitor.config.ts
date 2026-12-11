@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from '@capacitor/cli';
+import type { KeyboardResize, KeyboardStyle } from '@capacitor/keyboard';
 
 // 本文件由 Capacitor CLI（Node）执行，但 apps/mobile 的 tsconfig 不含 @types/node。
 // 只为用到的那一个字段声明类型：不引整个 @types/node，避免把 Node 全局类型带进 Vue 前端工程的类型检查。
@@ -36,6 +37,27 @@ const config: CapacitorConfig = {
     LocalNotifications: {
       smallIcon: 'ic_stat_stownest',
       iconColor: '#D46B43'
+    },
+    /**
+     * issue #41 §1.6 / B 组 B1：键盘 / IME 避让。
+     *
+     * `resize: 'none'` 是**硬要求**：`resize: 'body'` 会在键盘动画期间反复改 `vh`，
+     * 面板高度跟着抖。这里让 WebView 自身不 resize，键盘占多少由
+     * `services/keyboardInset.ts` 从真实的 `keyboardWillShow/DidShow/WillHide/DidHide`
+     * 事件写进 `html[data-kb="open"]` + `--kb-h`，再由 CSS 决定 5-Tab 隐藏 / 面板与保存条避让。
+     *
+     * `resizeOnFullScreen: false`：插件在 Android 上的「全屏下也帮你们 resize WebView」
+     * workaround 会和 `--kb-h` 形成**双重避让**（面板既被顶起、又被压矮，键盘上方直接空出 2×键盘高）。
+     * 本应用的避让只认一个机制（`--kb-h`），所以显式关掉它；
+     * 同时 `AndroidManifest.xml` 的 MainActivity 写 `windowSoftInputMode="adjustNothing"`，
+     * 两处必须同向修改，否则 Android 上窗口级 `adjustResize` 会再缩一次。
+     *
+     * `style: 'light'` 跟暖白底一致（插件只接受 DARK/LIGHT/DEFAULT，且该字段只对 iOS 生效）。
+     */
+    Keyboard: {
+      resize: 'none' as KeyboardResize,
+      style: 'LIGHT' as KeyboardStyle,
+      resizeOnFullScreen: false
     }
   }
 };

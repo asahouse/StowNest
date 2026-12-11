@@ -225,7 +225,7 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
         <button
           type="button"
           data-testid="batch-row-add"
-          class="w-full min-h-[36px] rounded-2xl border border-dashed border-[#D46B43]/60 text-[#AE4722] text-caption font-medium flex items-center justify-center gap-1.5"
+          class="w-full min-h-[44px] rounded-2xl border border-dashed border-[#D46B43]/60 text-[#AE4722] text-caption font-medium flex items-center justify-center gap-1.5"
           @click="addRow()"
         >
           <Plus class="w-3.5 h-3.5" />

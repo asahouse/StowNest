@@ -270,7 +270,7 @@ function handleSubmit(): void {
             <button
               type="button"
               data-testid="auth-password-toggle"
-              class="p-1 -mr-1 min-w-[32px] min-h-[32px] flex items-center justify-center text-[#A49E95] hover:text-[#6E685F]"
+              class="p-1 -mr-1 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A49E95] hover:text-[#6E685F]"
               :title="passwordVisible ? '隐藏密码' : '显示密码'"
               @click="passwordVisible = !passwordVisible"
             >

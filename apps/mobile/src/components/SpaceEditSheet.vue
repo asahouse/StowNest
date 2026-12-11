@@ -214,7 +214,7 @@ function formatM(value: number): string {
           <button
             type="button"
             data-testid="space-edit-minimize"
-            class="h-9 px-2.5 rounded-xl bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-micro font-medium flex items-center gap-1"
+            class="h-11 px-2.5 rounded-xl bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-micro font-medium flex items-center gap-1"
             title="收起面板，在 3D 视口继续拖动家具"
             @click="store.setSpaceEditorMinimized(true)"
           >
@@ -224,7 +224,7 @@ function formatM(value: number): string {
             type="button"
             data-testid="space-edit-close"
             data-close-task="spaceEdit"
-            class="w-9 h-9 rounded-xl bg-[#F3F1EC] hover:bg-[#EAE5DC] text-[#5E5850] flex items-center justify-center transition shrink-0"
+            class="w-11 h-11 rounded-xl bg-[#F3F1EC] hover:bg-[#EAE5DC] text-[#5E5850] flex items-center justify-center transition shrink-0"
             title="关闭空间编辑"
             @click="store.closeSpaceEditor()"
           >
@@ -237,7 +237,7 @@ function formatM(value: number): string {
         <button
           type="button"
           data-testid="space-edit-tab-rooms"
-          class="flex-1 min-h-[38px] rounded-xl text-caption font-medium transition flex items-center justify-center gap-1.5"
+          class="flex-1 min-h-[44px] rounded-xl text-caption font-medium transition flex items-center justify-center gap-1.5"
           :class="store.spaceEditTab === 'rooms' ? 'bg-[#2B2825] text-white' : 'bg-[#F3F1EC] text-[#756F67]'"
           @click="store.spaceEditTab = 'rooms'"
         >
@@ -246,7 +246,7 @@ function formatM(value: number): string {
         <button
           type="button"
           data-testid="space-edit-tab-furniture"
-          class="flex-1 min-h-[38px] rounded-xl text-caption font-medium transition flex items-center justify-center gap-1.5"
+          class="flex-1 min-h-[44px] rounded-xl text-caption font-medium transition flex items-center justify-center gap-1.5"
           :class="store.spaceEditTab === 'furniture' ? 'bg-[#2B2825] text-white' : 'bg-[#F3F1EC] text-[#756F67]'"
           @click="store.spaceEditTab = 'furniture'"
         >
@@ -255,7 +255,7 @@ function formatM(value: number): string {
         <button
           type="button"
           data-testid="space-edit-tab-compartments"
-          class="flex-1 min-h-[38px] rounded-xl text-caption font-medium transition flex items-center justify-center gap-1.5"
+          class="flex-1 min-h-[44px] rounded-xl text-caption font-medium transition flex items-center justify-center gap-1.5"
           :class="store.spaceEditTab === 'compartments' ? 'bg-[#2B2825] text-white' : 'bg-[#F3F1EC] text-[#756F67]'"
           @click="store.spaceEditTab = 'compartments'"
         >
@@ -291,7 +291,7 @@ function formatM(value: number): string {
                     type="button"
                     :data-testid="`room-up-${room.id}`"
                     :disabled="idx === 0 || store.spaceEditBusy"
-                    class="w-8 h-8 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
+                    class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                     title="上移房间"
                     @click="store.moveRoom(room.id, -1)"
                   >
@@ -301,7 +301,7 @@ function formatM(value: number): string {
                     type="button"
                     :data-testid="`room-down-${room.id}`"
                     :disabled="idx === store.sortedRooms.length - 1 || store.spaceEditBusy"
-                    class="w-8 h-8 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
+                    class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                     title="下移房间"
                     @click="store.moveRoom(room.id, 1)"
                   >
@@ -310,7 +310,7 @@ function formatM(value: number): string {
                   <button
                     type="button"
                     :data-testid="`room-edit-${room.id}`"
-                    class="w-8 h-8 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] flex items-center justify-center"
+                    class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] flex items-center justify-center"
                     title="编辑房间名称与尺寸"
                     @click="startEditRoom(room.id)"
                   >
@@ -319,7 +319,7 @@ function formatM(value: number): string {
                   <button
                     type="button"
                     :data-testid="`room-delete-${room.id}`"
-                    class="h-8 px-2 rounded-lg border flex items-center justify-center text-micro font-medium"
+                    class="h-11 px-2 rounded-lg border flex items-center justify-center text-micro font-medium"
                     :class="
                       pendingDelete === `room:${room.id}`
                         ? 'bg-[#B03720] border-[#B03720] text-white'
@@ -345,7 +345,7 @@ function formatM(value: number): string {
                     data-testid="room-edit-name"
                     type="text"
                     maxlength="64"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <label class="text-micro text-[#6E685F]">
@@ -357,7 +357,7 @@ function formatM(value: number): string {
                     min="0.5"
                     max="50"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <label class="text-micro text-[#6E685F]">
@@ -369,21 +369,21 @@ function formatM(value: number): string {
                     min="0.5"
                     max="50"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <div class="col-span-2 flex items-center gap-2">
                   <button
                     type="button"
                     data-testid="room-edit-save"
-                    class="flex-1 min-h-[38px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
+                    class="flex-1 min-h-[44px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
                     @click="saveRoomEdit"
                   >
                     <Check class="w-3.5 h-3.5" />保存
                   </button>
                   <button
                     type="button"
-                    class="min-h-[38px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption font-medium"
+                    class="min-h-[44px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption font-medium"
                     @click="editingRoomId = null"
                   >取消</button>
                 </div>
@@ -404,7 +404,7 @@ function formatM(value: number): string {
                   type="text"
                   maxlength="64"
                   placeholder="例如：书房"
-                  class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                  class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                 />
               </label>
               <label class="text-micro text-[#6E685F]">
@@ -416,7 +416,7 @@ function formatM(value: number): string {
                   min="0.5"
                   max="50"
                   step="0.05"
-                  class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                  class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                 />
               </label>
               <label class="text-micro text-[#6E685F]">
@@ -428,14 +428,14 @@ function formatM(value: number): string {
                   min="0.5"
                   max="50"
                   step="0.05"
-                  class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                  class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                 />
               </label>
             </div>
             <button
               type="button"
               data-testid="room-create-submit"
-              class="mt-2 w-full min-h-[40px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
+              class="mt-2 w-full min-h-[44px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
               :disabled="!roomForm.name.trim() || store.spaceEditBusy"
               @click="submitNewRoom"
             >
@@ -500,7 +500,7 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-rotate-left-${activeFurniture.id}`"
-                  class="w-8 h-8 rounded-lg bg-[#F3F1EC] text-[#5E5850] flex items-center justify-center"
+                  class="w-11 h-11 rounded-lg bg-[#F3F1EC] text-[#5E5850] flex items-center justify-center"
                   title="逆时针旋转 90°"
                   @click="store.rotateFurniture(activeFurniture.id, -90)"
                 >
@@ -509,7 +509,7 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-rotate-${activeFurniture.id}`"
-                  class="h-8 px-2.5 rounded-lg bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-micro font-medium flex items-center gap-1"
+                  class="h-11 px-2.5 rounded-lg bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-micro font-medium flex items-center gap-1"
                   title="顺时针旋转 90°"
                   @click="store.rotateFurniture(activeFurniture.id, 90)"
                 >
@@ -518,7 +518,7 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-edit-${activeFurniture.id}`"
-                  class="w-8 h-8 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] flex items-center justify-center"
+                  class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] flex items-center justify-center"
                   title="编辑家具名称与尺寸"
                   @click="startEditFurniture(activeFurniture)"
                 >
@@ -527,7 +527,7 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-delete-${activeFurniture.id}`"
-                  class="h-8 px-2 rounded-lg border text-micro font-medium"
+                  class="h-11 px-2 rounded-lg border text-micro font-medium"
                   :class="
                     pendingDelete === `fur:${activeFurniture.id}`
                       ? 'bg-[#B03720] border-[#B03720] text-white'
@@ -553,7 +553,7 @@ function formatM(value: number): string {
                     data-testid="furniture-edit-name"
                     type="text"
                     maxlength="96"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <label class="col-span-2 text-micro text-[#6E685F]">
@@ -563,7 +563,7 @@ function formatM(value: number): string {
                     data-testid="furniture-edit-short-name"
                     type="text"
                     maxlength="32"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <label class="text-micro text-[#6E685F]">
@@ -575,7 +575,7 @@ function formatM(value: number): string {
                     min="0.1"
                     max="12"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <label class="text-micro text-[#6E685F]">
@@ -587,7 +587,7 @@ function formatM(value: number): string {
                     min="0.1"
                     max="12"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <label class="text-micro text-[#6E685F]">
@@ -599,21 +599,21 @@ function formatM(value: number): string {
                     min="0.1"
                     max="12"
                     step="0.05"
-                    class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                    class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                   />
                 </label>
                 <div class="col-span-2 flex items-center gap-2">
                   <button
                     type="button"
                     data-testid="furniture-edit-save"
-                    class="flex-1 min-h-[38px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
+                    class="flex-1 min-h-[44px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
                     @click="saveFurnitureEdit"
                   >
                     <Check class="w-3.5 h-3.5" />保存尺寸
                   </button>
                   <button
                     type="button"
-                    class="min-h-[38px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption font-medium"
+                    class="min-h-[44px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption font-medium"
                     @click="editingFurnitureId = null"
                   >取消</button>
                 </div>
@@ -628,7 +628,7 @@ function formatM(value: number): string {
             <select
               v-model="furnitureTemplate"
               data-testid="furniture-create-template"
-              class="w-full min-h-[40px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+              class="w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
             >
               <option v-for="tpl in FURNITURE_TEMPLATE_OPTIONS" :key="tpl.type" :value="tpl.type">
                 {{ tpl.label }} · {{ formatM(tpl.size[0]) }}×{{ formatM(tpl.size[1]) }}×{{ formatM(tpl.size[2]) }} m
@@ -637,7 +637,7 @@ function formatM(value: number): string {
             <button
               type="button"
               data-testid="furniture-create-submit"
-              class="mt-2 w-full min-h-[40px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
+              class="mt-2 w-full min-h-[44px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
               :disabled="store.spaceEditBusy"
               @click="submitNewFurniture"
             >
@@ -690,7 +690,7 @@ function formatM(value: number): string {
                       type="button"
                       :data-testid="`compartment-up-${comp.id}`"
                       :disabled="idx === 0 || store.spaceEditBusy"
-                      class="w-8 h-8 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
+                      class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                       title="上移抽屉"
                       @click="store.moveCompartment(comp.id, -1)"
                     >
@@ -700,7 +700,7 @@ function formatM(value: number): string {
                       type="button"
                       :data-testid="`compartment-down-${comp.id}`"
                       :disabled="idx === orderedCompartments.length - 1 || store.spaceEditBusy"
-                      class="w-8 h-8 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
+                      class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                       title="下移抽屉"
                       @click="store.moveCompartment(comp.id, 1)"
                     >
@@ -709,7 +709,7 @@ function formatM(value: number): string {
                     <button
                       type="button"
                       :data-testid="`compartment-edit-${comp.id}`"
-                      class="w-8 h-8 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] flex items-center justify-center"
+                      class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] flex items-center justify-center"
                       title="编辑抽屉名称与尺寸"
                       @click="startEditCompartment(comp.id)"
                     >
@@ -718,7 +718,7 @@ function formatM(value: number): string {
                     <button
                       type="button"
                       :data-testid="`compartment-delete-${comp.id}`"
-                      class="h-8 px-2 rounded-lg border text-micro font-medium"
+                      class="h-11 px-2 rounded-lg border text-micro font-medium"
                       :class="
                         pendingDelete === `comp:${comp.id}`
                           ? 'bg-[#B03720] border-[#B03720] text-white'
@@ -742,7 +742,7 @@ function formatM(value: number): string {
                       data-testid="compartment-edit-name"
                       type="text"
                       maxlength="64"
-                      class="mt-1 w-full min-h-[38px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                      class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                     />
                   </label>
                   <label class="text-micro text-[#6E685F]">
@@ -754,7 +754,7 @@ function formatM(value: number): string {
                       min="0.1"
                       max="12"
                       step="0.05"
-                      class="mt-1 w-full min-h-[38px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                      class="mt-1 w-full min-h-[44px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                     />
                   </label>
                   <label class="text-micro text-[#6E685F]">
@@ -766,7 +766,7 @@ function formatM(value: number): string {
                       min="0.1"
                       max="12"
                       step="0.05"
-                      class="mt-1 w-full min-h-[38px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                      class="mt-1 w-full min-h-[44px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                     />
                   </label>
                   <label class="text-micro text-[#6E685F]">
@@ -778,21 +778,21 @@ function formatM(value: number): string {
                       min="0.1"
                       max="12"
                       step="0.05"
-                      class="mt-1 w-full min-h-[38px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                      class="mt-1 w-full min-h-[44px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
                     />
                   </label>
                   <div class="col-span-3 flex items-center gap-2">
                     <button
                       type="button"
                       data-testid="compartment-edit-save"
-                      class="flex-1 min-h-[38px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
+                      class="flex-1 min-h-[44px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
                       @click="saveCompartmentEdit"
                     >
                       <Check class="w-3.5 h-3.5" />保存
                     </button>
                     <button
                       type="button"
-                      class="min-h-[38px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption font-medium"
+                      class="min-h-[44px] px-3 rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption font-medium"
                       @click="editingCompartmentId = null"
                     >取消</button>
                   </div>
@@ -813,12 +813,12 @@ function formatM(value: number): string {
                 type="text"
                 maxlength="64"
                 placeholder="例如：常用工具抽"
-                class="w-full min-h-[40px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
+                class="w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-caption text-[#2B2825] focus:outline-none focus:border-[#D46B43]"
               />
               <button
                 type="button"
                 data-testid="compartment-create-submit"
-                class="mt-2 w-full min-h-[40px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
+                class="mt-2 w-full min-h-[44px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
                 :disabled="!compartmentName.trim() || store.spaceEditBusy"
                 @click="submitNewCompartment"
               >
@@ -850,7 +850,7 @@ function formatM(value: number): string {
       v-if="activeFurniture"
       type="button"
       data-testid="space-edit-min-rotate"
-      class="h-8 px-2 rounded-lg bg-white/10 text-white text-micro font-medium flex items-center gap-1 shrink-0"
+      class="h-11 px-2 rounded-lg bg-white/10 text-white text-micro font-medium flex items-center gap-1 shrink-0"
       @click="store.rotateFurniture(activeFurniture.id, 90)"
     >
       <RotateCw class="w-3.5 h-3.5" />90°
@@ -858,13 +858,13 @@ function formatM(value: number): string {
     <button
       type="button"
       data-testid="space-edit-expand"
-      class="h-8 px-2.5 rounded-lg bg-[#D46B43] text-white text-micro font-semibold shrink-0"
+      class="h-11 px-2.5 rounded-lg bg-[#D46B43] text-white text-micro font-semibold shrink-0"
       @click="store.setSpaceEditorMinimized(false)"
     >展开</button>
     <button
       type="button"
       data-testid="space-edit-done"
-      class="h-8 px-2.5 rounded-lg bg-white/10 text-white text-micro font-medium shrink-0"
+      class="h-11 px-2.5 rounded-lg bg-white/10 text-white text-micro font-medium shrink-0"
       @click="store.closeSpaceEditor()"
     >完成</button>
   </div>

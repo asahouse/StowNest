@@ -1,4 +1,9 @@
 import type { useSpaceStore } from '@/stores/useSpaceStore';
+import {
+  keyboardInset,
+  resetKeyboardInset,
+  setKeyboardInsetForTest
+} from '@/services/keyboardInset';
 
 /**
  * 开发 / E2E 专用钩子（**生产构建不存在的模块**）。
@@ -20,6 +25,21 @@ export interface StowTestHook {
   openTask: (kind: Parameters<SpaceStore['openTask']>[0]) => void;
   closeTask: () => void;
   currentTask: () => SpaceStore['overlayTask'];
+  /**
+   * 键盘 / IME 避让注入（issue #41 §1.6 / B 组 B1–B3）：
+   * 与原生事件走**同一个** `applyKeyboardInset` 写入路径，只是高度由测试指定。
+   * 桌面 Chromium 没有软键盘，`keyboardWillShow` 永远不会来，
+   * 不用这个口就只能在真机上验，而真机截图进不了 golden / CI。
+   */
+  setKeyboardInset: (height: number) => void;
+  resetKeyboardInset: () => void;
+  keyboardSnapshot: () => {
+    open: boolean;
+    height: number;
+    source: string;
+    events: number;
+    log: string[];
+  };
 }
 
 /** 查询参数名与值分开写：即使被误打包，也不产生 `state=offline` 这个整串字面量 */
@@ -47,6 +67,15 @@ export function installE2eStateOverrides(store: SpaceStore): void {
       store.openTask(kind);
     },
     closeTask: () => store.closeTask(),
-    currentTask: () => store.overlayTask
+    currentTask: () => store.overlayTask,
+    setKeyboardInset: (height: number) => setKeyboardInsetForTest(height),
+    resetKeyboardInset: () => resetKeyboardInset(),
+    keyboardSnapshot: () => ({
+      open: keyboardInset.open,
+      height: keyboardInset.height,
+      source: keyboardInset.source,
+      events: keyboardInset.events,
+      log: [...keyboardInset.log]
+    })
   };
 }
