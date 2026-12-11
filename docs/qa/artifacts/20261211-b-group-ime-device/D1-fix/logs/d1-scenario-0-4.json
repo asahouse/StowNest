@@ -1,0 +1,335 @@
+{
+  "reopen": {
+    "originalName": "布洛芬缓释胶囊",
+    "confirmShown": true,
+    "afterDiscard": {
+      "url": "https://localhost/",
+      "histLen": 2,
+      "histState": "null",
+      "dataKb": null,
+      "kbH": 0,
+      "kbTop": 867,
+      "innerH": 867,
+      "innerW": 412,
+      "tabBarCount": 1,
+      "sheetOpen": false,
+      "unsavedConfirm": false,
+      "confirmCardRect": null,
+      "keepRect": null,
+      "discardRect": null,
+      "nameValue": null,
+      "overlayTask": null,
+      "horizontalOverflow": null
+    },
+    "reopenedName": "布洛芬缓释胶囊",
+    "shot": "d1-05-discard-does-not-persist"
+  },
+  "s2": {
+    "open": {
+      "url": "https://localhost/",
+      "histLen": 2,
+      "histState": "{\"stownestUnsavedGuard\":true}",
+      "dataKb": null,
+      "kbH": 0,
+      "kbTop": 867,
+      "innerH": 867,
+      "innerW": 412,
+      "tabBarCount": 1,
+      "sheetOpen": true,
+      "unsavedConfirm": false,
+      "confirmCardRect": null,
+      "keepRect": null,
+      "discardRect": null,
+      "nameValue": "布洛芬缓释胶囊",
+      "overlayTask": "itemEdit",
+      "horizontalOverflow": {
+        "scrollW": 382,
+        "clientW": 382
+      }
+    },
+    "afterBack1": {
+      "url": "https://localhost/",
+      "histLen": 2,
+      "histState": "null",
+      "dataKb": null,
+      "kbH": 0,
+      "kbTop": 867,
+      "innerH": 867,
+      "innerW": 412,
+      "tabBarCount": 1,
+      "sheetOpen": false,
+      "unsavedConfirm": false,
+      "confirmCardRect": null,
+      "keepRect": null,
+      "discardRect": null,
+      "nameValue": null,
+      "overlayTask": null,
+      "horizontalOverflow": null
+    },
+    "logcat1": "--------- beginning of main\r\n12-11 05:28:43.150 I/StylusModule( 1408): StylusModule.onUpdateToolType():801 Update tool type = 0\r\n12-11 05:28:43.161 D/WifiClientModeImpl[13280:wlan0](  706): updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2\r\n12-11 05:28:43.173 D/WifiDataStall(  706): tx tput in kbps: 37000\r\n12-11 05:28:43.173 D/WifiDataStall(  706): rx tput in kbps: 37000\r\n12-11 05:28:43.174 V/WifiConfigManager(  706): Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for \"AndroidWifi\"NONE\r\n12-11 05:28:43.174 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:28:43.174 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:28:43.174 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:28:43.174 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:28:43.174 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:28:43.174 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:28:43.174 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:28:43.174 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:28:43.174 D/WifiScoreCard(  706): BSSID update SIGNAL_POLL ID: 141764694 SSID: \"AndroidWifi\", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>\"AndroidWifi\"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>\r\n12-11 05:28:43.174 D/WifiScoreCard(  706): txRate: 1 txSpeed: 6\r\n12-11 05:28:43.174 D/WifiScoreCard(  706): network update SIGNAL_POLL \"AndroidWifi\" ID: 910544026 RSSI -50 txSpeed -1\r\n12-11 05:28:43.175 D/WifiClientModeImpl[13280:wlan0](  706):  ClientModeImpl$L2ConnectedState screen=on 1 0 \"AndroidWifi\" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=6 tx=0.0, 0.0, 0.0 rx=0.2 bcn=0 [on:0 tx:0 rx:0 period:3016] from screen [on:0 period:1699393447] score=60\r\n--------- beginning of system\r\n12-11 05:28:43.190 D/AutofillManagerService(  706): onBackKeyPressed()\r\n12-11 05:28:43.307 I/StowNestBackGuard( 8304): [back-guard] can-leave=false -> ask front-end to confirm\r\n12-11 05:28:43.369 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65536@66810730, state:1, currentValue:[type=1, value=7_chars]]\r\n12-11 05:28:43.372 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65537@66810730, state:1, currentValue:[type=1, value=2_chars]]\r\n12-11 05:28:43.373 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65538@66810730, state:1, currentValue:[type=1, value=1_chars]]\r\n12-11 05:28:43.373 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65540@66810730, state:1, currentValue:[type=1, value=2_chars]]\r\n12-11 05:28:43.373 W/FillResponseEventLogger(  706): Shouldn't be logging AutofillFillRequestReported again for same event\r\n12-11 05:28:43.373 W/PresentationStatsEventLogger(  706): Empty dataset. Autofill ignoring log\r\n12-11 05:28:43.373 W/SaveEventLogger(  706): Shouldn't be logging AutofillSaveEventReported again for same event\r\n12-11 05:28:43.373 D/AutofillSession(  706): clearPendingIntentLocked\r\n12-11 05:28:43.374 D/AutofillInlineSuggestionsRequestSession(  706): onInlineSuggestionsResponseLocked called for:1073741824:i65542@66810730\r\n12-11 05:28:43.374 W/AutofillInlineSuggestionsRequestSession(  706): Never received an InlineSuggestionsRequest from the IME for 1073741824:i65542@66810730\r\n12-11 05:28:43.379 D/AutofillUI(  706): destroySaveUiUiThread(): already destroyed\r\n12-11 05:28:43.379 W/AutofillSession(  706): handleLogContextCommitted(): last response is null\r\n12-11 05:28:43.380 V/InlineSuggestionRenderService( 1115): handleDestroySuggestionViews called for 0:66810730\r\n12-11 05:28:43.397 D/BackgroundInstallControlService(  706): Package event received: 0\r\n12-11 05:28:44.479 I/netd    (  486): tetherGetStats() -> {[]} <0.31ms>\r\n",
+    "shot1": "d1-06-nodirty-back-closes-card",
+    "alive1": true,
+    "alive2": false,
+    "shot2": "d1-07-nodirty-second-back-exits"
+  },
+  "s3": {
+    "batch": {
+      "open": {
+        "url": "https://localhost/",
+        "histLen": 1,
+        "histState": "null",
+        "dataKb": null,
+        "kbH": 0,
+        "kbTop": 867,
+        "innerH": 867,
+        "innerW": 412,
+        "tabBarCount": 1,
+        "sheetOpen": false,
+        "unsavedConfirm": false,
+        "confirmCardRect": null,
+        "keepRect": null,
+        "discardRect": null,
+        "nameValue": null,
+        "overlayTask": "bulkImport",
+        "horizontalOverflow": null
+      },
+      "afterBack": {
+        "url": "https://localhost/",
+        "histLen": 1,
+        "histState": "null",
+        "dataKb": null,
+        "kbH": 0,
+        "kbTop": 867,
+        "innerH": 867,
+        "innerW": 412,
+        "tabBarCount": 1,
+        "sheetOpen": false,
+        "unsavedConfirm": false,
+        "confirmCardRect": null,
+        "keepRect": null,
+        "discardRect": null,
+        "nameValue": null,
+        "overlayTask": null,
+        "horizontalOverflow": null
+      },
+      "alive": true,
+      "logcat": "--------- beginning of main\r\n12-11 05:29:05.184 I/StylusModule( 1408): StylusModule.onUpdateToolType():801 Update tool type = 0\r\n--------- beginning of system\r\n12-11 05:29:05.191 D/AutofillManagerService(  706): onBackKeyPressed()\r\n12-11 05:29:05.251 I/StowNestBackGuard( 8434): [back-guard] can-leave=false -> ask front-end to confirm\r\n12-11 05:29:05.281 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65536@1411384736, state:1, currentValue:[type=1, value=0_chars]]\r\n12-11 05:29:05.282 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65537@1411384736, state:1, currentValue:[type=1, value=2_chars]]\r\n12-11 05:29:05.282 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65538@1411384736, state:1, currentValue:[type=1, value=1_chars]]\r\n12-11 05:29:05.282 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65539@1411384736, state:1, currentValue:[type=1, value=0_chars]]\r\n12-11 05:29:05.282 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65541@1411384736, state:1, currentValue:[type=1, value=0_chars]]\r\n12-11 05:29:05.282 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65542@1411384736, state:1, currentValue:[type=1, value=2_chars]]\r\n12-11 05:29:05.282 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65543@1411384736, state:1, currentValue:[type=1, value=1_chars]]\r\n12-11 05:29:05.282 W/PresentationStatsEventLogger(  706): Bad view state for: -1, state: ViewState: [id=1073741824:i65544@1411384736, state:1, currentValue:[type=1, value=0_chars]]\r\n12-11 05:29:05.282 W/FillResponseEventLogger(  706): Shouldn't be logging AutofillFillRequestReported again for same event\r\n12-11 05:29:05.282 W/PresentationStatsEventLogger(  706): Empty dataset. Autofill ignoring log\r\n12-11 05:29:05.282 W/SaveEventLogger(  706): Shouldn't be logging AutofillSaveEventReported again for same event\r\n12-11 05:29:05.282 D/AutofillSession(  706): clearPendingIntentLocked\r\n12-11 05:29:05.282 D/AutofillInlineSuggestionsRequestSession(  706): onInlineSuggestionsResponseLocked called for:1073741824:i65545@1411384736\r\n12-11 05:29:05.282 W/AutofillInlineSuggestionsRequestSession(  706): Never received an InlineSuggestionsRequest from the IME for 1073741824:i65545@1411384736\r\n12-11 05:29:05.283 W/AutofillSession(  706): handleLogContextCommitted(): last response is null\r\n12-11 05:29:05.283 V/InlineSuggestionRenderService( 1115): handleDestroySuggestionViews called for 0:1411384736\r\n12-11 05:29:05.286 D/AutofillUI(  706): destroySaveUiUiThread(): already destroyed\r\n12-11 05:29:06.532 D/BoundBrokerSvc( 1458): onUnbind: Intent { act=com.google.android.gms.safetynet.service.START xflg=0x4 pkg=com.google.android.gms }\r\n12-11 05:29:06.557 I/netd    (  486): tetherGetStats() -> {[]} <0.35ms>\r\n12-11 05:29:06.894 W/dumpsys ( 8539): Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: activity\r\n",
+      "shot": "d1-08-batch-layer-back-closes-layer"
+    },
+    "popover": {
+      "open": true,
+      "afterBack": false,
+      "alive": true,
+      "logcat": "--------- beginning of main\r\n12-11 05:29:09.878 I/StylusModule( 1408): StylusModule.onUpdateToolType():801 Update tool type = 0\r\n--------- beginning of system\r\n12-11 05:29:09.930 D/AutofillManagerService(  706): onBackKeyPressed()\r\n12-11 05:29:10.042 I/StowNestBackGuard( 8434): [back-guard] can-leave=false -> ask front-end to confirm\r\n12-11 05:29:10.261 D/WifiClientModeImpl[13280:wlan0](  706): updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2\r\n12-11 05:29:10.265 D/WifiDataStall(  706): tx tput in kbps: 37000\r\n12-11 05:29:10.265 D/WifiDataStall(  706): rx tput in kbps: 37000\r\n12-11 05:29:10.265 V/WifiConfigManager(  706): Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for \"AndroidWifi\"NONE\r\n12-11 05:29:10.265 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:10.265 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:10.266 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:10.266 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:10.266 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:10.266 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:10.266 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:10.266 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:10.267 D/WifiScoreCard(  706): BSSID update SIGNAL_POLL ID: 141764694 SSID: \"AndroidWifi\", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>\"AndroidWifi\"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>\r\n12-11 05:29:10.269 D/WifiScoreCard(  706): txRate: 4 txSpeed: 6\r\n12-11 05:29:10.269 D/WifiScoreCard(  706): network update SIGNAL_POLL \"AndroidWifi\" ID: 910544026 RSSI -50 txSpeed 6\r\n12-11 05:29:10.269 D/WifiClientModeImpl[13280:wlan0](  706):  ClientModeImpl$L2ConnectedState screen=on 1 0 \"AndroidWifi\" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=6 tx=3.1, 0.0, 0.0 rx=2.9 bcn=0 [on:0 tx:0 rx:0 period:3011] from screen [on:0 period:1699420541] score=60\r\n12-11 05:29:11.599 W/dumpsys ( 8556): Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: activity\r\n",
+      "shot": "d1-09-popover-back-closes-popover"
+    },
+    "search": {
+      "open": {
+        "url": "https://localhost/",
+        "histLen": 1,
+        "histState": "null",
+        "dataKb": "open",
+        "kbH": 336,
+        "kbTop": 531,
+        "innerH": 867,
+        "innerW": 412,
+        "tabBarCount": 0,
+        "sheetOpen": false,
+        "unsavedConfirm": false,
+        "confirmCardRect": null,
+        "keepRect": null,
+        "discardRect": null,
+        "nameValue": null,
+        "overlayTask": "search",
+        "horizontalOverflow": null
+      },
+      "afterBack": {
+        "url": "https://localhost/",
+        "histLen": 1,
+        "histState": "null",
+        "dataKb": null,
+        "kbH": 0,
+        "kbTop": 867,
+        "innerH": 867,
+        "innerW": 412,
+        "tabBarCount": 1,
+        "sheetOpen": false,
+        "unsavedConfirm": false,
+        "confirmCardRect": null,
+        "keepRect": null,
+        "discardRect": null,
+        "nameValue": null,
+        "overlayTask": "search",
+        "horizontalOverflow": null
+      },
+      "alive": true,
+      "logcat": "--------- beginning of main\r\n12-11 05:29:16.283 D/WifiClientModeImpl[13280:wlan0](  706): updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2\r\n12-11 05:29:16.284 D/WifiDataStall(  706): tx tput in kbps: 37000\r\n12-11 05:29:16.284 D/WifiDataStall(  706): rx tput in kbps: 37000\r\n12-11 05:29:16.284 V/WifiConfigManager(  706): Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for \"AndroidWifi\"NONE\r\n12-11 05:29:16.284 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:16.284 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:16.284 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:16.284 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:16.284 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:16.284 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:16.284 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:16.284 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:16.284 D/WifiScoreCard(  706): BSSID update SIGNAL_POLL ID: 141764694 SSID: \"AndroidWifi\", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>\"AndroidWifi\"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>\r\n12-11 05:29:16.284 D/WifiScoreCard(  706): txRate: 3 txSpeed: 6\r\n12-11 05:29:16.284 D/WifiScoreCard(  706): network update SIGNAL_POLL \"AndroidWifi\" ID: 910544026 RSSI -50 txSpeed -1\r\n12-11 05:29:16.285 D/WifiClientModeImpl[13280:wlan0](  706):  ClientModeImpl$L2ConnectedState screen=on 1 0 \"AndroidWifi\" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=6 tx=2.5, 0.0, 0.0 rx=2.2 bcn=0 [on:0 tx:0 rx:0 period:3004] from screen [on:0 period:1699426557] score=60\r\n12-11 05:29:16.528 I/ProactiveUndoTriggerExtension( 1408): ProactiveUndoTriggerExtension.eventConsumer$lambda$0():125 kyp{intention=null, keyCode=4, BACK, data=null}\r\n12-11 05:29:16.529 I/StylusModule( 1408): StylusModule.onUpdateToolType():801 Update tool type = 0\r\n--------- beginning of system\r\n12-11 05:29:16.543 D/AutofillManagerService(  706): onBackKeyPressed()\r\n12-11 05:29:16.577 I/ProactiveUndoTriggerExtension( 1408): ProactiveUndoTriggerExtension.eventConsumer$lambda$0():125 kyp{intention=null, keyCode=4, BACK, data=null}\r\n12-11 05:29:16.579 I/ImeTracker( 1408): com.google.android.inputmethod.latin:76be5b8: onRequestHide at ORIGIN_IME reason HIDE_SOFT_INPUT_BY_BACK_KEY fromUser true\r\n12-11 05:29:16.644 D/InsetsController( 8434): hide(ime(), fromIme=false)\r\n12-11 05:29:16.648 W/WindowOnBackDispatcher( 8434): sendCancelIfRunning: isInProgress=false callback=android.view.ImeBackAnimationController@3d8ee75\r\n12-11 05:29:16.652 D/CoreBackPreview(  706): Window{e1a9bae u0 com.stownest.app/com.stownest.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9a764cf, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}\r\n12-11 05:29:16.653 D/InsetsController( 8434): Setting requestedVisibleTypes to -9 (was -1)\r\n12-11 05:29:16.654 D/InsetsController( 8434): hide(ime(), fromIme=false)\r\n12-11 05:29:16.655 I/ImeTracker( 8434): com.google.android.inputmethod.latin:76be5b8: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN\r\n12-11 05:29:16.671 V/Capacitor/KeyboardPlugin( 8434): Notifying listeners for event keyboardWillHide\r\n12-11 05:29:16.716 I/Capacitor/Console( 8434): File:  - Line 334 - Msg: {}\r\n12-11 05:29:16.721 I/Capacitor/Console( 8434): File: https://localhost/assets/index-BVIYkodF.js - Line 121 - Msg: [kb-inset] 3:keyboardWillHide:0\r\n12-11 05:29:17.027 V/Capacitor/KeyboardPlugin( 8434): Notifying listeners for event keyboardDidHide\r\n12-11 05:29:17.028 I/ImeTracker(  706): system_server:65f8150e: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false\r\n12-11 05:29:17.036 D/WindowManagerShell(  953): onKeepClearAreasChanged: restricted={}, unrestricted={}\r\n12-11 05:29:17.046 I/GoogleInputMethodService( 1408): GoogleInputMethodService.onFinishInputView():1524 \r\n12-11 05:29:17.050 I/GlobeKeyExtension( 1408): GlobeKeyExtension.onDeactivate():104 \r\n12-11 05:29:17.051 I/VoiceInputManagerWrapper( 1408): VoiceInputManagerWrapper.shutdown():122 shutdown()\r\n12-11 05:29:17.051 W/TooltipLifecycleManager( 1408): TooltipLifecycleManager.dismissTooltips():154 Tooltip with id spell_check_add_to_dictionary not found in tooltipManager.\r\n12-11 05:29:17.052 I/InputBundle( 1408): InputBundle.consumeEvent():949 Skip consuming an event as keyboard status is 0\r\n12-11 05:29:17.055 I/Capacitor/Console( 8434): File:  - Line 334 - Msg: {}\r\n12-11 05:29:17.055 I/Capacitor/Console( 8434): File: https://localhost/assets/index-BVIYkodF.js - Line 121 - Msg: [kb-inset] 4:keyboardDidHide:0\r\n12-11 05:29:17.058 I/AndroidIME( 1408): AbstractIme.onDeactivate():203 LatinIme.onDeactivate()\r\n12-11 05:29:17.059 W/TooltipLifecycleManager( 1408): TooltipLifecycleManager.dismissTooltips():154 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.\r\n12-11 05:29:17.065 I/ImeTracker( 1408): system_server:65f8150e: onHidden\r\n12-11 05:29:17.071 W/ModuleManager( 1408): ModuleManager.loadModule():547 Module mly is not available\r\n12-11 05:29:17.071 I/NebulaeTrainingCacheMetricsProcessor( 1408): NebulaeTrainingCacheMetricsProcessor.processEndSession():510 No input action collection in this session, skip logging.\r\n12-11 05:29:17.073 I/ImeTracker(  706): system_server:6e21fc: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false\r\n12-11 05:29:17.084 I/KeyboardModeUtils( 1408): KeyboardModeUtils.getKeyboardBottomOffset():437 inch: 0.000000 ydpi: 420.000000 adjustKeyboardBottomByDisplaySize: false currentDensityDpi: 420 defaultDensityDpi: 420 keyboardBottomToScreenPx: 0 keyboardBottomToNavBarPx: -126 navBarHeight: 126\r\n12-11 05:29:17.084 I/KeyboardHeightUtil( 1408): KeyboardHeightUtil.calculateMaxKeyboardBodyHeight():46 leave 281 height for app when ime window height:2211, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1814\r\n12-11 05:29:17.089 I/KeyboardHeightUtil( 1408): KeyboardHeightUtil.calculateMaxKeyboardBodyHeight():46 leave 281 height for app when ime window height:2211, header height:116 and isFullscreenMode:false, so the max keyboard body height is:1814\r\n12-11 05:29:17.093 I/netd    (  486): tetherGetStats() -> {[]} <5.62ms>\r\n12-11 05:29:17.141 I/ImeTracker( 8434): system_server:6e21fc: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed App frame:UNKNOWN: 3, 641378, 100271760, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:UNKNOWN: 3, 641378, 100271760, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:JANK_COMPOSER, 641393, 67258619, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed App frame:UNKNOWN: 3, 641401, 80989779, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:UNKNOWN: 3, 641401, 80989779, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed App frame:UNKNOWN: 3, 641409, 70820269, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:UNKNOWN: 3, 641409, 70820269, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed App frame:UNKNOWN: 3, 641418, 56750296, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:UNKNOWN: 3, 641418, 56750296, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:JANK_COMPOSER, 641426, 39849098, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed App frame:UNKNOWN: 3, 641440, 64241197, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:UNKNOWN: 3, 641440, 64241197, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed App frame:UNKNOWN: 3, 641455, 69328639, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:UNKNOWN: 3, 641455, 69328639, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed App frame:UNKNOWN: 3, 641477, 70770933, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:UNKNOWN: 3, 641477, 70770933, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.176 W/FrameTracker( 8434): Missed SF frame:JANK_COMPOSER, 641499, 82721412, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:17.177 V/PerfettoTrigger( 8434): Triggering /system/bin/trigger_perfetto com.android.telemetry.interaction-jank-monitor-81\r\n12-11 05:29:17.567 W/TooltipLifecycleManager( 1408): TooltipLifecycleManager.dismissTooltips():154 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.\r\n12-11 05:29:17.575 I/ImeTracker(  706): system_server:ccfef36c: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false\r\n12-11 05:29:17.575 I/ImeTracker(  706): system_server:ccfef36c: onCancelled at PHASE_SERVER_SHOULD_HIDE\r\n12-11 05:29:18.305 D/BoundBrokerSvc( 1267): onUnbind: Intent { act=com.google.android.gms.libs.gmscorelogger.service.START dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.PersistentDirectBootAwareApiService }\r\n12-11 05:29:18.327 W/dumpsys ( 8596): Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: activity\r\n",
+      "shot": "d1-10-search-layer-back-closes-layer"
+    }
+  },
+  "s4": {
+    "viewport": {
+      "url": "https://localhost/",
+      "histLen": 1,
+      "histState": "null",
+      "dataKb": null,
+      "kbH": 0,
+      "kbTop": 640,
+      "innerH": 640,
+      "innerW": 360,
+      "tabBarCount": 1,
+      "sheetOpen": false,
+      "unsavedConfirm": false,
+      "confirmCardRect": null,
+      "keepRect": null,
+      "discardRect": null,
+      "nameValue": null,
+      "overlayTask": null,
+      "horizontalOverflow": null
+    },
+    "originalName": "布洛芬缓释胶囊",
+    "tap": {
+      "x": 178,
+      "y": 301,
+      "off": 24,
+      "dpr": 1
+    },
+    "imeUp": {
+      "url": "https://localhost/",
+      "histLen": 2,
+      "histState": "{\"stownestUnsavedGuard\":true}",
+      "dataKb": "open",
+      "kbH": 299,
+      "kbTop": 341,
+      "innerH": 640,
+      "innerW": 360,
+      "tabBarCount": 0,
+      "sheetOpen": true,
+      "unsavedConfirm": false,
+      "confirmCardRect": null,
+      "keepRect": null,
+      "discardRect": null,
+      "nameValue": "布洛芬缓释胶囊",
+      "overlayTask": "itemEdit",
+      "horizontalOverflow": {
+        "scrollW": 329,
+        "clientW": 329
+      }
+    },
+    "afterBack1": {
+      "url": "https://localhost/",
+      "histLen": 2,
+      "histState": "{\"stownestUnsavedGuard\":true}",
+      "dataKb": null,
+      "kbH": 0,
+      "kbTop": 640,
+      "innerH": 640,
+      "innerW": 360,
+      "tabBarCount": 1,
+      "sheetOpen": true,
+      "unsavedConfirm": false,
+      "confirmCardRect": null,
+      "keepRect": null,
+      "discardRect": null,
+      "nameValue": "130%-返回键-确认弹窗",
+      "overlayTask": "itemEdit",
+      "horizontalOverflow": {
+        "scrollW": 329,
+        "clientW": 329
+      }
+    },
+    "shot1": "d1-11-130-ime-up-back1-ime-closed",
+    "afterBack2": {
+      "url": "https://localhost/",
+      "histLen": 2,
+      "histState": "{\"stownestUnsavedGuard\":true}",
+      "dataKb": null,
+      "kbH": 0,
+      "kbTop": 640,
+      "innerH": 640,
+      "innerW": 360,
+      "tabBarCount": 1,
+      "sheetOpen": true,
+      "unsavedConfirm": true,
+      "confirmCardRect": {
+        "x": 24,
+        "y": 240,
+        "w": 312,
+        "h": 160,
+        "bottom": 400
+      },
+      "keepRect": {
+        "x": 41,
+        "y": 339,
+        "w": 135,
+        "h": 44,
+        "bottom": 383,
+        "right": 176
+      },
+      "discardRect": {
+        "x": 184,
+        "y": 339,
+        "w": 135,
+        "h": 44,
+        "bottom": 383,
+        "right": 319
+      },
+      "nameValue": "130%-返回键-确认弹窗",
+      "overlayTask": "itemEdit",
+      "horizontalOverflow": {
+        "scrollW": 329,
+        "clientW": 329
+      }
+    },
+    "shot2": "d1-12-130-ime-closed-confirm",
+    "logcat": "--------- beginning of main\r\n12-11 05:29:37.294 I/bbax    ( 1530): (REDACTED) getHotwordActive::active query: %s, watch: %s, devices connected: %s\r\n12-11 05:29:37.397 D/WifiClientModeImpl[13280:wlan0](  706): updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2\r\n12-11 05:29:37.397 D/WifiDataStall(  706): tx tput in kbps: 37000\r\n12-11 05:29:37.397 D/WifiDataStall(  706): rx tput in kbps: 37000\r\n12-11 05:29:37.397 V/WifiConfigManager(  706): Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for \"AndroidWifi\"NONE\r\n12-11 05:29:37.397 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:37.397 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:37.397 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:37.397 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:37.399 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:37.399 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:37.399 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:37.399 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:37.400 D/WifiScoreCard(  706): BSSID update SIGNAL_POLL ID: 141764694 SSID: \"AndroidWifi\", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>\"AndroidWifi\"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>\r\n12-11 05:29:37.400 D/WifiScoreCard(  706): txRate: 3 txSpeed: 6\r\n12-11 05:29:37.400 D/WifiScoreCard(  706): network update SIGNAL_POLL \"AndroidWifi\" ID: 910544026 RSSI -50 txSpeed -1\r\n12-11 05:29:37.400 D/WifiClientModeImpl[13280:wlan0](  706):  ClientModeImpl$L2ConnectedState screen=on 1 0 \"AndroidWifi\" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=6 tx=2.5, 0.0, 0.0 rx=2.3 bcn=0 [on:0 tx:0 rx:0 period:3006] from screen [on:0 period:1699447672] score=60\r\n12-11 05:29:37.658 I/ProactiveUndoTriggerExtension( 1408): ProactiveUndoTriggerExtension.eventConsumer$lambda$0():125 kyp{intention=null, keyCode=4, BACK, data=null}\r\n12-11 05:29:37.658 I/StylusModule( 1408): StylusModule.onUpdateToolType():801 Update tool type = 0\r\n12-11 05:29:37.700 I/ProactiveUndoTriggerExtension( 1408): ProactiveUndoTriggerExtension.eventConsumer$lambda$0():125 kyp{intention=null, keyCode=4, BACK, data=null}\r\n12-11 05:29:37.704 I/ImeTracker( 1408): com.google.android.inputmethod.latin:9385bf9: onRequestHide at ORIGIN_IME reason HIDE_SOFT_INPUT_BY_BACK_KEY fromUser true\r\n--------- beginning of system\r\n12-11 05:29:37.714 D/AutofillManagerService(  706): onBackKeyPressed()\r\n12-11 05:29:37.719 D/InsetsController( 8645): hide(ime(), fromIme=false)\r\n12-11 05:29:37.723 W/WindowOnBackDispatcher( 8645): sendCancelIfRunning: isInProgress=false callback=android.view.ImeBackAnimationController@c8021ac\r\n12-11 05:29:37.723 D/CoreBackPreview(  706): Window{dcbf13 u0 com.stownest.app/com.stownest.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7512d2a, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}\r\n12-11 05:29:37.724 D/InsetsController( 8645): Setting requestedVisibleTypes to -9 (was -1)\r\n12-11 05:29:37.726 D/InsetsController( 8645): hide(ime(), fromIme=false)\r\n12-11 05:29:37.726 I/ImeTracker( 8645): com.google.android.inputmethod.latin:9385bf9: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN\r\n12-11 05:29:37.729 V/Capacitor/KeyboardPlugin( 8645): Notifying listeners for event keyboardWillHide\r\n12-11 05:29:37.756 I/Capacitor/Console( 8645): File:  - Line 334 - Msg: {}\r\n12-11 05:29:37.756 I/Capacitor/Console( 8645): File: https://localhost/assets/index-BVIYkodF.js - Line 121 - Msg: [kb-inset] 3:keyboardWillHide:0\r\n12-11 05:29:37.850 V/AutofillSession(  706): Primary service component name: ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService}, secondary service component name: ComponentInfo{com.android.credentialmanager/com.android.credentialmanager.autofill.CredentialAutofillService}\r\n12-11 05:29:37.850 V/SecondaryProviderHandler(  706): Creating a secondary provider handler with component name, ComponentInfo{com.android.credentialmanager/com.android.credentialmanager.autofill.CredentialAutofillService}\r\n12-11 05:29:37.851 D/PresentationStatsEventLogger(  706): Started new PresentationStatsEvent\r\n12-11 05:29:37.851 D/RequestId(  706): nextId(): requestId = 222\r\n12-11 05:29:37.852 I/AppsFilter(  706): interaction: PackageSetting{2f50522 com.stownest.app/10224} -> PackageSetting{38038cc com.google.android.inputmethod.latin/10156} BLOCKED\r\n12-11 05:29:37.852 W/FillRequestEventLogger(  706): Couldn't find packageName: com.google.android.inputmethod.latin\r\n12-11 05:29:37.857 D/AutofillInlineSuggestionsRequestSession(  706): onCreateInlineSuggestionsRequestLocked called: 1073741824:i196614@187175500\r\n12-11 05:29:37.857 D/AutofillInlineSuggestionsRequestSession(  706): onInlineSuggestionsSessionInvalidated() called.\r\n12-11 05:29:37.860 D/AutofillInlineSuggestionsRequestSession(  706): onInlineSuggestionsRequest() received: InlineSuggestionsRequest { maxSuggestionCount = 9, inlinePresentationSpecs = [InlinePresentationSpec { minSize = 34x44, maxSize = 240x44, style = Bundle[mParcelledData.dataSize=2876] }, InlinePresentationSpec { minSize = 34x44, maxSize = 240x44, style = Bundle[mParcelledData.dataSize=2876] }, InlinePresentationSpec { minSize = 34x44, maxSize = 240x44, style = Bundle[mParcelledData.dataSize=2876] }, InlinePresentationSpec { minSize = 34x44, maxSize = 240x44, style = Bundle[mParcelledData.dataSize=2876] }, InlinePresentationSpec { minSize = 34x44, maxSize = 240x44, style = Bundle[mParcelledData.dataSize=2876] }, InlinePresentationSpec { minSize = 34x44, maxSize = 240x44, style = Bundle[mParcelledData.dataSize=2876] }, InlinePresentationSpec { minSize = 34x44, maxSize = 240x44, style = Bundle[mParcelledData.dataSize=2876] }, InlinePresentationSpec { minSize = 34x44, maxSize = 240x44, style = Bundle[mParcelledData.dataSize=2876] }, InlinePresentationSpec { minSize = 34x44, maxSize = 240x44, style = Bundle[mParcelledData.dataSize=2876] }], hostPackageName = com.google.android.inputmethod.latin, supportedLocales = [en_US], extras = Bundle[EMPTY_PARCEL], hostInputToken = android.os.BinderProxy@64a60a4, hostDisplayId = 0, inlineTooltipPresentationSpec = null }\r\n12-11 05:29:37.870 I/AssistStructure( 8645): Flattened final assist data: 7596 bytes, containing 1 windows, 11 views\r\n12-11 05:29:37.871 D/AutofillSession(  706): createPendingIntent for request 222\r\n12-11 05:29:37.871 D/ContentCapturePerUserService(  706): Notified activity assist data for activity: Token{daa2e61 ActivityRecord{190668395 u0 com.stownest.app/.MainActivity t156}} without a session Id\r\n12-11 05:29:37.890 W/FillRequestEventLogger(  706): Shouldn't be logging AutofillFillRequestReported again for same event\r\n12-11 05:29:37.890 W/FillResponseEventLogger(  706): Shouldn't be logging AutofillFillRequestReported again for same event\r\n12-11 05:29:37.890 W/PresentationStatsEventLogger(  706): Empty dataset. Autofill ignoring log\r\n12-11 05:29:37.890 D/AutofillSession(  706): clearPendingIntentLocked\r\n12-11 05:29:37.890 D/AutofillInlineSuggestionsRequestSession(  706): onInlineSuggestionsResponseLocked called for:1073741824:i196614@187175500\r\n12-11 05:29:37.890 D/AutofillInlineSuggestionsRequestSession(  706): maybeNotifyFillUiEventLoked(): hasSuggestionToShow=false, mPreviousHasNonPinSuggestionShow=false\r\n12-11 05:29:37.890 D/AutofillInlineSuggestionsRequestSession(  706): Send inline response: 0\r\n12-11 05:29:37.890 D/AutofillUI(  706): destroySaveUiUiThread(): already destroyed\r\n12-11 05:29:37.891 V/InlineSuggestionRenderService( 1115): handleDestroySuggestionViews called for 0:187175500\r\n12-11 05:29:38.048 V/Capacitor/KeyboardPlugin( 8645): Notifying listeners for event keyboardDidHide\r\n12-11 05:29:38.051 I/ImeTracker(  706): system_server:c9be1fda: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false\r\n12-11 05:29:38.062 D/WindowManagerShell(  953): onKeepClearAreasChanged: restricted={}, unrestricted={}\r\n12-11 05:29:38.065 I/Capacitor/Console( 8645): File:  - Line 334 - Msg: {}\r\n12-11 05:29:38.065 I/Capacitor/Console( 8645): File: https://localhost/assets/index-BVIYkodF.js - Line 121 - Msg: [kb-inset] 4:keyboardDidHide:0\r\n12-11 05:29:38.070 I/GoogleInputMethodService( 1408): GoogleInputMethodService.onFinishInputView():1524 \r\n12-11 05:29:38.070 I/GlobeKeyExtension( 1408): GlobeKeyExtension.onDeactivate():104 \r\n12-11 05:29:38.074 I/VoiceInputManagerWrapper( 1408): VoiceInputManagerWrapper.shutdown():122 shutdown()\r\n12-11 05:29:38.076 W/TooltipLifecycleManager( 1408): TooltipLifecycleManager.dismissTooltips():154 Tooltip with id spell_check_add_to_dictionary not found in tooltipManager.\r\n12-11 05:29:38.080 I/ImeTracker(  706): system_server:2fdf7518: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false\r\n12-11 05:29:38.086 I/InputBundle( 1408): InputBundle.consumeEvent():949 Skip consuming an event as keyboard status is 0\r\n12-11 05:29:38.087 I/AndroidIME( 1408): AbstractIme.onDeactivate():203 LatinIme.onDeactivate()\r\n12-11 05:29:38.088 W/TooltipLifecycleManager( 1408): TooltipLifecycleManager.dismissTooltips():154 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.\r\n12-11 05:29:38.089 I/ImeTracker( 1408): system_server:c9be1fda: onHidden\r\n12-11 05:29:38.090 W/ModuleManager( 1408): ModuleManager.loadModule():547 Module mly is not available\r\n12-11 05:29:38.111 I/netd    (  486): tetherGetStats() -> {[]} <0.28ms>\r\n12-11 05:29:38.119 I/ImeTracker( 8645): system_server:2fdf7518: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED\r\n12-11 05:29:38.212 W/FrameTracker( 8645): Missed App frame:JANK_APPLICATION, 649590, 50971707, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:38.212 W/FrameTracker( 8645): Missed SF frame:JANK_COMPOSER, 649605, 44081180, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:38.212 W/FrameTracker( 8645): Missed App frame:JANK_APPLICATION, 649620, 79311702, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:38.212 W/FrameTracker( 8645): Missed App frame:UNKNOWN: 3, 649628, 116953027, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:38.212 W/FrameTracker( 8645): Missed SF frame:UNKNOWN: 3, 649628, 116953027, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:38.212 W/FrameTracker( 8645): Missed SF frame:JANK_COMPOSER, 649637, 60746715, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:38.212 W/FrameTracker( 8645): Missed App frame:UNKNOWN: 3, 649660, 57580039, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:38.212 W/FrameTracker( 8645): Missed SF frame:UNKNOWN: 3, 649660, 57580039, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@1@com.stownest.app>\r\n12-11 05:29:38.219 V/PerfettoTrigger( 8645): Triggering /system/bin/trigger_perfetto com.android.telemetry.interaction-jank-monitor-81\r\n12-11 05:29:38.597 W/TooltipLifecycleManager( 1408): TooltipLifecycleManager.dismissTooltips():154 Tooltip with id undo_access_point_promotion_banner not found in tooltipManager.\r\n12-11 05:29:38.614 I/ImeTracker(  706): system_server:51763ee8: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false\r\n12-11 05:29:38.626 I/ImeTracker(  706): system_server:51763ee8: onCancelled at PHASE_SERVER_SHOULD_HIDE\r\n12-11 05:29:39.414 W/screencap( 8794): Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL\r\n12-11 05:29:39.415 W/BpBinder( 8794): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.\r\n12-11 05:29:39.417 W/ProcessState( 8794): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.\r\n12-11 05:29:39.428 E/HwcComposer(  562): getLuts failed Status(-8, EX_SERVICE_SPECIFIC): '8: '\r\n12-11 05:29:39.428 E/HWComposer(  562): getLuts: getLuts failed for display 4619827259835644672: UNSUPPORTED (8)\r\n--------- beginning of kernel\r\n12-11 05:29:39.415 I/servicemanager(    0): Caller(pid=8794,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.\r\n12-11 05:29:39.424 I/servicemanager(    0): Caller(pid=8794,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.\r\n12-11 05:29:39.430 I/servicemanager(    0): Caller(pid=8794,uid=2000,sid=u:r:shell:s0) Found mapper/ranchu in device VINTF manifest.\r\n12-11 05:29:39.695 I/StylusModule( 1408): StylusModule.onUpdateToolType():801 Update tool type = 0\r\n12-11 05:29:39.722 D/AutofillManagerService(  706): onBackKeyPressed()\r\n12-11 05:29:39.794 I/StowNestBackGuard( 8645): [back-guard] can-leave=false -> ask front-end to confirm\r\n12-11 05:29:40.402 D/WifiClientModeImpl[13280:wlan0](  706): updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=6 freq=2437 RxLinkSpeed=2\r\n12-11 05:29:40.402 D/WifiDataStall(  706): tx tput in kbps: 37000\r\n12-11 05:29:40.402 D/WifiDataStall(  706): rx tput in kbps: 37000\r\n12-11 05:29:40.402 V/WifiConfigManager(  706): Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for \"AndroidWifi\"NONE\r\n12-11 05:29:40.402 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:40.402 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:40.402 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:40.402 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:40.402 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:40.402 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:40.402 D/WifiThroughputPredictor(  706):  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80\r\n12-11 05:29:40.403 D/WifiThroughputPredictor(  706):  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37\r\n12-11 05:29:40.403 D/WifiScoreCard(  706): BSSID update SIGNAL_POLL ID: 141764694 SSID: \"AndroidWifi\", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 6Mbps, Tx Link speed: 6Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>\"AndroidWifi\"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>\r\n12-11 05:29:40.403 D/WifiScoreCard(  706): txRate: 4 txSpeed: 6\r\n12-11 05:29:40.403 D/WifiScoreCard(  706): network update SIGNAL_POLL \"AndroidWifi\" ID: 910544026 RSSI -50 txSpeed 6\r\n12-11 05:29:40.403 D/WifiClientModeImpl[13280:wlan0](  706):  ClientModeImpl$L2ConnectedState screen=on 1 0 \"AndroidWifi\" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=6 tx=3.2, 0.0, 0.0 rx=3.1 bcn=0 [on:0 tx:0 rx:0 period:3003] from screen [on:0 period:1699450675] score=60\r\n12-11 05:29:41.834 W/screencap( 8803): Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL\r\n12-11 05:29:41.834 W/BpBinder( 8803): Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.\r\n12-11 05:29:41.834 W/ProcessState( 8803): Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.\r\n12-11 05:29:41.843 E/HwcComposer(  562): getLuts failed Status(-8, EX_SERVICE_SPECIFIC): '8: '\r\n12-11 05:29:41.843 E/HWComposer(  562): getLuts: getLuts failed for display 4619827259835644672: UNSUPPORTED (8)\r\n12-11 05:29:41.827 I/servicemanager(    0): Caller(pid=8803,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.\r\n12-11 05:29:41.838 I/servicemanager(    0): Caller(pid=8803,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.\r\n12-11 05:29:41.841 I/servicemanager(    0): Caller(pid=8803,uid=2000,sid=u:r:shell:s0) Found mapper/ranchu in device VINTF manifest.\r\n",
+    "confirmWithIme": {
+      "url": "https://localhost/",
+      "histLen": 2,
+      "histState": "{\"stownestUnsavedGuard\":true}",
+      "dataKb": null,
+      "kbH": 0,
+      "kbTop": 640,
+      "innerH": 640,
+      "innerW": 360,
+      "tabBarCount": 1,
+      "sheetOpen": true,
+      "unsavedConfirm": true,
+      "confirmCardRect": {
+        "x": 24,
+        "y": 240,
+        "w": 312,
+        "h": 160,
+        "bottom": 400
+      },
+      "keepRect": {
+        "x": 41,
+        "y": 339,
+        "w": 135,
+        "h": 44,
+        "bottom": 383,
+        "right": 176
+      },
+      "discardRect": {
+        "x": 184,
+        "y": 339,
+        "w": 135,
+        "h": 44,
+        "bottom": 383,
+        "right": 319
+      },
+      "nameValue": "130%-返回键-确认弹窗",
+      "overlayTask": "itemEdit",
+      "horizontalOverflow": {
+        "scrollW": 329,
+        "clientW": 329
+      }
+    },
+    "shot3": "d1-13-130-confirm-with-ime-up"
+  },
+  "restored": {
+    "wmSize": "Physical size: 1080x2400",
+    "wmDensity": "Physical density: 420",
+    "fontScale": "1.0"
+  }
+}
