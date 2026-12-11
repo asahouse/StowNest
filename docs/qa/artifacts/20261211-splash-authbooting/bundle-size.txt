@@ -1,0 +1,29 @@
+# 体积口径（门禁 225280 B 未改，仍在 CI ci-mobile.yml 的 Production build & bundle size gate）
+
+口径：主 chunk = dist/assets/index-*.js；首屏 eager 闭包 = dist/index.html 的 <script src> + 全部 rel=modulepreload 目标字节合计。
+测量脚本：读 dist/index.html 里的 script/modulepreload 列表逐个 statSync（无任何“懒加载”推断，全是产物里实际列出的文件）。
+
+| 项 | before（origin/master f3b2a8c） | after（本分支） | 差值 |
+| :--- | ---: | ---: | ---: |
+| 主 chunk（index-*.js） | 156797 B（index-BGSjYNOd.js） | 157982 B（index-u0cUlqTJ.js） | +1185 B |
+| 首屏 eager 闭包合计 | 831721 B | 832906 B | +1185 B |
+| 门禁 | 225280 B | 225280 B（未改） | 距门线 67298 B |
+
+after 的 eager 闭包逐文件：
+  /assets/index-u0cUlqTJ.js -> 157982 B
+  /assets/vendor-vue-Cl2yfuxB.js -> 77845 B
+  /assets/vendor-icons-BN0Ak-jn.js -> 11122 B
+  /assets/spatial-DgTtkq1D.js -> 13859 B
+  /assets/vendor-three-D_JvbaZ4.js -> 536813 B
+  /assets/vendor-telemetry-DVD84GLT.js -> 35285 B
+
+before 的 eager 闭包逐文件：
+  /assets/index-BGSjYNOd.js -> 156797 B
+  /assets/vendor-vue-Cl2yfuxB.js -> 77845 B
+  /assets/vendor-icons-BN0Ak-jn.js -> 11122 B
+  /assets/spatial-DgTtkq1D.js -> 13859 B
+  /assets/vendor-three-D_JvbaZ4.js -> 536813 B
+  /assets/vendor-telemetry-DVD84GLT.js -> 35285 B
+
+说明：本单没有新增任何懒加载/异步 chunk（差值全部落在主 chunk 内：两段中文文案 + 判定上限与竞态作废逻辑 + CSS 关键帧）。
+before 的测量方式：git stash push apps/mobile/src → pnpm build → 记录 → git stash pop（同机、同 lockfile、同 Node/pnpm 版本）。

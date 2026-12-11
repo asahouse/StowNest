@@ -64,6 +64,27 @@ export interface ItemSearchRow {
 export type AuthState = 'loading' | 'unauthenticated' | 'authenticated' | 'mock' | 'error';
 
 /**
+ * 「重播启动页」品牌回放的自动淡出时长（item:78）：**只服务回放**。
+ *
+ * 旧实现把它当成整个启动页的 wall-clock 兜底（`setTimeout(..., 2300)` 到点就 `splashVisible = false`），
+ * 与 `authBooting` 有没有出结论毫无关系：`/health` 慢于 2.3s 时启动页 opacity 归零、元素仍在 DOM，
+ * `toBeVisible()` 依然为真，用户看到的是纯奶油色空白页。现在这条定时器只在
+ * 「已判定完成 + 主界面已就位」的回放态生效，判定窗口（`authBooting`）里一律不启动。
+ */
+export const REPLAY_AUTO_DISMISS_MS = 2300;
+
+/**
+ * 冷启动判定的**硬上限**（item:78）。
+ *
+ * 到点做的**不是「把启动页藏掉」**，而是「把这次判定判成失败」：`authState = 'error'` +
+ * `boot-error-panel`（文案说清「网络或服务端异常」+ 可点「重试连接」）。
+ * 之所以需要这个上限：`apiClient.health()` 的 fetch 没有自己的超时，服务端挂住（TCP 已连接但
+ * 不回包）时判定永远出不了结论——那样启动页要么永久转圈、要么（旧实现）被 2300ms 定时器藏掉
+ * 变成纯奶油空白页。两头都不是可行动的失败，所以上限落在「错误态」，不落在「隐藏」。
+ */
+export const BOOT_DEADLINE_MS = 15_000;
+
+/**
  * 后端连接态（#21）：由 SSE 真实链路 + /health 巡检驱动，不再只在启动/登录时置位。
  * - `online`：SSE 活着且持续在收心跳/业务事件；
  * - `reconnecting`：链路断了，正在退避重连（横幅「重连中」，写操作按只读降级）；
@@ -158,8 +179,14 @@ export const useSpaceStore = defineStore('space', () => {
    */
   const authBooting = ref<boolean>(true);
   /**
-   * 启动页的**视觉状态**（顶栏「重播启动页」品牌回放用）：2300ms 自动消失 / 点「进入我的屋企」
-   * 都只改这里；启动页是否存在于 DOM 由 {@link authBooting} 与 {@link splashReplayMounted} 决定。
+   * 启动页的**视觉状态**（item:78）。
+   *
+   * 它不是「启动页还在不在」的真值：
+   *  - 判定窗口内（{@link authBooting} = true）它恒为 true，**没有任何 wall-clock 定时器**能把它改成 false ——
+   *    启动页在 `/health` 慢于 2.3s 时仍然是「不透明 + 带等待信号」的那一屏（旧实现到点就 opacity→0，页面只剩奶油底）；
+   *  - 只有两种情形会让它变 false：判定完成（{@link bootstrap} 的 `finally`）与回放态下
+   *    {@link REPLAY_AUTO_DISMISS_MS} 到点 / 点「进入我的屋企」（见 SplashScreen）。
+   * 是否存在于 DOM 仍由 {@link authBooting} 与 {@link splashReplayMounted} 决定。
    */
   const splashVisible = ref<boolean>(true);
   /**
@@ -779,75 +806,127 @@ export const useSpaceStore = defineStore('space', () => {
   }
 
   /**
+   * 冷启动判定的**硬上限**（item:78）。
+   *
+   * 到点做的**不是「把启动页藏掉」**，而是「把这次判定判成失败」：`authState = 'error'` +
+   * `boot-error-panel`（文案说清「网络或服务端异常」+ 可点「重试连接」）。
+   * 之所以需要这个上限：`apiClient.health()` 的 fetch 没有自己的超时，服务端挂住（TCP 已连接但
+   * 不回包）时判定永远出不了结论——那样启动页要么永久转圈、要么（旧实现）被 2300ms 定时器藏掉
+   * 变成纯奶油空白页。两头都不是可行动的失败，所以上限落在「错误态」，不落在「隐藏」。
+   */
+  /** 判定序号：重试/超时用它作废「在飞的那次判定」，晚到的结论不得翻掉用户正在看的界面 */
+  let bootSeq = 0;
+  let activeBoot: { seq: number; timedOut: boolean } | null = null;
+  const bootIsStale = (token: { seq: number; timedOut: boolean }): boolean =>
+    token.timedOut || activeBoot !== token;
+
+  /**
+   * 判定主体（不负责启动页窗口的开/关，窗口归 {@link bootstrap} 的 `finally`）。
+   * 每个 `await` 之后先问一次 `isStale()`：超时或已被重试顶掉的那次判定，即使晚到也不许再写状态。
+   */
+  async function decideBootState(token: { seq: number; timedOut: boolean }): Promise<void> {
+    const useMockOnly = import.meta.env.VITE_USE_MOCK === 'true';
+    if (useMockOnly) {
+      enterDemoMode();
+      return;
+    }
+
+    authState.value = 'loading';
+    bootstrapError.value = '';
+    try {
+      await apiClient.health();
+    } catch (err) {
+      if (bootIsStale(token)) return;
+      // 后端不可达/5xx：显式错误态（可重试），绝不静默回落 mock 预览
+      backendMode.value = 'online';
+      bootstrapError.value = `无法连接服务端：${describeAuthError(err)}`;
+      authState.value = 'error';
+      return;
+    }
+    if (bootIsStale(token)) return;
+
+    if (!apiClient.getToken()) {
+      // 无 token 视为未登录：清掉本地快照，渲染 AuthPanel，不再硬编码 demo 自动登录
+      requireLogin();
+      return;
+    }
+
+    let authData: AuthResponseDto;
+    try {
+      authData = await apiClient.me();
+    } catch (err) {
+      if (bootIsStale(token)) return;
+      if (err instanceof ApiError && err.status === 401) {
+        requireLogin();
+        return;
+      }
+      backendMode.value = 'online';
+      bootstrapError.value = `会话校验失败：${describeAuthError(err)}`;
+      authState.value = 'error';
+      return;
+    }
+    if (bootIsStale(token)) return;
+
+    try {
+      await applyAuthSession(authData);
+    } catch (err) {
+      if (bootIsStale(token)) return;
+      backendMode.value = 'online';
+      bootstrapError.value = `加载屋企数据失败：${describeAuthError(err)}`;
+      authState.value = 'error';
+      return;
+    }
+    if (bootIsStale(token)) return;
+    authState.value = 'authenticated';
+  }
+
+  /**
    * 冷启动/重试连接时的登录态判定。
    *
    * 启动页窗口 = 本函数的执行期（{@link authBooting}）：进入时打开、`finally` 里关闭，
    * 所以「未登录 / 已登录 / 致命错误」任一结论产生的那一帧，启动页就从 DOM 移除，
    * 登录面板（或主界面）立即成为唯一可交互层（item:71 / 09d）。
+   * 判定本身有 {@link BOOT_DEADLINE_MS} 上限，到点落成**错误态**（可重试），不是把启动页藏掉（item:78）。
    */
   async function bootstrap(): Promise<void> {
+    const token = { seq: ++bootSeq, timedOut: false };
+    activeBoot = token;
     authBooting.value = true;
     splashVisible.value = true;
+    let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const useMockOnly = import.meta.env.VITE_USE_MOCK === 'true';
-      if (useMockOnly) {
-        enterDemoMode();
-        return;
-      }
-
-      authState.value = 'loading';
-      bootstrapError.value = '';
-      try {
-        await apiClient.health();
-      } catch (err) {
-        // 后端不可达/5xx：显式错误态（可重试），绝不静默回落 mock 预览
+      const outcome = await Promise.race<'decided' | 'deadline'>([
+        decideBootState(token).then(() => 'decided' as const),
+        new Promise<'deadline'>((resolve) => {
+          deadlineTimer = setTimeout(() => resolve('deadline'), BOOT_DEADLINE_MS);
+        })
+      ]);
+      if (outcome === 'deadline' && activeBoot === token) {
+        // 判超时 = 判失败：作废在飞的那次判定（它晚到的结论不许翻掉错误态），给出可行动的失败。
+        token.timedOut = true;
         backendMode.value = 'online';
-        bootstrapError.value = `无法连接服务端：${describeAuthError(err)}`;
+        bootstrapError.value =
+          `网络或服务端异常：等待服务端响应超过 ${BOOT_DEADLINE_MS / 1000} 秒，已停止等待。` +
+          '请检查网络后点「重试连接」；开发态也可进入演示模式先看界面。';
         authState.value = 'error';
-        return;
       }
-
-      if (!apiClient.getToken()) {
-        // 无 token 视为未登录：清掉本地快照，渲染 AuthPanel，不再硬编码 demo 自动登录
-        requireLogin();
-        return;
-      }
-
-      let authData: AuthResponseDto;
-      try {
-        authData = await apiClient.me();
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 401) {
-          requireLogin();
-          return;
-        }
-        backendMode.value = 'online';
-        bootstrapError.value = `会话校验失败：${describeAuthError(err)}`;
-        authState.value = 'error';
-        return;
-      }
-
-      try {
-        await applyAuthSession(authData);
-      } catch (err) {
-        backendMode.value = 'online';
-        bootstrapError.value = `加载屋企数据失败：${describeAuthError(err)}`;
-        authState.value = 'error';
-        return;
-      }
-      authState.value = 'authenticated';
     } finally {
-      // 判定完成：关闭启动页窗口并复位视觉状态（下一次 bootstrap 会重新打开）。
-      // 两者在同一次同步赋值里落地 → Vue 同一次 flush 内卸载启动页 + 挂载新层，不存在「两层并存」的中间帧。
-      authBooting.value = false;
-      splashVisible.value = false;
+      if (deadlineTimer !== undefined) clearTimeout(deadlineTimer);
+      // 只由「当前这次判定」关窗：被重试顶掉的旧判定不许把新窗口关掉。
+      if (activeBoot === token) {
+        // 判定完成：关闭启动页窗口并复位视觉状态（下一次 bootstrap 会重新打开）。
+        // 两者在同一次同步赋值里落地 → Vue 同一次 flush 内卸载启动页 + 挂载新层，不存在「两层并存」的中间帧。
+        authBooting.value = false;
+        splashVisible.value = false;
+      }
     }
   }
 
   /**
    * 顶栏「重播启动页」（登录后的品牌回放，等同旧行为 `splashVisible = true`）。
    * 只挂视觉状态 + 粘滞挂载位，不重开 {@link authBooting}：登录态判定已完成，启动页此刻只是一层
-   * `pointer-events-none` 的装饰，2300ms 后自行淡出（见 SplashScreen.scheduleAutoDismiss）。
+   * `pointer-events-none` 的装饰，{@link REPLAY_AUTO_DISMISS_MS} 后自行淡出
+   * （见 SplashScreen 的 `scheduleReplayAutoDismiss`；这条 2300ms 只服务回放，不参与判定）。
    */
   function replaySplash(): void {
     splashReplayMounted.value = true;

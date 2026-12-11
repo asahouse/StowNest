@@ -247,20 +247,29 @@ export interface ShellFixture {
  */
 export async function bootSignedInShell(page: Page, query = ''): Promise<ShellFixture> {
   await installMockedOnlineBackend(page);
+  const splash = page.locator('[data-testid="splash-overlay"]');
   const shell = new SpaceShellPage(page);
   const sheet = new BottomSheetPage(page);
   await page.goto(`/${query}`);
-  // 启动页自己会在 2300ms 后 `pointer-events-none`（SplashScreen.scheduleAutoDismiss）。
-  // 不用 SpaceShellPage.dismissSplash()：它 click 失败等 5s + waitFor hidden 再等 5s，
-  // 单是这一步就白花 ~10s/用例（30+6 矩阵会被它拖成十几分钟）。
-  const splash = page.locator('[data-testid="splash-overlay"]');
+  // 启动页有两种合法的「不再是阻断层」形态（item:78）：
+  //  - 判定完成 → `authBooting` 归零 → 整棵子树从 DOM 移除（本文件绝大多数用例走这条）；
+  //  - 回放态 → 启动页留在 DOM 里但 `pointer-events-none`（01 Baseline 1 走这条）。
+  // 判定窗口内「进入我的屋企」是 **disabled**（点进去只会是空白），所以先问一次 isEnabled
+  // 再点——否则 Playwright 会对一个 disabled 按钮白等 1.5s。
   if ((await splash.count()) > 0) {
     const enter = page.locator('[data-testid="splash-enter-btn"]');
-    if (await enter.isVisible().catch(() => false)) {
+    if ((await enter.isVisible().catch(() => false)) && (await enter.isEnabled().catch(() => false))) {
       await enter.click({ timeout: 1500 }).catch(() => undefined);
     }
-    await expect(splash)
-      .toHaveClass(/pointer-events-none/, { timeout: 12_000 })
+    await page
+      .waitForFunction(
+        () => {
+          const el = document.querySelector('[data-testid="splash-overlay"]');
+          return el === null || el.classList.contains('pointer-events-none');
+        },
+        undefined,
+        { timeout: 12_000 }
+      )
       .catch(() => undefined);
   }
   await shell.ensureSession();

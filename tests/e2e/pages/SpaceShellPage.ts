@@ -231,14 +231,17 @@ export class SpaceShellPage {
   /** 仅关闭启动页，不做任何认证动作（PKG-01 登录态剧本需要断言 AuthPanel） */
   async dismissSplash(): Promise<void> {
     const enterBtn = this.splashEnterBtn;
+    // 判定窗口内（`authBooting`）「进入我的屋企」是 disabled（item:78）：
+    // 点它既不应该也不会有反应，直接等判定出结论后启动页被 `v-if` 从 DOM 卸载；
+    // 回放态（判定已完成）才点它提前结束品牌回放。
     if (await enterBtn.isVisible().catch(() => false)) {
-      // SplashScreen 内置 2300ms 自动消失定时器（SplashScreen.vue scheduleAutoDismiss），
-      // 可见性检查与点击之间可能发生自动消失竞态；此处做有界点击容错，避免无意义的 45s 超时。
-      await enterBtn.click({ timeout: 5000 }).catch(() => undefined);
+      if (await enterBtn.isEnabled().catch(() => false)) {
+        await enterBtn.click({ timeout: 5000 }).catch(() => undefined);
+      }
     }
     await this.page
       .locator('[data-testid="splash-overlay"]')
-      .waitFor({ state: 'hidden', timeout: 5000 })
+      .waitFor({ state: 'hidden', timeout: 12_000 })
       .catch(() => undefined);
     await this.page.waitForTimeout(350);
   }

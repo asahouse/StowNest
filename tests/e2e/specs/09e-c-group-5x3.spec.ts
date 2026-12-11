@@ -236,16 +236,9 @@ async function bootWithSnapshot(p: Page, snapshot: unknown): Promise<{ shell: Sp
   );
   const shell = new SpaceShellPage(p);
   await p.goto('/');
-  const splash = p.locator('[data-testid="splash-overlay"]');
-  if ((await splash.count()) > 0) {
-    const enter = p.locator('[data-testid="splash-enter-btn"]');
-    if (await enter.isVisible().catch(() => false)) {
-      await enter.click({ timeout: 1500 }).catch(() => undefined);
-    }
-    await expect(splash)
-      .toHaveClass(/pointer-events-none/, { timeout: 12_000 })
-      .catch(() => undefined);
-  }
+  // item:78 —— 判定窗口内「进入我的屋企」是 disabled（点进去只会是空白），
+  // 统一走 SpaceShellPage.dismissSplash()：先问 isEnabled 再点，并等启动页从 DOM 卸载。
+  await shell.dismissSplash();
   await shell.ensureSession();
   await expect(shell.canvas).toBeVisible({ timeout: 20_000 });
   return { shell };
@@ -807,16 +800,9 @@ async function bootWithLongHouseholdName(
   );
   const shell = new SpaceShellPage(p);
   await p.goto('/');
-  const splash = p.locator('[data-testid="splash-overlay"]');
-  if ((await splash.count()) > 0) {
-    const enter = p.locator('[data-testid="splash-enter-btn"]');
-    if (await enter.isVisible().catch(() => false)) {
-      await enter.click({ timeout: 1500 }).catch(() => undefined);
-    }
-    await expect(splash)
-      .toHaveClass(/pointer-events-none/, { timeout: 12_000 })
-      .catch(() => undefined);
-  }
+  // item:78 —— 判定窗口内「进入我的屋企」是 disabled（点进去只会是空白），
+  // 统一走 SpaceShellPage.dismissSplash()：先问 isEnabled 再点，并等启动页从 DOM 卸载。
+  await shell.dismissSplash();
   // 必须走真实登录（/auth/login）：若点了「演示模式」，store 会停在 MOCK_HOUSEHOLDS 的
   // 「我的屋企」上，切换器撑不到 max-w 上限，F1 就复现不出来 —— 这是本用例最容易踩的假绿。
   if (await shell.authPanel.isVisible().catch(() => false)) {

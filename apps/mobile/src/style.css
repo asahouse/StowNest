@@ -350,6 +350,36 @@ body,
   animation: progressLoad 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/**
+ * 判定中的不定态进度条（item:78）：判定没有可换算的百分比（`/health` 什么时候回来说不准），
+ * 所以不能沿用 `progressLoad`（2.2s 一次性填满后停在那里，等于在骗「快好了」）。
+ * 这条动画是 infinite 的：Playwright 的 `animations: 'disabled'` 会把无限动画直接取消到初始态
+ * （初始 `transform: none` → 条子停在左侧 40% 宽），所以 golden 截图仍是确定的。
+ */
+@keyframes progressIndeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
+.splash-progress-indeterminate {
+  width: 40%;
+  animation: progressIndeterminate 1.4s ease-in-out infinite;
+}
+
+/**
+ * CTA 图标位的判定中旋转弧（item:78）：只有 3.5×3.5 的图标在转，按钮几何不变，
+ * 所以 `01-splash-screen` 基线的差异面积只落在图标那几个像素上。
+ * 同样是 infinite：`animations: 'disabled'` 会把它取消到初始态（未旋转），基线仍是确定的。
+ */
+@keyframes spinQuarter {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.splash-spinner {
+  animation: spinQuarter 0.9s linear infinite;
+}
+
 @keyframes pulseRing {
   0% { box-shadow: 0 0 0 0 rgba(217, 155, 38, 0.45); }
   70% { box-shadow: 0 0 0 8px rgba(217, 155, 38, 0); }

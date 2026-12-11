@@ -1,0 +1,16 @@
+# golden 01-splash-screen 基线余量（未改基线、未改容差）
+
+工具：Playwright 自己的 toHaveScreenshot 比对（临时探针 spec 复刻 05 的抓图前置：
+gotoHome → waitForViewportIdle → toast 退净 → animations:'disabled'，只把 maxDiffPixelRatio 压到 1e-9
+以逼它打印真实差异像素数/ratio；探针用完即删，不入库）。
+
+project          viewport  pixels(all)  diff pixels  ratio    门禁 maxDiffPixelRatio  结论
+android-golden   390x844   329160       3130         0.0095   0.015                 通过（余量 0.55pp）
+desktop-preview  1440x900  1296000      3130         0.0024   0.015                 通过（余量 1.26pp）
+
+差异只有一个矩形区域（进度条填充态 / CTA 图标位 / 等待文案），三图同名：
+  golden-01-splash-<project>-1-baseline.png   基线（origin/master 冻结，未改）
+  golden-01-splash-<project>-2-after-fix.png  修复后实际帧
+  golden-01-splash-<project>-3-diff.png       Playwright 差异图（3130 px）
+
+原始 05 跑（未改 05 一行）：android-golden / desktop-preview 的 Core 5 五个 state 全部 captured=5 failed=0。
