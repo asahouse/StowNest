@@ -12,6 +12,7 @@
 | [02-automation-e2e-plan.md](./02-automation-e2e-plan.md) | `v1.1` | L1~L4 测试金字塔：后端 JUnit5+ArchUnit+Testcontainers、前端 Vitest、Playwright E2E、Appium 真机、k6 压测与 `dr-compose` 容灾演练 |
 | [03-uiux-3d-simulation-plan.md](./03-uiux-3d-simulation-plan.md) | `v1.2` | 4 项既定交互基线、3D 渲染与 RUM SLA、`THREE.NoToneMapping` (`SRGBColorSpace`) 锁定、WCAG AA 色值、Golden Screenshots（5 核心 + 4 状态） |
 | [15-pkg-usability-a-group-overlay.md](./15-pkg-usability-a-group-overlay.md) | `v1.0` | issue #41 §A 浮层互斥（`item:64`）：任务层单例 30+6、顶栏降级、气泡压层、状态条在文档流、面板内二级页、z 值 CI 门禁（A7）、编辑态 Pin 例外、探针不进生产包 |
+| [16-first-screen-visibility-09d.md](./16-first-screen-visibility-09d.md) | `v1.0` | `item:71` / 09d 首屏可见性：启动页改 `authBooting` 状态驱动（判定完成即从 DOM 移除，不参与 z / DOM 顺序）、`elementFromPoint`+focus+真实输入三件套、两视口×两链、两条反证（常驻覆盖 / 常驻在下层都必须红）、golden 18/18 用原基线通过 |
 
 ## 2. 仓库自动化工程入口
 

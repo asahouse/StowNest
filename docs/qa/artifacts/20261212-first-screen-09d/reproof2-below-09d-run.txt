@@ -1,0 +1,63 @@
+# 反证 2（常驻但在下方）：App.vue 临时 <SplashScreen /> 无 v-if + SplashScreen z 降到 --z-scene(0)（可见但不在遮挡层）
+# 命令：STOWNEST_E2E_URL=http://127.0.0.1:5199 playwright test specs/09d-auth-first-screen.spec.ts --project=android-standard
+
+[golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\a-group-overlay\tests\e2e\test-results\golden-counts
+Running 4 tests using 1 worker
+  x  1 [android-standard] › specs\09d-auth-first-screen.spec.ts:172:5 › 09d 首屏可见性 · 360x640-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (1.4s)
+  x  2 [android-standard] › specs\09d-auth-first-screen.spec.ts:243:5 › 09d 首屏可见性 · 360x640-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (1.3s)
+  x  3 [android-standard] › specs\09d-auth-first-screen.spec.ts:172:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 (2.0s)
+  x  4 [android-standard] › specs\09d-auth-first-screen.spec.ts:243:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 (1.8s)
+  1) [android-standard] › specs\09d-auth-first-screen.spec.ts:172:5 › 09d 首屏可见性 · 360x640-fs130 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 
+    Error: 判定完成后 [data-splash] 必须为 0 个：启动页要从 DOM 移除，而不是「留在下层/变透明」
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 1
+      201 |         splashInDom,
+      202 |         '判定完成后 [data-splash] 必须为 0 个：启动页要从 DOM 移除，而不是「留在下层/变透明」'
+    > 203 |       ).toBe(0);
+          |         ^
+      204 |       expect(await page.locator('[data-splash]').count()).toBe(0);
+      205 |
+      206 |       // 【再断新层可用】三件套：几何命中 + 焦点 + 真实输入
+        at C:\Users\Benjamin\orca\workspaces\StowNest\a-group-overlay\tests\e2e\specs\09d-auth-first-screen.spec.ts:203:9
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\09d-auth-first-screen-09d--2c298-页；判定完成启动页销毁，登录输入可命中-可聚焦-可输入-android-standard\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: test-results\09d-auth-first-screen-09d--2c298-页；判定完成启动页销毁，登录输入可命中-可聚焦-可输入-android-standard\error-context.md
+  2) [android-standard] › specs\09d-auth-first-screen.spec.ts:243:5 › 09d 首屏可见性 · 360x640-fs130 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 
+    Error: 登录面板可见时启动页不该存在
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 1
+      247 |       // 前置：未登录落到登录面板（login 请求由 installMockedOnlineBackend 打桩）
+      248 |       await expect(page.locator('[data-auth-panel]')).toBeVisible();
+    > 249 |       expect(await page.locator('[data-splash]').count(), '登录面板可见时启动页不该存在').toBe(0);
+          |                                                                             ^
+      250 |
+      251 |       const accountInput = page.getByTestId('auth-account-input');
+      252 |       const passwordInput = page.getByTestId('auth-password-input');
+        at C:\Users\Benjamin\orca\workspaces\StowNest\a-group-overlay\tests\e2e\specs\09d-auth-first-screen.spec.ts:249:77
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\09d-auth-first-screen-09d--6bb3a-nel-让位（旧几何点不可命中），主壳成为唯一可交互层-android-standard\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: test-results\09d-auth-first-screen-09d--6bb3a-nel-让位（旧几何点不可命中），主壳成为唯一可交互层-android-standard\error-context.md
+  3) [android-standard] › specs\09d-auth-first-screen.spec.ts:172:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链① 未登录冷启动：判定中只有启动页；判定完成启动页销毁，登录输入可命中/可聚焦/可输入 
+    Error: 判定完成后 [data-splash] 必须为 0 个：启动页要从 DOM 移除，而不是「留在下层/变透明」
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 1
+      201 |         splashInDom,
+      202 |         '判定完成后 [data-splash] 必须为 0 个：启动页要从 DOM 移除，而不是「留在下层/变透明」'
+    > 203 |       ).toBe(0);
+          |         ^
+      204 |       expect(await page.locator('[data-splash]').count()).toBe(0);
+      205 |
+      206 |       // 【再断新层可用】三件套：几何命中 + 焦点 + 真实输入
+        at C:\Users\Benjamin\orca\workspaces\StowNest\a-group-overlay\tests\e2e\specs\09d-auth-first-screen.spec.ts:203:9
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\09d-auth-first-screen-09d--c68fb-页；判定完成启动页销毁，登录输入可命中-可聚焦-可输入-android-standard\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: test-results\09d-auth-first-screen-09d--c68fb-页；判定完成启动页销毁，登录输入可命中-可聚焦-可输入-android-standard\error-context.md
+  4) [android-standard] › specs\09d-auth-first-screen.spec.ts:243:5 › 09d 首屏可见性 · 1080x2400-fs100 › 链② 登录成功：AuthPanel 让位（旧几何点不可命中），主壳成为唯一可交互层 
+    Error: 登录面板可见时启动页不该存在
+    expect(received).toBe(expected) // Object.is equality

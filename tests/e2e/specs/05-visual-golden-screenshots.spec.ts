@@ -299,16 +299,36 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
   });
 
   test('Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal)', async ({ page }) => {
-    await page.route('**/api/v1/health', (route) => route.abort('failed'));
+    // 01-splash 的**抓图时点**（item:71 / 09d）：启动页只在「还在判定登录状态」（`authBooting`）
+    // 这一个窗口内存在于 DOM，判定一有结论（未登录 → AuthPanel、已登录 → 主界面、不可达 → boot-error）
+    // 就从 DOM 移除。所以这里把 `/health` 挂住，让 `authState` 停在 `loading`，在启动页唯一合法的
+    // 存在窗口里截图；截完再放行（abort → boot-error 态 → 演示模式，02 起与旧路径一致）。
+    //
+    // 为什么基线像素不受影响：启动页根节点是 `studio-grid`（`background-color: var(--bg-studio)` 不透明），
+    // 抓图时它下面有没有别的内容根本不可见；本文件其余 17 张与其他参数（`maxDiffPixelRatio`、
+    // `animations: 'disabled'`、viewports）一律未改。
+    let releaseHealth!: () => void;
+    const healthGate = new Promise<void>((resolve) => {
+      releaseHealth = resolve;
+    });
+    await page.route('**/api/v1/health', async (route) => {
+      await healthGate;
+      await route.abort('failed');
+    });
     const shell = new SpaceShellPage(page);
     const sheet = new BottomSheetPage(page);
 
     await shell.gotoHome();
     await shell.waitForViewportIdle();
 
-    // 01: Splash Screen
+    // 01: Splash Screen（判定中：启动页是唯一的阻断层）
     await expect(shell.splashOverlay).toBeVisible();
     await expectGolden(page, '01-splash-screen.png');
+
+    // 放行判定 → 启动页必须从 DOM 销毁（09d 的硬口径；这里顺带守住，避免 02 起拍到半透明残留）
+    releaseHealth();
+    await expect(page.locator('[data-splash]')).toHaveCount(0);
+    await expect(shell.bootErrorPanel).toBeVisible();
 
     // 02: Bedroom Overview + Pins + RoomScrubber
     await shell.dismissSplashIfVisible();

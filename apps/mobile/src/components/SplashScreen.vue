@@ -44,6 +44,7 @@ onUnmounted(() => {
 <template>
   <div
     data-testid="splash-overlay"
+    data-splash
     class="fixed inset-0 z-[var(--z-blocker)] studio-grid flex flex-col items-center justify-center px-6 transition-all duration-500"
     :class="
       store.splashVisible

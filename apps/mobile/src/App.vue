@@ -53,6 +53,16 @@ const showMainShell = computed(
 );
 const showAuthPanel = computed(() => store.authState === 'unauthenticated');
 const showBootError = computed(() => store.authState === 'error');
+/**
+ * 启动页是否存在于 DOM（item:71 / 09d）：只有两种情形——
+ *  1. `authBooting`：还在判定登录状态；
+ *  2. `splashReplayMounted` **且**主界面已就位：登录后的「重播启动页」品牌回放（装饰层，pointer-events-none）。
+ * 未登录 / 致命错误 / 登出后两个条件都不成立 → 启动页整棵子树不在 DOM 里，
+ * 阻断层（AuthPanel 或 boot-error-panel）是唯一可交互层，不依赖 z 或 DOM 顺序。
+ */
+const showSplash = computed(
+  () => store.authBooting || (store.splashReplayMounted && showMainShell.value)
+);
 /** 演示模式入口只在开发态或 VITE_USE_MOCK 下渲染，生产构建不暴露 */
 const demoEntryEnabled = computed(
   () => import.meta.env.DEV || import.meta.env.VITE_USE_MOCK === 'true'
@@ -133,11 +143,14 @@ function handleViewportBackgroundClick(): void {
     </template>
 
     <!--
-      阻断层 DOM 顺序（issue #41 §3.1）：SplashScreen 与 AuthPanel 同为 z-blocker(100)，
-      同级 z 由 DOM 顺序决胜——Splash 必须排在 AuthPanel 之后，否则启动页会被登录面板盖住。
-      Toast(z-toast=80) 排在最后但 z 更低，按规范始终在阻断层之下。
+      启动页的存在由 authBooting（登录态判定窗口）状态决定，不参与 z / DOM 顺序竞争（item:71 / 09d）：
+      判定一有结论（未登录 → AuthPanel；已登录 → 主界面；不可达 → boot-error-panel）就把启动页
+      整棵子树从 DOM 移除，因此阻断层最多只有一个可交互层。
+      `splashReplayMounted` 只给登录后顶栏的「重播启动页」品牌回放用，且需要主界面已就位（showSplash），
+      那个状态不可能与登录面板 / 错误面板并存。
+      Toast(z-toast=80) 排在最后但 z 更低，始终在阻断层之下。
     -->
-    <SplashScreen />
+    <SplashScreen v-if="showSplash" />
 
     <!-- Toast 轻提示（data-testid 供 golden 用例等「瞬态提示消失」再截图，不改变任何渲染） -->
     <div

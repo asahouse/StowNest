@@ -1,0 +1,12 @@
+{
+  "splashCount": 1,
+  "center": [
+    192,
+    302.4
+  ],
+  "hitTag": "INPUT",
+  "hitTestId": "auth-account-input",
+  "hitInsideSplash": false,
+  "hitInsideAuthPanel": true,
+  "hitIsAccountInput": true
+}

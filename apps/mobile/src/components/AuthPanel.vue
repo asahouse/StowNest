@@ -157,6 +157,7 @@ function handleSubmit(): void {
 <template>
   <section
     data-testid="auth-panel"
+    data-auth-panel
     class="fixed inset-0 z-[var(--z-blocker)] studio-grid flex flex-col justify-center overflow-y-auto px-5 py-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
   >
     <div class="mx-auto w-full max-w-sm">

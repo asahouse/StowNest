@@ -146,7 +146,31 @@ export const useSpaceStore = defineStore('space', () => {
       }
     });
   }
+  /**
+   * 启动页的**存在窗口**（item:71 / 09d）：只有「还在判定登录状态」这段时间为 true。
+   *
+   * 为什么不是一个纯视觉开关：`AuthPanel`、`boot-error-panel`、`SplashScreen` 曾经同为
+   * `--z-blocker(100)`，同级 z 由 DOM 顺序决胜，于是「谁盖谁」取决于模板块的书写顺序——
+   * 冷启动未登录时启动页常驻在登录面板之上，用户点不到登录输入（软键盘/焦点都进不去）。
+   * 现在改为**状态驱动的显隐**：判定一有结论（未登录 / 已登录 / 致命错误）立即置 false，
+   * `App.vue` 的 `v-if` 把启动页整棵子树从 DOM 移除，阻断层永远只有一个可交互层，
+   * 不再参与 z / DOM 顺序竞争（见 `App.vue` 模板末尾注释）。
+   */
+  const authBooting = ref<boolean>(true);
+  /**
+   * 启动页的**视觉状态**（顶栏「重播启动页」品牌回放用）：2300ms 自动消失 / 点「进入我的屋企」
+   * 都只改这里；启动页是否存在于 DOM 由 {@link authBooting} 与 {@link splashReplayMounted} 决定。
+   */
   const splashVisible = ref<boolean>(true);
+  /**
+   * 登录后的品牌回放是否已把启动页挂上（幂等粘滞位）。
+   *
+   * 回放结束后启动页要留在 DOM 里保持 `pointer-events-none`（既有 `01-splash-and-baselines.spec.ts` Baseline 1 的断言），
+   * 因此不能靠 `splashVisible` 兼任挂载标志——它归零时挂载就会消失。
+   * 该标记只由 `replaySplash()` 置位，且只在已登录/演示模式（主界面）下可达，
+   * 不影响「登录面板可见时 `[data-splash]` 必须为 0 个」这条硬口径。
+   */
+  const splashReplayMounted = ref<boolean>(false);
   const toastMessage = ref<string>('');
   /** 会话/屋企选择版本号：登录收尾与显式切换之间的竞态裁决（见 applyAuthSession 注释） */
   let householdEpoch = 0;
@@ -684,6 +708,10 @@ export const useSpaceStore = defineStore('space', () => {
     itemLifecycleOpen.value = false;
     itemLifecycleTargetId.value = null;
     batchIngestOpen.value = false;
+    // item:71 / 09d：登出/失效会话后不得带着「重播启动页」的挂载位进入登录面板——
+    // 登录面板可见时 DOM 里必须没有 [data-splash]（硬口径），所以两个启动页开关一起归零。
+    splashReplayMounted.value = false;
+    splashVisible.value = false;
   }
 
   /**
@@ -750,54 +778,80 @@ export const useSpaceStore = defineStore('space', () => {
     }, 'snapshot-refresh');
   }
 
+  /**
+   * 冷启动/重试连接时的登录态判定。
+   *
+   * 启动页窗口 = 本函数的执行期（{@link authBooting}）：进入时打开、`finally` 里关闭，
+   * 所以「未登录 / 已登录 / 致命错误」任一结论产生的那一帧，启动页就从 DOM 移除，
+   * 登录面板（或主界面）立即成为唯一可交互层（item:71 / 09d）。
+   */
   async function bootstrap(): Promise<void> {
-    const useMockOnly = import.meta.env.VITE_USE_MOCK === 'true';
-    if (useMockOnly) {
-      enterDemoMode();
-      return;
-    }
-
-    authState.value = 'loading';
-    bootstrapError.value = '';
+    authBooting.value = true;
+    splashVisible.value = true;
     try {
-      await apiClient.health();
-    } catch (err) {
-      // 后端不可达/5xx：显式错误态（可重试），绝不静默回落 mock 预览
-      backendMode.value = 'online';
-      bootstrapError.value = `无法连接服务端：${describeAuthError(err)}`;
-      authState.value = 'error';
-      return;
-    }
+      const useMockOnly = import.meta.env.VITE_USE_MOCK === 'true';
+      if (useMockOnly) {
+        enterDemoMode();
+        return;
+      }
 
-    if (!apiClient.getToken()) {
-      // 无 token 视为未登录：清掉本地快照，渲染 AuthPanel，不再硬编码 demo 自动登录
-      requireLogin();
-      return;
-    }
+      authState.value = 'loading';
+      bootstrapError.value = '';
+      try {
+        await apiClient.health();
+      } catch (err) {
+        // 后端不可达/5xx：显式错误态（可重试），绝不静默回落 mock 预览
+        backendMode.value = 'online';
+        bootstrapError.value = `无法连接服务端：${describeAuthError(err)}`;
+        authState.value = 'error';
+        return;
+      }
 
-    let authData: AuthResponseDto;
-    try {
-      authData = await apiClient.me();
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
+      if (!apiClient.getToken()) {
+        // 无 token 视为未登录：清掉本地快照，渲染 AuthPanel，不再硬编码 demo 自动登录
         requireLogin();
         return;
       }
-      backendMode.value = 'online';
-      bootstrapError.value = `会话校验失败：${describeAuthError(err)}`;
-      authState.value = 'error';
-      return;
-    }
 
-    try {
-      await applyAuthSession(authData);
-    } catch (err) {
-      backendMode.value = 'online';
-      bootstrapError.value = `加载屋企数据失败：${describeAuthError(err)}`;
-      authState.value = 'error';
-      return;
+      let authData: AuthResponseDto;
+      try {
+        authData = await apiClient.me();
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          requireLogin();
+          return;
+        }
+        backendMode.value = 'online';
+        bootstrapError.value = `会话校验失败：${describeAuthError(err)}`;
+        authState.value = 'error';
+        return;
+      }
+
+      try {
+        await applyAuthSession(authData);
+      } catch (err) {
+        backendMode.value = 'online';
+        bootstrapError.value = `加载屋企数据失败：${describeAuthError(err)}`;
+        authState.value = 'error';
+        return;
+      }
+      authState.value = 'authenticated';
+    } finally {
+      // 判定完成：关闭启动页窗口并复位视觉状态（下一次 bootstrap 会重新打开）。
+      // 两者在同一次同步赋值里落地 → Vue 同一次 flush 内卸载启动页 + 挂载新层，不存在「两层并存」的中间帧。
+      authBooting.value = false;
+      splashVisible.value = false;
     }
-    authState.value = 'authenticated';
+  }
+
+  /**
+   * 顶栏「重播启动页」（登录后的品牌回放，等同旧行为 `splashVisible = true`）。
+   * 只挂视觉状态 + 粘滞挂载位，不重开 {@link authBooting}：登录态判定已完成，启动页此刻只是一层
+   * `pointer-events-none` 的装饰，2300ms 后自行淡出（见 SplashScreen.scheduleAutoDismiss）。
+   */
+  function replaySplash(): void {
+    splashReplayMounted.value = true;
+    splashVisible.value = true;
   }
 
   async function switchDemoAccount(username: 'demo' | 'mom' | 'dad'): Promise<void> {
@@ -2045,7 +2099,10 @@ export const useSpaceStore = defineStore('space', () => {
     moveItem,
     deleteItem,
     batchAddItems,
+    authBooting,
     splashVisible,
+    splashReplayMounted,
+    replaySplash,
     toastMessage,
     lastAiScanError,
     clearAiScanError,
