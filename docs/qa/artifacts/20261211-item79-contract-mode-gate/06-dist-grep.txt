@@ -1,0 +1,24 @@
+# dist 关键字 0 命中（item 79 AC：探针关键字不得进生产包）
+
+- 构建：`cd apps/mobile && rm -rf dist && pnpm build`（HEAD 1f6de0f），产物 `dist/assets/index-DszElM_V.js` 等 6 个 eager 文件
+- 命令与输出：
+
+```bash
+$ cd apps/mobile
+$ git grep --no-index -n -E 'E2E_REQUIRE_BACKEND|本 job 无后端为设计意图|backend-contract|__STOWNEST_E2E|__stownet|stownest123|state=offline|allowMixedContent|__stowTest|e2eStateOverrides' dist/
+(无输出)
+$ echo $?
+1        # git grep 退出码 1 = 0 命中
+```
+
+- 本次新增的两个串（`E2E_REQUIRE_BACKEND`、`本 job 无后端为设计意图`）同样 0 命中：它们只存在于 `tests/e2e/support/backend-contract.ts` 与 `.github/workflows/ci-e2e-security.yml`。
+
+```bash
+$ cd apps/mobile && pnpm guard:prod-probes | tail -n 6
+  allowMixedContent    → 0 命中 ✓
+[prod-probes] 本次新增的开发/E2E 面（同样必须 0 命中）
+  __stowTest           → 0 命中 ✓
+  e2eStateOverrides    → 0 命中 ✓
+[prod-probes] 未生成任何 dev/e2e 专用 chunk ✓
+[prod-probes] 生产包无任何开发/E2E 探针，红线 1 通过 ✓
+```

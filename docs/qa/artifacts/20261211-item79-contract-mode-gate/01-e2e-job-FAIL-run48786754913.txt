@@ -1,0 +1,30 @@
+# 反证 ①：e2e 模式（E2E_REQUIRE_BACKEND=1）+ 后端不可达 → FAIL（真实 GitHub Actions 日志）
+
+- run        : https://github.com/asahouse/StowNest/actions/runs/48786754913
+- job        : `e2e`（e2e 全栈 job）  https://github.com/asahouse/StowNest/actions/runs/48786754913/job/149988998458
+- commit     : `663b934`（[EVIDENCE-ONLY] 临时掐掉后端；随后由 `1f6de0f` revert 复原，未 force-push）
+- 结论       : job **FAIL**；Playwright 步骤 12:55:43 起跑 4 秒即红，**0 个用例执行**（日志里没有 `315 passed`）
+
+## 日志原文（gh run view 48786754913 --log --job=149988998458）
+
+```
+2026-12-11T12:55:39.3960327Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-11T12:55:39.3960806Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-11T12:55:39.3961174Z   STOWNEST_E2E_URL: http://127.0.0.1:5173
+2026-12-11T12:55:39.3961532Z   STOWNEST_E2E_COMPRESSED_URL: http://127.0.0.1:5174
+2026-12-11T12:55:39.3961906Z   STOWNEST_E2E_MOCK_ORIGIN: http://127.0.0.1:8123
+2026-12-11T12:55:39.3962230Z   CI: true
+2026-12-11T12:55:39.3962467Z   E2E_REQUIRE_BACKEND: 1
+2026-12-11T12:55:39.3962733Z ##[endgroup]
+2026-12-11T12:55:43.3766321Z [backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）
+2026-12-11T12:55:43.3768162Z [backend-contract] 模式判据：E2E_REQUIRE_BACKEND=1 → 本 job 必须有后端，探测失败即 **FAIL**（不允许 SKIP）
+2026-12-11T12:55:43.4161810Z [backend-contract] FAIL 后端不可达：E2E_REQUIRE_BACKEND=1 的 job（e2e）必须有后端，探测失败即 FAIL（不是 SKIP）
+2026-12-11T12:55:43.4166646Z   探测 URL : http://127.0.0.1:5173/api/v1/health
+2026-12-11T12:55:43.4167612Z   探测结果 : HTTP 502
+2026-12-11T12:55:43.4168974Z   模式判据 : E2E_REQUIRE_BACKEND=1（.github/workflows/ci-e2e-security.yml 的 e2e job 设置；e2e-visual-golden 不设）
+2026-12-11T12:55:43.4170741Z   为什么红 : SKIP 会同时静默两件事——「防退化守卫没生效」和「整套 e2e 跑在一个没起来的后端上」，PR #51 的 golden 日志里那句 `SKIP 后端不可达（…/api/v1/health：HTTP 502）` 在 e2e job 里出现就是事故
+2026-12-11T12:55:43.4172217Z   处置     : 起后端（tests/e2e/README.md「可信后端三判据」），或确认该 job 本就不该有后端后**显式**移除 E2E_REQUIRE_BACKEND
+2026-12-11T12:55:43.4387663Z Error: [backend-contract] FAIL 后端不可达：E2E_REQUIRE_BACKEND=1 的 job（e2e）必须有后端，探测失败即 FAIL（不是 SKIP）
+2026-12-11T12:55:43.4406440Z   探测 URL : http://127.0.0.1:5173/api/v1/health
+2026-12-11T12:55:43.4407250Z   探测结果 : HTTP 502
+```

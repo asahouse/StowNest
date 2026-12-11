@@ -1,0 +1,30 @@
+# 反证 ③：e2e 模式（E2E_REQUIRE_BACKEND=1）+ 后端正常 → OK（真实 GitHub Actions 日志）
+
+- run  : https://github.com/asahouse/StowNest/actions/runs/48787774841 （conclusion = success）
+- job  : `e2e`  https://github.com/asahouse/StowNest/actions/runs/48787774841/job/149992505495
+- commit: `1f6de0f`（revert 复原后的 e2e job；env 里 E2E_REQUIRE_BACKEND=1 已生效）
+- 结论 : **OK**，同一 job 内全量剧本 **325 passed**（22.9m）；契约判据与 #51 合入时完全一致（未放宽任何断言）
+
+## 日志原文（gh run view 48787774841 --log --job=149992505495）
+
+```
+2026-12-11T13:02:06.7634924Z   STOWNEST_E2E_COMPRESSED_URL: http://127.0.0.1:5174
+2026-12-11T13:02:06.7635268Z   STOWNEST_E2E_MOCK_ORIGIN: http://127.0.0.1:8123
+2026-12-11T13:02:06.7635566Z   CI: true
+2026-12-11T13:02:06.7635777Z   E2E_REQUIRE_BACKEND: 1
+2026-12-11T13:02:06.7636006Z ##[endgroup]
+2026-12-11T13:02:07.8067651Z [backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）
+2026-12-11T13:02:07.8069199Z [backend-contract] 模式判据：E2E_REQUIRE_BACKEND=1 → 本 job 必须有后端，探测失败即 **FAIL**（不允许 SKIP）
+2026-12-11T13:02:08.3413323Z [backend-contract] OK 后端契约标识齐全且一致（/actuator/info 无 build SHA → 走 SSE connected 契约判别）
+2026-12-11T13:02:08.3418002Z [backend-contract]   /actuator/info : 端点不存在（HTTP 200，text/html，非 JSON：疑似被前端/dev server 兜底）（未设 STOWNEST_E2E_API_BASE：前端 dev 代理只转发 /api 与 /browser，/actuator 走不到后端）
+2026-12-11T13:02:08.3420354Z [backend-contract]   后端标识       : event:connected data:{"heartbeatMs":25000,"householdId":1001}（http://127.0.0.1:5173）
+2026-12-11T13:02:08.3423961Z [backend-contract]   前端标识       : doc-sha256=089524fe2dbb chunk-hash=(dev: 无 hash 文件名) scripts=/@vite/client,/src/main.ts
+2026-12-11T13:02:08.3434977Z [backend-contract]   契约值         : heartbeatMs=25000（期望 25000），前端消费逻辑=命中 http://127.0.0.1:5173/src/services/apiClient.ts
+...
+2026-12-11T13:24:59.9643308Z   325 passed (22.9m)
+```
+
+## 历史基线（#51 合入那次 315 passed 的 run，item 79 说的基线证据）
+
+- run 48781712991 / job `e2e` https://github.com/asahouse/StowNest/actions/runs/48781712991/job/149971555678 （commit 1321ecb，PR #51 head）
+- 行 `315 passed (14.1m)`；契约 OK 行同型：`[backend-contract] OK 后端契约标识齐全且一致（/actuator/info 无 build SHA → 走 SSE connected 契约判别）`

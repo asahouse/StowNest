@@ -1,0 +1,21 @@
+# 反证 ②：golden 模式（未设 E2E_REQUIRE_BACKEND）+ 后端不可达 → SKIP（真实 GitHub Actions 日志）
+
+- run  : https://github.com/asahouse/StowNest/actions/runs/48787774841 （全部 job 绿：security / e2e / e2e-visual-golden）
+- job  : `e2e-visual-golden`（windows-latest）  https://github.com/asahouse/StowNest/actions/runs/48787774841/job/149992505559
+- commit: `1f6de0f`（revert 掉 663b934 之后的 HEAD）
+- 结论 : **SKIP**，且文案一眼能区分「设计意图」与「静默退化」；同 job 的 golden 用例照旧全绿（10 passed / 18 张基线）
+
+## 日志原文（gh run view 48787774841 --log --job=149992505559）
+
+```
+2026-12-11T13:01:43.2384352Z [backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）
+2026-12-11T13:01:43.2386644Z [backend-contract] 模式判据：E2E_REQUIRE_BACKEND 未设 → 本 job 无后端为设计意图（golden），后端不可达时 SKIP
+2026-12-11T13:01:43.2828014Z [backend-contract] SKIP 后端不可达（http://127.0.0.1:5173/api/v1/health：HTTP 502）—— 本 job 无后端为设计意图（E2E_REQUIRE_BACKEND 未设：e2e-visual-golden（windows-latest）只起 Vite、剧本用 page.route / 本地 Mock）；这不是静默退化：真有后端的 e2e job 设了 E2E_REQUIRE_BACKEND=1，那条路径后端不可达即 FAIL
+...
+2026-12-11T13:04:05.2075723Z   10 passed (2.4m)
+```
+
+> 对照：PR #51 的 golden 日志里同一探测的旧文案是
+> `[backend-contract] SKIP 后端不可达（http://127.0.0.1:5173/api/v1/health：HTTP 502）→ 只跑前端/Mock 剧本的环境（如 e2e-visual-golden）不受影响…`
+> （run 48781712991 / job 149971555229，行 315-316）。那句只说明「谁不受影响」，没有声明「本 job 没有后端是设计意图」，
+> 也没有指出「e2e job 里这一行意味着事故」——本次补的就是这两句。
