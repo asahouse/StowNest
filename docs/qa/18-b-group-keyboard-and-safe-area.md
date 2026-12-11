@@ -625,7 +625,12 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 $ git diff --name-only origin/master
 apps/mobile/android/README.md
 docs/qa/18-b-group-keyboard-and-safe-area.md
+tests/e2e/README.md
 ```
+
+三个文件，全部是 Markdown：`apps/mobile/android/README.md`（§10 原生产侧）、本文件（§10 验收侧）、
+`tests/e2e/README.md`（「别给旋转弧加 `data-testid`」那节 —— 这是 item 81 **追加的第四件事**，同属 docs-only，
+不是另一笔 PR）。
 
 零产品代码改动：`apps/mobile/src/services/backGuard.ts`、`MainActivity.java`、`apps/mobile/src/main.ts`、
 两份 spec（`apps/mobile/src/__tests__/services/backGuard.spec.ts`、`tests/e2e-android/specs/17-b-group-backkey-guard.spec.ts`）
