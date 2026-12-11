@@ -17,11 +17,12 @@ revert 之后 CI 是绿的，但 `663b934` 仍在历史里：`git bisect` 落到
 ## 判据（`scripts/ci/guard-commit-markers.mjs`）
 
 - 扫描对象：**PR 引入的提交**（`pull_request.base.sha..HEAD`），只看**标题**（subject 第一行），大小写不敏感。
-- 标记集（命中即 FAIL，**无白名单**）：
-  - `EVIDENCE-ONLY`（裸词；正当标题里不会出现）
-  - `NO-MERGE` / `DO-NOT-MERGE`
-  - `[TEMP]` / `[WIP]` / `[SKIP-CI]`（必须带方括号：`fix: temporary file cleanup` 这类正当标题不该被打红）
-- 输出：命中逐条打印 `提交 SHA:标题`，再打一次完整 SHA 清单 + `::error`，`exit 1`。
+- 标记集（命中即 FAIL，**无白名单**），按类型给**不同的可行动处置**：
+  | 类型 | 标记 | 失败提示 |
+  | --- | --- | --- |
+  | 取证类 | `EVIDENCE-ONLY`（裸词；正当标题里不会出现）、`NO-MERGE` / `DO-NOT-MERGE` | 请走一次性分支（例 `asahouse/ci-require-backend-proof`，永不合并），不要进 PR |
+  | 临时/在途类 | `[TEMP]` / `[WIP]` / `[SKIP-CI]`（必须带方括号：`fix: temporary file cleanup` 这类正当标题不该被打红） | 请在合入前 squash 或改写提交标题；若确属取证用途，走一次性分支 |
+- 输出：命中逐条打印 `提交 SHA:标题`（并标注属于哪一类）→ 完整 SHA 清单 → **按类分别打印处置 + 受影响的短 SHA** → `::error` → `exit 1`。
 - 范围语义：
   - PR 事件 → `base.sha..HEAD`；取不到基线**失败**（「判不了」不等于「没问题」，不拿跳过换绿）；
   - 非 PR 事件（push/schedule/workflow_dispatch）→ 打印「跳过」并 exit 0（历史里已有的取证提交不追溯，否则 master 会永远红）；
@@ -36,9 +37,10 @@ revert 之后 CI 是绿的，但 `663b934` 仍在历史里：`git bisect` 落到
 
 | # | 场景 | 结果 |
 | --- | --- | --- |
-| A | 本 PR 分支（`origin/master..HEAD`，1 个提交） | `0 命中 ✓`，exit 0 |
-| B | 造一个 `[EVIDENCE-ONLY]` 标题的提交（本地 `tmp-proof-marker`，从不 push） | 命中并打印 `28db57e:[EVIDENCE-ONLY] …`，**exit 1** |
-| C | 删掉该提交（`git branch -D tmp-proof-marker`） | 复绿，exit 0 |
+| A | 本 PR 分支（`origin/master..HEAD`） | `0 命中 ✓`，exit 0 |
+| B | 造一个 `[EVIDENCE-ONLY]` 标题的提交（本地 `tmp-proof-marker`，从不 push） | 命中并打印 `b800d4a:[EVIDENCE-ONLY] …（取证类）` + 处置「走一次性分支」，**exit 1** |
+| B2 | 再造一个 `[WIP]` 标题的提交（同一临时分支） | 命中并标注「临时/在途类」+ 处置「squash 或改写标题；确属取证再走一次性分支」，**exit 1**（与 B 的提示不同） |
+| C | 删掉该分支（`git branch -D tmp-proof-marker`） | 复绿，exit 0 |
 | D | **真实提交** `663b934`（一次性分支 `asahouse/ci-require-backend-proof`，基线 `--base 64c02ed`） | 命中并打印 `663b934:ci(e2e): [EVIDENCE-ONLY] …`，**exit 1** |
 | E | 非 PR 事件（`GITHUB_EVENT_NAME=push`） | 打印「跳过」并 exit 0（不追溯历史） |
 | F | 基线解析不出来（`--base does-not-exist`） | **exit 1**（不拿跳过换绿） |

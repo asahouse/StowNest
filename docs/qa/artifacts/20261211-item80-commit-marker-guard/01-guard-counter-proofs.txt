@@ -1,46 +1,73 @@
 # item 80 守卫反证原始输出 —— scripts/ci/guard-commit-markers.mjs
-# 采集时间：2026-12-11T14:2xZ  工作区：本仓库（Windows / Node v24.12.0 / git 2.x）
+# 采集时间：2026-12-11T15:0xZ  工作区：本仓库（Windows / Node v24.12.0 / git 2.x）
+# 覆盖：A 绿 / B 取证类红（EVIDENCE-ONLY）/ B2 临时类红（[WIP]，提示与 B 不同）/ C 删掉后复绿 / D 真实 663b934 红 / E 非 PR 跳过 / F 解析失败即红
 
-### A. 绿：PR 分支 asahouse/ci-commit-marker-guard（origin/master..HEAD 共 1 个提交）
+### A. 绿：PR 分支 asahouse/ci-commit-marker-guard（origin/master..HEAD）
 $ node scripts/ci/guard-commit-markers.mjs
 [commit-markers] 找 PR 引入的提交标题里的取证/临时标记（item 80）
-[commit-markers] 扫描范围：origin/master..HEAD（基线来源=本地默认值，共 1 个提交）
+[commit-markers] 扫描范围：origin/master..HEAD（基线来源=本地默认值，共 4 个提交）
 [commit-markers] 0 命中：PR 提交标题里没有取证/临时标记 ✓
 exit=0
 
-### B. 红：造一个标题含 [EVIDENCE-ONLY] 的提交（本地 tmp-proof-marker 分支，从不 push）
+### B. 红（取证类）：造一个标题含 EVIDENCE-ONLY 的提交（本地 tmp-proof-marker 分支，从不 push）
 $ git checkout -b tmp-proof-marker
 $ git commit --allow-empty -m "[EVIDENCE-ONLY] 守卫自测：本提交只用于验证守卫会变红（不 push、测完删除）"
-28db57e [EVIDENCE-ONLY] 守卫自测：本提交只用于验证守卫会变红（不 push、测完删除）
+b800d4a [EVIDENCE-ONLY] 守卫自测：本提交只用于验证守卫会变红（不 push、测完删除）
 $ node scripts/ci/guard-commit-markers.mjs
 [commit-markers] 找 PR 引入的提交标题里的取证/临时标记（item 80）
-[commit-markers] 扫描范围：origin/master..HEAD（基线来源=本地默认值，共 2 个提交）
-  28db57e:[EVIDENCE-ONLY] 守卫自测：本提交只用于验证守卫会变红（不 push、测完删除） → 命中标记 EVIDENCE-ONLY
+[commit-markers] 扫描范围：origin/master..HEAD（基线来源=本地默认值，共 5 个提交）
+  b800d4a:[EVIDENCE-ONLY] 守卫自测：本提交只用于验证守卫会变红（不 push、测完删除） → 命中标记 EVIDENCE-ONLY（取证类）
 [commit-markers] 命中 1 个取证/临时标记提交 ✗
-  28db57e41acb63086a702b30b1e648a18d73950f:[EVIDENCE-ONLY] 守卫自测：本提交只用于验证守卫会变红（不 push、测完删除）
-[commit-markers] 取证类提交请走一次性分支（例 asahouse/ci-require-backend-proof，永不合并），不要进 PR：落到这种 commit 上会得到「CI 绿但被测环境没起」的假象（item 79 的 663b934 就是）。
-::error title=Commit marker found in PR::见上方 SHA:标题 清单
+  b800d4a9b451a41f859be7ce8c33934ea959ab8f:[EVIDENCE-ONLY] 守卫自测：本提交只用于验证守卫会变红（不 push、测完删除）
+[commit-markers] 处置 · 取证类（EVIDENCE-ONLY / NO-MERGE / DO-NOT-MERGE）：请走一次性分支（例 asahouse/ci-require-backend-proof，永不合并），不要进 PR
+[commit-markers]   ← b800d4a
+[commit-markers] 为什么不让它进 PR：落到 `[EVIDENCE-ONLY]` 这种 commit 上会得到「CI 绿但被测环境没起」的假象（item 79 的 663b934 就是），bisect / cherry-pick 会把它当成正常状态。
+::error title=Commit marker found in PR::见上方 SHA:标题 清单与处置
 exit=1
 
-### C. 删掉那条提交后复绿（同一个脚本、同一个基线）
-$ git checkout asahouse/ci-commit-marker-guard && git branch -D tmp-proof-marker
-Deleted branch tmp-proof-marker (was 28db57e).
+### B2. 红（临时/在途类）：再造一个 WIP 标题的提交（同一临时分支），处置提示应与 B 不同
+$ git commit --allow-empty -m "[WIP] 守卫自测：验证临时类标记给出 squash/改标题的提示（不 push、测完删除）"
+0e12172 [WIP] 守卫自测：验证临时类标记给出 squash/改标题的提示（不 push、测完删除）
 $ node scripts/ci/guard-commit-markers.mjs
 [commit-markers] 找 PR 引入的提交标题里的取证/临时标记（item 80）
-[commit-markers] 扫描范围：origin/master..HEAD（基线来源=本地默认值，共 1 个提交）
+[commit-markers] 扫描范围：origin/master..HEAD（基线来源=本地默认值，共 6 个提交）
+  0e12172:[WIP] 守卫自测：验证临时类标记给出 squash/改标题的提示（不 push、测完删除） → 命中标记 [WIP]（临时/在途类）
+  b800d4a:[EVIDENCE-ONLY] 守卫自测：本提交只用于验证守卫会变红（不 push、测完删除） → 命中标记 EVIDENCE-ONLY（取证类）
+[commit-markers] 命中 2 个取证/临时标记提交 ✗
+  0e1217290875af699137e410a38d8e8711e90cb9:[WIP] 守卫自测：验证临时类标记给出 squash/改标题的提示（不 push、测完删除）
+  b800d4a9b451a41f859be7ce8c33934ea959ab8f:[EVIDENCE-ONLY] 守卫自测：本提交只用于验证守卫会变红（不 push、测完删除）
+[commit-markers] 处置 · 取证类（EVIDENCE-ONLY / NO-MERGE / DO-NOT-MERGE）：请走一次性分支（例 asahouse/ci-require-backend-proof，永不合并），不要进 PR
+[commit-markers]   ← b800d4a
+[commit-markers] 处置 · 临时/在途类（[TEMP] / [WIP] / [SKIP-CI]）：请在合入前 squash 或改写提交标题；若确属取证用途，走一次性分支
+[commit-markers]   ← 0e12172
+[commit-markers] 为什么不让它进 PR：落到 `[EVIDENCE-ONLY]` 这种 commit 上会得到「CI 绿但被测环境没起」的假象（item 79 的 663b934 就是），bisect / cherry-pick 会把它当成正常状态。
+::error title=Commit marker found in PR::见上方 SHA:标题 清单与处置
+exit=1
+
+### C. 删掉临时分支后复绿（同一个脚本、同一个基线）
+$ git checkout asahouse/ci-commit-marker-guard && git branch -D tmp-proof-marker
+Deleted branch tmp-proof-marker (was 0e12172).
+$ node scripts/ci/guard-commit-markers.mjs
+[commit-markers] 找 PR 引入的提交标题里的取证/临时标记（item 80）
+[commit-markers] 扫描范围：origin/master..HEAD（基线来源=本地默认值，共 4 个提交）
 [commit-markers] 0 命中：PR 提交标题里没有取证/临时标记 ✓
 exit=0
 
-### D. 红（真实提交）：item 79 的取证提交 663b934 —— 只在一次性分支 asahouse/ci-require-backend-proof 上，基线取当时的 PR 基线 64c02ed
-$ cd /tmp/proof-wt   # git worktree，检出 asahouse/ci-require-backend-proof（663b934）
-$ node <repo>/scripts/ci/guard-commit-markers.mjs --base 64c02ed
+### D. 红（真实提交，取证类）：item 79 的取证提交 663b934，基线取当时的 PR 基线 64c02ed
+# 663b934 现已在 master 历史里（PR #53 合入），故用 --base 64c02ed 复现当时那一段范围；
+# 一次性分支 asahouse/ci-require-backend-proof 与其草稿 PR #57 已从远端删除，证据以 run 日志为准
+$ node scripts/ci/guard-commit-markers.mjs --base 64c02ed
 [commit-markers] 找 PR 引入的提交标题里的取证/临时标记（item 80）
-[commit-markers] 扫描范围：64c02ed..HEAD（基线来源=--base / COMMIT_MARKER_BASE，共 1 个提交）
-  663b934:ci(e2e): [EVIDENCE-ONLY] 临时掐掉后端，制造一次真实的 e2e job FAIL（item 79 反证 ①） → 命中标记 EVIDENCE-ONLY
-[commit-markers] 命中 1 个取证/临时标记提交 ✗
+[commit-markers] 扫描范围：64c02ed..HEAD（基线来源=--base / COMMIT_MARKER_BASE，共 8 个提交）
+  1f6de0f:Revert "ci(e2e): [EVIDENCE-ONLY] 临时掐掉后端，制造一次真实的 e2e job FAIL（item 79 反证 ①）" → 命中标记 EVIDENCE-ONLY（取证类）
+  663b934:ci(e2e): [EVIDENCE-ONLY] 临时掐掉后端，制造一次真实的 e2e job FAIL（item 79 反证 ①） → 命中标记 EVIDENCE-ONLY（取证类）
+[commit-markers] 命中 2 个取证/临时标记提交 ✗
+  1f6de0f942694e72c3d8cc0d74710b27d51de9a0:Revert "ci(e2e): [EVIDENCE-ONLY] 临时掐掉后端，制造一次真实的 e2e job FAIL（item 79 反证 ①）"
   663b9344782b3eb8274ee7b3cd9cc6d1ff383967:ci(e2e): [EVIDENCE-ONLY] 临时掐掉后端，制造一次真实的 e2e job FAIL（item 79 反证 ①）
-[commit-markers] 取证类提交请走一次性分支（例 asahouse/ci-require-backend-proof，永不合并），不要进 PR：落到这种 commit 上会得到「CI 绿但被测环境没起」的假象（item 79 的 663b934 就是）。
-::error title=Commit marker found in PR::见上方 SHA:标题 清单
+[commit-markers] 处置 · 取证类（EVIDENCE-ONLY / NO-MERGE / DO-NOT-MERGE）：请走一次性分支（例 asahouse/ci-require-backend-proof，永不合并），不要进 PR
+[commit-markers]   ← 1f6de0f, 663b934
+[commit-markers] 为什么不让它进 PR：落到 `[EVIDENCE-ONLY]` 这种 commit 上会得到「CI 绿但被测环境没起」的假象（item 79 的 663b934 就是），bisect / cherry-pick 会把它当成正常状态。
+::error title=Commit marker found in PR::见上方 SHA:标题 清单与处置
 exit=1
 
 ### E. 非 PR 事件语义（历史里已有的取证提交不追溯，否则 master 永远红）
