@@ -189,3 +189,67 @@ adb forward --remove-all
 
 证据与报告不入本目录：截图/日志落在 `.qa-artifacts/layer2/`（本机临时），
 结论与留档见 `docs/qa/09-stage3-pkg09-layer2-android-verify.md` 与 `docs/qa/artifacts/<日期>-<sha>/`。
+
+---
+
+## 6. P0-1 扫描闭环与结果字段（icon / quantity / bbox）在 AVD 上怎么验
+
+扫描闭环用例：`specs/14-scan-flow.spec.ts`（`pnpm test:scan`）。它跑的是**真链路**：WebView 里发
+`POST /ai/photo-scan` → 候选（label/icon/quantity/bbox）→ 回填表单 → `POST /items` 落库 →
+`GET /items` 回读 → 3D 定位。相机通道用 `src/camera-stub.ts` 注入确定性桩图（原生相机选择器是 GUI 交互，
+不可重复），业务源码零改动。
+
+### 6.1 前置（缺一不可）
+
+1. 后端 `STOWNEST_AI_MODE=mock`（`MockVisionScanAdapter` 返回确定性候选：`日式退烧贴 (6片)` /
+   `icon=pill` / `quantity=1` / `bbox=[0.18,0.22,0.44,0.51]`），并按 §2.1 放开 4 项限流；
+2. 宿主机 8443 自签 TLS 反代在跑（`node tools/https-api-proxy.mjs --port 8443 --target 127.0.0.1:8080`）；
+   WebView 侧 API base 必须是 `https://10.0.2.2:8443/api/v1`（构建时进程环境变量覆盖，不改仓库 `.env.android`）；
+3. debug APK 已安装（端侧断言靠 CDP，release 包没有 devtools socket，见 `docs/qa/09-...` §3.1）；
+4. 精确闹钟预授权：用例内部已调 `device.grantExactAlarms()`（否则入库带 `expireDays<=30` 会跳系统设置页抢焦点）。
+
+### 6.2 一条命令跑
+
+```powershell
+cd tests/e2e && pnpm install          # 复用它的 @playwright/test 与 pages/（首次必须）
+cd ../e2e-android && pnpm install
+npx playwright test specs/14-scan-flow.spec.ts --reporter=list
+```
+
+期望在日志里看到（关键字）：
+
+```
+[SCAN] photo-scan：status=200 provider=mock-agentscope-user candidates=2 [0]={...,icon=pill,qty=1,...bbox=[0.18,0.22,0.44,0.51]}
+[SCAN] UI 回填：name="日式退烧贴 (6片)" expireDays="28" seasonal=false icon=pill quantity=1
+[SCAN] 候选卡片 bbox 渲染：left=18% top=22% width=26% height=29%；缩略图=... 框=... （接口 bbox=[...]）
+[SCAN] 入库请求体={"compartmentId":...,"name":"日式退烧贴 (6片)","category":"药品","expireDays":28,"seasonal":false,"iconKey":"pill","quantity":1}
+[SCAN] 回读真值 itemId=... icon=pill quantity=1（与候选一致）
+[SCAN][OBS-2] icon=pill quantity=1 与候选一致（落库 + 回读 + 响应三处一致）
+```
+
+### 6.3 三条真值链路（只信其一会被打回）
+
+| 链路 | 取证点 | 说明 |
+| --- | --- | --- |
+| 请求体 | `POST /items` 的 `postData()` | 必须含 `iconKey` / `quantity` 且等于候选值（用例断言并打印） |
+| 落库 + 回读 | `GET /items`（宿主侧 API + 端侧抓响应） | `icon` / `quantity` 与候选一致；服务端不再按 `expireAt` 改写 icon、不再固定 1 |
+| UI 呈现 | 候选卡片 DOM | `[data-testid="ai-candidate-<i>-bbox"]` 存在且 `left/top/width/height` 百分比 = 接口 bbox × 100（±0.5pp） |
+
+后端契约（字段、缺省值、越界错误码、白名单 37 键）见 `docs/04-api-contract.md` §5.2。
+
+### 6.4 强断言清单（OBS-1 / OBS-2，已从「按产品现状」升级为强断言）
+
+| # | 断言 | 用例位置 |
+| :-: | :--- | :--- |
+| OBS-1-a | 候选卡片缩略图上**必须**有 bbox 框选元素（`ai-candidate-0-bbox` 可见） | 步骤 3b |
+| OBS-1-b | 框的 inline `left/top/width/height` 百分比 = 接口 `bbox` 线性换算（±0.5pp），且框的实际占位比例与缩略图一致（证明真画在图上） | 步骤 3b |
+| OBS-1-c | 无 `bbox` / bbox 非法时候选卡片不渲染任何框（组件单测 `PhotoScanModal.spec.ts` 覆盖，不留空白框） | `apps/mobile` vitest |
+| OBS-2-a | 表单里 `quantity-input` 值 = `candidate.quantity`，`icon-option-<candidate.icon>` 为选中态 | 步骤 3b |
+| OBS-2-b | `POST /items` 请求体 `iconKey` / `quantity` = 候选值 | 步骤 4 |
+| OBS-2-c | `GET /items` 回读 `icon` / `quantity` = 候选值，且 `POST` 响应回显一致 | 步骤 4 |
+| A1 | 图标按钮与数量输入的实测触控尺寸 ≥44dp（`boundingBox()`），选择器 5 列 | 步骤 3b |
+| A2 | 数量输入 `type=number` + `inputmode=numeric` + `min/max`，且「可填 1–999」提示可见 | 步骤 3b |
+| A3 | 选择器 `role=group` + `aria-label=图标选择`，每个按钮 `aria-label` 为中文、选中项 `aria-pressed=true`，下方可见「已选：药品」 | 步骤 3b |
+| B | 图标按钮数 == `RENDERABLE_ICON_KEYS.length`（用例在 Node 侧解析 `apps/mobile/src/constants/itemIconRegistry.ts` 取常量长度，防漂移） | 步骤 3b |
+
+> 这些断言只证明「落下去 + 看得见」，**不追识别精度**（候选本身仍由 `MockVisionScanAdapter` 给）。

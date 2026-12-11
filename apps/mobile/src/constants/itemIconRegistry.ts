@@ -110,6 +110,97 @@ export function resolveItemIconKey(rawKey?: string | null): ItemIconKey {
     : 'package';
 }
 
+/** 扩展品类键（暂无独立 SVG，用 `package.svg` 轮廓 + 独立配色呈现）。 */
+export const ITEM_ICON_EXTENDED_KEYS = Object.keys(EXTENDED_ICON_PALETTE) as readonly string[];
+
+/** 扩展键的联合类型（由色板字面量键推导，增删色板键时类型同时变）。 */
+export type ExtendedItemIconKey = keyof typeof EXTENDED_ICON_PALETTE;
+
+/** 服务端可接受的全部键（核心键 | 扩展键）。 */
+export type ItemIconAnyKey = ItemIconKey | ExtendedItemIconKey;
+
+/**
+ * 图标键的中文名（无障碍与可见文本用：屏幕阅读器读「药品」而不是「pill」）。
+ *
+ * 约束（由 `__tests__/constants/itemIconRegistry.spec.ts` 与
+ * `scripts/guard-item-icon-keys.mjs` 双重守住）：
+ * - 必须覆盇服务端白名单全部 37 键（核心 20 + 扩展 17），Record 类型在编译期也会卡住缺键；
+ * - 值不得为空 / 不得直接复用 kebab-case 键名（否则等于没翻译）。
+ */
+export const ITEM_ICON_LABELS: Record<ItemIconAnyKey, string> = {
+  // 核心 20 键（有独立 SVG）
+  pill: '药品',
+  'heart-pulse': '健康用品',
+  bandage: '医疗敷料',
+  shirt: '衣物',
+  layers: '叠放用品',
+  package: '包裹',
+  snowflake: '冷冻食品',
+  'bed-double': '床品',
+  'book-open': '书籍',
+  scissors: '剪刀',
+  'key-round': '钥匙',
+  sparkles: '清洁用品',
+  coffee: '咖啡饮品',
+  'package-open': '开封食品',
+  'battery-charging': '电池数码',
+  wrench: '工具五金',
+  wheat: '粮食主食',
+  soup: '汤料食品',
+  droplet: '液体',
+  'cup-soda': '饮料',
+  // 扩展 17 键（当前以 package.svg 轮廓渲染，入库可用、选择器暂不渲染）
+  smartphone: '手机',
+  plug: '插头电器',
+  camera: '相机',
+  headphones: '耳机',
+  glasses: '眼镜',
+  watch: '手表',
+  umbrella: '雨伞',
+  'shopping-bag': '购物袋',
+  footprints: '鞋类',
+  baby: '母婴',
+  'paw-print': '宠物用品',
+  'spray-can': '喷雾清洁',
+  utensils: '餐具',
+  cookie: '零食',
+  'file-text': '文件票据',
+  gift: '礼品',
+  dumbbell: '健身器材'
+};
+
+/**
+ * 选择器实际渲染的图标键（当前 = 有独立 SVG 的核心 20 键）。
+ *
+ * 扩展 17 键没有自己的切图，渲出来会是 20+17 个同形 `package` 按钮——同一个图标对应多个按钮会误导用户，
+ * 所以选择器只渲染这个集合；扩展键仍可入库（服务端白名单 37 键）与正常显示（按色板 + package 轮廓）。
+ */
+export const RENDERABLE_ICON_KEYS: readonly ItemIconKey[] = ITEM_ICON_WHITELIST;
+
+/** 取图标键的中文名（未知键回退化到键本身的友好占位，不返回空串）。 */
+export function itemIconLabel(rawKey?: string | null): string {
+  const normalized = rawKey?.trim();
+  if (!normalized) return '未指定';
+  return ITEM_ICON_LABELS[normalized as ItemIconAnyKey] ?? normalized;
+}
+
+/**
+ * 服务端 `items.icon` 可接受的全部键（核心 20 + 扩展 17 = 37 键）。
+ *
+ * 与 `apps/server/stownest-domain/.../util/ItemIconKeys.java` 同源：入库时（`CreateItemRequest.iconKey`）
+ * 只有这个集合内的键会原样传给后端，其余键一律不传，由后端沿用既有派生规则（`expireAt ? sparkles : package`）。
+ */
+export const ITEM_ICON_ACCEPTED_KEYS: readonly string[] = [
+  ...ITEM_ICON_WHITELIST,
+  ...ITEM_ICON_EXTENDED_KEYS
+];
+
+/** 是否为服务端可接受的图标键（不做大小写折叠：图标键是小写 kebab-case 契约值）。 */
+export function isAcceptedItemIconKey(rawKey?: string | null): boolean {
+  const normalized = rawKey?.trim();
+  return Boolean(normalized) && ITEM_ICON_ACCEPTED_KEYS.includes(normalized as string);
+}
+
 /** 按 5 级业务状态优先级解析物品 SVG 图标与 WCAG AA 徽章配色 */
 export function resolveItemBadgeVisual(
   item: Pick<StorageItem, 'icon' | 'takenByName' | 'expireAt' | 'seasonal'>

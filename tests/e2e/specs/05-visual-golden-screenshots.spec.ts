@@ -75,6 +75,53 @@ function recordGoldenState(state: GoldenState, status: GoldenCountStatus): void 
 }
 
 /**
+ * 等全局 toast 完全消失（文本清空 + 过渡结束 opacity=0）。
+ *
+ * **在共享截图入口 `expectGolden()` 里统一调用**：golden 基线只允许包含稳定 UI，
+ * 而 toast 是「定时自动消失」的一次性状态（`store.showToast` → 2.6s 后清空）。它是否还在屏幕上
+ * 完全取决于抓图时机，于是同一个 state 会在「有 toast / 无 toast」之间随机摇摆——
+ * 这等于我们把一个不确定输入烤进基线，下一个带 toast 的 state 必然偶发判红
+ * （实测那个 lens 切换 toast 占 `android-golden` viewport 的 1.33%，而门禁阈值是 1.5%，
+ * 余量只剩 0.17pp）。
+ *
+ * 放在 `expectGolden()` 里而不是某个 state 的调用点，是为了「不靠人记得」：
+ * 所有 state 都要经过这里（无 toast 时是快速直通：文案本来就是空、opacity 本来就是 0）。
+ * 它只等待/不改任何断言——`maxDiffPixelRatio`、截图参数、state 覆盖全部原样。
+ *
+ * 静默窗口 `TOAST_QUIET_MS`：只看到「此刻没有 toast」还不够——`toHaveText('')` 可能命中
+ * 「刚点完按钮、提示还没渲染出来的同一帧」，于是漏掉紧随其后上屏的 toast（18 个 state 全量清查时
+ * 实测到过这种情况）。所以要求连续一个静默窗口内都没有 toast 才放行。
+ */
+const TOAST_QUIET_MS = 350;
+
+async function waitForToastGone(page: Page, timeoutMs = 15_000): Promise<void> {
+  const toast = page.getByTestId('toast');
+  await expect(toast, 'golden 截图前必须能定位到全局 toast 容器').toHaveCount(1);
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    await expect(toast, 'golden 截图前 toast 文案必须已清空（瞬时提示不进基线）').toHaveText('', {
+      timeout: timeoutMs
+    });
+    await expect
+      .poll(
+        async () => Number(await toast.evaluate((el) => getComputedStyle(el as HTMLElement).opacity)),
+        { timeout: timeoutMs, message: 'golden 截图前 toast 必须已完成淡出（opacity=0）' }
+      )
+      .toBe(0);
+    // 静默期双重确认：`toHaveText('')` 可能命中「刚点完按钮、toast 还没渲染出来的同一帧」，
+    // 于是漏掉紧随其后出现的提示。隔 350ms 再看一次仍然为空/全透明，才放行截图。
+    await page.waitForTimeout(TOAST_QUIET_MS);
+    const stillEmpty = (await toast.innerText()).trim() === '';
+    const stillTransparent =
+      Number(await toast.evaluate((el) => getComputedStyle(el as HTMLElement).opacity)) === 0;
+    if (stillEmpty && stillTransparent) return;
+    if (Date.now() > deadline) {
+      throw new Error(`toast 在 ${timeoutMs}ms 内没有稳定退净（静默窗口 ${TOAST_QUIET_MS}ms 内仍然出现）`);
+    }
+  }
+}
+
+/**
  * 统一封装截图断言：保留原有的 animations/maxDiffPixelRatio 冻结参数（不放宽），
  * 并在每次真正执行 `toHaveScreenshot` 之后把「该 state 已 captured」落盘。
  * 落盘而不是进程内 ++：worker 因 retry 重启不会归零，多 worker 并发也不会互相覆盖。
@@ -83,6 +130,9 @@ function recordGoldenState(state: GoldenState, status: GoldenCountStatus): void 
 async function expectGolden(page: Page, name: string): Promise<void> {
   const state = name.replace(/\.png$/, '');
   try {
+    // 统一稳定条件：任何 state 截图前都先等定时消失的瞬时提示退净（见 waitForToastGone 注释）。
+    // 放在 try 内：万一 toast 迟迟不退，也照旧按「该 state 失败」定性，不会被误判成 missing。
+    await waitForToastGone(page);
     await expect(page).toHaveScreenshot(name, {
       animations: 'disabled',
       maxDiffPixelRatio: 0.015
@@ -280,6 +330,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await shell.xrayToggleBtn.click();
     await shell.selectLens('normal');
     await sheet.openPhotoScanModal();
+    // toast 退净已由共享入口 expectGolden() 统一保证（这里不再单独调用，避免两处）
     await shell.waitForViewportIdle();
     await expectGolden(page, '05-photo-scan-modal.png');
   });

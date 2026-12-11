@@ -113,13 +113,37 @@
 | `POST /households/{householdId}/items/{itemId}/return` | `MEMBER` | 标记「已放回原位」 |
 
 ### 5.1 单柜隐私可见性与 `ItemMapper.hybridSearch` 签名扩展（PKG-06 / REQ-16，定型契约）
-
 - **4 参签名追加 `viewerUserId`（向后兼容）**：
   - 保留既有 4 参签名 `ItemMapper.hybridSearch(Long householdId, String query, String vectorLiteral, int limit)` 的参数语义与既有调用点行为（作为兼容委托入口传入 `viewerUserId = null`，对 `RESTRICTED` 柜强制 fail-closed 仅匹配 `visibility = 'HOUSEHOLD'`，既有非受限柜用例零回归）；
   - 在 4 参末尾**追加**第 5 参 `viewerUserId`，定型标准签名为 `ItemMapper.hybridSearch(Long householdId, String query, String vectorLiteral, int limit, Long viewerUserId)`。
 - **唯一注入点原则（Single Injection Point）**：
   - `viewerUserId` 是单柜隐私可见性判定的**唯一外部注入参数**；HTTP 链路严禁从 Query / Body / Header 接受客户端传入的 `viewerUserId`，必须统一由认证切面写入的 `HouseholdContext.requireUserId()` 注入；
   - 全部读/写/快照/活动流/媒体/SSE 入口均须收敛到 [`docs/06-privacy-visibility-miniform.md`](./06-privacy-visibility-miniform.md) 定义的同一单点谓词，**其它入口不得自行展开或拼装第二套可见性判断**。
+
+---
+
+### 5.2 入库请求体 `CreateItemRequest`（含扫描结果字段落库口径，P0-1 OBS-1/OBS-2）
+
+`POST /households/{householdId}/items` 请求体（除 `compartmentId` / `name` 外均可选）：
+
+| 字段 | 类型 | 必填 | 缺省 / 默认值 | 校验与落库口径 |
+| :--- | :--- | :-: | :--- | :--- |
+| `compartmentId` | `Long` | 是 | — | 必须属于当前屋企，否则 **403 `HOUSEHOLD_ACCESS_DENIED`** |
+| `name` | `String` | 是 | — | 去首尾空白后落库；空白 **400 `BAD_REQUEST`** |
+| `category` | `String` | 否 | 换季物品 `换季`，其余 `日用` | 空白等价缺省 |
+| `expireDays` | `Integer` | 否 | `null`（不落 `expireAt`） | 与 `expireAt` 二选一；`expireDays > 0` 时落 `today + expireDays` |
+| `expireAt` | `LocalDate`（`yyyy-MM-dd`） | 否 | `null` | 显式给出时优先于 `expireDays` |
+| `seasonal` | `Boolean` | 否 | `false` | 严格反序列化（`StrictBooleanDeserializer`）：字符串 `"true"`/`""`、数字 `1`/`0` 一律 **400** |
+| `photoObjectKey` | `String` | 否 | `null` | 传值时按媒体台账校验并绑定，非法对象键拒绝 |
+| `iconKey` | `String` | 否 | **按 `expireAt` 派生**：`expireAt != null ? 'sparkles' : 'package'` | 命中图标白名单（20 核心键 + 17 扩展色板键 = **37 键**，与 `apps/mobile/src/constants/itemIconRegistry.ts` 同源）才原样落 `items.icon`；**缺省/空白/未收录/大小写不符/超长一律回退上述派生规则，返回 200（不 400、不 500）** |
+| `quantity` | `Integer` | 否 | **`1`** | 必须是正整数且 `1 ≤ quantity ≤ 999`；越界或非整数 → **400 `BAD_REQUEST`**（Bean Validation），且不落库 |
+
+落库与回读口径：
+
+- 响应 `data.item` 回显 `icon` / `quantity`；`GET /items`、`GET /snapshot` 回读同一真值（`ItemCreateIconQuantityContractIT` 同时校验响应、直连 SQL 与 `GET /items` 三处一致）。
+- **旧客户端零回归**：不传 `iconKey` / `quantity` 时，请求语义与历史版本逐字节一致（`icon = expireAt ? 'sparkles' : 'package'`、`quantity = 1`），既有 `ItemCreateSeasonalContractIT` 等用例不受影响。
+- **`bbox` 不落库**：`photo-scan` 候选的 `bbox` 只用于前端候选缩略图的 DOM 框选高亮（`items.ai_bbox_json` 列保留给后续版本，本期不入库、不参与查询）。
+- 前端口径：`PhotoScanModal` 点选候选后把候选的 `iconKey` / `quantity` 带入表单，客户在表单里改动后**以输入为准**；未选图标/数量时不传这两个字段（保持上一条零回归语义）。
 
 ---
 
@@ -138,6 +162,7 @@
          {
            "name": "日式退烧贴 (6片)",
            "category": "药品",
+           "icon": "pill",
            "quantity": 1,
            "suggestedExpireDays": 28,
            "seasonal": false,
@@ -148,6 +173,7 @@
      }
    }
    ```
+   - 候选字段：`name` / `category` / `icon`（图标键，取值见 §5.2 白名单）/ `quantity` / `suggestedExpireDays` / `seasonal` / `confidence` / `bbox`（归一化 `[x1, y1, x2, y2]`，仅前端渲染框选高亮，不入库）。
 
    - 降级语义：供应商异常 → `503 AI_SERVICE_UNAVAILABLE`（**不带 `Retry-After`**、不自动重试、不回显供应商异常/端点/密钥）；额度超限仍为 `429 AI_RATE_LIMIT_MINUTE` / `429 AI_QUOTA_DAILY_EXHAUSTED`。详见 §1.1。
 

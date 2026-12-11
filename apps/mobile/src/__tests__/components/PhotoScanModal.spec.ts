@@ -39,6 +39,10 @@ vi.mock('@/services/nativeBridge', () => ({
 }));
 
 import PhotoScanModal from '@/components/PhotoScanModal.vue';
+import {
+  ITEM_ICON_LABELS,
+  RENDERABLE_ICON_KEYS
+} from '@/constants/itemIconRegistry';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 
 describe('PhotoScanModal.vue', () => {
@@ -296,6 +300,282 @@ describe('PhotoScanModal.vue', () => {
       category: '日用',
       expireDays: 42,
       seasonal: false
+    });
+  });
+
+  // ---- P0-1 OBS-1/OBS-2：扫描结果字段落库（候选 icon/quantity）+ 候选 bbox 框选呈现 ----
+  describe('scan result fields (iconKey / quantity / bbox)', () => {
+    const candidate = {
+      name: '日式退烧贴 (6片)',
+      category: '药品',
+      icon: 'pill',
+      quantity: 3,
+      suggestedExpireDays: 28,
+      seasonal: false,
+      confidence: 0.96,
+      bbox: [0.18, 0.22, 0.44, 0.51]
+    };
+
+    function mountOnlineModalWithCandidates() {
+      const store = useSpaceStore();
+      store.backendMode = 'online';
+      store.selectedCompartmentId = 'comp_med_top';
+      const wrapper = mount(PhotoScanModal);
+      mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);
+      mockApiClient.getSnapshot.mockResolvedValue(structuredClone(MOCK_HOUSEHOLDS[0]));
+      return { store, wrapper };
+    }
+
+    async function captureCandidates(wrapper: ReturnType<typeof mount>) {
+      mockApiClient.photoScan.mockResolvedValue({
+        provider: 'mock-agentscope-user',
+        candidates: [candidate]
+      });
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text().includes('模拟拍照触发 AI 识物'))!
+        .trigger('click');
+      await flushPromises();
+    }
+
+    it('applies candidate icon/quantity into the form and submits them to createItem', async () => {
+      mockNativeBridge.captureCompartmentPhoto.mockResolvedValue('data:image/png;base64,STUB');
+      const { store, wrapper } = mountOnlineModalWithCandidates();
+      store.addModalOpen = true;
+      await flushPromises();
+
+      await captureCandidates(wrapper);
+
+      // 表单回填：数量跟候选走，图标被标记为选中
+      const quantityInput = wrapper.find('[data-testid="quantity-input"]').element as HTMLInputElement;
+      expect(quantityInput.value).toBe('3');
+      expect((wrapper.find('input[type="text"]').element as HTMLInputElement).value).toBe(candidate.name);
+      const selectedIcon = wrapper.find('[data-testid="icon-option-pill"]');
+      expect(selectedIcon.exists()).toBe(true);
+      expect(selectedIcon.attributes('class') ?? '').toContain('border-[#D46B43]');
+
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+
+      expect(mockApiClient.createItem).toHaveBeenLastCalledWith(1001, {
+        compartmentId: Number.NaN,
+        name: candidate.name,
+        category: candidate.category,
+        expireDays: 28,
+        seasonal: false,
+        iconKey: 'pill',
+        quantity: 3
+      });
+    });
+
+    it('lets the user override quantity and icon before submitting', async () => {
+      mockNativeBridge.captureCompartmentPhoto.mockResolvedValue('data:image/png;base64,STUB');
+      const { store, wrapper } = mountOnlineModalWithCandidates();
+      store.addModalOpen = true;
+      await flushPromises();
+
+      await captureCandidates(wrapper);
+
+      await wrapper.find('[data-testid="quantity-input"]').setValue('7');
+      await wrapper.find('[data-testid="icon-option-bandage"]').trigger('click');
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+
+      expect(mockApiClient.createItem).toHaveBeenLastCalledWith(1001, {
+        compartmentId: Number.NaN,
+        name: candidate.name,
+        category: candidate.category,
+        expireDays: 28,
+        seasonal: false,
+        iconKey: 'bandage',
+        quantity: 7
+      });
+    });
+
+    it('omits iconKey/quantity when nothing is picked (legacy request body unchanged)', async () => {
+      const { store, wrapper } = mountOnlineModalWithCandidates();
+      store.addModalOpen = true;
+      await flushPromises();
+
+      await wrapper.find('input[type="text"]').setValue('手动补录感冒灵');
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+
+      const [, payload] = mockApiClient.createItem.mock.calls.at(-1)! as [number, Record<string, unknown>];
+      expect(payload.iconKey).toBeUndefined();
+      expect(payload.quantity).toBeUndefined();
+      // JSON 里直接消失，老服务端收到的请求体与历史版本逐字节一致
+      expect(JSON.stringify(payload)).not.toContain('iconKey');
+      expect(JSON.stringify(payload)).not.toContain('quantity');
+    });
+
+    it('renders a DOM bbox highlight on the candidate thumbnail (no WebGL)', async () => {
+      mockNativeBridge.captureCompartmentPhoto.mockResolvedValue('data:image/png;base64,STUB');
+      const { store, wrapper } = mountOnlineModalWithCandidates();
+      store.addModalOpen = true;
+      await flushPromises();
+
+      await captureCandidates(wrapper);
+
+      const bbox = wrapper.find('[data-testid="ai-candidate-0-bbox"]');
+      expect(bbox.exists()).toBe(true);
+      const style = bbox.attributes('style') ?? '';
+      expect(style).toContain('left: 18%');
+      expect(style).toContain('top: 22%');
+      expect(style).toContain('width: 26%');
+      expect(style).toContain('height: 29%');
+      // 纯 DOM：没有 canvas / WebGL 参与
+      expect(wrapper.find('canvas').exists()).toBe(false);
+      // 候选卡片可点选切换
+      expect(wrapper.find('[data-testid="ai-candidate-0"]').exists()).toBe(true);
+    });
+
+    it('renders no bbox frame at all when the candidate has no usable bbox', async () => {
+      mockNativeBridge.captureCompartmentPhoto.mockResolvedValue('data:image/png;base64,STUB');
+      const { store, wrapper } = mountOnlineModalWithCandidates();
+      store.addModalOpen = true;
+      await flushPromises();
+
+      mockApiClient.photoScan.mockResolvedValue({
+        provider: 'mock-agentscope-user',
+        candidates: [
+          { ...candidate, bbox: [] },
+          { ...candidate, name: '无 bbox 候选', bbox: [0.4, 0.4, 0.4, 0.4] },
+          { ...candidate, name: '越界 bbox 候选', bbox: [0.2, 0.2, 1.6, 0.5] }
+        ]
+      });
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text().includes('模拟拍照触发 AI 识物'))!
+        .trigger('click');
+      await flushPromises();
+
+      expect(wrapper.findAll('[data-testid$="-bbox"]')).toHaveLength(0);
+      // 候选仍然渲染（只是不画框），不留空白框占位
+      expect(wrapper.findAll('[data-testid^="ai-candidate-"]').length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('falls back to derived icon when the candidate icon key is not whitelisted', async () => {
+      mockNativeBridge.captureCompartmentPhoto.mockResolvedValue('data:image/png;base64,STUB');
+      const { store, wrapper } = mountOnlineModalWithCandidates();
+      store.addModalOpen = true;
+      await flushPromises();
+
+      mockApiClient.photoScan.mockResolvedValue({
+        provider: 'mock-agentscope-user',
+        candidates: [{ ...candidate, icon: 'Not-A-Real-Icon' }]
+      });
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text().includes('模拟拍照触发 AI 识物'))!
+        .trigger('click');
+      await flushPromises();
+
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+
+      const [, payload] = mockApiClient.createItem.mock.calls.at(-1)! as [number, Record<string, unknown>];
+      expect(payload.iconKey).toBeUndefined();
+      expect(payload.quantity).toBe(3);
+    });
+  });
+
+  // ---- 项目负责人「可用」门槛：触控 ≥44dp / 数量范围可见 / 选中项可辨识 + 无障碍 ----
+  describe('usable & accessible icon picker / quantity input', () => {
+    function mountModal() {
+      const store = useSpaceStore();
+      store.selectedCompartmentId = 'comp_med_top';
+      const wrapper = mount(PhotoScanModal);
+      store.addModalOpen = true;
+      return { store, wrapper };
+    }
+
+    it('守卫 ②（组件）：渲染按钮数 == RENDERABLE_ICON_KEYS.length，且每个按钮有中文 aria-label', async () => {
+      const { wrapper } = mountModal();
+      await flushPromises();
+
+      const picker = wrapper.find('[data-testid="icon-picker"]');
+      expect(picker.exists()).toBe(true);
+      // role=group + 中文组名（屏幕阅读器念「图标选择」）
+      expect(picker.attributes('role')).toBe('group');
+      expect(picker.attributes('aria-label')).toBe('图标选择');
+
+      const buttons = picker.findAll('button');
+      expect(buttons).toHaveLength(RENDERABLE_ICON_KEYS.length);
+      for (const [index, button] of buttons.entries()) {
+        const key = RENDERABLE_ICON_KEYS[index];
+        const label = button.attributes('aria-label') ?? '';
+        expect(label.trim().length, `${key} 的 aria-label 为空`).toBeGreaterThan(0);
+        expect(label).toBe(ITEM_ICON_LABELS[key]);
+        // 不许把英文键名念给用户
+        expect(label).not.toBe(key);
+        expect(button.attributes('aria-pressed')).toBe('false');
+        // 触控目标 ≥44dp
+        expect(button.attributes('class') ?? '').toContain('min-h-[44px]');
+        expect(button.attributes('class') ?? '').toContain('min-w-[44px]');
+      }
+      // 5 列网格（触控格数变少、单格变大）
+      expect(picker.attributes('class') ?? '').toContain('grid-cols-5');
+    });
+
+    it('点选图标后 aria-pressed / 「已选：<中文名>」同步，恢复默认后回到默认文案', async () => {
+      const { wrapper } = mountModal();
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="icon-selected-label"]').text()).toBe('已选：默认（按到期自动选）');
+
+      await wrapper.find('[data-testid="icon-option-pill"]').trigger('click');
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="icon-option-pill"]').attributes('aria-pressed')).toBe('true');
+      expect(wrapper.find('[data-testid="icon-option-bandage"]').attributes('aria-pressed')).toBe('false');
+      const selectedLabel = wrapper.find('[data-testid="icon-selected-label"]').text();
+      expect(selectedLabel).toBe('已选：药品');
+      // 选择器旁边的可见图标名也不能是英文键
+      expect(selectedLabel).not.toContain('pill');
+
+      await wrapper.find('[data-testid="icon-reset"]').trigger('click');
+      await flushPromises();
+      expect(wrapper.find('[data-testid="icon-selected-label"]').text()).toBe('已选：默认（按到期自动选）');
+      expect(wrapper.find('[data-testid="icon-option-pill"]').attributes('aria-pressed')).toBe('false');
+    });
+
+    it('数量输入：type=number + inputmode=numeric + 44dp 高 + 可见「1–999」提示', async () => {
+      const { wrapper } = mountModal();
+      await flushPromises();
+
+      const quantity = wrapper.find('[data-testid="quantity-input"]');
+      expect(quantity.exists()).toBe(true);
+      expect(quantity.attributes('type')).toBe('number');
+      expect(quantity.attributes('inputmode')).toBe('numeric');
+      expect(quantity.attributes('min')).toBe('1');
+      expect(quantity.attributes('max')).toBe('999');
+      expect(quantity.attributes('class') ?? '').toContain('min-h-[44px]');
+
+      // 范围提示必须是**界面上看得见的文字**（不是只有 min/max 属性）
+      const hint = wrapper.find('[data-testid="quantity-hint"]');
+      expect(hint.exists()).toBe(true);
+      expect(hint.text()).toContain('1–999');
+      expect(quantity.attributes('aria-describedby')).toBe(hint.attributes('id'));
+    });
+
+    it('数量越界/非法值仍按既有口径落库（UI 提示不改变 parseQuantity 语义）', async () => {
+      const store = useSpaceStore();
+      store.backendMode = 'online';
+      store.selectedCompartmentId = 'comp_med_top';
+      const wrapper = mount(PhotoScanModal);
+      mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);
+      mockApiClient.getSnapshot.mockResolvedValue(structuredClone(MOCK_HOUSEHOLDS[0]));
+
+      store.addModalOpen = true;
+      await flushPromises();
+      await wrapper.find('input[type="text"]').setValue('数量守卫棉签');
+      await wrapper.find('[data-testid="quantity-input"]').setValue('1200');
+      await wrapper.find('form').trigger('submit');
+      await flushPromises();
+
+      const [, payload] = mockApiClient.createItem.mock.calls.at(-1)! as [number, Record<string, unknown>];
+      expect(payload.quantity).toBe(999);
     });
   });
 });
