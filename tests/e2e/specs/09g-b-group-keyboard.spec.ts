@@ -1,0 +1,516 @@
+import { expect, test, type Page } from '@playwright/test';
+import { bootSignedInShell, installMockedOnlineBackend, openTaskViaHook, switchTab } from '../support/overlayHarness';
+import { SpaceShellPage } from '../pages/SpaceShellPage';
+
+/**
+ * B 组（issue #41 §1.6 / §6.2 R4 / §8.5 第 11–13 条 · `item:65`）—— 键盘与安全区。
+ *
+ * 断言口径：
+ *  B1/B2/B3 `--kb-h` 由键盘事件驱动：`html[data-kb="open"]` + `--kb-h: Npx`；
+ *              `data-kb="open"` 时底部 5-Tab **隐藏（不是压缩）**；储物面板底边 = 键盘上沿。
+ *  B4/B5    键盘上方 48 高 sticky 保存条：左 `[data-kb-cancel]` ≥44×44、中间是**具体字段名**、右保存。
+ *  B6/B7    `360×640@130%` 键盘态编辑：紧凑编辑模式生效、字段**不并排**、内容放得下、
+ *           焦点输入框与键盘矩形不相交；有未保存内容时「取消 / Escape / 返回」一律二次确认。
+ *  B8       <44dp 清零：物品编辑卡片 / 空间编辑面板 / 5-Tab / 行内「拿取」与「批量入库」入口 ≥44×44。
+ *
+ * 桌面 Chromium 没有软键盘，`keyboardWillShow` 永远不会来；键盘态由开发态钩子
+ * `window.__stowTest.setKeyboardInset(px)` 注入——它和原生事件走**同一个** `applyKeyboardInset`
+ * 写入路径（见 `apps/mobile/src/services/keyboardInset.ts`），所以这里验的是同一条链路。
+ * `--kb-h` 的「上游确实是 @capacitor/keyboard 事件」由单测
+ * （`apps/mobile/src/__tests__/services/keyboardInset.spec.ts`）用假原生桥按真实生命周期发事件证明。
+ *
+ * 视口固定 `360×640@130%`（R4 的原始场景），且固定在本文件的 `test.use` 上，
+ * 因此只在 `android-standard` project 里跑一次，不重复 5 档视口。
+ */
+
+/** R4 的 IME 占位：360×640@130% 下软键盘约 280dp */
+const KB_HEIGHT = 280;
+
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+async function rectOf(page: Page, selector: string): Promise<Rect> {
+  const box = await page.locator(selector).first().boundingBox();
+  expect(box, `${selector} 没有可见矩形`).not.toBeNull();
+  return box as Rect;
+}
+
+async function setKeyboard(page: Page, height: number): Promise<void> {
+  await page.evaluate((px) => {
+    const hook = (window as unknown as { __stowTest?: { setKeyboardInset: (n: number) => void } })
+      .__stowTest;
+    if (!hook) throw new Error('window.__stowTest 未挂载：被测环境必须是 vite dev');
+    hook.setKeyboardInset(px);
+  }, height);
+}
+
+async function resetKeyboard(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (window as unknown as { __stowTest: { resetKeyboardInset: () => void } }).__stowTest.resetKeyboardInset();
+  });
+}
+
+async function keyboardSnapshot(page: Page): Promise<{
+  open: boolean;
+  height: number;
+  source: string;
+  events: number;
+  log: string[];
+}> {
+  return page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __stowTest: {
+            keyboardSnapshot: () => {
+              open: boolean;
+              height: number;
+              source: string;
+              events: number;
+              log: string[];
+            };
+          };
+        }
+      ).__stowTest.keyboardSnapshot()
+  );
+}
+
+test.describe('B 组：键盘与安全区（issue #41 §1.6 / R4）', () => {
+  test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== 'android-standard',
+      'B 组键盘态固定在 android-standard project 上跑（视口 360×640@130% 由 test.use + addInitScript 显式覆盖）'
+    );
+    await page.addInitScript(() => {
+      (window as unknown as { __STOWNEST_FONT_SCALE__?: number }).__STOWNEST_FONT_SCALE__ = 1.3;
+    });
+  });
+
+  test('B1/B2/B3 键盘态：data-kb + --kb-h 事件驱动、5-Tab 隐藏、面板底边贴键盘上沿', async ({ page }) => {
+    const { shell } = await bootSignedInShell(page);
+    await shell.waitForViewportIdle();
+
+    // 键盘前：5-Tab 在、--kb-h 默认 0px、html 上没有 data-kb
+    await expect(page.getByTestId('tab-bar')).toBeVisible();
+    const beforeState = await page.evaluate(() => ({
+      kb: document.documentElement.getAttribute('data-kb'),
+      kbVar: getComputedStyle(document.documentElement).getPropertyValue('--kb-h').trim()
+    }));
+    expect(beforeState.kb).toBeNull();
+    expect(beforeState.kbVar).toBe('0px');
+
+    const sheetBefore = await rectOf(page, '[data-testid="bottom-sheet"]');
+    expect(Math.round(sheetBefore.y + sheetBefore.height)).toBeGreaterThanOrEqual(639);
+
+    await setKeyboard(page, KB_HEIGHT);
+
+    // ① data-kb / --kb-h 跟上（CSS 变量是唯一真值，组件不自己算高度）
+    await expect(page.locator('html')).toHaveAttribute('data-kb', 'open');
+    const afterVar = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--kb-h').trim()
+    );
+    expect(afterVar).toBe(`${KB_HEIGHT}px`);
+
+    // ② 事件日志能看出「谁把 --kb-h 改成多少」
+    const snapshot = await keyboardSnapshot(page);
+    expect(snapshot.open).toBe(true);
+    expect(snapshot.height).toBe(KB_HEIGHT);
+    expect(snapshot.source).toBe('test');
+    expect(snapshot.log[snapshot.log.length - 1]).toBe(`${snapshot.events}:test:${KB_HEIGHT}`);
+
+    // ③ 底部 5-Tab 隐藏（从 DOM 移除，不是压缩成 0 高）
+    await expect(page.getByTestId('tab-bar')).toHaveCount(0);
+    await expect(page.getByTestId('tab-open-scan')).toHaveCount(0);
+
+    // ④ 储物面板底边 = 键盘上沿（640 - 280 = 360），不做高度重算
+    const sheetAfter = await rectOf(page, '[data-testid="bottom-sheet"]');
+    const sheetBottom = Math.round(sheetAfter.y + sheetAfter.height);
+    expect(Math.abs(sheetBottom - (640 - KB_HEIGHT))).toBeLessThanOrEqual(1);
+
+    // ⑤ 键盘收起：属性摘掉、5-Tab 回来
+    await resetKeyboard(page);
+    await expect(page.locator('html')).not.toHaveAttribute('data-kb', 'open');
+    await expect(page.getByTestId('tab-bar')).toBeVisible();
+    const resetVar = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--kb-h').trim()
+    );
+    expect(resetVar).toBe('0px');
+
+    await shell.waitForViewportIdle();
+  });
+
+  test('B4/B5/B7 360×640@130% 键盘态编辑：保存条 48 高贴键盘、紧凑模式单列且放得下、焦点框与键盘不相交', async ({
+    page
+  }) => {
+    const { shell } = await bootSignedInShell(page);
+    await shell.waitForViewportIdle();
+
+    await openTaskViaHook(page, 'itemEdit');
+    await expect(page.getByTestId('item-lifecycle-sheet')).toBeVisible();
+    await page.getByTestId('item-edit-name').focus();
+
+    await setKeyboard(page, KB_HEIGHT);
+    await expect(page.locator('[data-kb-bar]')).toBeVisible();
+
+    // ① 保存条：48 高、底边贴键盘上沿、左右按钮 ≥44×44
+    const bar = await rectOf(page, '[data-kb-bar]');
+    expect(Math.round(bar.height)).toBe(48);
+    expect(Math.abs(Math.round(bar.y + bar.height) - (640 - KB_HEIGHT))).toBeLessThanOrEqual(1);
+
+    const cancel = await rectOf(page, '[data-kb-cancel]');
+    expect(cancel.width).toBeGreaterThanOrEqual(44);
+    expect(cancel.height).toBeGreaterThanOrEqual(44);
+    const save = await rectOf(page, '[data-kb-save]');
+    expect(save.width).toBeGreaterThanOrEqual(44);
+    expect(save.height).toBeGreaterThanOrEqual(44);
+
+    // ② 中间文案：具体字段名（R4 断言 /保存(物品名称|物品|数量|位置)/），不许只有「保存」
+    const label = (await page.locator('[data-kb-bar-label]').textContent())?.trim() ?? '';
+    expect(label).toMatch(/保存(物品名称|物品|数量|位置)/);
+    expect(label).not.toBe('保存');
+
+    // 焦点切到数量 → 保存条字段名跟着变
+    await page.getByTestId('item-edit-quantity').focus();
+    await expect(page.locator('[data-kb-bar-label]')).toHaveText('保存物品数量');
+
+    // ③ 紧凑编辑模式：字段不并排（单列）
+    const gridColumns = await page.evaluate(() => {
+      const quantity = document.querySelector('[data-testid="item-edit-quantity"]');
+      const grid = quantity?.parentElement?.parentElement as HTMLElement | null;
+      return grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : -1;
+    });
+    expect(gridColumns, '键盘态字段必须单列（R4：并排会在 130% 下互相压字）').toBe(1);
+
+    // 同一行不允许有两个可见输入框（不并排的结构性断言）
+    const sameRow = await page.evaluate(() => {
+      const inputs = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-testid="item-lifecycle-sheet"] input[type="text"], [data-testid="item-lifecycle-sheet"] input[type="number"]')
+      ).filter((el) => el.getBoundingClientRect().height > 0);
+      const bad: string[] = [];
+      for (let i = 0; i < inputs.length; i += 1) {
+        for (let j = i + 1; j < inputs.length; j += 1) {
+          const a = inputs[i].getBoundingClientRect();
+          const b = inputs[j].getBoundingClientRect();
+          const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (overlapX > 2 && overlapY > 2) {
+            bad.push(`${inputs[i].dataset.testid ?? inputs[i].id} × ${inputs[j].dataset.testid ?? inputs[j].id}`);
+          }
+        }
+      }
+      return bad;
+    });
+    expect(sameRow, `键盘态输入框仍并排/重叠：${sameRow.join(', ')}`).toEqual([]);
+
+    // ④ 内容放得下：低频字段沉到「更多字段」，滚动区无需滚动即可看到保存
+    await expect(page.getByTestId('item-edit-more-fields')).toBeVisible();
+    await expect(page.getByTestId('item-edit-icon')).toHaveCount(0);
+    const fits = await page.evaluate(() => {
+      const scroller = document.querySelector('[data-kb-scroll]') as HTMLElement | null;
+      const card = document.querySelector('[data-testid="item-lifecycle-sheet"]')
+        ?.firstElementChild as HTMLElement | null;
+      if (!scroller || !card) return null;
+      const cardRect = card.getBoundingClientRect();
+      const padBottom = Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
+      const essential = ['item-edit-name', 'item-edit-quantity', 'item-edit-more-fields'].map((id) => {
+        const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+        const r = el?.getBoundingClientRect();
+        return { id, exists: Boolean(el), top: r?.top ?? null, bottom: r?.bottom ?? null };
+      });
+      return {
+        // scroll-padding（不是真 padding）不该把 scrollHeight 撑大，contentHeight 与 clientHeight 才是同量纲
+        contentHeight: scroller.scrollHeight - padBottom,
+        clientHeight: scroller.clientHeight,
+        scrollTop: scroller.scrollTop,
+        cardBottom: cardRect.bottom,
+        essential
+      };
+    });
+    expect(fits, '缺少 [data-kb-scroll] / 卡片本体').not.toBeNull();
+    const fitInfo = fits as {
+      contentHeight: number;
+      clientHeight: number;
+      scrollTop: number;
+      cardBottom: number;
+      essential: Array<{ id: string; exists: boolean; top: number | null; bottom: number | null }>;
+    };
+    expect(
+      fitInfo.contentHeight,
+      `键盘态紧凑模式后内容仍放不下（内容 ${fitInfo.contentHeight} > 可视 ${fitInfo.clientHeight}）`
+    ).toBeLessThanOrEqual(fitInfo.clientHeight + 2);
+    // 主界面只留「名称 + 数量」，两者与「更多字段」入口都在卡片可视区内（不需要滚一下才看得到）
+    for (const item of fitInfo.essential) {
+      expect(item.exists, `${item.id} 在紧凑编辑模式下必须仍可见（不许把主字段收起来）`).toBe(true);
+      expect(
+        (item.bottom as number) <= fitInfo.cardBottom + 1,
+        `${item.id} 底边 ${item.bottom} 超出卡片可视底边 ${fitInfo.cardBottom}`
+      ).toBe(true);
+    }
+    expect(fitInfo.scrollTop, '键盘态打开时滚动区应停在顶部（主字段首屏可见）').toBe(0);
+
+    // ⑤ 焦点输入框完整可见，且与键盘矩形不相交
+    const kbTop = 640 - KB_HEIGHT;
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, testid: el.dataset?.testid ?? el.tagName };
+    });
+    expect(focused).not.toBeNull();
+    expect((focused as { bottom: number }).bottom).toBeLessThanOrEqual(kbTop - 1);
+    expect((focused as { top: number }).top).toBeGreaterThanOrEqual(0);
+
+    await seedCleanState(page);
+    await shell.waitForViewportIdle();
+  });
+
+  test('B9 打开编辑卡片前后同一容器 scrollTop 不变（±0，功能缺陷级断言）', async ({ page }) => {
+    /**
+     * 定级：功能缺陷（不是「键盘避让的视觉副作用」）。
+     * 用户视角是「我刚点的东西跑了」；长列表 + 130% 字号下会被放大。
+     *
+     * 二分口径：scrollIntoView 可能同时滚**内层与外层**两个滚动容器，所以两个都记：
+     *  - 内层 = 面板内容区 `[data-testid="bottom-sheet"] .custom-scroll`
+     *    （历史缺陷就发生在这里：内容区 scroll-padding-bottom 残留 64px，
+     *     `scrollIntoViewIfNeeded` 遵守 scroll-padding → 打开详情后残留 scrollTop=31）；
+     *  - 外层 = `document.scrollingElement`（App 根是 h-full + overflow-hidden，正常恒为 0）。
+     * 同时记录 scrollHeight / clientHeight，用来区分「容器被滚」与「内容变高导致重排」。
+     */
+    const { shell, sheet } = await bootSignedInShell(page);
+    await shell.waitForViewportIdle();
+
+    const readScroll = () =>
+      page.evaluate(() => {
+        const inner = document.querySelector('[data-testid="bottom-sheet"] .custom-scroll') as HTMLElement | null;
+        const outer = document.scrollingElement as HTMLElement | null;
+        return {
+          inner: inner
+            ? {
+                scrollTop: inner.scrollTop,
+                clientHeight: inner.clientHeight,
+                scrollHeight: inner.scrollHeight,
+                scrollPaddingBottom: getComputedStyle(inner).scrollPaddingBottom
+              }
+            : null,
+          outer: outer ? { scrollTop: outer.scrollTop, scrollHeight: outer.scrollHeight } : null
+        };
+      });
+
+    // 点击前（房间总览）
+    const before = await readScroll();
+    expect(before.inner, '缺少面板内容滚动容器').not.toBeNull();
+
+    await sheet.furnitureCard('衣柜 A · 药箱与日用抽屉').click();
+    await shell.waitForViewportIdle();
+    // 稳定帧后再读（避免读到动画中间态）
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    const afterDetail = await readScroll();
+
+    expect(
+      afterDetail.inner?.scrollTop,
+      `打开家具详情后内层容器被滚了：before=${before.inner?.scrollTop} after=${afterDetail.inner?.scrollTop}` +
+        `（clientHeight ${before.inner?.clientHeight}→${afterDetail.inner?.clientHeight}，` +
+        `scrollHeight ${before.inner?.scrollHeight}→${afterDetail.inner?.scrollHeight}，` +
+        `scrollPaddingBottom ${before.inner?.scrollPaddingBottom}→${afterDetail.inner?.scrollPaddingBottom}）`
+    ).toBe(before.inner?.scrollTop);
+    expect(afterDetail.outer?.scrollTop, '页面外层容器不该被滚').toBe(before.outer?.scrollTop ?? 0);
+
+    // 键盘打开/收起也不许把用户视线带走（键盘态只认 scroll-padding，不动 scrollTop）
+    const midDetail = await readScroll();
+    await setKeyboard(page, KB_HEIGHT);
+    await resetKeyboard(page);
+    const afterKeyboardCycle = await readScroll();
+    expect(
+      afterKeyboardCycle.inner?.scrollTop,
+      `键盘一次开合后内层容器 scrollTop 变了：${midDetail.inner?.scrollTop} → ${afterKeyboardCycle.inner?.scrollTop}`
+    ).toBe(midDetail.inner?.scrollTop);
+
+    await seedCleanState(page);
+    await shell.waitForViewportIdle();
+  });
+
+  test('B7 未保存内容：取消 / Escape 一律二次确认；继续编辑不丢数据；放弃才关', async ({ page }) => {
+    const { shell } = await bootSignedInShell(page);
+    await shell.waitForViewportIdle();
+
+    await openTaskViaHook(page, 'itemEdit');
+    await expect(page.getByTestId('item-lifecycle-sheet')).toBeVisible();
+    await setKeyboard(page, KB_HEIGHT);
+
+    // 无未保存内容 → 取消直接关，不弹确认
+    await page.getByTestId('item-edit-name').fill('布洛芬缓释胶囊（改）');
+    await expect(page.locator('[data-unsaved-confirm]')).toHaveCount(0);
+
+    // 有未保存内容 → 保存条「取消」弹二次确认，卡片还在
+    await page.locator('[data-kb-cancel]').click();
+    await expect(page.locator('[data-unsaved-confirm]')).toBeVisible();
+    await expect(page.locator('[data-unsaved-confirm]')).toContainText('放弃修改');
+    await expect(page.getByTestId('item-lifecycle-sheet')).toBeVisible();
+
+    // 「继续编辑」：关掉确认、输入内容一个字不丢
+    await page.locator('[data-unsaved-keep]').click();
+    await expect(page.locator('[data-unsaved-confirm]')).toHaveCount(0);
+    await expect(page.getByTestId('item-edit-name')).toHaveValue('布洛芬缓释胶囊（改）');
+
+    // Escape 走的也是同一条 requestClose（不许静默丢弃）
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-unsaved-confirm]')).toBeVisible();
+    await expect(page.getByTestId('item-lifecycle-sheet')).toBeVisible();
+
+    // 「放弃修改」才真的关
+    await page.locator('[data-unsaved-discard]').click();
+    await expect(page.getByTestId('item-lifecycle-sheet')).toHaveCount(0);
+    await expect(page.locator('[data-kb-bar]')).toHaveCount(0);
+
+    await resetKeyboard(page);
+    await seedCleanState(page);
+    await shell.waitForViewportIdle();
+  });
+
+  test('B8 <44dp 清零：编辑卡片 / 空间编辑面板 / 5-Tab / 行内入库入口全部 ≥44×44', async ({ page }) => {
+    const { shell } = await bootSignedInShell(page);
+    await shell.waitForViewportIdle();
+
+    // 5-Tab（含数据来自 34 处之外的居中入库按钮）
+    const tabTargets = await collectSmallTargets(page, '[data-testid="tab-bar"] button');
+    expect(tabTargets, `5-Tab 可点元素 <44dp：${JSON.stringify(tabTargets)}`).toEqual([]);
+
+    // 物品编辑卡片：键盘态下把「更多字段」展开，把所有交互件一次量完
+    await openTaskViaHook(page, 'itemEdit');
+    await expect(page.getByTestId('item-lifecycle-sheet')).toBeVisible();
+    await setKeyboard(page, KB_HEIGHT);
+    await page.getByTestId('item-edit-more-fields').click();
+    await expect(page.getByTestId('item-delete-btn')).toBeVisible();
+
+    const sheetTargets = await collectSmallTargets(
+      page,
+      [
+        '[data-testid="item-lifecycle-sheet"] button',
+        '[data-testid="item-lifecycle-sheet"] select',
+        '[data-testid="item-lifecycle-sheet"] a',
+        '[data-kb-bar] button'
+      ].join(', ')
+    );
+    expect(sheetTargets, `物品编辑卡片可点元素 <44dp：${JSON.stringify(sheetTargets)}`).toEqual([]);
+
+    // 空间编辑面板（34 处里的 29 处都在这里）
+    await page.locator('[data-close-task="itemEdit"]').click();
+    await resetKeyboard(page);
+    await openTaskViaHook(page, 'spaceEdit');
+    await expect(page.locator('[data-overlay-task="spaceEdit"]')).toBeVisible();
+    const spaceTargets = await collectSmallTargets(
+      page,
+      [
+        '[data-overlay-task="spaceEdit"] button',
+        '[data-overlay-task="spaceEdit"] input',
+        '[data-overlay-task="spaceEdit"] select'
+      ].join(', ')
+    );
+    expect(spaceTargets, `空间编辑面板可点元素 <44dp：${JSON.stringify(spaceTargets)}`).toEqual([]);
+
+    await page.keyboard.press('Escape');
+    await seedCleanState(page);
+    await shell.waitForViewportIdle();
+  });
+});
+
+test.describe('B8 行内入口：清单行「拿取」与「批量入库」（原 30dp / 28dp）', () => {
+  test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-standard', 'B8 行内入口热区检查固定在 android-standard project 上跑');
+  });
+
+  test('清单行内的拿取按钮与批量入库入口 ≥44×44', async ({ page }) => {
+    const { shell, sheet } = await bootSignedInShell(page);
+
+    // ① 原来 min-h-[28px]（规范正则漏掉的那一档）：清单页右上角「批量入库」
+    await switchTab(sheet, 'inventory');
+    await shell.waitForViewportIdle();
+    const entry = page.getByTestId('batch-ingest-entry');
+    await expect(entry).toBeVisible();
+    const entryRect = (await entry.boundingBox()) as Rect;
+    expect(entryRect.height).toBeGreaterThanOrEqual(44);
+    expect(entryRect.width).toBeGreaterThanOrEqual(44);
+
+    // ② 原来 min-h-[30px]：空间页抽屉详情里的行内「拿走 / 放回」
+    await switchTab(sheet, 'space');
+    await sheet.furnitureCard('衣柜 A · 药箱与日用抽屉').click();
+    await shell.waitForViewportIdle();
+    const take = page.locator('[data-testid^="item-take-btn-"]').first();
+    await expect(take).toBeVisible();
+    const takeRect = (await take.boundingBox()) as Rect;
+    expect(takeRect.height).toBeGreaterThanOrEqual(44);
+    expect(takeRect.width).toBeGreaterThanOrEqual(44);
+  });
+});
+
+test.describe('B8 认证面板：密码可见性按钮 44×44（原 min-w/min-h 32）', () => {
+  test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-standard', 'B8 认证面板热区检查固定在 android-standard project 上跑');
+  });
+
+  test('登录面板的眼睛按钮 ≥44×44', async ({ page }) => {
+    // 未登录：新上下文没有 token → 真实 requireLogin 路径落到 AuthPanel（与 09d 链①同一条链）。
+    // 不 mock /auth/me 成 401（那样会把「有没有 token」与「token 失效」两条路径混在一起）。
+    await installMockedOnlineBackend(page);
+    await page.goto('/');
+    const shell = new SpaceShellPage(page);
+    await expect(page.locator('[data-auth-panel]'), '未登录冷启动必须落到 AuthPanel').toBeVisible({
+      timeout: 20_000
+    });
+    await expect(page.locator('[data-splash]')).toHaveCount(0);
+
+    const toggle = page.getByTestId('auth-password-toggle');
+    await expect(toggle).toBeVisible();
+    const rect = (await toggle.boundingBox()) as Rect;
+    expect(rect.width).toBeGreaterThanOrEqual(44);
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+  });
+});
+
+/** 页面内采集：给定选择器下所有可见可点元素里，宽或高 <43.5（=44 - 0.5 容差）的清单 */
+async function collectSmallTargets(
+  page: Page,
+  selector: string
+): Promise<Array<{ label: string; w: number; h: number }>> {
+  return page.evaluate((sel) => {
+    const bad: Array<{ label: string; w: number; h: number }> = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      if (el.hasAttribute('disabled')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (r.width < 43.5 || r.height < 43.5) {
+        bad.push({
+          label: el.dataset.testid ?? `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 32)}`,
+          w: Math.round(r.width * 10) / 10,
+          h: Math.round(r.height * 10) / 10
+        });
+      }
+    }
+    return bad.slice(0, 20);
+  }, selector);
+}
+
+/**
+ * 每个用例收尾把任务层 / 键盘态复位，避免污染同一 project 里的后续用例
+ * （Playwright 每个用例独立 page，这里只是「别把半关的卡片留给 afterAll 断言」的保险）。
+ */
+async function seedCleanState(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const hook = (window as unknown as { __stowTest?: { closeTask: () => void; resetKeyboardInset: () => void } })
+      .__stowTest;
+    hook?.closeTask();
+    hook?.resetKeyboardInset();
+  });
+}

@@ -52,10 +52,38 @@ const touchStartY = ref<number | null>(null);
  * 键盘态（issue #41 §1.6 · B 组 B4）：
  *  - 底部 5-Tab **隐藏（不是压缩）**：面板底边此时贴在键盘上沿，5-Tab 再挤 56 就只能剩两行列表；
  *    “切换”由键盘上方的保存条旁取消负责“离开”，不会把用户困住（R4）。
- *  - 面板 `bottom: var(--kb-h)`：面板在移动端是 flex 列的最后一项，
- *    用 `margin-bottom: var(--kb-h)` 把底边抬到键盘上沿，**不做高度重算**（避免 IME 动画抖动）。
+ *  - 面板避开键盘（`bottom: var(--kb-h)`）：用 `translateY(calc(-1 * var(--kb-h)))` 把整块抬到键盘上沿。
+ *    **不用 margin-bottom**：面板高度 + flex-1 视口（`min-h-[18vh]`）相加会溢出 flex 列，
+ *    margin 会停在「溢出位置」而不是键盘上沿（实测差 50px）；transform 不动布局、也不做高度重算，
+ *    IME 动画期间不会抖。键盘盖住的那一段在视觉上就是被键盘遮住，不会露空白。
  */
 const kbOpen = computed(() => keyboardInset.open);
+
+/* === 面板内容区的 scrollTop 归位（功能缺陷修复，B 组回归发现）===
+ *
+ * 现象：在 360×640（长列表也不够一屏）里，「房间总览 → 点家具进详情」后，用户看到的是详情被往上推了：
+ * 内容区 scrollTop 从 0 变成 160（= 点家具卡片前 scrollIntoViewIfNeeded 为了让卡片入屏而滚的那段），
+ * 换到详情视图后容器没有归位。用户视角就是「我刚点的东西跑了」，130% 字号 + 长列表会放大。
+ *
+ * 修法（只动本组件，不引入全局滚动逻辑）：只在「视图身份」变化时把内容区 scrollTop 归 0：
+ *   - 切换 5-Tab；
+ *   - 总览 ↔ 家具详情（focusedMode / 目标家具 id）。
+ * **不**包含 selectedCompartmentId —— 同一家具里点另一个抽屉胶囊时不该把列表拽回顶部；
+ * **不**包含 sheetSnap —— 上拉/下拉只改高度，不抢用户当前的滚动位置。
+ * 其它面板（SpaceEdit / 搜索 / 物品编辑）不共享这个 watcher，行为不变。
+ */
+const panelScroller = ref<HTMLElement | null>(null);
+const viewIdentity = computed(() =>
+  [
+    store.activeTab,
+    store.focusedMode ? (store.selectedFurnitureId ?? store.selectedFurniture?.id ?? 'detail') : 'overview'
+  ].join('|')
+);
+watch(viewIdentity, async () => {
+  await nextTick();
+  const el = panelScroller.value;
+  if (el) el.scrollTop = 0;
+});
 const isViewer = computed(() => store.activeHousehold.myRole === 'VIEWER');
 // 演示账号切换入口仅在开发态渲染，生产 build 不暴露体验账号
 const showDemoSwitcher =
@@ -189,7 +217,7 @@ function selectTab(tab: NavTab | 'add'): void {
     data-testid="bottom-sheet"
     class="relative z-[var(--z-sheet)] w-full md:w-[390px] lg:w-[420px] md:h-full bg-white border-t md:border-t-0 md:border-l border-[#E6E1D8] flex flex-col shadow-[0_-8px_30px_rgba(43,40,37,0.06)] md:shadow-none transition-[height] duration-300 ease-out rounded-t-3xl md:rounded-none"
     :class="sheetHeightClass"
-    :style="kbOpen ? { marginBottom: 'var(--kb-h)' } : undefined"
+    :style="kbOpen ? { transform: 'translateY(calc(-1 * var(--kb-h)))' } : undefined"
   >
     <!-- 移动端三段式拖拽手柄（收起 / 半屏 / 全屏） -->
     <div
@@ -216,7 +244,11 @@ function selectTab(tab: NavTab | 'add'): void {
     </div>
 
     <!-- 主内容滚动区 -->
-    <div class="flex-1 overflow-y-auto custom-scroll px-[var(--gutter)] pt-3 pb-[calc(96px+var(--kb-h))] kb-scroll">
+    <div
+      ref="panelScroller"
+      class="flex-1 overflow-y-auto custom-scroll px-[var(--gutter)] pt-3"
+      :class="kbOpen ? 'pb-[calc(96px_+_var(--kb-h))] kb-scroll' : 'pb-24'"
+    >
       <!--
         连接态横幅（#21）已上移到 `<StatusStrip>`（issue #41 A5 / §5.3）：
         它原先是面板滚动流里的第一行，断网时会与 canvas / 列表在同一屏挤在一起；

@@ -481,9 +481,10 @@ html.low-end-gpu .glass-pill {
   bottom: var(--kb-h);
 }
 
-/* 键盘态滚动区：内容底部多留 64px，并把聚焦字段滚进来时按这个 padding 计算（§1.6） */
+/* 键盘态滚动区：把聚焦字段滚进来时按 `scroll-padding` 计算（§1.6）。
+ * 只写 `scroll-padding-bottom`，**不能写成真 padding**：那会在卡里凭空多出 344px
+ * 可滚动的空白（内容高度 212 + 344 = 556），用户一滑就看到一片空白。 */
 .kb-scroll {
-  padding-bottom: calc(var(--kb-h) + 64px);
   scroll-padding-bottom: calc(var(--kb-h) + 64px);
 }
 

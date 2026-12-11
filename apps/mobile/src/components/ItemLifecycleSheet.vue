@@ -327,7 +327,7 @@ watch(
   >
     <div
       class="w-full max-w-md rounded-3xl bg-white border border-[#EAE5DC] shadow-xl overflow-hidden"
-      :class="kbOpen ? 'max-h-[calc(100dvh-var(--kb-h)-var(--kb-bar-h)-12px)] flex flex-col' : ''"
+      :class="kbOpen ? 'max-h-[calc(100dvh_-_var(--kb-h)_-_var(--kb-bar-h)_-_12px)] flex flex-col' : ''"
     >
       <div class="flex items-center justify-between px-4 py-3 border-b border-[#F2EFE8] shrink-0">
         <div class="flex items-center gap-2 min-w-0">
@@ -343,8 +343,9 @@ watch(
           type="button"
           data-testid="item-lifecycle-close"
           data-close-task="itemEdit"
-          class="p-1.5 rounded-full text-[#756F67] hover:bg-[#F3F1EC] transition shrink-0"
+          class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#756F67] hover:bg-[#F3F1EC] transition shrink-0"
           title="关闭"
+          aria-label="关闭"
           @click="requestClose()"
         >
           <X class="w-4 h-4" />
@@ -407,7 +408,7 @@ watch(
           </select>
         </label>
 
-        <div class="grid gap-2 items-end" :class="kbOpen && !compactSectionsHidden ? 'grid-cols-1' : 'grid-cols-2'">
+        <div v-if="!compactSectionsHidden" class="grid gap-2 items-end" :class="kbOpen ? 'grid-cols-1' : 'grid-cols-2'">
           <label class="flex flex-col gap-1">
             <span class="text-caption font-medium text-[#5E5850]">过期天数（留空=无期限）</span>
             <input
@@ -442,6 +443,7 @@ watch(
         </button>
 
         <button
+          v-if="!tightKeyboardLayout"
           type="button"
           data-testid="item-edit-save"
           :disabled="busy"
