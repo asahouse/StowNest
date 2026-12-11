@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -52,11 +52,56 @@ const isViewer = computed(() => store.activeHousehold.myRole === 'VIEWER');
 const showDemoSwitcher =
   import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_SWITCHER !== 'false';
 
+/**
+ * 面板三段高度（issue #41 §1.5 / C4）：
+ *  - collapsed 15vh / half 46vh 保持既有手感；
+ *  - expanded 不再写死 82vh：短屏（360×640）82vh 会把 canvas 压到 0，
+ *    改用 `--sheet-expanded-h = min(82vh, 100dvh − 顶栏 − 状态条 − 96px)`，
+ *    保证 3D 视口至少留 96px（R2）。
+ */
 const sheetHeightClass = computed(() => {
   if (store.sheetSnap === 'collapsed') return 'h-[15vh]';
-  if (store.sheetSnap === 'expanded') return 'h-[82vh]';
+  if (store.sheetSnap === 'expanded') return 'h-[var(--sheet-expanded-h)]';
   return 'h-[46vh]';
 });
+
+/* === C5 / R3：抽屉胶囊单行横向滚动 + >4 个转下拉 + 溢出提示 === */
+const compartments = computed(() => store.selectedFurniture?.compartments ?? []);
+const compartmentScroller = ref<HTMLElement | null>(null);
+const compartmentOverflowing = ref(false);
+const compartmentMenuOpen = ref(false);
+
+function measureCompartmentOverflow(): void {
+  const el = compartmentScroller.value;
+  compartmentOverflowing.value = Boolean(el && el.scrollWidth - el.clientWidth > 1);
+}
+
+watch(
+  [compartments, () => store.sheetSnap, () => store.selectedFurnitureId],
+  async () => {
+    await nextTick();
+    measureCompartmentOverflow();
+  },
+  { immediate: true }
+);
+
+let compartmentResizeObserver: ResizeObserver | null = null;
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined') return;
+  compartmentResizeObserver = new ResizeObserver(measureCompartmentOverflow);
+});
+onUnmounted(() => compartmentResizeObserver?.disconnect());
+watch(compartmentScroller, (el) => {
+  if (!compartmentResizeObserver) return;
+  compartmentResizeObserver.disconnect();
+  if (el) compartmentResizeObserver.observe(el);
+  measureCompartmentOverflow();
+});
+
+function selectCompartmentFromMenu(id: string): void {
+  store.selectCompartment(id);
+  compartmentMenuOpen.value = false;
+}
 
 function cycleSnap(): void {
   if (store.sheetSnap === 'collapsed') store.sheetSnap = 'half';
@@ -161,7 +206,7 @@ function selectTab(tab: NavTab | 'add'): void {
     </div>
 
     <!-- 主内容滚动区 -->
-    <div class="flex-1 overflow-y-auto custom-scroll px-5 pt-3 pb-24">
+    <div class="flex-1 overflow-y-auto custom-scroll px-[var(--gutter)] pt-3 pb-24">
       <!--
         连接态横幅（#21）已上移到 `<StatusStrip>`（issue #41 A5 / §5.3）：
         它原先是面板滚动流里的第一行，断网时会与 canvas / 列表在同一屏挤在一起；
@@ -229,25 +274,87 @@ function selectTab(tab: NavTab | 'add'): void {
             </div>
           </div>
 
-          <!-- 多抽屉 / 隔层切换胶囊（5 层模型 Compartment） -->
+          <!-- 多抽屉 / 隔层切换胶囊（5 层模型 Compartment；issue #41 C5 / R3）：
+               ≤4 个：单行横向滚动，绝不换行（360@130% 换行会把列表挤走）；
+               >4 个：转下拉，标题写「共 N 个」；能滚动时显示「左右滑动」提示。 -->
           <div
-            v-if="store.selectedFurniture.compartments.length > 0"
-            class="flex items-center gap-1.5 flex-wrap mt-3 pb-2 border-b border-[#F2EFE8]"
+            v-if="compartments.length > 0"
+            data-testid="compartment-bar"
+            class="mt-3 pb-2 border-b border-[#F2EFE8]"
           >
-            <button
-              v-for="comp in store.selectedFurniture.compartments"
-              :key="comp.id"
-              type="button"
-              class="px-3 py-1.5 rounded-xl text-caption font-medium transition"
-              :class="
-                store.selectedCompartmentId === comp.id
-                  ? 'bg-[#D46B43] text-white shadow-sm'
-                  : 'bg-[#F3F1EC] text-[#756F67] hover:text-[#2B2825]'
-              "
-              @click="store.selectCompartment(comp.id)"
-            >
-              {{ comp.name }} ({{ store.getItemsInCompartment(comp.id).length }})
-            </button>
+            <template v-if="compartments.length <= 4">
+              <div class="relative">
+                <div
+                  ref="compartmentScroller"
+                  data-testid="compartment-scroller"
+                  class="scroll-x-single gap-1.5"
+                >
+                  <button
+                    v-for="comp in compartments"
+                    :key="comp.id"
+                    type="button"
+                    :data-testid="`compartment-chip-${comp.id}`"
+                    class="shrink-0 min-h-[44px] px-3 rounded-xl text-caption font-medium transition"
+                    :class="
+                      store.selectedCompartmentId === comp.id
+                        ? 'bg-[#D46B43] text-white shadow-sm'
+                        : 'bg-[#F3F1EC] text-[#756F67] hover:text-[#2B2825]'
+                    "
+                    @click="store.selectCompartment(comp.id)"
+                  >
+                    {{ comp.name }} ({{ store.getItemsInCompartment(comp.id).length }})
+                  </button>
+                </div>
+                <span
+                  v-if="compartmentOverflowing"
+                  data-testid="compartment-overflow-hint"
+                  class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 pl-4 pr-1 py-1 bg-gradient-to-l from-white via-white/95 to-transparent text-micro text-[#A49E95]"
+                >
+                  左右滑动
+                </span>
+              </div>
+            </template>
+
+            <div v-else class="relative">
+              <button
+                type="button"
+                data-testid="compartment-select-toggle"
+                class="w-full min-h-[44px] px-3 rounded-xl bg-[#F3F1EC] text-caption font-medium text-[#2B2825] flex items-center justify-between gap-2"
+                :aria-expanded="compartmentMenuOpen ? 'true' : 'false'"
+                @click="compartmentMenuOpen = !compartmentMenuOpen"
+              >
+                <span class="truncate">
+                  {{ store.selectedFurniture.compartments.find((c) => c.id === store.selectedCompartmentId)?.name ?? '选择抽屉' }}
+                </span>
+                <span class="shrink-0 text-micro text-[#756F67]">共 {{ compartments.length }} 个</span>
+                <ChevronUp
+                  class="w-3.5 h-3.5 shrink-0 transition-transform"
+                  :class="compartmentMenuOpen ? 'rotate-180' : ''"
+                />
+              </button>
+              <div
+                v-if="compartmentMenuOpen"
+                data-testid="compartment-dropdown"
+                class="absolute left-0 right-0 top-[calc(100%+4px)] z-[var(--z-popover)] sheet-card rounded-xl p-1"
+              >
+                <button
+                  v-for="comp in compartments"
+                  :key="comp.id"
+                  type="button"
+                  :data-testid="`compartment-option-${comp.id}`"
+                  class="w-full min-h-[44px] px-2.5 rounded-lg text-left text-caption flex items-center justify-between gap-2"
+                  :class="
+                    store.selectedCompartmentId === comp.id
+                      ? 'bg-[#FBF0EB] text-[#AE4722] font-semibold'
+                      : 'text-[#2B2825] hover:bg-[#FAF8F4]'
+                  "
+                  @click="selectCompartmentFromMenu(comp.id)"
+                >
+                  <span class="truncate">{{ comp.name }}</span>
+                  <span class="text-micro text-[#756F67]">{{ store.getItemsInCompartment(comp.id).length }} 件</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <!-- 当前抽屉物品列表 -->
@@ -275,7 +382,7 @@ function selectTab(tab: NavTab | 'add'): void {
               v-for="it in focusedCompartmentItems"
               :key="it.id"
               :data-testid="`item-row-${it.id}`"
-              class="group py-3.5 border-b border-[#F2EFE8] last:border-b-0 flex items-center gap-3"
+              class="group min-h-[var(--row-h)] py-2 border-b border-[#F2EFE8] last:border-b-0 flex items-center gap-3"
               :class="{ 'opacity-60': Boolean(it.takenByName) }"
             >
               <div
@@ -577,7 +684,7 @@ function selectTab(tab: NavTab | 'add'): void {
             v-for="it in filteredInventory"
             :key="it.id"
             :data-testid="`item-row-${it.id}`"
-            class="py-3 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-[#FAF8F4] -mx-2 px-2 rounded-xl transition"
+            class="min-h-[var(--row-h)] py-2 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-[#FAF8F4] -mx-2 px-2 rounded-xl transition"
             @click="store.locateItemIn3D(it.id)"
           >
             <div class="flex items-center gap-2.5 min-w-0">
@@ -789,11 +896,14 @@ function selectTab(tab: NavTab | 'add'): void {
     </div>
 
     <!-- 底部 5-Tab 极简细线导航（合并唯一居中赤陶 + 入库入口，适配 Android Safe Area） -->
-    <nav class="shrink-0 min-h-16 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] bg-white/95 backdrop-blur border-t border-[#EAE5DC] px-2 flex items-center justify-around">
+    <nav
+      data-testid="tab-bar"
+      class="shrink-0 min-h-[var(--tab-bar-h)] pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] bg-white/95 backdrop-blur border-t border-[#EAE5DC] px-2 flex items-center justify-around"
+    >
       <button
         type="button"
         data-testid="tab-space"
-        class="flex flex-col items-center justify-center gap-1 w-14 py-1 transition"
+        class="flex flex-col items-center justify-center gap-1 w-14 min-h-[44px] py-1 transition"
         :class="store.activeTab === 'space' ? 'text-[#AE4722]' : 'text-[#6E685F] hover:text-[#2B2825]'"
         @click="selectTab('space')"
       >
@@ -803,7 +913,7 @@ function selectTab(tab: NavTab | 'add'): void {
       <button
         type="button"
         data-testid="tab-search"
-        class="flex flex-col items-center justify-center gap-1 w-14 py-1 transition"
+        class="flex flex-col items-center justify-center gap-1 w-14 min-h-[44px] py-1 transition"
         :class="store.activeTab === 'search' ? 'text-[#AE4722]' : 'text-[#6E685F] hover:text-[#2B2825]'"
         @click="selectTab('search')"
       >
@@ -829,7 +939,7 @@ function selectTab(tab: NavTab | 'add'): void {
       <button
         type="button"
         data-testid="tab-inventory"
-        class="flex flex-col items-center justify-center gap-1 w-14 py-1 transition"
+        class="flex flex-col items-center justify-center gap-1 w-14 min-h-[44px] py-1 transition"
         :class="store.activeTab === 'inventory' ? 'text-[#AE4722]' : 'text-[#6E685F] hover:text-[#2B2825]'"
         @click="selectTab('inventory')"
       >
@@ -839,7 +949,7 @@ function selectTab(tab: NavTab | 'add'): void {
       <button
         type="button"
         data-testid="tab-family"
-        class="flex flex-col items-center justify-center gap-1 w-14 py-1 transition"
+        class="flex flex-col items-center justify-center gap-1 w-14 min-h-[44px] py-1 transition"
         :class="store.activeTab === 'family' ? 'text-[#AE4722]' : 'text-[#6E685F] hover:text-[#2B2825]'"
         @click="selectTab('family')"
       >

@@ -26,25 +26,43 @@ const editingFurnitureId = computed<string | null>(() => {
 });
 
 /**
- * Pin 层的三种形态（§4.4）：
- * - `hidden`：搜索/扫描/批量入库/家庭管理，以及面板 expanded → Pin 全隐（opacity:0 不行，要 display:none）
+ * expanded 时必须保留的「上下文目标」（issue #41 C4 / R2）：
+ * S0 expanded 后 canvas 只剩 96px，必须仍能看到被选中/正在编辑的那一件（高亮），
+ * 否则用户会失去「我看的是哪个柜子」的锚点。
+ */
+const expandedTargetFurnitureId = computed<string | null>(
+  () => editingFurnitureId.value ?? store.selectedFurnitureId ?? null
+);
+
+/**
+ * Pin 层的四种形态（§4.4 + C4/R2）：
+ * - `hidden`：搜索/扫描/批量入库/家庭管理 → Pin 全隐（opacity:0 不行，要 display:none）
  * - `editingOnly`：物品编辑卡片 → 只留被编辑那一件
+ * - `selectedOnly`：面板 expanded 且存在选中/编辑目标 → 只留目标并高亮（R2 例外）
  * - `all`：常规 / 空间编辑（空间编辑是 .25 低亮不可点，由 pinsDimmed 控制）
  */
-const pinMode = computed<'all' | 'editingOnly' | 'hidden'>(() => {
+const pinMode = computed<'all' | 'editingOnly' | 'selectedOnly' | 'hidden'>(() => {
   const task = store.overlayTask;
   if (task === 'itemEdit') return 'editingOnly';
   if (task !== 'none' && task !== 'spaceEdit') return 'hidden';
-  if (store.sheetSnap === 'expanded') return 'hidden';
+  if (store.sheetSnap === 'expanded') return expandedTargetFurnitureId.value ? 'selectedOnly' : 'hidden';
   return 'all';
 });
 
 const renderedPins = computed<ProjectedPin[]>(() => {
   if (pinMode.value === 'all') return pins.value;
   if (pinMode.value === 'hidden') return [];
-  const target = pins.value.find((pin) => pin.furnitureId === editingFurnitureId.value);
+  const targetId =
+    pinMode.value === 'editingOnly' ? editingFurnitureId.value : expandedTargetFurnitureId.value;
+  const target = pins.value.find((pin) => pin.furnitureId === targetId);
   return target ? [target] : [];
 });
+
+/** 编辑态或 expanded 上下文目标：2px 赤陶描边（R2 的「高亮」） */
+function isPinHighlighted(pin: ProjectedPin): boolean {
+  if (pin.furnitureId === editingFurnitureId.value) return true;
+  return pinMode.value === 'selectedOnly' && pin.furnitureId === expandedTargetFurnitureId.value;
+}
 
 /** 常规态可点；任务层打开（含空间编辑）一律不可点，防误触 */
 const pinsInteractive = computed(() => store.overlayTask === 'none');
@@ -236,7 +254,7 @@ function resetCamera(): void {
         :style="{
           transform: `translate3d(${pin.x}px, ${pin.y}px, 0) translate(-50%, -100%)`,
           opacity: pinsDimmed ? 0.25 : 1,
-          ...(pin.furnitureId === editingFurnitureId ? editingPinStyle : {})
+          ...(isPinHighlighted(pin) ? editingPinStyle : {})
         }"
         @click.stop="onPinClick(pin)"
       >
