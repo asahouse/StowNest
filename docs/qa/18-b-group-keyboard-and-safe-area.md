@@ -529,3 +529,109 @@ vitest **188 passed**（21 文件）。
 `wm size` = 1080x2400、`wm density` = 420、`font_scale` = 1.0；App 重开实测 412×867 / `data-fs-scale=100` / `--kb-h=0px` / 5-Tab 计数 1。
 dev server（5173/5174）已停、`adb forward` 已清、gradle daemon 已 stop、临时 mock API 与探针脚本已停并删除（均不入库）。
 
+
+## 10. 收尾固化（item 81 / docs-only）：D1 三条**已认可口径**
+
+**背景**：PR #54（D1 原生返回键守卫）已合入 `master@0d40a5f`。以下三条是 PO 明确认可的结论，
+写进文档的唯一目的是**避免以后被当成 bug 修掉**。本节是 **docs-only** 收尾（item 81）：
+不含产品代码改动、不含基线（golden）变更、不动 `225280` 体积口径。
+
+原生产侧口径同步写在 `apps/mobile/android/README.md` §10（同一套原文，便于从代码目录直接查到）。
+
+### 10.1 原生契约函数**没有** DEV 门控，是故意的
+
+`window.__stownestCanLeave` / `window.__stownestRequestClose` 是 `MainActivity` 的**常驻**
+`OnBackPressedCallback` 用 `evaluateJavascript` **直接调用**的**原生契约**，不是 E2E 探针：
+
+- **生产包里必须存在**：页面需要被原生随时调用，「只在 DEV/测试里装」在生产包里等于契约缺失
+  （`js-contract-missing`），返回键既不 finish 也不弹确认 —— 等于把 D1 重开一遍。
+- 函数名刻意**不含** `guard:prod-probes` 禁的 `__stownet` 子串（`__stownest...` ≠ `__stownet...`），
+  所以 `pnpm guard:prod-probes`（`apps/mobile/scripts/guard-prod-bundle-probes.mjs`）通过、
+  `__stownet` 仍 0 命中。
+- 复核：`cd apps/mobile && pnpm build && node scripts/guard-prod-bundle-probes.mjs`。
+
+> **不要把它们挪进 DEV 门控或 `dev/e2eStateOverrides.ts`。**
+
+### 10.2 「不 finish」是设计取舍，不是卡顿
+
+JS 契约未就绪（回调 `null`）/ 300ms 超时（`BACK_GUARD_JS_TIMEOUT_MS = 300L`）/
+`evaluateJavascript` 抛异常 → 一律**不** finish Activity。方向是
+**「宁可让用户多按一次，不可静默丢数据」**（D1 定性为 P1 数据丢失，多按一次的代价远小于静默丢内容）。
+
+logcat tag `StownestBackGuard` 的三类行：
+
+| 类别 | 原文（`[back-guard] ...`） | 级别 | 行为 |
+| :--- | :--- | :--- | :--- |
+| 放行 | `can-leave=true -> finish` | `Log.i` | `setEnabled(false)` + `finish()` |
+| 交前端确认 | `can-leave=false -> ask front-end to confirm` | `Log.i` | 不 finish，紧接调 `__stownestRequestClose()` 弹「放弃修改？」 |
+| 保守不放行 | `js-unavailable (timeout 300ms) -> keep app alive`、`js-unavailable (<异常>) -> keep app alive`、`js-contract-missing -> keep app alive` | `Log.w` | 不 finish，App 存活 |
+| 例外（非失败路径） | `webview-null -> finish` | `Log.w` | WebView 未起 → 按原行为放行（无页面即无未保存内容） |
+
+#### 10.2.1 贴命令就能查
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+
+# 0) 先确认设备在线：必须看到 "<serial>  device"（例：emulator-5554  device）
+& $adb devices
+
+# 1) 只看守卫（前台跟随，Ctrl+C 结束）
+& $adb logcat -s StownestBackGuard
+
+# 2) 带上下文抓取：守卫行 + 崩溃栈，取最近 200 行（复现一次后退出来看）
+& $adb logcat -s StownestBackGuard:* AndroidRuntime:E | tail -n 200
+
+# 3) 事后回看（不跟随）
+& $adb logcat -d -s StownestBackGuard | tail -n 100
+```
+
+#### 10.2.2 现象 → 该看哪一行 → 说明什么
+
+| 现象 | 该看的日志行 | 说明什么 / **这不是 bug 的判据** |
+| :--- | :--- | :--- |
+| 按返回键 App 退出 | `can-leave=true -> finish` | 前端判「无脏位、无浮层」→ 放行正确。**判据**：退出前必须有这一行；有它才叫设计行为，没有它却退出了才说明存在绕过守卫的 finish 路径，那时才查 |
+| 按返回键**没反应、也不弹框** | `js-unavailable (timeout 300ms) -> keep app alive` / `js-unavailable (<异常>) -> keep app alive` / `js-contract-missing -> keep app alive` | **判据**：`js-unavailable (timeout 300ms)` = JS 判定没在 300ms 内返回，App **刻意不退出**（宁可多按一次，不静默丢数据），排查方向是 **JS 主线程是否被长任务堵住 / WebView 是否还没装配契约**，不要改 native 的 finish 逻辑；`js-contract-missing` = 回调给 `null`（契约没装上），查 `main.ts` 是否执行到 `installBackGuard()`、契约是否被挪进 DEV 门控（见 §10.1） |
+| 按返回键弹了「放弃修改？」 | `can-leave=false -> ask front-end to confirm` | 前端判有脏位/浮层 → 交前端确认、App 存活。**判据**：弹确认正是 D1 修法本体，不是弹错 |
+| 返回键直接放行、页面像没加载 | `webview-null -> finish` | WebView 还没起来 → 按原行为 `leave()`。**判据**：没有页面就没有「未保存内容」，这是唯一「非 `true` 也 finish」的分支 |
+
+判读口诀：**有 `can-leave=true` 才该退出；`can-leave=false` 弹确认是正常；`js-*` 与 `webview-null` 都是刻意分支。**
+
+> 实测范围：三条命令已在 `emulator-5554`（Android 16，`com.stownest.app` 在跑）跑通、过滤生效，
+> 但该次未触发返回键，输出为空；日志行**原文**来源 = §9.2 的端侧实跑 logcat 引用 + `MainActivity` 源码字面量。
+> 无设备 / 无 `adb` 的环境里这些命令**未实测**，引用时按「来源 = 端侧 spec + 源码」标注，不要写成已验证。
+
+### 10.3 backlog（本次不做，已记 backlog）：`value.contains("true")` 的技术债
+
+`MainActivity.installBackGuard()` 用 `if (value != null && value.contains("true"))` 判放行，
+依赖 `evaluateJavascript` 回调的 **JSON 文本匹配**。当前契约只回一个 boolean，形状稳定所以可接受；
+但**返回结构一变就误判**：例如改成 `{"canLeave":"false","note":"contains true"}`，`contains("true")`
+会判成放行 → 直接丢数据。
+
+将来改它时**必须连带一条「返回结构变更」契约测试**，给出判定表（原生侧解析函数对四种输入的期望行为），
+否则修法本身只是换一种脆弱点：
+
+| `evaluateJavascript` 回调输入 | 期望行为 | 期望日志 |
+| :--- | :--- | :--- |
+| `true`（JSON 文本 `"true"`） | 放行：`setEnabled(false)` + `finish()` | `can-leave=true -> finish` |
+| `false`（JSON 文本 `"false"`） | **不** finish，调 `window.__stownestRequestClose()` | `can-leave=false -> ask front-end to confirm` |
+| `null`（`"null"` / 无返回 / 契约未装） | **不** finish（保守） | `js-contract-missing -> keep app alive` |
+| 抛异常（`evaluateJavascript` throw）或 300ms 超时 | **不** finish（保守） | `js-unavailable (...) -> keep app alive` |
+
+**本次不做，已记 backlog。**
+
+### 10.4 自证（docs-only）
+
+```text
+$ git diff --name-only origin/master
+apps/mobile/android/README.md
+docs/qa/18-b-group-keyboard-and-safe-area.md
+tests/e2e/README.md
+```
+
+三个文件，全部是 Markdown：`apps/mobile/android/README.md`（§10 原生产侧）、本文件（§10 验收侧）、
+`tests/e2e/README.md`（「别给旋转弧加 `data-testid`」那节 —— 这是 item 81 **追加的第四件事**，同属 docs-only，
+不是另一笔 PR）。
+
+零产品代码改动：`apps/mobile/src/services/backGuard.ts`、`MainActivity.java`、`apps/mobile/src/main.ts`、
+两份 spec（`apps/mobile/src/__tests__/services/backGuard.spec.ts`、`tests/e2e-android/specs/17-b-group-backkey-guard.spec.ts`）
+全部 0 改动；不重刷 golden、不动 `225280`、不改 `.github/**`、不加/不改测试。

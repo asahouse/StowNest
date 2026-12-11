@@ -218,6 +218,52 @@ STOWNEST_E2E_URL=http://localhost:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:18
   则立即失败并打印 `viewport 停在未收敛状态：residual <名字> 已 <N>ms 无改善（最近：zoom=…→…→…, frameDiff=…）`；
   正常慢帧下残差单调下降（CI 128ms/帧时每 500ms ≈ 4 帧 ≈ 下降 43%），不会误杀。
 
+## 别给旋转弧加 `data-testid`（`waitForViewportIdle()` ↔ DOM 标记的隐式耦合）
+
+> **一句话**：`SplashScreen.vue` 里判定中的旋转弧（`.splash-spinner`）**刻意没有 `data-testid`**。
+> 一旦给它加上，`waitForViewportIdle()` 会把视口**永远**判成「没静止」，05 golden 的抓图前置直接抛错。
+
+### 现象：如果给旋转弧加了 `data-testid`，会发生什么
+
+- 相关用例卡在 `await shell.waitForViewportIdle()`，最后**抛错**（不是超时后放行）：
+  `viewport 未能在 …ms 内静止：… frameDiff=16.7% …`，或走无进展早停分支
+  `viewport 停在未收敛状态：residual … 已 …ms 无改善（最近：…, frameDiff=…）`；
+- 跟着 `05-visual-golden-screenshots.spec.ts` 每个用例都拍不出图，`[golden-counts]` 汇总报 `captured < 9`；
+- 只在启动页处于「判定中（`booting`）」那段时间踩到：回放态 CTA 是 `ArrowRight`，不转。
+  item:78 实测（当时 spinner 带了 `data-testid`）**`frameDiff=16.7%` = 6 个节点里变了 1 个**。
+
+### 原因：为什么加一个 testid 就能把 idle 判定废掉
+
+- 判据 ③（`tests/e2e/pages/SpaceShellPage.ts` 的 `readIdleProbe()`）采样的是
+  **页面里所有 `[data-testid]` 节点**（`document.querySelectorAll('[data-testid]')`，按 DOM 顺序取前
+  `IDLE_SAMPLE_NODE_LIMIT = 80` 个），逐节点取 `getBoundingClientRect()` 的 `x/y/width/height` +
+  关键计算样式 + 文本前缀，连续两帧比对（`IDLE_REQUIRED_CONSECUTIVE_PASSES = 2`），
+  **要求 `frameDiff === 0`**（`diffSignatureRatio()` 里任何一个节点签名变化都算差异）。
+- `.splash-spinner` 是 `animation: spinQuarter 0.9s linear infinite`（`apps/mobile/src/style.css`）。
+  旋转中的方块**外接矩形每帧都在变**（实测 3.5 → 4.95 ≈ 3.5×√2，即旋转 45° 时的轴对齐包围盒膨胀），
+  签名永远不相等 → `frameDiff` 恒为正 → idle 永远不成立。
+- 「截图时 `animations: 'disabled'` 会冻结动画」救不了它：**idle 判定跑在截图之前**，那时动画还活着。
+- E2E 侧因此改用类名定位：`page.locator('.splash-spinner')`（`specs/09h-splash-authbooting.spec.ts` 断言
+  「判定中 CTA 里必须在转」），其它 `.splash-spinner` 引用见 `tests/e2e/scripts/android-splash-verify.mjs`。
+- 反例（为什么 `splash-progress` 有 testid 却没事）：不定态进度条是 **子节点** 在 `translateX`，
+  父节点 `[data-testid="splash-progress"]` 的 rect/样式不变 → 采样签名稳定。
+  **判据看的是被标记节点自己的盒子，不是它内部的动画。**
+
+### 操作：怎么改才安全（二选一，必须同一次提交里做完）
+
+1. **沿用类名定位（现状，推荐）**：DOM 保持无 `data-testid`，E2E 用 `.splash-spinner` 类名断言。
+   顺带的口径：任何**无限动画**节点（`.splash-spinner` / `.cube-float` / `.amber-pulse` /
+   `.splash-progress-indeterminate`）都不要挂 `data-testid`，要定位就用类名。
+2. **确实需要 `data-testid`**：先改 `waitForViewportIdle()` 的**采样范围**，例如跳过带 `data-animated`
+   的节点（当前代码**没有**这个机制，需要新增），或对该节点的几何做动画无关化处理；改完再挂 testid。
+   两件事必须同一次做，并且**带反证**：`e2e-visual-golden` job 仍 `captured=18 / failed=0 / missing=0`，
+   且用例里 idle 判定是**真的通过**（不是把 `frameDiff` 判据放宽或删掉）。
+
+### 结论
+
+这是「**e2e 采样辅助函数 ↔ DOM 标记**」的隐式耦合：**改 DOM 标记前先读这一节**。
+`SplashScreen.vue` 里那段「刻意不加 `data-testid`」的注释就是这条口径的源头，删注释前先看这里。
+
 ## 5 档视口矩阵
 - `android-compact`: `360 x 640`（`dpr=2`, touch）
 - `android-golden`: `390 x 844`（`dpr=2`, touch，Lane D PO 冻结移动端 Golden 视口）

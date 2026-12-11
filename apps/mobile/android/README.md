@@ -250,3 +250,112 @@ Start-Sleep -Seconds 5
 ```
 
 最近一次结果与归档：见 `docs/qa/artifacts/`（归档约定在 `docs/qa/README.md`）。
+
+## 10. 返回键守卫（原生 ↔ JS 契约）：两条**不要当 bug 修**的既定口径
+
+> 关联：缺陷 D1（P1 数据丢失，`issue #41 §6.2 R4`）、PR #54、验收文档
+> `docs/qa/18-b-group-keyboard-and-safe-area.md` §9（修法与端侧复验）与 §10（item 81 收尾固化）。
+> 本节内容是 **PO 已认可的口径**。后续任何人（含 AI）读代码时若觉得「这里怪」，先读本节再决定要不要动手。
+
+`MainActivity.installBackGuard()`（在 `onCreate()` 里调用）注册一个**常驻**的
+`OnBackPressedCallback`（`getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true))`）。
+每次硬件返回键都由它在 `evaluateJavascript` 里**同步**问前端 `window.__stownestCanLeave()`；
+返回 `false` 时再调 `window.__stownestRequestClose()`，让前端走既有的 `requestCloseActiveEditSession()`
+弹「放弃修改？」。JS 侧实现在 `apps/mobile/src/services/backGuard.ts`，由 `apps/mobile/src/main.ts`
+一行 `installBackGuard()` 接入。
+
+### 10.1 `__stownestCanLeave` / `__stownestRequestClose` **没有** DEV 门控，这是故意的
+
+- 这两个全局函数是**原生契约**，不是 E2E 探针：`MainActivity` 的常驻 `OnBackPressedCallback` 用
+  `evaluateJavascript` **直接调用**它们，所以**生产包里必须存在**——页面需要能被原生随时调用，
+  而「原生随时可能按返回键」这件事在生产包里同样成立。
+- 因此 `installBackGuard()` 在 `main.ts` 里**不加** `import.meta.env.DEV` 判断，也**不**放进
+  `apps/mobile/src/dev/e2eStateOverrides.ts`。把它们挪进 DEV 门控 / E2E 覆盖模块，生产包里就会退化成
+  「契约缺失」（`js-contract-missing`），返回键永远既不 finish 也不弹确认，等于把 D1 重开一遍。
+- 函数名刻意**不含** `guard:prod-probes` 禁的 `__stownet` 子串（`__stownest...` 与 `__stownet...` 不是同一个串），
+  所以 `pnpm guard:prod-probes`（`apps/mobile/scripts/guard-prod-bundle-probes.mjs`）的五条红线关键字里
+  `__stownet` / `__stowTest` / `e2eStateOverrides` 仍 **0 命中**，守卫通过。改函数名时先确认不会撞上该子串。
+- 复核方式：
+
+```powershell
+cd apps/mobile
+pnpm build
+node scripts/guard-prod-bundle-probes.mjs   # 等价 pnpm guard:prod-probes
+# 期望：__stownet → 0 命中 ✓；__stowTest / e2eStateOverrides → 0 命中 ✓
+```
+
+> **结论：不要把它们挪进 DEV 门控或 `dev/e2eStateOverrides.ts`。**
+
+### 10.2 「不 finish」是设计取舍，不是卡顿
+
+三条失败路径——**JS 契约未就绪（回调给 `null`）/ 300ms 超时（`BACK_GUARD_JS_TIMEOUT_MS = 300L`）/
+`evaluateJavascript` 抛异常**——一律**不** finish Activity。这是刻意的方向选择：
+**「宁可让用户多按一次，不可静默丢数据」**。D1 的定性是 P1 数据丢失，多按一次只是体验噪声；
+静默丢弃未保存内容是不可接受的结果。所以看到「按返回键没退出去」时，先按 §10.2 的日志确认是
+`can-leave=false`（正常，前端在弹确认）还是 `js-unavailable`（异常，但保守方向正确），**不要**把
+「不 finish」直接当 bug 改成「超时就 finish」。
+
+logcat tag `StownestBackGuard`（`private static final String TAG = "StownestBackGuard"`）下的三类行：
+
+| 类别 | 原文（`[back-guard] ...`） | 级别 | 行为 |
+| :--- | :--- | :--- | :--- |
+| 放行 | `can-leave=true -> finish` | `Log.i` | 前端判定当前无脏位、无浮层 → `setEnabled(false)` + `finish()` |
+| 交前端确认 | `can-leave=false -> ask front-end to confirm` | `Log.i` | **不** finish，紧接着 `evaluateJavascript` 调 `__stownestRequestClose()` 弹「放弃修改？」 |
+| 保守不放行（三类失败路径） | `js-unavailable (timeout 300ms) -> keep app alive`、`js-unavailable (<异常>) -> keep app alive`、`js-contract-missing -> keep app alive` | `Log.w` | **不** finish，App 存活（`js-contract-missing` = JS 契约没装上） |
+| 例外（不是失败路径） | `webview-null -> finish` | `Log.w` | WebView 还没起来 → 直接 `leave()`；没有页面就谈不上「未保存内容」 |
+
+#### 排查：贴命令就能查
+
+`adb` 不在 PATH，用绝对路径（下面的 `$adb` 是 PowerShell 写法；bash / CI 直接用 `adb`）：
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+
+# 0) 先确认设备在线：必须看到 "<serial>  device"（例：emulator-5554  device）
+& $adb devices
+
+# 1) 只看守卫（前台跟随，Ctrl+C 结束）
+& $adb logcat -s StownestBackGuard
+
+# 2) 带上下文抓取：守卫行 + 崩溃栈，取最近 200 行（复现一次后退出来看）
+& $adb logcat -s StownestBackGuard:* AndroidRuntime:E | tail -n 200
+
+# 3) 事后回看（不跟随）：把已发生的守卫行倒出来
+& $adb logcat -d -s StownestBackGuard | tail -n 100
+```
+
+#### 现象 → 该看哪一行 → 说明什么
+
+| 现象 | 该看的日志行 | 说明什么 |
+| :--- | :--- | :--- |
+| 按返回键 App 直接退出 | `can-leave=true -> finish` | 前端判定「无脏位、无浮层」，放行正确。**这不是 bug 的判据**：退出前必须有这一行；看到它再退出就是设计行为，退出去却没这行才说明有别的 finish 路径绕过守卫（那时才需要查） |
+| 按返回键**没反应、也不弹框** | `js-unavailable (timeout 300ms) -> keep app alive` / `js-unavailable (<异常>) -> keep app alive` / `js-contract-missing -> keep app alive` | 三条失败路径，App **刻意不退出**。**这不是 bug 的判据**：`js-unavailable (timeout 300ms)` 说明 JS 判定没在 300ms 内返回，App 宁可让用户多按一次也不静默丢数据；排查方向是 **JS 主线程是否被长任务堵住 / WebView 是否还没装配契约**，不要去改 finish 逻辑。`js-contract-missing` = 回调给 `null`（契约没装上），查 `main.ts` 是否执行到 `installBackGuard()`、全局函数是否被 DEV 门控或 `dev/e2eStateOverrides.ts` 挪走（见 §10.1） |
+| 按返回键弹了「放弃修改？」 | `can-leave=false -> ask front-end to confirm` | 前端判定有脏位或浮层 → 交给前端确认，App 存活。**这不是 bug 的判据**：弹确认正是 D1 的修法本体（「宁可多按一次，不静默丢数据」） |
+| 返回键直接放行、没弹框、页面像「还没加载」 | `webview-null -> finish` | WebView 还没起来（`getBridge()`/`getWebView()` 为 null）→ 按原行为 `leave()`。**这不是 bug 的判据**：没有页面就谈不上「未保存内容」，这是唯一的「非 `true` 也 finish」分支 |
+
+判读口诀：**有 `can-leave=true` 才该退出；`can-leave=false` 弹确认是正常；`js-*` 与 `webview-null` 都是刻意分支，先查前端/装配，别改 native 的 finish 逻辑。**
+
+> 实测范围（本机记录）：上面三条命令在 `emulator-5554`（Android 16，`com.stownest.app` 在跑）上跑通、
+> 语法与过滤生效，但该次未触发返回键，故输出为空；表里的**日志行原文**取自 PR #54 的端侧实跑记录
+> （`docs/qa/18-b-group-keyboard-and-safe-area.md` §9.2 的 logcat 引用）与 `MainActivity` 源码字面量。
+> 在没有设备 / 没有 `adb` 的机器上，这几条命令**未实测**，按「来源 = 端侧 spec + 源码字面量」引用，不要当成已验证。
+
+### 10.3 已记 backlog：`value.contains("true")` 的文本匹配（**本次不改**）
+
+`MainActivity.installBackGuard()` 的放行判定是 `if (value != null && value.contains("true"))`，
+依赖 `evaluateJavascript` 回调给的是 **JSON 文本**、且「文本里出现 `true`」就等于「允许放行」。
+这是**技术债**：当前契约只回一个 boolean，形状稳定，所以可接受；但**返回结构一变就误判**——
+例如将来回调改成 `{"canLeave":"false","note":"contains true"}`，`contains("true")` 会判成放行，直接丢数据。
+
+将来改它时**必须连带一条「返回结构变更」契约测试**，不能只换解析代码；这条测试至少要钉住下面这张判定表
+（原生侧解析函数对这四种输入的行为）：
+
+| `evaluateJavascript` 回调输入 | 期望行为 | 期望日志 |
+| :--- | :--- | :--- |
+| `true`（JSON 文本 `"true"`） | 放行：`setEnabled(false)` + `finish()` | `can-leave=true -> finish` |
+| `false`（JSON 文本 `"false"`） | **不** finish，调 `window.__stownestRequestClose()` | `can-leave=false -> ask front-end to confirm` |
+| `null`（`"null"` / 无返回 / 契约未装） | **不** finish（保守，方向同上） | `js-contract-missing -> keep app alive` |
+| 抛异常（`evaluateJavascript` throw）或 300ms 超时 | **不** finish（保守） | `js-unavailable (...) -> keep app alive` |
+
+没有这张表，修法本身就会变成新的脆弱点（只是把一种误判形状换成另一种）。
+**本次不做，已记 backlog。**
