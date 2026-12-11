@@ -84,8 +84,46 @@ $env:STOWNEST_E2E_API_BASE = "http://127.0.0.1:18080"
     前端标识 : doc-sha256=2e32123eb51b chunk-hash=(dev: 无 hash 文件名) scripts=/@vite/client,/src/main.ts?t=…
     期望     : data.heartbeatMs=25000（契约判别口径见 tests/e2e/README.md「可信后端三判据」…）
   ```
-- **后端完全不可达时只跳过、不算失败**：`e2e-visual-golden`（windows-latest）只起 Vite、没有后端，
-  剧本用 `page.route` / 本地 Mock；契约断言只负责「后端在，但它老了」这一种情况，跳过时打印原因。
+- **后端不可达时是 SKIP 还是 FAIL，由「模式判据」`E2E_REQUIRE_BACKEND` 决定（item 79）**：
+  契约断言只负责「后端在，但它老了」；「后端根本没起来」要不要静默，是 **job 的属性**，不是探针的猜测。
+  - 设 `E2E_REQUIRE_BACKEND=1`（**只有** CI `e2e` job 显式设，见 `.github/workflows/ci-e2e-security.yml`）：
+    前端/后端探测失败 → **起跑失败（FAIL）**，Playwright globalSetup 抛错、**0 用例执行**，
+    日志带**探测 URL + 实际 HTTP 状态码**（或连接错误原文），一眼能区分「没起后端」与「后端老了」：
+    ```
+    [backend-contract] FAIL 模式判据：E2E_REQUIRE_BACKEND=1 本 job 每条用例都依赖真实后端，后端探测失败即起跑失败（不是 SKIP）—— …
+      探测 URL : http://127.0.0.1:19999/api/v1/health → 连接错误：TypeError: fetch failed，cause=Error: connect ECONNREFUSED 127.0.0.1:19999
+      判据     : 期望至少一个探测 URL 返回 HTTP 200（/api/v1/health）；实际全部失败
+    ```
+  - **不设（或 ≠1）才允许 SKIP**（如 `e2e-visual-golden`：只起 Vite、剧本用 `page.route` / 本地 Mock），
+    且 SKIP 时**固定多打一行**「本 job 无后端为设计意图」，避免后来人把 SKIP 当默认行为：
+    ```
+    [backend-contract] SKIP 后端不可达（2 个 base 全不可达）
+    [backend-contract]   http://localhost:5173/api/v1/health → HTTP 502（text/plain，body=空）（前端 dev 代理转发失败）
+    [backend-contract]   http://127.0.0.1:19999/api/v1/health → 连接错误：TypeError: fetch failed，cause=Error: connect ECONNREFUSED 127.0.0.1:19999
+    [backend-contract] SKIP-DESIGN 本 job 无后端为设计意图（未设 E2E_REQUIRE_BACKEND=1 的 job 才允许 SKIP；CI 的 e2e job 显式设 1，后端不可达即 FAIL）
+    ```
+  - **默认值是「没设就不强制」**：代码里不给这个变量兜底成 1，也不允许为了「让它绿」把 e2e 模式的 FAIL 分支改回 SKIP。
+  - 三条反证（命令可直接粘；三条都要，缺一条不算完）。前提：前端 Vite 已起（`STOWNEST_E2E_URL`），
+    但它的 `/api` 代理指向的端口上**没有后端**（若代理真指着一个活后端，①② 的探针会得到 200，就不是「不可达」了）：
+    ```bash
+    cd tests/e2e
+    # ① e2e 模式 + 后端不可达（故意指到死端口）→ FAIL，且 **0 用例执行**（日志里没有 Running）
+    E2E_REQUIRE_BACKEND=1 STOWNEST_E2E_URL=http://127.0.0.1:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:19999 \
+      node ./node_modules/@playwright/test/cli.js test specs/07-auth-login-panel.spec.ts --reporter=line
+    # → exit 1；[backend-contract] FAIL 模式判据：…（探测 URL + HTTP 状态码/连接错误原文）；无 Running 行
+
+    # ② golden 模式 + 后端不可达（不设该变量）→ SKIP（含「本 job 无后端为设计意图」那一行）
+    STOWNEST_E2E_URL=http://127.0.0.1:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:19999 \
+      node ./node_modules/@playwright/test/cli.js test specs/07-auth-login-panel.spec.ts --reporter=line
+    # → exit 0；[backend-contract] SKIP 后端不可达 + [backend-contract] SKIP-DESIGN 本 job 无后端为设计意图…
+
+    # ③ e2e 模式 + 后端正常（先按上一节三判据起 SERVER_PORT=18080 的真实后端）→ 探针 OK，用例数不变
+    E2E_REQUIRE_BACKEND=1 STOWNEST_E2E_URL=http://127.0.0.1:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:18080 \
+      node ./node_modules/@playwright/test/cli.js test specs/07-auth-login-panel.spec.ts --project=android-golden
+    # → exit 0；[backend-contract] OK …；4 passed（与不设该变量时完全一致）
+    ```
+    注：②的 SKIP 会打印探测到的那几个 URL（前端代理 + 直连 base 各一条），便于区分「代理没转发」与「后端没起来」；
+    ③要求浏览器侧也就走 18080（浏览器登录需要真实后端），可用临时 vite 配置把 `/api` 代理到 18080（做法 B，验收后删除，不入库）。
 - **防退化守卫（硬，issue #43 追加）**：一旦 `/actuator/info` 开始返回 build SHA，探针**必须**真的做双侧 SHA 比对。
   若「后端有 SHA、前端侧却拿不到可比标识」（口令里无 `<meta name="build-sha">`，也没注入 `STOWNEST_E2E_FRONTEND_BUILD_SHA`）
   → 直接起跑失败，文案以「**契约探针退化**」开头。原因：这种形态下探针会悄悄退回更弱的 `connected.heartbeatMs` 判据，
@@ -102,7 +140,9 @@ $env:STOWNEST_E2E_API_BASE = "http://127.0.0.1:18080"
   node scripts/contract-guard-repro.mjs --info '{}'                                                        # 绿：退路（= 当前真实仓库形态）
   ```
 - 相关环境变量：`STOWNEST_E2E_URL`（前端，默认 `http://localhost:5173`）、
-  `STOWNEST_E2E_API_BASE`（后端直连，可选）、`STOWNEST_E2E_EXPECT_HEARTBEAT_MS`（期望心跳，默认 `25000`）、
+  `STOWNEST_E2E_API_BASE`（后端直连，可选；探针会对它与 `STOWNEST_E2E_URL` **两侧**都探一次 `/api/v1/health`）、
+  `E2E_REQUIRE_BACKEND`（模式判据：`1` = 本 job 必须有后端，不可达即 FAIL；未设 = 不强制、允许 SKIP）、
+  `STOWNEST_E2E_EXPECT_HEARTBEAT_MS`（期望心跳，默认 `25000`）、
   `STOWNEST_E2E_FRONTEND_BUILD_SHA`（前端 build SHA，可选；后端 `/actuator/info` 有 SHA 而前端 dev 口令没注入 meta 时用它做**真实比对**）。
 - 不变式（便于别的组直接复用）：**e2e 起跑 ⟺ 后端契约标识齐全且一致**（`heartbeatMs` 在位且等于期望值，前端产物消费该字段）。
 

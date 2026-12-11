@@ -15,6 +15,13 @@ concurrency:
 jobs:
   e2e:
     runs-on: ubuntu-latest
+    # item 79 / 模式判据：本 job 的每条用例都依赖真实后端，所以**显式**声明「必须有后端」。
+    # 探针（tests/e2e/support/backend-contract.ts）在该模式下：前端/后端探测失败 = 起跑失败（FAIL，
+    # Playwright globalSetup 抛错、0 用例执行），**不是** SKIP —— 否则「守卫没生效」与「整套 e2e
+    # 跑在一个没起来的后端上」会同时静默，而报告是绿的。FAIL 日志带探测 URL + 实际 HTTP 状态码/连接错误原文。
+    # 默认值是「没设就不强制」：只在本 job 加这一个变量，e2e-visual-golden 按设计没有后端，不要加。
+    env:
+      E2E_REQUIRE_BACKEND: '1'
     steps:
       - uses: actions/checkout@v4
 
