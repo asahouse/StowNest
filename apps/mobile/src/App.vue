@@ -28,6 +28,7 @@ const SearchPanel = defineAsyncComponent(() => import('@/components/SearchPanel.
 const ItemLifecycleSheet = defineAsyncComponent(() => import('@/components/ItemLifecycleSheet.vue'));
 const BatchIngestSheet = defineAsyncComponent(() => import('@/components/BatchIngestSheet.vue'));
 import { useSpaceStore } from '@/stores/useSpaceStore';
+import { requestCloseActiveEditSession } from '@/services/editSession';
 
 const store = useSpaceStore();
 
@@ -50,6 +51,9 @@ onMounted(async () => {
 /** 任务层统一 Escape 退出（含被顶掉后残留的情形）；SearchPanel 内部的同键监听幂等 */
 function onWindowKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape') return;
+  // 键盘态编辑卡片优先：它可能要先弹「放弃修改？」二次确认（R4），
+  // 不能像以前那样直接 closeTask，否则未保存内容会被静默丢弃。
+  if (requestCloseActiveEditSession()) return;
   if (store.overlayTask === 'none') return;
   store.closeTask();
 }

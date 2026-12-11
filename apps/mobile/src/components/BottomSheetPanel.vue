@@ -24,6 +24,7 @@ import illuEmptyRoom from '@/assets/illustrations/illu-empty-room.svg';
 import illuHealthyClear from '@/assets/illustrations/illu-healthy-clear.svg';
 import { resolveItemBadgeVisual } from '@/constants/itemIconRegistry';
 import { useSpaceStore } from '@/stores/useSpaceStore';
+import { keyboardInset } from '@/services/keyboardInset';
 import {
   formatExpiryBadge,
   formatRoleLabel,
@@ -47,6 +48,14 @@ const syncStatusLabel = computed(() => {
 });
 
 const touchStartY = ref<number | null>(null);
+/**
+ * 键盘态（issue #41 §1.6 · B 组 B4）：
+ *  - 底部 5-Tab **隐藏（不是压缩）**：面板底边此时贴在键盘上沿，5-Tab 再挤 56 就只能剩两行列表；
+ *    “切换”由键盘上方的保存条旁取消负责“离开”，不会把用户困住（R4）。
+ *  - 面板 `bottom: var(--kb-h)`：面板在移动端是 flex 列的最后一项，
+ *    用 `margin-bottom: var(--kb-h)` 把底边抬到键盘上沿，**不做高度重算**（避免 IME 动画抖动）。
+ */
+const kbOpen = computed(() => keyboardInset.open);
 const isViewer = computed(() => store.activeHousehold.myRole === 'VIEWER');
 // 演示账号切换入口仅在开发态渲染，生产 build 不暴露体验账号
 const showDemoSwitcher =
@@ -180,6 +189,7 @@ function selectTab(tab: NavTab | 'add'): void {
     data-testid="bottom-sheet"
     class="relative z-[var(--z-sheet)] w-full md:w-[390px] lg:w-[420px] md:h-full bg-white border-t md:border-t-0 md:border-l border-[#E6E1D8] flex flex-col shadow-[0_-8px_30px_rgba(43,40,37,0.06)] md:shadow-none transition-[height] duration-300 ease-out rounded-t-3xl md:rounded-none"
     :class="sheetHeightClass"
+    :style="kbOpen ? { marginBottom: 'var(--kb-h)' } : undefined"
   >
     <!-- 移动端三段式拖拽手柄（收起 / 半屏 / 全屏） -->
     <div
@@ -206,7 +216,7 @@ function selectTab(tab: NavTab | 'add'): void {
     </div>
 
     <!-- 主内容滚动区 -->
-    <div class="flex-1 overflow-y-auto custom-scroll px-[var(--gutter)] pt-3 pb-24">
+    <div class="flex-1 overflow-y-auto custom-scroll px-[var(--gutter)] pt-3 pb-[calc(96px+var(--kb-h))] kb-scroll">
       <!--
         连接态横幅（#21）已上移到 `<StatusStrip>`（issue #41 A5 / §5.3）：
         它原先是面板滚动流里的第一行，断网时会与 canvas / 列表在同一屏挤在一起；
@@ -897,6 +907,7 @@ function selectTab(tab: NavTab | 'add'): void {
 
     <!-- 底部 5-Tab 极简细线导航（合并唯一居中赤陶 + 入库入口，适配 Android Safe Area） -->
     <nav
+      v-if="!kbOpen"
       data-testid="tab-bar"
       class="shrink-0 min-h-[var(--tab-bar-h)] pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] bg-white/95 backdrop-blur border-t border-[#EAE5DC] px-2 flex items-center justify-around"
     >
