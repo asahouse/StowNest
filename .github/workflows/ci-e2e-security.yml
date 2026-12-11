@@ -147,6 +147,11 @@ jobs:
             echo "::error title=Playwright CLI missing::tests/e2e/node_modules/@playwright/test/cli.js not found — dependency install did not produce a runnable Playwright (infrastructure failure)."
             exit 1
           fi
+          # ===== [EVIDENCE-ONLY · item 79 反证 ①] 临时制造失败：本 commit 仅用于证明「e2e job 真的走了 FAIL 分支」，
+          # 紧随其后有一个 commit 原样撤销（不 force-push）。掐掉上一步刚起好的后端，让 globalSetup 契约探针的
+          # http://127.0.0.1:5173/api/v1/health 拿不到 200（vite 代理背后没人）。=====
+          kill "$(cat /tmp/stownest-api.pid)" || true
+          sleep 3
           node ./node_modules/@playwright/test/cli.js test --grep-invert "Lane D Visual QA"
 
       - name: Upload Playwright report on failure
