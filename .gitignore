@@ -56,6 +56,8 @@ logs/
 # Android 层 1 闸门证据：logs/ 里的「裁剪后片段」要入库（完整 logcat 仍不入库）
 !docs/qa/artifacts/**/logs/
 !docs/qa/artifacts/**/logs/**
+# golden 稳定性复跑的原始输出（证据，需入库复核）
+!docs/qa/artifacts/**/stability-*.log
 *.hprof
 hs_err_pid*
 replay_pid*

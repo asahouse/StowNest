@@ -234,6 +234,47 @@ done
 
 ---
 
+### 5.4 18 个 state 全量清查（统一等待后：哪些 state 因此变化 / 变化区域 / 两套 ratio）
+
+做法：临时给 `expectGolden()` 加一个**只出图、不比对的审计分支**（未入库），在同一次运行里按「**不**等 toast」的方式抓下 18 张渲染，然后与仓库里**统一等待后**的现行基线逐张比对。这样得到的就是「统一等待这个改动，对每个 state 到底有什么影响」。
+
+口径：口径 A = 单像素 `\|ΔR\|+\|ΔG\|+\|ΔB\| > 60`（回答「变化落在哪」）；口径 B = Playwright/pixelmatch（把不等待的渲染临时装成基线、`maxDiffPixelRatio` 压到 ~0 跑出来的打印值，即 `threshold=0.2` 的判红口径）。「0（门禁）」= 用正式门禁口径（`toHaveScreenshot` 自带稳定重试）跑下来与基线 0 差异。
+
+#### android-golden（390×844，329,160 px）
+
+| state | 因统一等待而变？ | 变化区域（不等待渲染 vs 现行基线） | 口径 A ratio | 口径 B（pixelmatch） | 分类 |
+| :--- | :-: | :--- | ---: | ---: | :--- |
+| 01-splash-screen | 否 | — | 0 | 0 | — |
+| 02-bedroom-overview | 否 | — | 0 | 0 | — |
+| 03-medicine-focused | 否 | 全宽 y 0~455（3D 抽屉高亮/线稿边缘） | 0.0184（raw）/ **0（门禁）** | 0 | 非 toast：raw 抓图未收敛 |
+| **04-expiry-lens-xray** | **是** | x 97~292 / y 20~71（toast 药丸） | **0.0278** | **7,835 / 0.03** | **toast** |
+| **05-photo-scan-modal** | **是** | x 119~270 / y 20~55（toast 药丸） | **0.0156** | **4,379 / 0.02** | **toast** |
+| 06-state-empty-room | 否 | — | 0 | 0 | — |
+| 07-state-empty-drawer | 否 | 全宽 y 0~455（3D 抽屉/面板绘制） | 0.0112（raw）/ **0（门禁）** | 0 | 非 toast：raw 抓图未收敛 |
+| 08-state-offline-banner | 否 | — | 0 | 0 | — |
+| 09-state-viewer-readonly | 否 | x 292~297 / y 708~715（27 px 圆点残影） | 0.0001（raw）/ **0（门禁）** | 0 | 非 toast：动画残影（27 px） |
+
+#### desktop-preview（1440×900，1,296,000 px）
+
+| state | 因统一等待而变？ | 变化区域 | 口径 A ratio | 口径 B（pixelmatch） | 分类 |
+| :--- | :-: | :--- | ---: | ---: | :--- |
+| 01-splash-screen | 否 | — | 0 | 0 | — |
+| 02-bedroom-overview | 否 | — | 0 | 0 | — |
+| 03-medicine-focused | 否 | — | 0 | 0 | — |
+| 04-expiry-lens-xray | 否（基线未变） | 偶尔出现 x 608~831 / y 20~62 的 toast 药丸 | 0.0064（含该次 toast） | 6,575 / 0.01 | **延时 toast 风险（见下）** |
+| **05-photo-scan-modal** | **是** | x 644~795 / y 20~63（toast 药丸） | **0.0046** | 未单独测得（受 04 时序影响），口径 A 5,990 px | **toast** |
+| 06-state-empty-room | 否 | — | 0 | 0 | — |
+| 07-state-empty-drawer | 否 | x 4~1,019 / y 0~899（面板/3D 绘制） | 0.0100（raw）/ **0（门禁）** | 0 | 非 toast：raw 抓图未收敛 |
+| 08-state-offline-banner | 否 | x 1,041~1,419 / y 86~667（右栏文本 AA） | 0.0249（raw）/ **0（门禁）** | 0 | 非 toast：文本渲染时序 |
+| 09-state-viewer-readonly | 否 | x 1,342~1,347 / y 240~247（27 px） | 0.0001（raw）/ **0（门禁）** | 0 | 非 toast：动画残影（27 px） |
+
+#### 总体结论
+
+1. **剩余 18 张基线不含 toast**：只有 `android 04`、`android 05`、`desktop 05` 三个 state 会因统一等待而变化，且都已被重定后的基线吸收；其余 15 个 state 的 toast 药丸区域与基线 0 差异。
+2. **非 toast 类瞬态 5 处**（03/07/08/09 的 raw 抓图差异 + desktop 07）：都只出现在「绕过 `toHaveScreenshot` 稳定重试」的审计抓图里，正式门禁口径下 0 差异（连续 3 次复跑 + CI 均绿）。性质是 3D 相机/高亮未收敛、面板绘制、右栏文本 AA、27 px 动画残影，**不是基线里的稳定内容**。
+3. **1 处需要 PO 知道的时序问题（延时 toast）**：`desktop 04` 的 X-Ray toast 有时会在「静默窗口之后」才上屏——完整两档运行里反复出现、单档运行时未出现，说明是时序而非稳定 UI。幅度 0.51%（6,575 px / 1,296,000，口径 A 8,342 px），**低于 1.5% 阈值**，所以门禁不会红；本轮已把等待加固为「静默窗口 350ms 内持续无 toast 才放行」，但**不能**保证覆盖更晚出现的提示。若 PO 要彻底消除，建议把该 state 的触发动作换成「先等 toast 出现再等消失」，或给 toast 区域加 mask（会削弱该区域回归覆盖），这属于产品/测试策略决策，本轮未做。
+4. 未用 `--repeat-each=2` 的原因同 §5.3（防假绿守卫要求一次运行恰好 18 张）。
+
 ## 6. 已知问题（均与本改动无关，如实记录）
 
 1. `tests/e2e-android` 的 `tsc --noEmit` 在 master 上已有 **2 处历史报错**（`specs/02-auth-a2.spec.ts` 调用了已改名的 `waitForViewportSettled`，应为 `waitForViewportIdle`）；本次未触碰该文件，`specs/14-scan-flow.spec.ts` 自身类型干净。

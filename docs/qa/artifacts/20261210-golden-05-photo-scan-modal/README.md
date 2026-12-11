@@ -148,7 +148,14 @@ cd tests/e2e && STOWNEST_E2E_URL=http://localhost:<本分支 vite 端口> \
 
 ---
 
-## 3.1 稳定性证据（连续 3 次非 update 复跑）
+## 3.1 稳定性证据（连续 3 次非 update 复跑，原始输出**已入库**）
+
+> 说明：本仓库 `.gitignore` 默认忽略 `*.log`，本目录的 `stability-3-runs.log` 通过
+> `!docs/qa/artifacts/**/stability-*.log` 例外入库（否则证据只存在于执行者本机，无法复核）。
+
+18 个 state 的全量清查（哪些 state 因统一等待而变、变化区域、两套 ratio、非 toast 类瞬态清单）
+见 `docs/qa/11-p0-1-scan-result-fields-impl-verify.md` §5.4；结论：剩余 18 张基线不含 toast，
+另有 1 处「延时 toast」时序风险（desktop `04-expiry-lens-xray`，0.51%，阈值内）与 5 处 raw 抓图未收敛噪声（门禁口径 0）。
 
 ```bash
 for run in 1 2 3; do

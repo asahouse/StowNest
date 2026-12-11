@@ -87,19 +87,38 @@ function recordGoldenState(state: GoldenState, status: GoldenCountStatus): void 
  * 放在 `expectGolden()` 里而不是某个 state 的调用点，是为了「不靠人记得」：
  * 所有 state 都要经过这里（无 toast 时是快速直通：文案本来就是空、opacity 本来就是 0）。
  * 它只等待/不改任何断言——`maxDiffPixelRatio`、截图参数、state 覆盖全部原样。
+ *
+ * 静默窗口 `TOAST_QUIET_MS`：只看到「此刻没有 toast」还不够——`toHaveText('')` 可能命中
+ * 「刚点完按钮、提示还没渲染出来的同一帧」，于是漏掉紧随其后上屏的 toast（18 个 state 全量清查时
+ * 实测到过这种情况）。所以要求连续一个静默窗口内都没有 toast 才放行。
  */
+const TOAST_QUIET_MS = 350;
+
 async function waitForToastGone(page: Page, timeoutMs = 15_000): Promise<void> {
   const toast = page.getByTestId('toast');
   await expect(toast, 'golden 截图前必须能定位到全局 toast 容器').toHaveCount(1);
-  await expect(toast, 'golden 截图前 toast 文案必须已清空（瞬时提示不进基线）').toHaveText('', {
-    timeout: timeoutMs
-  });
-  await expect
-    .poll(
-      async () => Number(await toast.evaluate((el) => getComputedStyle(el as HTMLElement).opacity)),
-      { timeout: timeoutMs, message: 'golden 截图前 toast 必须已完成淡出（opacity=0）' }
-    )
-    .toBe(0);
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    await expect(toast, 'golden 截图前 toast 文案必须已清空（瞬时提示不进基线）').toHaveText('', {
+      timeout: timeoutMs
+    });
+    await expect
+      .poll(
+        async () => Number(await toast.evaluate((el) => getComputedStyle(el as HTMLElement).opacity)),
+        { timeout: timeoutMs, message: 'golden 截图前 toast 必须已完成淡出（opacity=0）' }
+      )
+      .toBe(0);
+    // 静默期双重确认：`toHaveText('')` 可能命中「刚点完按钮、toast 还没渲染出来的同一帧」，
+    // 于是漏掉紧随其后出现的提示。隔 350ms 再看一次仍然为空/全透明，才放行截图。
+    await page.waitForTimeout(TOAST_QUIET_MS);
+    const stillEmpty = (await toast.innerText()).trim() === '';
+    const stillTransparent =
+      Number(await toast.evaluate((el) => getComputedStyle(el as HTMLElement).opacity)) === 0;
+    if (stillEmpty && stillTransparent) return;
+    if (Date.now() > deadline) {
+      throw new Error(`toast 在 ${timeoutMs}ms 内没有稳定退净（静默窗口 ${TOAST_QUIET_MS}ms 内仍然出现）`);
+    }
+  }
 }
 
 /**
