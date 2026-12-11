@@ -1,14 +1,20 @@
+# ============================================================================
+# 绿（修复后）原始输出 —— 四格 412×115 / 412×130 / 390×115 / 390×130
+# 跑的源码状态：HEAD=21b78a1（规则式 decideBrandCompact + [data-brand-compact]），apps/mobile 工作区干净。
+# 生成时间：2026-12-11T01:47:47-08:00
+# ============================================================================
+
 [golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts
 
 Running 4 tests using 1 worker
 
 [topbar-diag] 412×115% {"surfaces":[{"label":"brand","left":16,"right":66,"top":16,"bottom":60},{"label":"switcher","left":74,"right":281.8,"top":16,"bottom":60},{"label":"alert","left":308,"right":344,"top":20,"bottom":56},{"label":"search","left":356,"right":392,"top":20,"bottom":56}],"roleBadge":{"visible":true,"text":"主理人","right":252.8,"switcherRight":281.8},"switcherName":{"text":"QA-pkg03的屋企","width":110.8,"scrollWidth":111,"maxWidth":"120px"},"brandLabelVisible":false,"brandRule":{"overflowWhenRendered":47,"tolerance":1},"overflow":[],"intersects":[],"occluded":[]}
-  ok 1 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 412×115%（真机 1080×2400@2.625 口径，⌄ 被盖的原始档） › F1 412×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (2.8s)
+  ok 1 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 412×115%（真机 1080×2400@2.625 口径，⌄ 被盖的原始档） › F1 412×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (2.6s)
 [topbar-diag] 412×130% {"surfaces":[{"label":"brand","left":16,"right":66,"top":18,"bottom":62},{"label":"switcher","left":74,"right":294,"top":18,"bottom":62},{"label":"alert","left":308,"right":344,"top":22,"bottom":58},{"label":"search","left":356,"right":392,"top":22,"bottom":58}],"roleBadge":{"visible":true,"text":"主理人","right":265,"switcherRight":294},"switcherName":{"text":"QA-pkg03的屋企","width":120,"scrollWidth":127,"maxWidth":"120px"},"brandLabelVisible":false,"brandRule":{"overflowWhenRendered":67,"tolerance":1},"overflow":[],"intersects":[],"occluded":[]}
-  ok 2 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 412×130%（clamp 天花板档） › F1 412×130% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (2.1s)
+  ok 2 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 412×130%（clamp 天花板档） › F1 412×130% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (2.7s)
 [topbar-diag] 390×115% {"surfaces":[{"label":"brand","left":16,"right":127.6,"top":16,"bottom":60},{"label":"switcher","left":135.6,"right":247.6,"top":16,"bottom":60},{"label":"alert","left":286,"right":322,"top":20,"bottom":56},{"label":"search","left":334,"right":370,"top":20,"bottom":56}],"roleBadge":null,"switcherName":{"text":"QA-pkg03的屋企","width":72,"scrollWidth":111,"maxWidth":"72px"},"brandLabelVisible":true,"brandRule":{"overflowWhenRendered":0,"tolerance":1},"overflow":[],"intersects":[],"occluded":[]}
-  ok 3 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 390×115%（android-golden 视口，窄屏回归） › F1 390×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (2.0s)
+  ok 3 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 390×115%（android-golden 视口，窄屏回归） › F1 390×115% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (2.3s)
 [topbar-diag] 390×130% {"surfaces":[{"label":"brand","left":16,"right":135.3,"top":18,"bottom":62},{"label":"switcher","left":143.3,"right":255.3,"top":18,"bottom":62},{"label":"alert","left":286,"right":322,"top":22,"bottom":58},{"label":"search","left":334,"right":370,"top":22,"bottom":58}],"roleBadge":null,"switcherName":{"text":"QA-pkg03的屋企","width":72,"scrollWidth":127,"maxWidth":"72px"},"brandLabelVisible":true,"brandRule":{"overflowWhenRendered":0,"tolerance":1},"overflow":[],"intersects":[],"occluded":[]}
-  ok 4 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 390×130%（android-golden 视口 × clamp 天花板） › F1 390×130% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (1.9s)
+  ok 4 [android-standard] › specs\09e-c-group-5x3.spec.ts:868:5 › C7/F1 顶栏遮挡 390×130%（android-golden 视口 × clamp 天花板） › F1 390×130% 顶栏：不相交 / 不盖徽章 / 热区 ≥44 / aria-label 在 / 品牌文字按规则显隐 (2.2s)
 
-  4 passed (10.0s)
+  4 passed (10.8s)

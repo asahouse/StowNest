@@ -391,6 +391,63 @@ golden **18/18 captured、failed=0、skipped=0**、`maxDiffPixelRatio` 仍 0.015
 
 **真机复测**见 7.1.9（同一套黑板，修后 4 档 × 2 屏）。
 
+### 7.1.11 规则式版真机复测（emulator-5554，4 档 × 2 屏）
+
+修后重新组包（`node apps/mobile/scripts/android-build.mjs --variant debug`）→ `adb install -r` → 同一套黑板重跑。
+证据：`screens-rulefix/`（8 张 + 顶栏放大图）、`logs-rulefix/adb-matrix.txt`、`logs-rulefix/top-bar-overlap.txt`、`logs-rulefix/top-bar-*.json`。
+（真机上的屋企名是真实数据 `QA-pkg03的屋企`，正好落在「长名」分支。）
+
+| 屏（CSS 宽） | font_scale | 品牌文字宽 | 切换器右缘 | 信息按钮左缘 | 间隙 | 相交 | 徽章右缘 | `elementFromPoint` |
+| :--- | :-: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| 1080×2400（412） | 1.0 | **0（隐藏）** | 256 | 304 | 48 | 0 | 227 | 命中徽章 ✓ |
+| 1080×2400（412） | **1.15** | **0（隐藏）** | 277 | 304 | **27** | **0** | 248 | 命中徽章 ✓ |
+| 1080×2400（412） | 1.3 | 0（隐藏） | 293 | 304 | 11 | 0 | 264 | 命中徽章 ✓ |
+| 1080×2400（412） | 1.5 | 0（隐藏） | 293 | 304 | 11 | 0 | 264 | 命中徽章 ✓ |
+| 360×640（360） | 1.0 | **44（显示）** | 234 | 256 | 22 | 0 | 0（R1 入菜单） | — |
+| 360×640（360） | 1.15 | 51（显示） | 241 | 256 | 15 | 0 | 0 | — |
+| 360×640（360） | 1.3 | 58（显示） | 248 | 256 | 8 | 0 | 0 | — |
+| 360×640（360） | 1.5 | 58（显示） | 248 | 256 | 8 | 0 | 0 | — |
+
+- **115% 的 ⌄ 遮挡已消除**：上一版（枚举 130）真机 115% 时切换器右缘 336 vs 信息按钮可见圆面左缘 308 ⇒ 压 28px、箭头被盖；
+  规则式版 115% 强制渲染溢出 47px ⇒ 隐藏品牌文字 ⇒ 右缘 277、间隙 27px，箭头与 `主理人` 都完整。
+- **360 宽反而更合理**：旧枚举 `w<400` 无条件隐藏品牌文字；规则式实测放得下（间隙 22/15/8px）⇒ 品牌文字正常显示，
+  仍是 0 相交。这正是「判据换成实测」的收益：不是笼统地藏，而是放得下就显示。
+- 修前/修后对照：`screens-postfix/residual-top-bar-fs1.15-1080x2400-crop.png`（修前：⌄ 被盖）
+  ↔ `screens-rulefix/rulefix-top-bar-fs1.15-1080x2400-crop.png`（修后：⌄ 在、间隙 27px）；
+  360 显示品牌文字见 `screens-rulefix/rulefix-top-bar-fs1.0-360x640-crop.png`。
+- 设备复原：跑完即 `settings put system font_scale 1.0` + `wm size reset` + `wm density reset` + `am force-stop` +
+  `adb forward --remove-all`，读回 `1.0 / Physical size: 1080x2400 / Physical density 420`。
+
+### 7.1.12 可复用的不变式断言（C/D 组可直接套）
+
+`09e` 里这条不用「某视口必须显示 / 必须隐藏」的期望表，而是把判据本身变成不变式：
+
+```ts
+// 契约：组件在行元素上提供两个钩子——
+//   [data-top-bar-left]   参与「塞不塞得下」判定的容器
+//   data-brand-measure    「把品牌文字强制渲染出来」的测量态（组件自己也用它）
+const row  = document.querySelector('[data-testid="top-bar-row"]');
+const left = row.querySelector('[data-top-bar-left]');
+
+row.dataset.brandMeasure = 'true';                          // 进入测量态
+const overflow = left.scrollWidth - left.clientWidth;        // 渲染后还溢出多少
+delete row.dataset.brandMeasure;                             // 立刻退出（同一任务，不出绘制帧）
+
+const visible = getComputedStyle(label).display !== 'none' && label.getBoundingClientRect().width > 0;
+expect(visible).toBe(overflow <= 1);                         // 可见 ⟺ 放得下
+```
+
+为什么可复用：
+
+1. **不含视口/档位常量**：断言里没有任何 412/390/115/130，新增视口或字号档不用改用例，规避「枚举漏档」重演。
+2. **双向**：只断「放不下时必须隐藏」会漏掉「永远隐藏」这种退化解；`toBe` 的等价关系同时锁住另一侧。
+3. **可迁移**：任何按「先渲染出最宽形态、再量是否溢出」做决策的组件（例如 backlog 里 `min-[400px]:` 那 3 处 R1 角色徽章），
+   都可以照抄这条形状，只要它同样对外暴露「测量态」属性即可（本 PR 的 `data-brand-measure` 就是那个契约）。
+4. **失败信息自带证据**：用例在断言失败时把几何快照（`surfaces` / `roleBadge` / `brandRule` / `intersects` / `occluded`）整段打进 message。
+
+**不在本 PR 范围**：R1 角色徽章的 `min-[400px]:`（3 处）本身也是枚举，400px 与真实碰撞点未必对齐；
+按 PO 指示不动，已进 backlog，后续按同一套 `decideXxxCompact()` 思路改成实测判据。
+
 ## 8. 验证命令与计数（原始输出在 `logs/`）
 
 | 命令 | 结果 |

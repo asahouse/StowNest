@@ -1,3 +1,9 @@
+# ============================================================================
+# golden 闸门（android-golden + desktop-preview，18 张，maxDiffPixelRatio 0.015 未动）
+# 源码：HEAD=21b78a1（规则式），apps/mobile 工作区干净；未跑 --update-snapshots
+# 生成时间：2026-12-11T01:49:46-08:00
+# ============================================================================
+
 [golden-counts] globalSetup cleared C:\Users\Benjamin\orca\workspaces\StowNest\c7-fontscale-verify\tests\e2e\test-results\golden-counts
 
 Running 10 tests using 1 worker

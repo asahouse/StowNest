@@ -102,6 +102,21 @@
 `screens-postfix/` + `logs-postfix/`：130%（1.3 与 1.5）下切换器右缘 293 vs 信息按钮左缘 304 ⇒ **间隙 +11px、相交 0**，
 角色徽章完整可见（右缘 265）、`elementFromPoint` 命中徽章；360 宽四档均 gap 74。残留：115% 档 `⌄` 箭头仍被信息按钮圆面盖住（≈28px），待 PO 定是否扩到 115%。
 
+## 5.2 第三轮（PO 2026-12-12）：品牌文字显隐改成规则式实测
+
+- 删除枚举：`html[data-fs-scale="130"] [data-testid="brand-label"]` 与品牌文字的 `hidden min-[400px]:inline`。
+- 新判据（唯一一条）：把品牌文字渲染出来，顶栏这一行放得下就显示、放不下就隐藏。
+  实现：`TopOverlayBar.vue` 的 `decideBrandCompact()`（`data-brand-measure` 测量态 + `ResizeObserver` + rAF 去抖），
+  CSS 侧 `[data-brand-compact="true"]` 隐藏 / `[data-brand-measure="true"]` 强制显示。
+- 四格回归（先红后绿）：412×115 / 412×130 / 390×115 / 390×130。
+  - 红（源码换成枚举版 a24157b 后重跑）：`logs/f1b-red-before-rulefix.txt`（1 failed / 3 passed，412×115 相交 35.4×36、徽章取样点命中信息按钮）
+  - 绿：`logs/f1b-green-after-rulefix.txt`（4 passed；溢出 47/67px ⇒ 隐藏，溢出 0 ⇒ 显示）
+  - 09e 全量：`logs/f1b-09e-full.txt`（32 passed）
+- golden：`logs/golden-gate-rulefix.txt`（18/18 captured、failed=0、skipped=0，`maxDiffPixelRatio` 0.015 未动）。
+  注意 390 宽下品牌文字现在由规则显示（旧枚举是隐藏），像素差低于 0.015 容差，故 gate 绿而非零变化。
+- 真机复测（规则式，4 档 × 2 屏）：`screens-rulefix/` + `logs-rulefix/`；115% 的 ⌄ 遮挡消除（间隙 27px），
+  360 宽品牌文字正常显示（间隙 22/15/8px），全部 0 相交。
+
 ## 6. 目录
 
 ```
@@ -112,6 +127,10 @@
 │   ├── fs{1.0,1.15,1.3,1.5}-360x640.png      # 4 张
 │   ├── fs{1.0,1.15,1.3,1.5}-1080x2400.png    # 4 张
 │   └── defect-top-bar-fs{1.0,1.15,1.3}-1080x2400-crop.png   # 缺陷放大图（附加证据）
+├── screens-rulefix/                         # 规则式版真机 8 张 + 顶栏放大图
+│   ├── fs{1.0,1.15,1.3,1.5}-{360x640,1080x2400}.png
+│   ├── rulefix-top-bar-fs1.15-1080x2400-crop.png   # 修后：⌄ 在、间隙 27px
+│   └── rulefix-top-bar-fs1.0-360x640-crop.png      # 360 宽：品牌文字按规则显示
 ├── screens-postfix/                          # 修后 8 张 + 对照图
 │   ├── fs{1.0,1.15,1.3,1.5}-{360x640,1080x2400}.png
 │   ├── defect-fixed-top-bar-fs1.3-1080x2400-crop.png        # 修后顶栏（徽章完整、箭头在）
@@ -133,8 +152,13 @@
     ├── f1-fix-09e-full.txt       # 09e 全量 30 passed
     ├── f1-fix-regression.txt     # 01+09+09b+09d = 196 passed / 0 failed
     ├── golden-gate.txt           # golden（含 font-size 兜底的红：5940px/ratio 0.02）
-    └── golden-gate-f1only.txt    # golden（F1 单独）：18/18 failed=0
-└── logs-postfix/                 # 修后同一套黑板：adb-matrix / top-bar-overlap / top-bar-*.json
+    ├── golden-gate-f1only.txt    # golden（F1 单独）：18/18 failed=0
+    ├── f1b-red-before-rulefix.txt   # 四格红（源码换回枚举版 a24157b 后重跑，首行标了状态）
+    ├── f1b-green-after-rulefix.txt  # 四格绿（含 STOWNEST_TOPBAR_DIAG 的几何与溢出量）
+    ├── f1b-09e-full.txt             # 09e 全量 32 passed
+    └── golden-gate-rulefix.txt      # 规则式版的 golden：18/18 failed=0
+├── logs-postfix/                 # 修后同一套黑板：adb-matrix / top-bar-overlap / top-bar-*.json
+└── logs-rulefix/                 # 规则式版真机黑板：同上三类
 ```
 
 ## 7. 设备复原
