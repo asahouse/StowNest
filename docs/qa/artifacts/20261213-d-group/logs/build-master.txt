@@ -1,0 +1,42 @@
+$ vite build
+[36mvite v8.4.2 [32mbuilding client environment for production...[36m[39m
+transforming...
+Found 1 warning while optimizing generated CSS:
+
+[2m│   }[22m
+[2m│   .z-\[var\(--z-\*\)\] {[22m
+[2m│[22m     z-index: var(--z-*);
+[2m┆[22m                      [33m[2m^--[22m Unexpected token Delim('*')[39m
+[2m┆[22m
+[2m│   }[22m
+[2m│   .z-\[var\(--z-blocker\)\] {[22m
+
+✓ 1820 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                 0.90 kB │ gzip:   0.47 kB
+dist/assets/index-DdDL9aWJ.css                 47.90 kB │ gzip:  10.21 kB
+dist/assets/esm-CPw4sxqc.js                     0.29 kB │ gzip:   0.21 kB
+dist/assets/web-BW6jap4R.js                     0.89 kB │ gzip:   0.46 kB
+dist/assets/itemLifecycleActions-D3KlssV9.js    3.12 kB │ gzip:   1.40 kB
+dist/assets/web-CdIJzBVm.js                     4.43 kB │ gzip:   1.28 kB
+dist/assets/SearchPanel-B1tI_B7-.js             5.60 kB │ gzip:   2.73 kB
+dist/assets/BatchIngestSheet-DoyUYebb.js        6.66 kB │ gzip:   2.58 kB
+dist/assets/esm-D9tTue95.js                     9.70 kB │ gzip:   3.13 kB
+dist/assets/vendor-icons-DusA3OI0.js           11.12 kB │ gzip:   4.11 kB
+dist/assets/ItemLifecycleSheet-wi5MPb30.js     13.81 kB │ gzip:   4.71 kB
+dist/assets/spatial-DgTtkq1D.js                13.85 kB │ gzip:   4.10 kB
+dist/assets/PhotoScanModal-DylA9kPy.js         14.07 kB │ gzip:   5.59 kB
+dist/assets/HouseholdManageSheet-CkeL-IDh.js   15.80 kB │ gzip:   5.29 kB
+dist/assets/SpaceEditSheet-CU7tdf7e.js         26.71 kB │ gzip:   5.69 kB
+dist/assets/vendor-telemetry-DVD84GLT.js       35.28 kB │ gzip:  10.07 kB
+dist/assets/vendor-vue-Bppl-7xw.js             77.89 kB │ gzip:  30.56 kB
+dist/assets/index-DszElM_V.js                 160.01 kB │ gzip:  49.06 kB
+dist/assets/vendor-three-D_JvbaZ4.js          536.81 kB │ gzip: 132.80 kB
+
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 1.34s[39m

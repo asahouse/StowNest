@@ -1,0 +1,122 @@
+{
+ "canvas-390-demo-focused:master-c212ca9": {
+  "stage": {
+   "top": 0,
+   "height": 455.8,
+   "width": 390
+  },
+  "canvas": {
+   "top": 0,
+   "height": 456,
+   "width": 390
+  },
+  "nav": {
+   "top": 785,
+   "height": 59,
+   "width": 390
+  },
+  "strip": {
+   "top": 58,
+   "height": 0,
+   "width": 390
+  },
+  "stripRows": 0,
+  "camera": {
+   "left": -3.763,
+   "right": 3.763,
+   "top": 4.4,
+   "bottom": -4.4,
+   "zoom": 1.85
+  }
+ },
+ "canvas-390-demo-focused:branch-4b723fb": {
+  "stage": {
+   "top": 94,
+   "height": 361.8,
+   "width": 390
+  },
+  "canvas": {
+   "top": 94,
+   "height": 362,
+   "width": 390
+  },
+  "nav": {
+   "top": 785,
+   "height": 59,
+   "width": 390
+  },
+  "strip": {
+   "top": 58,
+   "height": 36,
+   "width": 390
+  },
+  "stripRows": 1,
+  "camera": {
+   "left": -4.74,
+   "right": 4.74,
+   "top": 4.4,
+   "bottom": -4.4,
+   "zoom": 1.85
+  }
+ },
+ "desktop-07-focused:master-c212ca9": {
+  "stage": {
+   "top": 0,
+   "height": 900,
+   "width": 1020
+  },
+  "canvas": {
+   "top": 0,
+   "height": 900,
+   "width": 1020
+  },
+  "nav": {
+   "top": 841,
+   "height": 59,
+   "width": 419
+  },
+  "strip": {
+   "top": 58,
+   "height": 0,
+   "width": 1020
+  },
+  "stripRows": 0,
+  "camera": {
+   "left": -4.42,
+   "right": 4.42,
+   "top": 3.9,
+   "bottom": -3.9,
+   "zoom": 1.85
+  }
+ },
+ "desktop-07-focused:branch-4b723fb": {
+  "stage": {
+   "top": 0,
+   "height": 900,
+   "width": 1020
+  },
+  "canvas": {
+   "top": 0,
+   "height": 900,
+   "width": 1020
+  },
+  "nav": {
+   "top": 841,
+   "height": 59,
+   "width": 419
+  },
+  "strip": {
+   "top": 58,
+   "height": 0,
+   "width": 1020
+  },
+  "stripRows": 0,
+  "camera": {
+   "left": -4.42,
+   "right": 4.42,
+   "top": 3.9,
+   "bottom": -3.9,
+   "zoom": 1.85
+  }
+ }
+}

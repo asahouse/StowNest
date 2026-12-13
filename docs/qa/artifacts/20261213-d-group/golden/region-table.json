@@ -1,0 +1,379 @@
+[
+ {
+  "state": "02-bedroom-overview",
+  "project": "android-golden",
+  "ratio": 0.15,
+  "bbox": [
+   0,
+   14,
+   389,
+   784
+  ],
+  "stripBandPx": 8020,
+  "stripBandBbox": [
+   16,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 98177,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   784
+  ],
+  "topbarBandPx": 4421,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 627,
+  "navSafePx": 0
+ },
+ {
+  "state": "02-bedroom-overview",
+  "project": "desktop-preview",
+  "ratio": 0.11,
+  "bbox": [
+   24,
+   0,
+   1439,
+   894
+  ],
+  "stripBandPx": 13348,
+  "stripBandBbox": [
+   24,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 198303,
+  "belowBbox": [
+   57,
+   94,
+   962,
+   778
+  ],
+  "topbarBandPx": 12397,
+  "capsuleAreaPx": 505,
+  "brandTextAreaPx": 572,
+  "navSafePx": 2537
+ },
+ {
+  "state": "03-medicine-focused",
+  "project": "android-golden",
+  "ratio": 0.17,
+  "bbox": [
+   0,
+   0,
+   389,
+   784
+  ],
+  "stripBandPx": 11071,
+  "stripBandBbox": [
+   0,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 98449,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   784
+  ],
+  "topbarBandPx": 8551,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 806,
+  "navSafePx": 0
+ },
+ {
+  "state": "03-medicine-focused",
+  "project": "desktop-preview",
+  "ratio": 0.1,
+  "bbox": [
+   0,
+   0,
+   1439,
+   899
+  ],
+  "stripBandPx": 24892,
+  "stripBandBbox": [
+   0,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 210347,
+  "belowBbox": [
+   0,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 30745,
+  "capsuleAreaPx": 6424,
+  "brandTextAreaPx": 556,
+  "navSafePx": 9654
+ },
+ {
+  "state": "04-expiry-lens-xray",
+  "project": "android-golden",
+  "ratio": 0.17,
+  "bbox": [
+   0,
+   0,
+   389,
+   784
+  ],
+  "stripBandPx": 11071,
+  "stripBandBbox": [
+   0,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 105046,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   784
+  ],
+  "topbarBandPx": 8551,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 806,
+  "navSafePx": 0
+ },
+ {
+  "state": "04-expiry-lens-xray",
+  "project": "desktop-preview",
+  "ratio": 0.1,
+  "bbox": [
+   0,
+   0,
+   1416,
+   899
+  ],
+  "stripBandPx": 25569,
+  "stripBandBbox": [
+   0,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 199303,
+  "belowBbox": [
+   0,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 25198,
+  "capsuleAreaPx": 6430,
+  "brandTextAreaPx": 0,
+  "navSafePx": 7033
+ },
+ {
+  "state": "05-photo-scan-modal",
+  "project": "android-golden",
+  "ratio": 0.05,
+  "bbox": [
+   0,
+   0,
+   339,
+   100
+  ],
+  "stripBandPx": 10705,
+  "stripBandBbox": [
+   0,
+   58,
+   326,
+   93
+  ],
+  "belowPx": 1717,
+  "belowBbox": [
+   0,
+   94,
+   339,
+   100
+  ],
+  "topbarBandPx": 12641,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 1485,
+  "navSafePx": 0
+ },
+ {
+  "state": "05-photo-scan-modal",
+  "project": "desktop-preview",
+  "ratio": 0.06,
+  "bbox": [
+   0,
+   0,
+   1420,
+   899
+  ],
+  "stripBandPx": 17718,
+  "stripBandBbox": [
+   0,
+   58,
+   729,
+   93
+  ],
+  "belowPx": 97015,
+  "belowBbox": [
+   0,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 30583,
+  "capsuleAreaPx": 6600,
+  "brandTextAreaPx": 768,
+  "navSafePx": 4604
+ },
+ {
+  "state": "07-state-empty-drawer",
+  "project": "desktop-preview",
+  "ratio": 0.02,
+  "bbox": [
+   1,
+   0,
+   1439,
+   899
+  ],
+  "stripBandPx": 1431,
+  "stripBandBbox": [
+   28,
+   58,
+   974,
+   93
+  ],
+  "belowPx": 16300,
+  "belowBbox": [
+   1,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 10460,
+  "capsuleAreaPx": 4060,
+  "brandTextAreaPx": 572,
+  "navSafePx": 2769
+ },
+ {
+  "state": "08-state-offline-banner",
+  "project": "android-golden",
+  "ratio": 0.17,
+  "bbox": [
+   0,
+   14,
+   389,
+   784
+  ],
+  "stripBandPx": 8020,
+  "stripBandBbox": [
+   16,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 88933,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   784
+  ],
+  "topbarBandPx": 4421,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 627,
+  "navSafePx": 0
+ },
+ {
+  "state": "08-state-offline-banner",
+  "project": "desktop-preview",
+  "ratio": 0.12,
+  "bbox": [
+   24,
+   0,
+   1415,
+   778
+  ],
+  "stripBandPx": 12681,
+  "stripBandBbox": [
+   24,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 198303,
+  "belowBbox": [
+   57,
+   94,
+   962,
+   778
+  ],
+  "topbarBandPx": 6696,
+  "capsuleAreaPx": 505,
+  "brandTextAreaPx": 0,
+  "navSafePx": 0
+ },
+ {
+  "state": "09-state-viewer-readonly",
+  "project": "android-golden",
+  "ratio": 0.17,
+  "bbox": [
+   0,
+   0,
+   389,
+   766
+  ],
+  "stripBandPx": 11395,
+  "stripBandBbox": [
+   0,
+   58,
+   373,
+   93
+  ],
+  "belowPx": 71971,
+  "belowBbox": [
+   0,
+   94,
+   389,
+   766
+  ],
+  "topbarBandPx": 8551,
+  "capsuleAreaPx": 0,
+  "brandTextAreaPx": 806,
+  "navSafePx": 0
+ },
+ {
+  "state": "09-state-viewer-readonly",
+  "project": "desktop-preview",
+  "ratio": 0.1,
+  "bbox": [
+   0,
+   0,
+   1439,
+   899
+  ],
+  "stripBandPx": 24598,
+  "stripBandBbox": [
+   0,
+   58,
+   995,
+   93
+  ],
+  "belowPx": 125127,
+  "belowBbox": [
+   0,
+   94,
+   1019,
+   840
+  ],
+  "topbarBandPx": 30123,
+  "capsuleAreaPx": 5963,
+  "brandTextAreaPx": 556,
+  "navSafePx": 5163
+ }
+]

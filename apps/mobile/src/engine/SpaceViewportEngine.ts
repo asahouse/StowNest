@@ -51,6 +51,17 @@ export interface ViewportStateInput {
   xray: boolean;
   /** 空间编辑模式（PKG-03）：开启后可直接在 3D 视口内拖动家具，落点按网格/墙体吸附。 */
   editMode?: boolean;
+  /**
+   * 「必须有标签」的那一件（issue #41 A8 / C4-R2 / D4）：
+   *  - 物品编辑卡片打开时 = 被编辑的家具；
+   *  - 面板 expanded 时 = 选中/编辑目标（96px 视口里仍要看到锚点）。
+   *
+   * 名字是**强调**而不是「选中」：它只用于跳过下面的屏幕外裁剪，不改变选中态与样式。
+   * 为什么放在引擎：裁剪发生在投影这一层（`emitPins`），只有它能区分「投影到屏幕外」与
+   * 「标签层决定不画」。极窄高比视口（如 1080×2400、舞台 660×2400 的正交相机横轴只有 ~2.15m）
+   * 会把目标家具裁掉，编辑态就一个 Pin 都不剩——A8 的「恰 1 个 editing Pin」在那里会假红。
+   */
+  emphasisFurnitureId?: string | null;
 }
 
 export interface RenderTelemetrySample {
@@ -879,7 +890,10 @@ export class SpaceViewportEngine {
       const v = handle.pinAnchor.clone().project(this.camera);
       const x = (v.x * 0.5 + 0.5) * w;
       let y = (-v.y * 0.5 + 0.5) * h;
-      if (x < 56 || x > w - 24 || y < 60 || y > h - 30) continue;
+      // 强调目标（编辑态 / expanded 上下文目标）不做屏幕外裁剪：否则极窄高比视口下
+      // 连「唯一例外」的那一个 Pin 都发不出来（见 ViewportStateInput.emphasisFurnitureId）。
+      const isEmphasis = s.emphasisFurnitureId != null && handle.furniture.id === s.emphasisFurnitureId;
+      if (!isEmphasis && (x < 56 || x > w - 24 || y < 60 || y > h - 30)) continue;
 
       let itemCount = 0;
       let expiringCount = 0;
@@ -892,12 +906,10 @@ export class SpaceViewportEngine {
       }
       const dotColor = s.lens === 'expiry' && expiringCount > 0 ? '#D99B26' : '#D46B43';
 
-      // 轻量屏幕投影防重叠避让
-      for (const existing of pins) {
-        if (Math.abs(existing.x - x) < 76 && Math.abs(existing.y - y) < 28) {
-          y = Math.max(64, y - 28);
-        }
-      }
+      // 抽稀 / 间距 / 溢出聚合已统一收到 `SpaceCanvas` + `engine/pinLayout.ts`（issue #41 D1~D3）：
+      // 那里能看到**真实渲染矩形**（Pin 高度随字号档 100/115/130 变化），而这里只有投影点，
+      // 用 76×28 的近似框避让会把「已经够远的标签」也推开、把「其实仍重叠的标签」留下。
+      // 引擎只负责几何投影，不再做标签层排版。
 
       pins.push({
         furnitureId: handle.furniture.id,

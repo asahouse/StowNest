@@ -1,0 +1,100 @@
+[backend-contract] 起跑闸门：在任何用例之前判一次「后端构建版本 / SSE 契约」（issue #43 / item 70）
+[backend-contract] 模式判据：E2E_REQUIRE_BACKEND 未设 → 本 job 无后端为设计意图（golden），后端不可达时 SKIP
+[backend-contract] SKIP 后端不可达（http://localhost:5203/api/v1/health：HTTP 502）—— 本 job 无后端为设计意图（E2E_REQUIRE_BACKEND 未设：e2e-visual-golden（windows-latest）只起 Vite、剧本用 page.route / 本地 Mock）；这不是静默退化：真有后端的 e2e job 设了 E2E_REQUIRE_BACKEND=1，那条路径后端不可达即 FAIL
+[golden-counts] globalSetup cleared C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\test-results\golden-counts
+
+Running 10 tests using 1 worker
+
+[1/10] [android-golden] › specs\05-visual-golden-screenshots.spec.ts:361:3 › Lane D Visual QA & Golden Screenshots Gate › Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal)
+[android-golden] › specs\05-visual-golden-screenshots.spec.ts:361:3 › Lane D Visual QA & Golden Screenshots Gate › Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal)
+[golden] beforeAll project=android-golden platform=win32 CI=false countsDir=C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\test-results\golden-counts expectedStates=9 expectedTotal=18
+
+[golden] captured 01-splash-screen.png (project=android-golden captured=1/9 this run, source=test-results/golden-counts/)
+
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\02-bedroom-overview-android-golden-win32.png is re-generated, writing actual.
+
+[golden] captured 02-bedroom-overview.png (project=android-golden captured=2/9 this run, source=test-results/golden-counts/)
+
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\03-medicine-focused-android-golden-win32.png is re-generated, writing actual.
+
+[golden] captured 03-medicine-focused.png (project=android-golden captured=3/9 this run, source=test-results/golden-counts/)
+
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\04-expiry-lens-xray-android-golden-win32.png is re-generated, writing actual.
+
+[golden] captured 04-expiry-lens-xray.png (project=android-golden captured=4/9 this run, source=test-results/golden-counts/)
+
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\05-photo-scan-modal-android-golden-win32.png is re-generated, writing actual.
+
+[golden] captured 05-photo-scan-modal.png (project=android-golden captured=5/9 this run, source=test-results/golden-counts/)
+
+[2/10] [android-golden] › specs\05-visual-golden-screenshots.spec.ts:430:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 06: Empty Room (no furnitures)
+[android-golden] › specs\05-visual-golden-screenshots.spec.ts:430:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 06: Empty Room (no furnitures)
+[golden] captured 06-state-empty-room.png (project=android-golden captured=6/9 this run, source=test-results/golden-counts/)
+
+[3/10] [android-golden] › specs\05-visual-golden-screenshots.spec.ts:459:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 07: Empty Drawer (0 items in focused compartment)
+[android-golden] › specs\05-visual-golden-screenshots.spec.ts:459:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 07: Empty Drawer (0 items in focused compartment)
+[golden] captured 07-state-empty-drawer.png (project=android-golden captured=7/9 this run, source=test-results/golden-counts/)
+
+[4/10] [android-golden] › specs\05-visual-golden-screenshots.spec.ts:515:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 08: Offline Banner & Family View
+[android-golden] › specs\05-visual-golden-screenshots.spec.ts:515:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 08: Offline Banner & Family View
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\08-state-offline-banner-android-golden-win32.png is re-generated, writing actual.
+
+[golden] captured 08-state-offline-banner.png (project=android-golden captured=8/9 this run, source=test-results/golden-counts/)
+
+[5/10] [android-golden] › specs\05-visual-golden-screenshots.spec.ts:528:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode
+[android-golden] › specs\05-visual-golden-screenshots.spec.ts:528:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\09-state-viewer-readonly-android-golden-win32.png is re-generated, writing actual.
+
+[golden] captured 09-state-viewer-readonly.png (project=android-golden captured=9/9 this run, source=test-results/golden-counts/)
+
+[golden-counts] android-golden: captured=9 failed=0 missing=0 skipped=0
+
+[6/10] [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:361:3 › Lane D Visual QA & Golden Screenshots Gate › Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal)
+[desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:361:3 › Lane D Visual QA & Golden Screenshots Gate › Core 5 Golden Screenshots (01-splash ~ 05-photo-scan-modal)
+[golden] beforeAll project=desktop-preview platform=win32 CI=false countsDir=C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\test-results\golden-counts expectedStates=9 expectedTotal=18
+
+[golden] captured 01-splash-screen.png (project=desktop-preview captured=1/9 this run, source=test-results/golden-counts/)
+
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\02-bedroom-overview-desktop-preview-win32.png is re-generated, writing actual.
+
+[golden] captured 02-bedroom-overview.png (project=desktop-preview captured=2/9 this run, source=test-results/golden-counts/)
+
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\03-medicine-focused-desktop-preview-win32.png is re-generated, writing actual.
+
+[golden] captured 03-medicine-focused.png (project=desktop-preview captured=3/9 this run, source=test-results/golden-counts/)
+
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\04-expiry-lens-xray-desktop-preview-win32.png is re-generated, writing actual.
+
+[golden] captured 04-expiry-lens-xray.png (project=desktop-preview captured=4/9 this run, source=test-results/golden-counts/)
+
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\05-photo-scan-modal-desktop-preview-win32.png is re-generated, writing actual.
+
+[golden] captured 05-photo-scan-modal.png (project=desktop-preview captured=5/9 this run, source=test-results/golden-counts/)
+
+[7/10] [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:430:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 06: Empty Room (no furnitures)
+[desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:430:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 06: Empty Room (no furnitures)
+[golden] captured 06-state-empty-room.png (project=desktop-preview captured=6/9 this run, source=test-results/golden-counts/)
+
+[8/10] [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:459:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 07: Empty Drawer (0 items in focused compartment)
+[desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:459:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 07: Empty Drawer (0 items in focused compartment)
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\07-state-empty-drawer-desktop-preview-win32.png is re-generated, writing actual.
+
+[golden] captured 07-state-empty-drawer.png (project=desktop-preview captured=7/9 this run, source=test-results/golden-counts/)
+
+[9/10] [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:515:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 08: Offline Banner & Family View
+[desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:515:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 08: Offline Banner & Family View
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\08-state-offline-banner-desktop-preview-win32.png is re-generated, writing actual.
+
+[golden] captured 08-state-offline-banner.png (project=desktop-preview captured=8/9 this run, source=test-results/golden-counts/)
+
+[10/10] [desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:528:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode
+[desktop-preview] › specs\05-visual-golden-screenshots.spec.ts:528:3 › Lane D Visual QA & Golden Screenshots Gate › Supplementary State 09: VIEWER Read-Only Mode
+C:\Users\Benjamin\AppData\Local\Temp\opah-d2\tests\e2e\specs\05-visual-golden-screenshots.spec.ts-snapshots\09-state-viewer-readonly-desktop-preview-win32.png is re-generated, writing actual.
+
+[golden] captured 09-state-viewer-readonly.png (project=desktop-preview captured=9/9 this run, source=test-results/golden-counts/)
+
+[golden-counts] desktop-preview: captured=9 failed=0 missing=0 skipped=0
+
+[golden-counts] aggregate captured=18/18 failed=0 missing=0 skipped=0
+
+  10 passed (1.8m)

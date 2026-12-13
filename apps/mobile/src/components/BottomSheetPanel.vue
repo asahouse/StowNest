@@ -7,7 +7,6 @@ import {
   Box,
   ChevronUp,
   CloudOff,
-  Eye,
   ListChecks,
   LocateFixed,
   LogOut,
@@ -253,24 +252,11 @@ function selectTab(tab: NavTab | 'add'): void {
         连接态横幅（#21）已上移到 `<StatusStrip>`（issue #41 A5 / §5.3）：
         它原先是面板滚动流里的第一行，断网时会与 canvas / 列表在同一屏挤在一起；
         现在固定在顶栏之下、3D 视口之上的文档流一行，选择器仍是 data-testid="offline-banner"。
+
+        「离线预览」与「访客只读」两条也一起收进 `<StatusStrip>`（issue #41 D7 / §5.2）：
+        它们原先在这里随面板滚走，用户在 3D 视口里看不出「我现在是只读」；
+        收口后同屏状态条由 store 的 `statusRows` 统一限量 ≤2。
       -->
-
-      <!-- 离线预览与 VIEWER 只读横幅 -->
-      <div
-        v-if="store.backendMode === 'mock'"
-        class="mb-3 px-3 py-2 rounded-xl bg-[#EFECE6] border border-[#E6E1D8] flex items-center gap-2 text-caption text-[#5E5850]"
-      >
-        <CloudOff class="w-3.5 h-3.5 shrink-0" />
-        <span>当前为离线预览 · 变更将在联网后同步</span>
-      </div>
-
-      <div
-        v-if="isViewer"
-        class="mb-3 px-3 py-2 rounded-xl bg-[#EAE6DE]/75 border border-[#DCD6CB] flex items-center gap-2 text-caption text-[#5E5850]"
-      >
-        <Eye class="w-3.5 h-3.5 shrink-0" />
-        <span>访客 · 只读身份：仅支持查看空间与搜物，无权拿取或修改</span>
-      </div>
 
       <!-- TAB 1: 3D 空间概览 / 单柜多抽屉特写 -->
       <template v-if="store.activeTab === 'space'">
