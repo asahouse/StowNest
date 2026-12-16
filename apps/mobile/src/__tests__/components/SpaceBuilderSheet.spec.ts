@@ -1,7 +1,9 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import SpaceBuilderSheet from '@/components/SpaceBuilderSheet.vue';
+import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
+import { apiClient } from '@/services/apiClient';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 import { setKeyboardInsetForTest, resetKeyboardInset } from '@/services/keyboardInset';
 
@@ -15,6 +17,11 @@ describe('SpaceBuilderSheet（搭空间向导）', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    resetKeyboardInset();
+    vi.restoreAllMocks();
   });
 
   it('收起态点「完成」：dirty 时先展开面板并弹未保存确认，取消保留草稿（must-fix 2）', async () => {
@@ -237,4 +244,112 @@ describe('SpaceBuilderSheet（搭空间向导）', () => {
     resetKeyboardInset();
     wrapper.unmount();
   });
+
+  it.each(['offline', 'reconnecting'] as const)(
+    '离线/重连只读（%s）：Step 0/1/2/3 与完成卡写控件均禁用、KeyboardBar 保存禁用，重连对账后保留草稿并恢复',
+    async (mode) => {
+      const store = useSpaceStore();
+      store.authState = 'authenticated';
+      store.backendMode = 'online';
+      store.households = [structuredClone(MOCK_HOUSEHOLDS[0])];
+      store.activeHouseholdId = 1001;
+      store.activeRoomId = store.activeHousehold.rooms[0].id;
+      vi.spyOn(apiClient, 'getToken').mockReturnValue('tok');
+      const remoteSnap = structuredClone(MOCK_HOUSEHOLDS[0]);
+      remoteSnap.snapshotVersion = 13;
+      vi.spyOn(apiClient, 'getSnapshot').mockResolvedValue(remoteSnap);
+
+      store.openSpaceEditor(1);
+      const { wrapper } = mountSheet();
+      await flushPromises();
+
+      // 在线态先填写 Step 1 / Step 2 / Step 3 未提交草稿
+      const roomName = wrapper.get('[data-testid="builder-room-name"]');
+      (roomName.element as HTMLInputElement).value = '离线暂存卧室';
+      await roomName.trigger('input');
+
+      store.setBuilderStep(2);
+      await flushPromises();
+      const furWInput = wrapper.get('[data-testid="builder-size-w-input"]');
+      (furWInput.element as HTMLInputElement).value = '1.80';
+      await furWInput.trigger('input');
+
+      store.setBuilderStep(3);
+      await flushPromises();
+      const comp = store.selectedFurniture!.compartments[0];
+      const compInput = wrapper.get(`[data-testid="builder-compartment-name-${comp.id}"]`);
+      (compInput.element as HTMLInputElement).value = '离线暂存药格';
+      await compInput.trigger('input');
+
+      // 断网 / 重连中：Step 1/2/3 与 KeyboardBar 保存均禁用
+      store.setBuilderStep(1);
+      await flushPromises();
+      setKeyboardInsetForTest(280);
+      await wrapper.get('[data-testid="builder-room-name"]').trigger('focus');
+      await flushPromises();
+
+      store.backendMode = mode;
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="space-builder-offline-hint"]').exists()).toBe(true);
+      expect(wrapper.get('[data-kb-save]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-kb-save]').attributes('aria-disabled')).toBe('true');
+      expect(wrapper.get('[data-testid="builder-preset-master"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="builder-step1-next"]').attributes('disabled')).toBeDefined();
+      resetKeyboardInset();
+      await flushPromises();
+
+      store.setBuilderStep(2);
+      await flushPromises();
+      expect(wrapper.get('[data-testid="builder-template-drawer_unit"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="builder-rotate-left"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="builder-rotate-right"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="builder-delete-furniture"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="builder-step2-next"]').attributes('disabled')).toBeDefined();
+
+      store.setBuilderStep(3);
+      await flushPromises();
+      expect(wrapper.get('[data-testid="builder-add-compartment"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="builder-equalize-compartments"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="builder-complete"]').attributes('disabled')).toBeDefined();
+
+      // 恢复在线并触发远端 snapshotVersion 推进对账 → 未提交草稿全保留，控件恢复可用
+      remoteSnap.rooms[0].furnitures[0].size = [1.65, 2.3, 0.72];
+      store.backendMode = 'online';
+      await store.reconcileAfterReconnect();
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="space-builder-offline-hint"]').exists()).toBe(false);
+      expect((wrapper.get(`[data-testid="builder-compartment-name-${comp.id}"]`).element as HTMLInputElement).value).toBe(
+        '离线暂存药格'
+      );
+
+      store.setBuilderStep(2);
+      await flushPromises();
+      expect((wrapper.get('[data-testid="builder-size-w-input"]').element as HTMLInputElement).value).toBe('1.80');
+
+      store.setBuilderStep(1);
+      await flushPromises();
+      expect(store.spaceBuilderRoomDraft.name).toBe('离线暂存卧室');
+      expect(wrapper.get('[data-testid="builder-step1-next"]').attributes('disabled')).toBeUndefined();
+
+      // 完成卡按钮与 Step 0 建屋企/邀请码入口在断网态禁用
+      store.setBuilderStep(3);
+      store.completeSpaceBuilder();
+      store.backendMode = mode;
+      await flushPromises();
+      expect(wrapper.get('[data-testid="builder-put-first-item"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="builder-photo-ingest"]').attributes('disabled')).toBeDefined();
+
+      store.spaceBuilderComplete = false;
+      store.households = [];
+      store.activeHouseholdId = 0;
+      store.setBuilderStep(0);
+      await flushPromises();
+      expect(wrapper.get('[data-testid="builder-create-household"]').attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="builder-join-household"]').attributes('disabled')).toBeDefined();
+
+      wrapper.unmount();
+    }
+  );
 });

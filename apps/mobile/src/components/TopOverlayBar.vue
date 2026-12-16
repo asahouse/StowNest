@@ -459,7 +459,9 @@ function openSpaceEditor(): void {
               type="button"
               data-testid="space-edit-entry"
               data-open-task="spaceEdit"
-              class="w-full px-2.5 py-2 rounded-xl text-caption text-[#2B2825] hover:bg-[#FBF0EB] transition flex items-center justify-between"
+              :disabled="store.isNetworkReadOnly"
+              :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
+              class="w-full px-2.5 py-2 rounded-xl text-caption text-[#2B2825] hover:bg-[#FBF0EB] transition flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
               @click.stop="openSpaceEditor"
             >
               <span class="flex items-center gap-2">

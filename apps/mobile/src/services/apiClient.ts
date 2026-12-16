@@ -844,6 +844,8 @@ class HouseholdEventStream {
     this.clearReconnectTimer();
     this.attempt = 0;
     this.lastByteAt = Date.now();
+    this.awaitingRecovery = true;
+    this.recovered = false;
     if (this.isLive()) return;
     this.connect();
   }

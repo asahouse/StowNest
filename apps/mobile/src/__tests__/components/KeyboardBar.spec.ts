@@ -247,4 +247,38 @@ describe('ItemLifecycleSheet.vue × 键盘态（R4）', () => {
 
     wrapper.unmount();
   });
+
+  it('离线/重连只读态时键盘保存条「保存」按钮原生 disabled 且保留未保存内容，恢复在线后可用', async () => {
+    const store = useSpaceStore();
+    store.authState = 'authenticated';
+    store.backendMode = 'online';
+    const wrapper = mount(ItemLifecycleSheet, { attachTo: document.body });
+    store.openItemLifecycle('i1');
+    await flushPromises();
+    setKeyboardInsetForTest(KB_HEIGHT);
+    await flushPromises();
+
+    await wrapper.find('[data-testid="item-edit-name"]').setValue('离线键盘草稿');
+    await flushPromises();
+
+    for (const mode of ['offline', 'reconnecting'] as const) {
+      store.backendMode = mode;
+      await flushPromises();
+      const saveBtn = wrapper.find('[data-kb-save]');
+      expect(saveBtn.attributes('disabled')).toBeDefined();
+      expect(saveBtn.attributes('aria-disabled')).toBe('true');
+      await saveBtn.trigger('click');
+      await flushPromises();
+      expect(mockApiClient.updateItem).not.toHaveBeenCalled();
+    }
+
+    store.backendMode = 'online';
+    await flushPromises();
+    const saveBtnOnline = wrapper.find('[data-kb-save]');
+    expect(saveBtnOnline.attributes('disabled')).toBeUndefined();
+    expect((wrapper.find('[data-testid="item-edit-name"]').element as HTMLInputElement).value).toBe(
+      '离线键盘草稿'
+    );
+    wrapper.unmount();
+  });
 });

@@ -158,6 +158,15 @@ export interface StatusRow {
 /** 同屏状态条上限（D7：≤2）。优先级 connection > viewer > preview，超出截断。 */
 export const STATUS_ROW_LIMIT = 2;
 
+/** 写操作域（含 privacy 扩展点，后续隐私前端接入时直接复用同一断网/权限闸门）。 */
+export type WriteOperationDomain = 'item' | 'space' | 'household' | 'ai' | 'privacy';
+
+export interface WriteGuardResult {
+  allowed: boolean;
+  reason: 'ok' | 'offline' | 'reconnecting' | 'permission' | 'forbidden';
+  message: string;
+}
+
 export const useSpaceStore = defineStore('space', () => {
   const households = ref<HouseholdSnapshot[]>(structuredClone(MOCK_HOUSEHOLDS));
   const activeHouseholdId = ref<number>(1001);
@@ -340,6 +349,7 @@ export const useSpaceStore = defineStore('space', () => {
   const spaceBuilderDiscardSeq = ref<number>(0);
   let toastTimer: number | null = null;
   let unsubscribeSse: (() => void) | null = null;
+  let attachedSseHouseholdId: number | null = null;
   /** 开发/E2E 的强制离线注入（`?state=offline`）：一旦置位，巡检与重连不再把状态拉回在线 */
   let devForcedOffline = false;
 
@@ -562,6 +572,7 @@ export const useSpaceStore = defineStore('space', () => {
     detachSse();
     if (!isValidHouseholdId(householdId)) return;
     if (backendMode.value !== 'online') return;
+    attachedSseHouseholdId = householdId;
     unsubscribeSse = apiClient.subscribeHouseholdEvents(householdId, (eventName, payload) => {
       if (eventName === 'item-changed' || eventName === 'space-changed') {
         void applyRealtimeEvent(payload);
@@ -592,6 +603,12 @@ export const useSpaceStore = defineStore('space', () => {
   const isNetworkReadOnly = computed<boolean>(
     () => backendMode.value === 'offline' || backendMode.value === 'reconnecting'
   );
+
+  const offlineWriteHint = computed<string>(() => {
+    if (backendMode.value === 'offline') return '当前离线，操作未提交，请恢复网络后重试';
+    if (backendMode.value === 'reconnecting') return '重连中，操作未提交，请等待连接恢复后重试';
+    return '';
+  });
 
   /**
    * 状态条的行模型（issue #41 §5.2 / §5.3 · D7）。
@@ -677,11 +694,95 @@ export const useSpaceStore = defineStore('space', () => {
     };
   });
 
+  /** 统一写操作防线：离线/重连一律拒绝且不入队；并按域检查角色权限（含 privacy 扩展点）。 */
+  function evaluateWriteGuard(
+    domain: WriteOperationDomain,
+    opts: { requireOnline?: boolean } = {}
+  ): WriteGuardResult {
+    if (backendMode.value === 'offline') {
+      return { allowed: false, reason: 'offline', message: offlineWriteHint.value };
+    }
+    if (backendMode.value === 'reconnecting') {
+      return { allowed: false, reason: 'reconnecting', message: offlineWriteHint.value };
+    }
+    if (opts.requireOnline && backendMode.value !== 'online') {
+      return {
+        allowed: false,
+        reason: 'offline',
+        message: '离线预览模式暂不支持该操作，请连接服务端后再试'
+      };
+    }
+    const role = activeHousehold.value.myRole;
+    if (domain === 'space') {
+      if (!canEditSpace.value) {
+        return {
+          allowed: false,
+          reason: 'permission',
+          message:
+            role === 'VIEWER'
+              ? '当前为访客只读身份，无法编辑空间'
+              : '当前为成员只读视角，请联系主理人或管理员搭建空间'
+        };
+      }
+      if (spaceBuilderForbidden.value) {
+        return {
+          allowed: false,
+          reason: 'forbidden',
+          message: '当前账号无权修改空间，请联系主理人或管理员'
+        };
+      }
+    } else if (domain === 'item') {
+      if (role === 'VIEWER') {
+        return { allowed: false, reason: 'permission', message: '当前为访客只读身份，无法修改物品' };
+      }
+    } else if (domain === 'ai') {
+      if (role === 'VIEWER') {
+        return { allowed: false, reason: 'permission', message: '当前为访客只读身份，无法识物入库' };
+      }
+    } else if (domain === 'privacy') {
+      if (role === 'VIEWER') {
+        return { allowed: false, reason: 'permission', message: '当前为访客只读身份，无法调整隐私设置' };
+      }
+    }
+    return { allowed: true, reason: 'ok', message: '' };
+  }
+
+  function guardWrite(
+    domain: WriteOperationDomain,
+    opts: { requireOnline?: boolean; silent?: boolean } = {}
+  ): boolean {
+    const res = evaluateWriteGuard(domain, opts);
+    if (!res.allowed && !opts.silent && res.message) {
+      showToast(res.message);
+    }
+    return res.allowed;
+  }
+
   /** 横幅期间写操作直接拒绝并提示（不做离线队列：PKG-10 范围） */
-  function rejectWhileDisconnected(): boolean {
+  function rejectWhileDisconnected(customMessage?: string): boolean {
     if (!isNetworkReadOnly.value) return false;
-    showToast('当前离线，操作未提交，请恢复网络后重试');
+    showToast(customMessage || offlineWriteHint.value);
     return true;
+  }
+
+  function resumeOrReattachSseOnRecovery(): void {
+    if (!hasValidSseHousehold()) {
+      backendMode.value = 'online';
+      console.info('[store] backendMode=online (recovered, no active household)');
+      return;
+    }
+    if (attachedSseHouseholdId !== activeHouseholdId.value) {
+      detachSse();
+      backendMode.value = 'online';
+      attachSse(activeHouseholdId.value);
+      console.info('[store] backendMode=online (reattached sse for active household) → reconcile snapshot');
+      void reconcileAfterReconnect();
+      return;
+    }
+    backendMode.value = 'reconnecting';
+    if (healthPollTimer === null) startHealthMonitor();
+    console.info('[store] backendMode=reconnecting (health recovered) → retry sse now');
+    apiClient.retryHouseholdEventsNow?.(activeHouseholdId.value);
   }
 
   function startHealthMonitor(): void {
@@ -712,14 +813,7 @@ export const useSpaceStore = defineStore('space', () => {
       await apiClient.health();
       consecutiveHealthFailures = 0;
       if (backendMode.value === 'offline') {
-        if (hasValidSseHousehold()) {
-          backendMode.value = 'reconnecting';
-          console.info('[store] backendMode=reconnecting (health recovered) → retry sse now');
-          apiClient.retryHouseholdEventsNow?.(activeHouseholdId.value);
-        } else {
-          backendMode.value = 'online';
-          console.info('[store] backendMode=online (health recovered, no active household)');
-        }
+        resumeOrReattachSseOnRecovery();
       } else if (backendMode.value === 'reconnecting' && !hasValidSseHousehold()) {
         backendMode.value = 'online';
         console.info('[store] backendMode=online (cleared stale reconnecting, no active household)');
@@ -777,8 +871,7 @@ export const useSpaceStore = defineStore('space', () => {
     backendMode.value = 'reconnecting';
     const ok = await runHealthCheck();
     if (!ok || !hasValidSseHousehold()) return;
-    if (healthPollTimer === null) startHealthMonitor();
-    apiClient.retryHouseholdEventsNow?.(activeHouseholdId.value);
+    resumeOrReattachSseOnRecovery();
   }
 
   /** SSE 链路事件 → 三态机（apiClient 只管连接，store 只管状态与对账） */
@@ -834,8 +927,42 @@ export const useSpaceStore = defineStore('space', () => {
         const remote = remoteSnapshot.snapshotVersion;
         if (remote > local) {
           replaceHouseholdSnapshot(remoteSnapshot);
+          if (canEditSpaceForRole(remoteSnapshot.myRole)) {
+            spaceBuilderForbidden.value = false;
+          }
+          const hasActiveRoom = remoteSnapshot.rooms.some((r) => r.id === activeRoomId.value);
+          if (!hasActiveRoom) {
+            activeRoomId.value = remoteSnapshot.rooms[0]?.id ?? '';
+            selectedFurnitureId.value = null;
+            selectedCompartmentId.value = null;
+            focusedMode.value = false;
+          } else if (selectedFurnitureId.value) {
+            const matchedFur = remoteSnapshot.rooms
+              .flatMap((r) => r.furnitures)
+              .find((f) => f.id === selectedFurnitureId.value);
+            if (!matchedFur) {
+              selectedFurnitureId.value = null;
+              selectedCompartmentId.value = null;
+              focusedMode.value = false;
+            } else if (
+              selectedCompartmentId.value &&
+              !matchedFur.compartments.some((c) => c.id === selectedCompartmentId.value)
+            ) {
+              selectedCompartmentId.value = matchedFur.compartments[0]?.id ?? null;
+            }
+          }
+          if (
+            overlayTask.value === 'spaceEdit' &&
+            spaceBuilderStep.value === 1 &&
+            !spaceBuilderDirty.value
+          ) {
+            loadRoomDraftFromActive();
+          }
           console.info(`[store] snapshotVersion local=${local} remote=${remote} → refresh`);
         } else {
+          if (canEditSpaceForRole(remoteSnapshot.myRole)) {
+            spaceBuilderForbidden.value = false;
+          }
           console.info(`[store] snapshotVersion local=${local} remote=${remote} → skip`);
         }
       } catch (err) {
@@ -894,6 +1021,7 @@ export const useSpaceStore = defineStore('space', () => {
   function detachSse(): void {
     unsubscribeSse?.();
     unsubscribeSse = null;
+    attachedSseHouseholdId = null;
     stopHealthMonitor();
   }
 
@@ -1257,6 +1385,10 @@ export const useSpaceStore = defineStore('space', () => {
   }
 
   async function switchDemoAccount(username: 'demo' | 'mom' | 'dad'): Promise<void> {
+    if (isNetworkReadOnly.value) {
+      showToast(offlineWriteHint.value);
+      return;
+    }
     if (backendMode.value !== 'online') {
       showToast('当前处于离线预览模式，连接服务后可切换真实账号');
       return;
@@ -1478,12 +1610,12 @@ export const useSpaceStore = defineStore('space', () => {
     iconKey?: string | null;
     /** 扫描候选的数量（可选）；缺省落 1，越界由服务端 400。 */
     quantity?: number | null;
-  }): Promise<void> {
+  }): Promise<boolean> {
     if (activeHousehold.value.myRole === 'VIEWER') {
       showToast('当前为访客只读身份，无法新增物品');
-      return;
+      return false;
     }
-    if (rejectWhileDisconnected()) return;
+    if (rejectWhileDisconnected()) return false;
 
     if (backendMode.value === 'online') {
       try {
@@ -1515,10 +1647,11 @@ export const useSpaceStore = defineStore('space', () => {
           focusFurniture(path.furniture.id, path.compartment.id);
           showToast(`已入库「${payload.name}」并同步给家庭成员`);
         }
+        return true;
       } catch (err) {
         showToast(err instanceof Error ? err.message : '入库失败');
+        return false;
       }
-      return;
     }
 
     const expireAt =
@@ -1561,6 +1694,7 @@ export const useSpaceStore = defineStore('space', () => {
       focusFurniture(path.furniture.id, path.compartment.id);
       showToast(`已入库「${payload.name}」并聚焦至 ${path.room.name} · ${path.furniture.shortName}`);
     }
+    return true;
   }
 
   // ---------------------------------------------------------------------------
@@ -1568,12 +1702,7 @@ export const useSpaceStore = defineStore('space', () => {
   // ---------------------------------------------------------------------------
 
   function guardItemWrite(): boolean {
-    if (activeHousehold.value.myRole === 'VIEWER') {
-      showToast('当前为访客只读身份，无法修改物品');
-      return false;
-    }
-    if (rejectWhileDisconnected()) return false;
-    return true;
+    return guardWrite('item');
   }
 
   /** 端侧本地过滤（断网/演示回退口径：名称 / 分类 / 房间名 / 家具名 命中即算）。
@@ -1744,6 +1873,7 @@ export const useSpaceStore = defineStore('space', () => {
       showToast('访客仅可查看，无法编辑物品');
       return;
     }
+    if (rejectWhileDisconnected()) return;
     itemLifecycleTargetId.value = itemId;
     itemLifecycleOpen.value = true;
   }
@@ -1758,6 +1888,7 @@ export const useSpaceStore = defineStore('space', () => {
       showToast('访客仅可查看，无法批量入库');
       return;
     }
+    if (rejectWhileDisconnected()) return;
     batchIngestOpen.value = true;
   }
 
@@ -1770,7 +1901,7 @@ export const useSpaceStore = defineStore('space', () => {
     hintText?: string
   ): Promise<PhotoScanResultDto | null> {
     lastAiScanError.value = null;
-    if (rejectWhileDisconnected()) return null;
+    if (!guardWrite('ai')) return null;
     if (backendMode.value !== 'online') return null;
     try {
       const compNum = Number.parseInt(compartmentId, 10);
@@ -1823,20 +1954,7 @@ export const useSpaceStore = defineStore('space', () => {
   let spaceWriteDepth = 0;
 
   function guardSpaceWrite(): boolean {
-    if (!canEditSpace.value) {
-      showToast(
-        activeHousehold.value.myRole === 'VIEWER'
-          ? '当前为访客只读身份，无法编辑空间'
-          : '当前为成员只读视角，请联系主理人或管理员搭建空间'
-      );
-      return false;
-    }
-    if (spaceBuilderForbidden.value) {
-      showToast('当前账号无权修改空间，请联系主理人或管理员');
-      return false;
-    }
-    if (rejectWhileDisconnected()) return false;
-    return true;
+    return guardWrite('space');
   }
 
   function spaceErrorText(err: unknown): string {
@@ -1979,7 +2097,11 @@ export const useSpaceStore = defineStore('space', () => {
     if (noHousehold) {
       if (!authenticated) return;
       if (isNetworkReadOnly.value) {
-        showToast('当前离线，暂时不能修改空间');
+        showToast(
+          backendMode.value === 'reconnecting'
+            ? '重连中，暂时不能修改空间'
+            : '当前离线，暂时不能修改空间'
+        );
         return;
       }
     } else {
@@ -1992,7 +2114,11 @@ export const useSpaceStore = defineStore('space', () => {
         return;
       }
       if (isNetworkReadOnly.value) {
-        showToast('当前离线，暂时不能修改空间');
+        showToast(
+          backendMode.value === 'reconnecting'
+            ? '重连中，暂时不能修改空间'
+            : '当前离线，暂时不能修改空间'
+        );
         return;
       }
       if (spaceBuilderForbidden.value) {
@@ -2764,6 +2890,7 @@ export const useSpaceStore = defineStore('space', () => {
 
   /** 完成引导 CTA：同帧切换任务层，默认目标格通过 selectedCompartmentId 传递 */
   function builderGoPutItem(kind: 'manual' | 'scan'): void {
+    if (rejectWhileDisconnected()) return;
     const target =
       spaceBuilderLastCompartmentId.value ??
       selectedCompartmentId.value ??
@@ -3111,6 +3238,9 @@ export const useSpaceStore = defineStore('space', () => {
     compartmentId: string,
     rawName: string
   ): Promise<{ ok: boolean; error: string }> {
+    if (rejectWhileDisconnected()) {
+      return { ok: false, error: offlineWriteHint.value };
+    }
     const check = validateCompartmentName(rawName);
     if (!check.ok) {
       showToast(check.error);
@@ -3132,10 +3262,7 @@ export const useSpaceStore = defineStore('space', () => {
       showToast(check.error);
       return false;
     }
-    if (isNetworkReadOnly.value) {
-      showToast('当前离线，恢复网络后再试');
-      return false;
-    }
+    if (rejectWhileDisconnected()) return false;
     if (spaceEditBusy.value) return false;
     spaceEditBusy.value = true;
     try {
@@ -3448,6 +3575,11 @@ export const useSpaceStore = defineStore('space', () => {
     connectionBanner,
     statusRows,
     isNetworkReadOnly,
+    offlineWriteHint,
+    evaluateWriteGuard,
+    guardWrite,
+    rejectWhileDisconnected,
+    reconcileAfterReconnect,
     authState,
     bootstrapError,
     currentUser,

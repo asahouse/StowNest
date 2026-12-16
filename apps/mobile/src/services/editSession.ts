@@ -26,6 +26,8 @@ export interface EditSession {
   dirty: () => boolean;
   /** 保存中（保存条按钮置灰，防重复提交） */
   busy: () => boolean;
+  /** 是否禁用保存（如离线/重连只读态） */
+  disabled?: () => boolean;
   /** 右侧「保存」 */
   save: () => void | Promise<void>;
   /** 左侧「取消」以及一切关闭路径（X / 点遮罩 / Escape / 返回键）都必须走这里 */

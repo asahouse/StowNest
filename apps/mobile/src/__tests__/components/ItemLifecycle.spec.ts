@@ -187,4 +187,104 @@ describe('BatchIngestSheet.vue（批量入库逐条成败）', () => {
     await flushPromises();
     expect(wrapper.find('[data-testid="batch-row-2"]').exists()).toBe(false);
   });
+
+  it.each(['offline', 'reconnecting'] as const)(
+    'ItemLifecycleSheet & BatchIngestSheet reject writes with zero API calls in %s mode and preserve drafts across reconnect',
+    async (mode) => {
+      const store = useSpaceStore();
+      store.authState = 'authenticated';
+      store.backendMode = 'online';
+      store.households = [structuredClone(MOCK_HOUSEHOLDS[0])];
+      store.activeHouseholdId = 1001;
+      mockApiClient.getToken.mockReturnValue('tok');
+      mockApiClient.updateItem.mockResolvedValue({
+        item: store.activeItems[0],
+        snapshotVersion: 14,
+        actorName: '我',
+        summary: 'updated'
+      });
+      mockApiClient.createItemsBatch.mockResolvedValue({
+        batchId: 'PB-ONLINE-1',
+        total: 2,
+        succeeded: 2,
+        failed: 0,
+        snapshotVersion: 15,
+        actorName: '我',
+        summary: '批量入库 2 成功 / 0 失败',
+        rows: [
+          { index: 0, success: true, itemId: '901', name: '离线保留批次品', errorCode: null, errorMessage: null },
+          { index: 1, success: true, itemId: '902', name: '', errorCode: null, errorMessage: null }
+        ]
+      });
+
+      const editWrapper = mount(ItemLifecycleSheet);
+      store.openItemLifecycle('i1');
+      await flushPromises();
+
+      await editWrapper.find('[data-testid="item-edit-name"]').setValue('断网保留草稿名');
+      store.backendMode = mode;
+      await flushPromises();
+
+      expect(editWrapper.find('[data-testid="item-lifecycle-offline-hint"]').exists()).toBe(true);
+      expect(editWrapper.find('[data-testid="item-edit-save"]').attributes('disabled')).toBeDefined();
+      expect(editWrapper.find('[data-testid="item-move-submit"]').attributes('disabled')).toBeDefined();
+      expect(editWrapper.find('[data-testid="item-delete-btn"]').attributes('disabled')).toBeDefined();
+
+      await editWrapper.find('[data-testid="item-edit-save"]').trigger('click');
+      await flushPromises();
+      expect(mockApiClient.updateItem).not.toHaveBeenCalled();
+
+      // 恢复在线并触发 snapshotVersion 推进对账 → 草稿仍保留，且可立即提交
+      const remoteSnap = structuredClone(MOCK_HOUSEHOLDS[0]);
+      remoteSnap.snapshotVersion = 13;
+      mockApiClient.getSnapshot.mockResolvedValue(remoteSnap);
+      store.backendMode = 'online';
+      await store.reconcileAfterReconnect();
+      await flushPromises();
+
+      expect(editWrapper.find('[data-testid="item-lifecycle-offline-hint"]').exists()).toBe(false);
+      expect((editWrapper.find('[data-testid="item-edit-name"]').element as HTMLInputElement).value).toBe(
+        '断网保留草稿名'
+      );
+      expect(editWrapper.find('[data-testid="item-edit-save"]').attributes('disabled')).toBeUndefined();
+
+      await editWrapper.find('[data-testid="item-edit-save"]').trigger('click');
+      await flushPromises();
+      await vi.waitFor(() => {
+        expect(mockApiClient.updateItem).toHaveBeenCalledWith(
+          1001,
+          'i1',
+          expect.objectContaining({ name: '断网保留草稿名' })
+        );
+      });
+      editWrapper.unmount();
+
+      // BatchIngestSheet
+      const batchWrapper = mount(BatchIngestSheet);
+      store.openBatchIngest();
+      await flushPromises();
+      await batchWrapper.find('[data-testid="batch-row-name-0"]').setValue('离线保留批次品');
+      store.backendMode = mode;
+      await flushPromises();
+
+      expect(batchWrapper.find('[data-testid="batch-ingest-offline-hint"]').exists()).toBe(true);
+      expect(batchWrapper.find('[data-testid="batch-submit"]').attributes('disabled')).toBeDefined();
+      await batchWrapper.find('[data-testid="batch-submit"]').trigger('click');
+      await flushPromises();
+      expect(mockApiClient.createItemsBatch).not.toHaveBeenCalled();
+
+      store.backendMode = 'online';
+      await flushPromises();
+      expect((batchWrapper.find('[data-testid="batch-row-name-0"]').element as HTMLInputElement).value).toBe(
+        '离线保留批次品'
+      );
+      expect(batchWrapper.find('[data-testid="batch-submit"]').attributes('disabled')).toBeUndefined();
+      await batchWrapper.find('[data-testid="batch-submit"]').trigger('click');
+      await flushPromises();
+      await vi.waitFor(() => {
+        expect(mockApiClient.createItemsBatch).toHaveBeenCalledTimes(1);
+      });
+      batchWrapper.unmount();
+    }
+  );
 });

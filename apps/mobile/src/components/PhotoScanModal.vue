@@ -35,7 +35,9 @@ const photoNaturalSize = ref<{ width: number; height: number } | null>(null);
 const previewPhotoUrl = ref<string | null>(null);
 const photoLoadFailed = ref(false);
 const cooldownSec = ref(0);
+const submitting = ref(false);
 let cooldownTimer: number | null = null;
+const offlineBlocked = computed(() => store.isNetworkReadOnly);
 
 const presets = [
   {
@@ -75,7 +77,10 @@ const currentTargetLabel = computed(() => {
 });
 
 const aiCaptureDisabled = computed(
-  () => cooldownSec.value > 0 || store.lastAiScanError?.kind === 'quota_daily'
+  () =>
+    offlineBlocked.value ||
+    cooldownSec.value > 0 ||
+    store.lastAiScanError?.kind === 'quota_daily'
 );
 
 function stopCooldownTimer(): void {
@@ -218,7 +223,7 @@ function applyCandidate(index: number): void {
 }
 
 async function takeRealPhoto(): Promise<void> {
-  if (aiCaptureDisabled.value) return;
+  if (aiCaptureDisabled.value || store.rejectWhileDisconnected()) return;
   const dataUrl = await nativeBridge.captureCompartmentPhoto();
   if (dataUrl) {
     previewPhotoUrl.value = dataUrl;
@@ -226,6 +231,7 @@ async function takeRealPhoto(): Promise<void> {
     photoNaturalSize.value = null;
   }
   const aiRes = await store.scanPhotoWithAi(compartmentId.value, itemName.value || '药箱抽屉');
+  if (store.isNetworkReadOnly) return;
   const candidates = aiRes?.candidates ?? [];
   const first = candidates[0];
   if (first) {
@@ -278,30 +284,37 @@ function parseQuantity(raw: string | number | null | undefined): number | undefi
   return Math.min(qty, MAX_ITEM_QUANTITY);
 }
 
-function submitForm(): void {
+async function submitForm(): Promise<void> {
+  if (submitting.value || store.rejectWhileDisconnected()) return;
   const name = itemName.value.trim();
   if (!name || !compartmentId.value) return;
   const parsedDays = parseExpireDays(expireDays.value);
-  store.addItem({
-    compartmentId: compartmentId.value,
-    name,
-    category: itemCategory.value,
-    expireDays: parsedDays,
-    seasonal: seasonal.value,
-    // 用户在表单里改过的值以输入为准；未选图标/数量就不传，由后端沿用既有派生（零回归）
-    iconKey: iconKey.value ?? undefined,
-    quantity: parseQuantity(quantity.value)
-  });
+  submitting.value = true;
+  try {
+    const ok = await store.addItem({
+      compartmentId: compartmentId.value,
+      name,
+      category: itemCategory.value,
+      expireDays: parsedDays,
+      seasonal: seasonal.value,
+      // 用户在表单里改过的值以输入为准；未选图标/数量就不传，由后端沿用既有派生（零回归）
+      iconKey: iconKey.value ?? undefined,
+      quantity: parseQuantity(quantity.value)
+    });
+    if (!ok) return;
 
-  itemName.value = '';
-  itemCategory.value = '日用';
-  expireDays.value = '';
-  seasonal.value = false;
-  resetCandidateState();
-  previewPhotoUrl.value = null;
-  photoLoadFailed.value = false;
-  store.clearAiScanError();
-  store.addModalOpen = false;
+    itemName.value = '';
+    itemCategory.value = '日用';
+    expireDays.value = '';
+    seasonal.value = false;
+    resetCandidateState();
+    previewPhotoUrl.value = null;
+    photoLoadFailed.value = false;
+    store.clearAiScanError();
+    store.addModalOpen = false;
+  } finally {
+    submitting.value = false;
+  }
 }
 </script>
 
@@ -336,10 +349,19 @@ function submitForm(): void {
       </div>
 
       <div class="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto custom-scroll flex flex-col gap-4">
+        <div
+          v-if="offlineBlocked"
+          role="status"
+          data-testid="photo-scan-offline-hint"
+          class="rounded-xl bg-[#EFECE6] border border-[#E6E1D8] px-3 py-2 text-caption text-[#5E5850]"
+        >
+          {{ store.backendMode === 'reconnecting' ? '重连中，暂不可拍照识物或入库；已填写的内容会保留' : '当前离线，暂不可拍照识物或入库；已填写的内容会保留' }}
+        </div>
         <button
           type="button"
           data-testid="ai-capture-btn"
           :disabled="aiCaptureDisabled"
+          :aria-disabled="aiCaptureDisabled ? 'true' : undefined"
           class="w-full py-2.5 px-4 rounded-xl border border-dashed text-caption font-medium flex items-center justify-center gap-2 transition"
           :class="
             aiCaptureDisabled
@@ -350,13 +372,17 @@ function submitForm(): void {
         >
           <Camera class="w-4 h-4" />
           <span>{{
-            cooldownSec > 0
-              ? `识物冷却中 (${cooldownSec}s)，可直接手动填入`
-              : store.lastAiScanError?.kind === 'quota_daily'
-                ? '今日智能识物次数已达上限，请手动填入'
-                : nativeBridge.isNative()
-                  ? '打开相机拍摄抽屉照'
-                  : '模拟拍照触发 AI 识物'
+            offlineBlocked
+              ? store.backendMode === 'reconnecting'
+                ? '重连中，暂不可拍照识物'
+                : '当前离线，暂不可拍照识物'
+              : cooldownSec > 0
+                ? `识物冷却中 (${cooldownSec}s)，可直接手动填入`
+                : store.lastAiScanError?.kind === 'quota_daily'
+                  ? '今日智能识物次数已达上限，请手动填入'
+                  : nativeBridge.isNative()
+                    ? '打开相机拍摄抽屉照'
+                    : '模拟拍照触发 AI 识物'
           }}</span>
         </button>
 
@@ -591,7 +617,9 @@ function submitForm(): void {
           <button
             type="submit"
             data-testid="submit-item-btn"
-            class="mt-2 w-full bg-[#D46B43] hover:bg-[#BE5B35] text-white py-3 rounded-2xl text-body font-medium transition shadow-md shadow-[#D46B43]/20"
+            :disabled="offlineBlocked || submitting"
+            :aria-disabled="offlineBlocked || submitting ? 'true' : undefined"
+            class="mt-2 w-full bg-[#D46B43] hover:bg-[#BE5B35] text-white py-3 rounded-2xl text-body font-medium transition shadow-md shadow-[#D46B43]/20 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             确认入库并聚焦到 3D 柜体
           </button>

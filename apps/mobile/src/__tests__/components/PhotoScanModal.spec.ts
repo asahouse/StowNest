@@ -578,4 +578,68 @@ describe('PhotoScanModal.vue', () => {
       expect(payload.quantity).toBe(999);
     });
   });
+
+  describe('offline / reconnecting read-only & draft preservation', () => {
+    it.each(['offline', 'reconnecting'] as const)(
+      'disables AI capture and item submit in %s mode with zero write calls, preserves form/photo draft across reconnect, and submits once online',
+      async (mode) => {
+        const store = useSpaceStore();
+        store.authState = 'authenticated';
+        store.backendMode = 'online';
+        store.selectedCompartmentId = '10003';
+        mockApiClient.getToken.mockReturnValue('tok');
+        mockApiClient.createItem.mockResolvedValue({} as ItemMutationResultDto);
+        mockApiClient.getSnapshot.mockResolvedValue(structuredClone(MOCK_HOUSEHOLDS[0]));
+        mockNativeBridge.captureCompartmentPhoto.mockResolvedValue('data:image/jpeg;base64,OFFLINE_KEEP');
+
+        const wrapper = mount(PhotoScanModal);
+        store.addModalOpen = true;
+        await flushPromises();
+
+        await wrapper.find('[data-testid="item-name-input"]').setValue('断网暂存退烧贴');
+        await wrapper.find('[data-testid="quantity-input"]').setValue('2');
+        store.backendMode = mode;
+        await flushPromises();
+
+        expect(wrapper.find('[data-testid="photo-scan-offline-hint"]').exists()).toBe(true);
+        const captureBtn = wrapper.find('[data-testid="ai-capture-btn"]');
+        const submitBtn = wrapper.find('[data-testid="submit-item-btn"]');
+        expect(captureBtn.attributes('disabled')).toBeDefined();
+        expect(captureBtn.attributes('aria-disabled')).toBe('true');
+        expect(submitBtn.attributes('disabled')).toBeDefined();
+        expect(submitBtn.attributes('aria-disabled')).toBe('true');
+
+        await captureBtn.trigger('click');
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        expect(mockNativeBridge.captureCompartmentPhoto).not.toHaveBeenCalled();
+        expect(mockApiClient.photoScan).not.toHaveBeenCalled();
+        expect(mockApiClient.createItem).not.toHaveBeenCalled();
+        expect(store.addModalOpen).toBe(true);
+
+        // 恢复在线并对账 → 表单草稿保留、按钮恢复可用并可成功提交
+        const remote = structuredClone(MOCK_HOUSEHOLDS[0]);
+        remote.snapshotVersion = 13;
+        mockApiClient.getSnapshot.mockResolvedValue(remote);
+        store.backendMode = 'online';
+        await store.reconcileAfterReconnect();
+        await flushPromises();
+
+        expect(wrapper.find('[data-testid="photo-scan-offline-hint"]').exists()).toBe(false);
+        expect((wrapper.find('[data-testid="item-name-input"]').element as HTMLInputElement).value).toBe(
+          '断网暂存退烧贴'
+        );
+        expect((wrapper.find('[data-testid="quantity-input"]').element as HTMLInputElement).value).toBe('2');
+        expect(wrapper.find('[data-testid="submit-item-btn"]').attributes('disabled')).toBeUndefined();
+
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        await vi.waitFor(() => {
+          expect(mockApiClient.createItem).toHaveBeenCalledTimes(1);
+        });
+        expect(store.addModalOpen).toBe(false);
+        wrapper.unmount();
+      }
+    );
+  });
 });

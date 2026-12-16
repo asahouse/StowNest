@@ -311,13 +311,40 @@ const furnitureError = ref('');
 const furnitureInputInvalid = ref(false);
 const deleteFurnitureArmed = ref(false);
 let deleteFurnitureTimer: number | null = null;
+const lastSyncedFurnitureId = ref<string | null>(null);
+const lastCommittedFurnitureSize = ref<[number, number, number] | null>(null);
 
-function syncFurnitureSizeInputs(): void {
+function hasUncommittedFurnitureSizeDraft(): boolean {
+  const prev = lastCommittedFurnitureSize.value;
+  if (!prev || !activeFurniture.value || activeFurniture.value.id !== lastSyncedFurnitureId.value) {
+    return false;
+  }
+  const inputs = [sizeWInput.value, sizeHInput.value, sizeDInput.value];
+  return inputs.some((raw, idx) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) return true;
+    return Math.abs(round2(parsed) - round2(prev[idx])) > 1e-9;
+  });
+}
+
+function syncFurnitureSizeInputs(force = false): void {
   const fur = activeFurniture.value;
-  if (!fur) return;
+  if (!fur) {
+    lastSyncedFurnitureId.value = null;
+    lastCommittedFurnitureSize.value = null;
+    return;
+  }
+  const sameFur = fur.id === lastSyncedFurnitureId.value;
+  if (!force && sameFur && hasUncommittedFurnitureSizeDraft()) {
+    return;
+  }
   if (activeSizeAxis.value !== 'w') sizeWInput.value = fur.size[0].toFixed(2);
   if (activeSizeAxis.value !== 'h') sizeHInput.value = fur.size[1].toFixed(2);
   if (activeSizeAxis.value !== 'd') sizeDInput.value = fur.size[2].toFixed(2);
+  lastSyncedFurnitureId.value = fur.id;
+  lastCommittedFurnitureSize.value = [fur.size[0], fur.size[1], fur.size[2]];
 }
 
 watch(
@@ -397,7 +424,7 @@ async function applyFurnitureSize(size: Vec3): Promise<void> {
     furnitureError.value = '';
     furnitureInputInvalid.value = false;
   }
-  syncFurnitureSizeInputs();
+  syncFurnitureSizeInputs(true);
 }
 
 /** 输入时只做本地校验（不写库）；提交发生在 change/blur/Enter/步进器（P1-5 节流） */
@@ -638,6 +665,7 @@ function beginFieldSession(kind: FieldKind, compId?: string): void {
     mode: () => '搭空间编辑',
     dirty: () => store.spaceBuilderDirty,
     busy: () => store.spaceEditBusy,
+    disabled: () => (kind === 'householdName' ? step0Blocked.value : writesBlocked.value),
     save: async () => {
       await commitFocusedField(kind, compId);
       endFieldSession();
@@ -710,7 +738,7 @@ function cancelFocusedField(kind: FieldKind, compId?: string): void {
     if (comp) compNameDrafts[comp.id] = comp.name;
     compNameErrors[compId] = '';
   } else if (kind === 'furnitureSize') {
-    syncFurnitureSizeInputs();
+    syncFurnitureSizeInputs(true);
     furnitureError.value = '';
     furnitureInputInvalid.value = false;
   } else if (kind === 'householdName') {
@@ -771,7 +799,7 @@ watch(
     for (const key of Object.keys(compNameDrafts)) delete compNameDrafts[key];
     for (const key of Object.keys(compNameErrors)) delete compNameErrors[key];
     syncRoomInputs();
-    syncFurnitureSizeInputs();
+    syncFurnitureSizeInputs(true);
   }
 );
 
@@ -948,7 +976,7 @@ function setStepFromBar(target: number): void {
           data-testid="space-builder-offline-hint"
           class="mx-4 mt-2 rounded-xl bg-[#EFECE6] border border-[#E6E1D8] px-3 py-2 text-caption text-[#5E5850]"
         >
-          当前离线，暂时不能修改空间；已填写的草稿会保留
+          {{ store.backendMode === 'reconnecting' ? '重连中，暂时不能修改空间；已填写的草稿会保留' : '当前离线，暂时不能修改空间；已填写的草稿会保留' }}
         </div>
 
         <div class="flex-1 min-h-0 overflow-y-auto custom-scroll px-4 pt-3 pb-6">
@@ -993,7 +1021,9 @@ function setStepFromBar(target: number): void {
               <button
                 type="button"
                 data-testid="builder-join-household"
-                class="w-full min-h-[44px] rounded-full bg-white border border-[#E6E1D8] text-caption font-medium text-[#5E5850]"
+                class="w-full min-h-[44px] rounded-full bg-white border border-[#E6E1D8] text-caption font-medium text-[#5E5850] disabled:opacity-50"
+                :disabled="step0Blocked"
+                :aria-disabled="step0Blocked ? 'true' : undefined"
                 @click="joinViaInvite"
               >
                 输入邀请码加入屋企
@@ -1024,12 +1054,14 @@ function setStepFromBar(target: number): void {
                 :key="preset.key"
                 type="button"
                 :data-testid="`builder-preset-${preset.key}`"
-                class="shrink-0 min-h-[48px] min-w-[44px] px-3 rounded-2xl border border-[#E6E1D8] bg-white text-left flex flex-col justify-center"
+                class="shrink-0 min-h-[48px] min-w-[44px] px-3 rounded-2xl border border-[#E6E1D8] bg-white text-left flex flex-col justify-center disabled:opacity-40"
                 :class="
                   store.spaceBuilderRoomDraft.w === preset.w && store.spaceBuilderRoomDraft.d === preset.d
                     ? 'border-[#D46B43] bg-[#FBF0EB]'
                     : ''
                 "
+                :disabled="writesBlocked"
+                :aria-disabled="writesBlocked ? 'true' : undefined"
                 @click="applyPreset(preset)"
               >
                 <span class="text-caption font-medium text-[#2B2825]">{{ preset.name }}</span>
@@ -1425,7 +1457,9 @@ function setStepFromBar(target: number): void {
               <button
                 type="button"
                 data-testid="builder-put-first-item"
-                class="w-full min-h-[48px] rounded-full bg-[#D46B43] text-white text-body font-semibold"
+                class="w-full min-h-[48px] rounded-full bg-[#D46B43] text-white text-body font-semibold disabled:opacity-50"
+                :disabled="store.isNetworkReadOnly"
+                :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
                 @click="goPutFirstItem"
               >
                 去放入第一件物品
@@ -1433,7 +1467,9 @@ function setStepFromBar(target: number): void {
               <button
                 type="button"
                 data-testid="builder-photo-ingest"
-                class="w-full min-h-[48px] rounded-full bg-white border border-[#E6E1D8] text-body font-medium text-[#2B2825]"
+                class="w-full min-h-[48px] rounded-full bg-white border border-[#E6E1D8] text-body font-medium text-[#2B2825] disabled:opacity-50"
+                :disabled="store.isNetworkReadOnly"
+                :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
                 @click="goPhotoIngest"
               >
                 拍照入库

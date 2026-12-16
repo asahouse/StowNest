@@ -29,6 +29,7 @@ let rowSeq = 0;
 const rows = ref<RowDraft[]>([]);
 const result = ref<BatchItemResultDto | null>(null);
 const busy = ref(false);
+const writeDisabled = computed(() => busy.value || store.isNetworkReadOnly);
 
 const compartmentOptions = computed(() =>
   store.activeHousehold.rooms.flatMap((room) =>
@@ -88,6 +89,7 @@ function removeRow(key: number): void {
 }
 
 async function submit(): Promise<void> {
+  if (busy.value || store.rejectWhileDisconnected()) return;
   const payload = rows.value.map((row) => {
     // `type=number` 的 v-model 会直接给出 number（Vue 对 number 输入自动 .number），两种形态都要接受。
     const rawDays = String(row.expireDays ?? '').trim();
@@ -149,6 +151,14 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
       </div>
 
       <div class="px-4 py-3 max-h-[62vh] overflow-y-auto custom-scroll flex flex-col gap-2.5">
+        <div
+          v-if="store.isNetworkReadOnly"
+          role="status"
+          data-testid="batch-ingest-offline-hint"
+          class="rounded-xl bg-[#EFECE6] border border-[#E6E1D8] px-3 py-2 text-caption text-[#5E5850]"
+        >
+          {{ store.backendMode === 'reconnecting' ? '重连中，暂不可提交批量入库；已填写的清单会保留' : '当前离线，暂不可提交批量入库；已填写的清单会保留' }}
+        </div>
         <div
           v-for="(row, index) in rows"
           :key="row.key"
@@ -235,8 +245,9 @@ function rowOutcome(index: number): { success: boolean; message: string } | null
         <button
           type="button"
           data-testid="batch-submit"
-          :disabled="busy"
-          class="w-full min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-body font-semibold disabled:opacity-60"
+          :disabled="writeDisabled"
+          :aria-disabled="writeDisabled ? 'true' : undefined"
+          class="w-full min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-body font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
           @click="submit()"
         >
           {{ busy ? '提交中…' : '提交批量入库' }}
