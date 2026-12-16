@@ -1,0 +1,51 @@
+=== apksigner ===
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Signer #1 certificate DN: CN=StowNest Release, OU=Mobile, O=StowNest, C=CN
+Signer #1 certificate SHA-256 digest: 900e5db8cea455ffca9394afb34f41d2c648dccb7ec5725e980aaa5ecc44c8cf
+Signer #1 certificate SHA-1 digest: 05f187bdd4457ff3a0aff517548edbabe181c0ac
+=== static ===
+=== apksigner ===
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Signer #1 certificate DN: CN=StowNest Release, OU=Mobile, O=StowNest, C=CN
+Signer #1 certificate SHA-256 digest: 900e5db8cea455ffca9394afb34f41d2c648dccb7ec5725e980aaa5ecc44c8cf
+Signer #1 certificate SHA-1 digest: 05f187bdd4457ff3a0aff517548edbabe181c0ac
+=== aapt2 badging ===
+package: name='com.stownest.app' versionCode='3' versionName='0.2.0-m2.2' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+targetSdkVersion:'35'
+application-label:'屋企 3D'
+=== uses-sdk manifest ===
+      E: uses-sdk (line=7)
+        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=29
+        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=35
+      E: uses-permission (line=13)
+=== debuggable/usesCleartextTraffic hits (expect 0) ===
+0
+=== manifest ===
+    A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=3
+    A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)="0.2.0-m2.2" (Raw: "0.2.0-m2.2")
+    A: http://schemas.android.com/apk/res/android:compileSdkVersionCodename(0x01010573)="17" (Raw: "17")
+    A: package="com.stownest.app" (Raw: "com.stownest.app")
+    A: platformBuildVersionCode=37
+    A: platformBuildVersionName=17
+        A: http://schemas.android.com/apk/res/android:networkSecurityConfig(0x01010527)=@0x7f130009
+=== capacitor.config.json ===
+{
+	"appId": "com.stownest.app",
+	"appName": "屋企 3D",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"allowMixedContent": false
+	},

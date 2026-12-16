@@ -1,0 +1,179 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        c99ff35 com.stownest.app/.MainActivity filter 151ffca
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      android.intent.action.QUICKBOOT_POWERON:
+        c15a53b com.stownest.app/com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver filter 4318458
+          Action: "android.intent.action.QUICKBOOT_POWERON"
+          Action: "android.intent.action.LOCKED_BOOT_COMPLETED"
+          Action: "android.intent.action.BOOT_COMPLETED"
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        37859b1 com.stownest.app/androidx.profileinstaller.ProfileInstallReceiver filter 8668e04
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      android.intent.action.LOCKED_BOOT_COMPLETED:
+        c15a53b com.stownest.app/com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver filter 4318458
+          Action: "android.intent.action.QUICKBOOT_POWERON"
+          Action: "android.intent.action.LOCKED_BOOT_COMPLETED"
+          Action: "android.intent.action.BOOT_COMPLETED"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        37859b1 com.stownest.app/androidx.profileinstaller.ProfileInstallReceiver filter 5784e96
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      androidx.profileinstaller.action.SKIP_FILE:
+        37859b1 com.stownest.app/androidx.profileinstaller.ProfileInstallReceiver filter a2f5a17
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        37859b1 com.stownest.app/androidx.profileinstaller.ProfileInstallReceiver filter e07dfed
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+      android.intent.action.BOOT_COMPLETED:
+        c15a53b com.stownest.app/com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver filter 4318458
+          Action: "android.intent.action.QUICKBOOT_POWERON"
+          Action: "android.intent.action.LOCKED_BOOT_COMPLETED"
+          Action: "android.intent.action.BOOT_COMPLETED"
+
+Service Resolver Table:
+  Non-Data Actions:
+      com.google.android.gms.metadata.MODULE_DEPENDENCIES:
+        de2be22 com.stownest.app/com.google.android.gms.metadata.ModuleDependencies filter fc580b3
+          Action: "com.google.android.gms.metadata.MODULE_DEPENDENCIES"
+
+Domain verification status:
+
+Permissions:
+  Permission [com.stownest.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (f21dc18):
+    sourcePackage=com.stownest.app
+    uid=10240 gids=[] type=0 prot=signature
+    perm=PermissionInfo{50a3671 com.stownest.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+    flags=0x0
+
+Registered ContentProviders:
+  com.stownest.app/io.ionic.libs.ioncameralib.IONCAMRFileProvider:
+    Provider{e55cc56 com.stownest.app/io.ionic.libs.ioncameralib.IONCAMRFileProvider}
+  com.stownest.app/androidx.startup.InitializationProvider:
+    Provider{f4e64d7 com.stownest.app/androidx.startup.InitializationProvider}
+  com.stownest.app/com.capacitorjs.plugins.localnotifications.LocalNotificationsAssetProvider:
+    Provider{c64a1c4 com.stownest.app/com.capacitorjs.plugins.localnotifications.LocalNotificationsAssetProvider}
+  com.stownest.app/androidx.core.content.FileProvider:
+    Provider{1bac8ad com.stownest.app/androidx.core.content.FileProvider}
+
+ContentProvider Authorities:
+  [com.stownest.app.androidx-startup]:
+    Provider{f4e64d7 com.stownest.app/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{87a57e2 com.stownest.app}
+  [com.stownest.app.fileprovider]:
+    Provider{1bac8ad com.stownest.app/androidx.core.content.FileProvider}
+      applicationInfo=ApplicationInfo{daa7773 com.stownest.app}
+  [com.stownest.app.camera.provider]:
+    Provider{e55cc56 com.stownest.app/io.ionic.libs.ioncameralib.IONCAMRFileProvider}
+      applicationInfo=ApplicationInfo{7ec1630 com.stownest.app}
+  [com.stownest.app.localnotifications.fileprovider]:
+    Provider{c64a1c4 com.stownest.app/com.capacitorjs.plugins.localnotifications.LocalNotificationsAssetProvider}
+      applicationInfo=ApplicationInfo{76842a9 com.stownest.app}
+
+Key Set Manager:
+  [com.stownest.app]
+      Signing KeySets: 74
+
+Packages:
+  Package [com.stownest.app] (1dee337):
+    appId=10240
+    pccId=-1
+    pkg=Package{36a102e com.stownest.app}
+    codePath=/data/app/~~TktxwVImHZhYH-K_xOu6qg==/com.stownest.app-9qM5RrcFAn2-CNjLvb9SFw==
+    resourcePath=/data/app/~~TktxwVImHZhYH-K_xOu6qg==/com.stownest.app-9qM5RrcFAn2-CNjLvb9SFw==
+    legacyNativeLibraryDir=/data/app/~~TktxwVImHZhYH-K_xOu6qg==/com.stownest.app-9qM5RrcFAn2-CNjLvb9SFw==/lib
+    extractNativeLibs=false
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=2 minSdk=29 targetSdk=35
+    minExtensionVersions=[]
+    versionName=0.2.0-m2.1
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=2
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_REQUEST_LEGACY_EXTERNAL_STORAGE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    pageSizeCompat=0
+    queriesIntents=[Intent { act=android.media.action.IMAGE_CAPTURE }, Intent { act=android.intent.action.GET_CONTENT }, Intent { act=android.intent.action.PICK }]
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2026-12-15 23:47:46
+    lastUpdateTime=2026-12-15 23:47:46
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=com.android.shell
+    originatingPackageName=null
+    packageSource=1
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{6ab17cf version:2, signatures:[cf9bf9df], past signatures:[]}
+    installPermissionsFixed=false
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_REQUEST_LEGACY_EXTERNAL_STORAGE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    declared permissions:
+      com.stownest.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+    requested permissions:
+      android.permission.POST_NOTIFICATIONS
+      android.permission.ACCESS_LOCAL_NETWORK
+      android.permission.RECEIVE_BOOT_COMPLETED
+      android.permission.INTERNET
+      com.stownest.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      android.permission.SCHEDULE_EXACT_ALARM
+      android.permission.VIBRATE
+      android.permission.WAKE_LOCK
+    install permissions:
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      android.permission.INTERNET: granted=true
+      com.stownest.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      android.permission.VIBRATE: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=549704 deDataInode=393781 pccCeDataInode=0 pccDeDataInode=0 installed=true hidden=false suspended=false appLockEnabled=false distractionFlags=0 stopped=true notLaunched=true enabled=0 instant=false virtual=false quarantined=false
+      installReason=0
+      dataDir=/data/user/0/com.stownest.app
+      firstInstallTime=2026-12-15 23:47:46
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+        /data/resource-cache/com.android.systemui-neutral-uesr.frro
+        /data/resource-cache/com.android.systemui-accent-zTSC.frro
+        /data/resource-cache/com.android.systemui-dynamic-3yvt.frro
+      legacy overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      gids=[3003]
+      runtime permissions:
+        android.permission.ACCESS_LOCAL_NETWORK: granted=true, flags=[ REVOKE_WHEN_REQUESTED]
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+  queries via component:
+    com.google.android.as.oss:
+      com.stownest.app
+    com.google.android.as:
+      com.stownest.app
+    com.google.android.settings.intelligence:
+      com.stownest.app
+    com.google.android.apps.accessibility.voiceaccess:
+      com.stownest.app
+    com.stownest.app:
+      com.android.camera2
+      com.google.android.apps.docs
+      com.google.android.apps.nexuslauncher
+  queryable via interaction:
+    User 0:
+  queryable via uses-library:
+
+Dexopt state:
+  [com.stownest.app]
+    path: /data/app/~~TktxwVImHZhYH-K_xOu6qg==/com.stownest.app-9qM5RrcFAn2-CNjLvb9SFw==/base.apk
+      x86_64: [status=verify] [reason=install] [primary-abi]
+        [location is /data/app/~~TktxwVImHZhYH-K_xOu6qg==/com.stownest.app-9qM5RrcFAn2-CNjLvb9SFw==/oat/x86_64/base.odex]

@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.stownest.app/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.stownest.app/.MainActivity
+TotalTime: 919
+WaitTime: 922
+Complete

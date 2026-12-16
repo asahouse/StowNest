@@ -1,0 +1,32 @@
+StowNest Android 正式签名 release APK 元数据 — v0.2.0-m2.2（最终基线 f39ce68）
+=========================================================================
+
+正式发布包（Official release APK，默认 .env.android-release 端点占位）
+文件名        : StowNest-v0.2.0-m2.2-android-release.apk
+字节数        : 4,298,354 bytes
+SHA-256       : fb2779870753457b36c4792a111c0f38f173405de82c8d9a9d44e5fa50cab1ad
+SHA256SUMS    : 见同目录 SHA256SUMS.txt（UTF-8 无 BOM / LF / 仅纯文件名+哈希）
+package       : com.stownest.app
+versionName   : 0.2.0-m2.2
+versionCode   : 3
+minSdkVersion : 29
+targetSdkVersion: 35
+compileSdkVersion: 37
+基线提交      : f39ce6827b7bd5a4870c899e543739ff09d519d9 (origin/master, PR #68 E0-A fix merge)
+
+运行时冒烟包（Smoke build，同基线 f39ce68 / 同 keystore 同证书，仅构建期 VITE_API_BASE_URL 指向临时 HTTPS 隧道用于真后端冒烟；不改变任何代码）
+文件名        : StowNest-v0.2.0-m2.2-android-release-smoke-tunnel.apk
+字节数        : 4,298,374 bytes
+SHA-256       : a513d3b1a23918196f81fb4acc06ce864f2396c58bbc8f7e5a21c038d478db22
+package/version: 同正式包（com.stownest.app / versionCode 3 / versionName 0.2.0-m2.2）
+说明          : 正式包端点为占位域名（与 v0.2.0-m2.1 正式包一致），无法连真后端完成 A2 登录/E0/Step1~3 人工冒烟；故层 2 冒烟在 smoke build 上进行，层 1/静态/覆盖升级均在正式包上实测。临时隧道已关闭。旧基线 a85997f 的 APK/证据已移出并作废。
+
+构建方式      : 独立 worktree 检出 f39ce68，apps/mobile 执行 pnpm install --frozen-lockfile 后
+                ANDROID_HOME=<Android SDK> pnpm android:assemble:release
+                （签名四件套由用户级 ~/.gradle/gradle.properties 提供；未回落 debug key；未打印口令）
+签名校验      : apksigner verify --verbose --print-certs → Verifies PASS；v2 scheme=true；v1/v3/v3.1/v4=false
+证书 DN       : CN=StowNest Release, OU=Mobile, O=StowNest, C=CN
+证书 SHA-256  : 900e5db8cea455ffca9394afb34f41d2c648dccb7ec5725e980aaa5ecc44c8cf
+证书 SHA-1    : 05f187bdd4457ff3a0aff517548edbabe181c0ac
+
+归档说明      : APK/keystore/口令/本机绝对路径均未入库、未放入 Wiki/evidence；APK 仅保留在本地工件目录。

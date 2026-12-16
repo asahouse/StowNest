@@ -1,0 +1,24 @@
+=== m2.1 install/launch ===
+Performing Streamed Install
+Success
+    versionCode=2 minSdk=29 targetSdk=35
+    versionName=0.2.0-m2.1
+    lastUpdateTime=2026-12-15 23:47:46
+      firstInstallTime=2026-12-15 23:47:46
+Status: ok
+Activity: com.stownest.app/.MainActivity
+TotalTime: 919
+M21_PID=3291 M21_FATAL=0 M21_DEVTOOLS=0
+=== m2.2 official install -r (upgrade) ===
+Performing Streamed Install
+Success
+    versionCode=3 minSdk=29 targetSdk=35
+    versionName=0.2.0-m2.2
+    lastUpdateTime=2026-12-15 23:47:55
+      firstInstallTime=2026-12-15 23:47:46
+Status: ok
+Activity: com.stownest.app/.MainActivity
+TotalTime: 0
+M22_OFFICIAL_PID=3466 M22_FATAL=0 M22_DEVTOOLS=0
+m2.1-cold-start.png (1080, 2400) distinct_colors= 968
+m2.2-official-cold-start.png (1080, 2400) distinct_colors= 976

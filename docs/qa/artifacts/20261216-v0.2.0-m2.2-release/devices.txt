@@ -1,0 +1,5 @@
+AVD=Medium_Phone_API_37.0
+model=sdk_gphone64_x86_64
+release=17 sdk=37
+wm=Physical size: 1080x2400 density=Physical density: 420
+webview=  Current WebView package (name, version): (com.google.android.webview, 145.0.7632.218)
