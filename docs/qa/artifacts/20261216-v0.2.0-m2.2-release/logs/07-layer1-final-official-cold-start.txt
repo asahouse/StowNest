@@ -1,0 +1,20 @@
+=== final official cold start (post smoke reinstall -r) ===
+Performing Streamed Install
+Success
+    versionCode=3 minSdk=29 targetSdk=35
+    versionName=0.2.0-m2.2
+    lastUpdateTime=2026-12-15 23:52:28
+      firstInstallTime=2026-12-15 23:47:46
+Status: ok
+Activity: com.stownest.app/.MainActivity
+TotalTime: 688
+FINAL_PID=6144 FINAL_FATAL=0 FINAL_DEVTOOLS=0
+=== WebView mount evidence (logcat) ===
+12-15 23:52:29.310  6037  6037 D nativeloader: Load /data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk!/lib/x86_64/libwebviewchromium.so using class loader ns clns-10 (caller=/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk): ok
+12-15 23:52:29.316  6037  6037 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-10 (caller=/data/app/~~c4Q6i4VuQMAGldGyeBHubw==/com.google.android.webview-MQumWdEVW4ytcrdVDFyAwQ==/WebViewGoogle.apk): ok
+12-15 23:52:29.326  6037  6069 E chromium: [1215/235229.325814:ERROR:android_webview/browser/variations/variations_seed_loader.cc:39] Seed missing signature.
+12-15 23:52:29.326  6037  6069 I chromium: [1215/235229.326123:INFO:android_webview/browser/variations/variations_seed_loader.cc:67] Failed to open file for reading.: No such file or directory (2)
+12-15 23:52:29.379  6083  6083 I Zygote  : Process 6083 created for com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-15 23:52:29.433  6037  6080 W chromium: [WARNING:net/dns/dns_config_service_android.cc:69] Failed to read DnsConfig.
+=== screenshot ===
+m2.2-official-final-cold-start.png (1080, 2400) distinct_colors= 974

@@ -1,0 +1,8 @@
+dissolve status 200 {'code': 'OK', 'message': 'success', 'data': {'householdId': 1035, 'dissolved': True}, 'timestamp': '2026-12-16T07:51:28
+after dissolve login households= [] default= None
+E0A OWNER qa4e0a87969
+launch: ['Status: ok', 'Activity: com.stownest.app/.MainActivity', 'TotalTime: 666']
+shot layer2-e0a-01-login-panel.png 157068
+shot layer2-e0a-02-no-household.png 241955
+shot layer2-e0a-03-created-step1.png 282709
+after create login households= [(1036, 'MyHome')] default= 1036

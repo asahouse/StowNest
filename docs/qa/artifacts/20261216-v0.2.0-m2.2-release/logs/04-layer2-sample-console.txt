@@ -1,0 +1,6 @@
+SAMPLE OWNER qa4sample38951 1034
+launch: ['Status: ok', 'Activity: com.stownest.app/.MainActivity', 'TotalTime: 496']
+shot layer2-sample-01-login-panel.png 157707
+SAMPLE snapshot rooms= [('示例客厅', {'w': 5.0, 'd': 4.5})] furn= [('drawer_unit', 1), ('wardrobe_tall', 1)] items= ['备用充电线', '常备药盒']
+shot layer2-sample-02-loaded.png 343296
+SAMPLE has load-demo? False

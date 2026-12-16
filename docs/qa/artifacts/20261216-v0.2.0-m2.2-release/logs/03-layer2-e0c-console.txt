@@ -1,0 +1,7 @@
+E0C OWNER qa4e0c00325 1033
+launch: ['Status: ok', 'Activity: com.stownest.app/.MainActivity', 'TotalTime: 500']
+shot layer2-e0c-01-login-panel.png 157707
+shot layer2-e0c-02-empty-room.png 299915
+E0C CTAs [('开始搭空间', 405), ('开始搭空间', 2301)]
+shot layer2-e0c-03-step2.png 257815
+E0C snapshot rooms= [('E0C房', {'w': 5.0, 'd': 4.5})] furn= 0
