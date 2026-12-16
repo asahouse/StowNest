@@ -1,5 +1,6 @@
-# B3 golden evidence
-16 passed; aggregate captured=24/24 failed=0 missing=0 skipped=0
-existing 18 baselines --update-snapshots: sha256 unchanged (0 modified); new 6 baselines: 10/11/12 x 2 viewports
-CI PR #66 e2e-visual-golden pass (3m48s, windows-latest)
-assert-golden-report: expected=16 skipped=0 unexpected=0 flaky=0; OK 16 golden tests / 24 win32 baselines, 0 skipped
+# B3 golden evidence (final on cad3149)
+- 正常回归（不带 update）：16 passed (2.0m)，aggregate captured=24/24 failed=0 missing=0 skipped=0
+- 全量 --update-snapshots 对账（merge cad3149 后）：24 张基线 sha256 逐个一致，diff 行数=0（既有 18 张 0 修改 + 新增 6 张 State 10/11/12 × 2 视口稳定）
+- assert-golden-report：golden projects=android-golden+desktop-preview expectedSnapshots=24 / android-golden 8/8 / desktop-preview 8/8 / stats expected=16 skipped=0 unexpected=0 flaky=0 / OK: 16 golden tests / 24 win32 baselines executed across android-golden + desktop-preview, 0 skipped.
+- PR #66 CI e2e-visual-golden pass（3m48s，windows-latest，24 baselines）
+- 证据目录：docs/qa/artifacts/20261216-space-builder-b3-golden/（README、SHA256SUMS.txt、每状态每视口 expected/actual/diff 三图）

@@ -1,0 +1,25 @@
+# B3 Android layer2 final evidence (merge cad3149; AVD + debug APK + real backend 18080 direct http; issue#22 debug allowMixedContent=true)
+APK: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+APK size: 18835697 bytes
+APK sha256: a957d24210393a93ba871f46b37ef09e408f96e06bf556a3cabba6865ae56279
+AVD: Medium_Phone_API_37.0 (model=sdk_gphone64_x86_64 release=17 sdk=37 wm=Physical size: 1080x2400)
+WebView:   Current WebView package (name, version): (com.google.android.webview, 145.0.7632.218)
+Package: com.stownest.app debug, VITE_API_BASE_URL=http://10.0.2.2:18080/api/v1, VITE_E2E_HOOKS=true
+
+## specs/19-space-builder.spec.ts (7 tests)
+  ok 1 specs\19-space-builder.spec.ts:72:3 › 搭空间 Phase B-3（端侧真后端） › OWNER 空白家：E0-B → Step 1 手柄/预设/落库 → Step 2 托盘/改尺寸 → Step 3 增格/快命名/均分/完成 (11.8s)
+  ok 2 specs\19-space-builder.spec.ts:254:3 › 搭空间 Phase B-3（端侧真后端） › CP-02/03 收纳格删除：含物品确认层展示件数、取消零删除、确认级联清物品；最后一格阻止删除 (8.0s)
+  ok 3 specs\19-space-builder.spec.ts:323:3 › 搭空间 Phase B-3（端侧真后端） › PRD §4.1 新家具自动选中：点模板后 data-selected=true 且操作条自动出现 (4.4s)
+  ok 4 specs\19-space-builder.spec.ts:352:3 › 搭空间 Phase B-3（端侧真后端） › E0-C 有房间无家具：旧静态文案消失，CTA 直达 Step 2 且托盘 6 款 (4.1s)
+  ok 5 specs\19-space-builder.spec.ts:376:3 › 搭空间 Phase B-3（端侧真后端） › 一键加载示例家：仅空白屋企可见可用，加载后 1 房 + 2 家具 + 2 物品，入口消失 (6.7s)
+  ok 6 specs\19-space-builder.spec.ts:421:3 › 搭空间 Phase B-3（端侧真后端） › VIEWER 只读：空态 CTA 原生 disabled + aria-disabled + 中文提示，顶栏无搭空间入口 (4.3s)
+  ok 7 specs\19-space-builder.spec.ts:454:3 › 搭空间 Phase B-3（端侧真后端） › ST-05 硬件返回键 + 未保存确认：dirty 弹 [data-unsaved-confirm]，取消保留、放弃零写请求 (4.9s)
+  7 passed (45.2s)
+[SPACEBUILDER] owner username=qa3mainpolyky householdId=1013 deviceApiBase=http://10.0.2.2:18080/api/v1
+[SPACEBUILDER] room created id=203 size=4.2x3.6
+[SPACEBUILDER] furniture created id=2004 template=drawer_unit pos=0,0.65,-1.44 size=1.45,1.3,0.72 compartments=1
+[SPACEBUILDER] final room=主卧(203) furniture=2004 compartments=20004:默认储物格,20005:常备药
+[SPACEBUILDER] logcat fatal=0 chromiumError=0 androidRuntime=0
+[SPACEBUILDER] sample home loaded room=207(示例客厅) furnitures=2007,2008 items=27,26
+
+## specs/15-space-edit.spec.ts (adapted via builder-advanced-entry)

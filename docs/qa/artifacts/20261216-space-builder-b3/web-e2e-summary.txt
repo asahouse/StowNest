@@ -1,0 +1,8 @@
+# B3 web E2E evidence (final on cad3149, local Windows)
+env: STOWNEST_E2E_URL=http://127.0.0.1:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:18080 STOWNEST_E2E_COMPRESSED_URL=http://127.0.0.1:5175 STOWNEST_E2E_MOCK_ORIGIN=http://127.0.0.1:8123 E2E_REQUIRE_BACKEND=1 (fresh DB stownest_b3, V1→V9, rate-limit=400)
+contract: [backend-contract] OK 后端契约标识齐全且一致（/actuator/info 无 build SHA → 走 SSE connected 契约判别）; heartbeatMs=25000
+command: node ./node_modules/@playwright/test/cli.js test --grep-invert "Lane D Visual QA" --reporter=list,json
+result: 388 passed / 1 failed / 1261 skipped (34.5m)
+single failure: existing specs/03-offline-fallback.spec.ts:212 半死(a) local 120s test timeout (page snapshot reconnecting); isolated rerun passed 14.8s; same suite passed in PR #67 CI e2e 25m9s; untouched by B3 changes
+targeted final: specs/11-space-builder-states.spec.ts 9 passed (incl AC-ST-06 + 6-combo overlap=0.0px²/hitDismiss=true/dismiss=44x44); specs/10-space-builder.spec.ts 5 passed; specs/09g B8 3 passed; specs/02-sse-dual-context 1 passed (android-compact)
+evidence: full json test-results/full-e2e-report.json (local, not committed); [backend-contract] OK line in /tmp/b3-web-e2e-final.log; PR #66 CI e2e job run URL 见 PR checks
