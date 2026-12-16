@@ -3,7 +3,7 @@
 - **角色**：`StowNest-资深测试工程师`
 - **日期**：2026-12-15 / 2026-12-16
 - **被测基线**：`origin/master` = `ec3c0a107318d10478bd81b2a4247ee6f1c3c3b5`（B1 后端 PR #63 `0db7afc` + B2 前端 PR #64 `8e5cf79`）
-- **B3 分支 / head**：`asahouse/space-builder-b3-tests` @ `{{FINAL_HEAD}}`（待修复 PR 合入后 merge `origin/master` 复跑；PR `{{PR_URL}}`）
+- **B3 分支 / head**：`asahouse/space-builder-b3-tests` @ `{{FINAL_HEAD}}`（待修复 PR 合入后 merge `origin/master` 复跑；PR #66（Draft））
 - **判据（只读）**：
   - PRD 53 AC：`C:\Users\Benjamin\.orca\bots\3d-2\memory\space-builder-prd-2026-12-15.md`
   - 美术交互/视觉规范：`C:\Users\Benjamin\.orca\bots\3d-5\memory\space-builder-interaction-spec-2026-12-15.md`
@@ -39,7 +39,7 @@
 ### 1.2 新增测试
 | 文件 | 内容 |
 | :--- | :--- |
-| `tests/e2e-android/specs/19-space-builder.spec.ts` | 端侧层 2（Android 模拟器 + debug APK + 真后端 18080，`workers=1`）6 条：<br>① OWNER 空白家 E0-B→Step1（4+4 手柄 ≥44dp、预设不写库、标尺同帧、下一步 POST 落库 4.2×3.6）→Step2（6 款托盘、放家具、尺寸 +0.05 回读）→Step3（增格、快命名「常备药」、一键均分高度差 ≤0.011、完成引导双 CTA ≥44dp、回读快照）；<br>② PRD §4.1 新家具自动选中（**当前红，B3-F3**）；<br>③ E0-C 有房无家具旧文案消失 + CTA 直达 Step 2；<br>④ 一键加载示例家（空白屋企可见可用 → 1 房「示例客厅」5.0×4.5 + 2 家具 drawer_unit/wardrobe_tall + 2 物品，入口随后消失）；<br>⑤ VIEWER 只读（E0-C CTA 原生 disabled + aria-disabled + 中文提示、顶栏无入口）；<br>⑥ ST-05 硬件返回键（`adb input keyevent 4`）+ dirty 弹 `[data-unsaved-confirm]`（取消保留草稿/放弃零写请求）。 |
+| `tests/e2e-android/specs/19-space-builder.spec.ts` | 端侧层 2（Android 模拟器 + debug APK + 真后端 18080，`workers=1`）7 条：<br>① OWNER 空白家 E0-B→Step1（4+4 手柄 ≥44dp、预设不写库、标尺同帧、下一步 POST 落库 4.2×3.6）→Step2（6 款托盘、放家具、尺寸 +0.05 回读）→Step3（增格、快命名「常备药」、一键均分高度差 ≤0.011、完成引导双 CTA ≥44dp、回读快照）；<br>② CP-02/03 收纳格删除：含物品确认层展示件数=1、取消零删除、确认级联清物品、最后一格删除被阻止且快照仍 1 格；<br>③ PRD §4.1 新家具自动选中（**当前红，B3-F3**）；<br>④ E0-C 有房无家具旧文案消失 + CTA 直达 Step 2；<br>⑤ 一键加载示例家（空白屋企可见可用 → 1 房「示例客厅」5.0×4.5 + 2 家具 drawer_unit/wardrobe_tall + 2 物品，入口随后消失）；<br>⑥ VIEWER 只读（E0-C CTA 原生 disabled + aria-disabled + 中文提示、顶栏无入口）；<br>⑦ ST-05 硬件返回键（`adb input keyevent 4`）+ dirty 弹 `[data-unsaved-confirm]`（取消保留草稿/放弃零写请求）。 |
 | `tests/e2e/specs/11-space-builder-states.spec.ts` | Web 状态/可用性补测（`android-standard` 固定 project）：<br>① 静态守卫 `guard:space-builder`；② AC-ENT-05 E0-A 无屋企内联新建（非法名禁用零写请求 → 成功直达 Step 1）；③ AC-ST-03 409 冲突提示条 + 无幽灵家具；④ AC-ST-08 WebGL 不可用 2D fallback 可见 + 面板可改尺寸并提交；⑤ AC-ST-06 键盘态 `data-kb=open` + 48dp KeyboardBar（**当前红，B3-F1**）；⑥ AC-UX-08 360×640/360×800 × 100/115/130% 无横向溢出、overlay 可点控件 ≥44dp、`.text-body` 实测 14/16/18、3D 标尺可见；⑦ 360dp coach 遮挡 6 组合（**当前红，B3-F2**）。 |
 | `tests/e2e/scripts/guard-space-builder.mjs` | 新静态守卫：TaskLayer 6 任务层+none、每个 `data-overlay-task="<task>"` 在 `.vue` 恰 1 处、`data-testid="space-edit-sheet"` 恰 1 处、无 `spaceBuilderOpen`/`activeOverlay` 散装布尔、无「捏空间」、`FURNITURE_TEMPLATES` 恰 6 款、`layoutSource` 三端一致（前端类型/V9 迁移 CHECK/docs 04）、零 `.glb`。违规逐条 `文件:行号` 输出，无白名单。 |
 | Golden 新增 3 状态 | `05-visual-golden-screenshots.spec.ts` 增补 State 10/11/12（`10-space-builder-step1` / `11-space-builder-step2` / `12-space-builder-step3`），同步 `support/golden-counts.ts`、`scripts/assert-golden-report.mjs` 与 `tests/e2e/README.md`（24 基线 / 16 用例）；6 张 win32 新基线 + 三图/ sha256 / 对账证据目录 `docs/qa/artifacts/20261216-space-builder-b3-golden/`。 |
@@ -57,7 +57,7 @@
 | ENT-01~07（7） | ENT-01 静态守卫 overlay 唯一根 + 09 矩阵回归；ENT-02 E0-B/E0-C/顶栏入口步（Android 19 + web 10）；ENT-03 E0-A/B/C CTA（Android 19/20 + web 10/11）；ENT-04 coach 不自动弹层/关闭标记（web 10）+ 遮挡断言（web 11，**B3-F2 红**）；ENT-05 E0-A 内联建屋企（web 11）；ENT-06 权限 OWNER/ADMIN vs MEMBER/VIEWER（web 10 + Android 19 VIEWER）；ENT-07 降权/403 由 store 单测 + web 409/403 补测（见 §3）覆盖 | B3-F2 待修复转绿 |
 | RM-01~08（8） | 引擎纯函数单测（边界 1.50–12.00、0.10/0.05 吸附、标尺、缩房出界阻断、5 预设）；Android 19 实测 4 角+4 边手柄计数与 ≥44dp、预设标尺同帧、下一步才 POST 落库；web 11 360dp 标尺可见 | 拖拽锁相机/单手势 PATCH ≤1 由引擎/store 单测；未在端侧做拖手柄手势（受模拟器 3D 合成限制） |
 | FR-01~08（8） | 托盘 6 款无 P1 三款 + 单行（web 10 + Android 19 文本断言 + 单测）；模板放置/尺寸微调 +0.05 真值回读（Android 19）；新家具自动选中（Android 19，**B3-F3 红**）；碰撞/贴墙/旋转/吊柜 y=1.75 由 `spaceBuilder.spec.ts` 单测；删除确认/操作条 44dp 见单测+既有 09g B8 | B3-F3 待修复转绿 |
-| CP-01~06（6） | 单测覆盖均分几何/最大格数/删最后一格/名称校验/快捷标签；Android 19 实测增格、快捷命名「常备药」、一键均分高度差 ≤0.011、完成引导双 CTA ≥44dp、3D 高亮 `data-highlighted-compartment` 计数=1；含物品删格件数确认由 store 单测 + 既有 15-space-edit 级联删除回归 | 端侧未单独跑「含物品删格确认层」UI 流程（store 单测覆盖） |
+| CP-01~06（6） | 单测覆盖均分几何/最大格数/删最后一格/名称校验/快捷标签；Android 19 实测增格、快捷命名「常备药」、一键均分高度差 ≤0.011、完成引导双 CTA ≥44dp、3D 高亮 `data-highlighted-compartment` 计数=1；**B3 新增端侧 CP-02/03**：含物品删格确认层展示「1 件物品」、取消零删除、确认级联清物品（/items 与快照均消失）、删最后一格被阻止（toast「至少保留一格收纳空间」+ 快照仍 1 格） | 均分几何细节/最大格数边界仍以纯函数单测为主 |
 | ST-01~10（10） | 离线阻断（web 10）；409 冲突保留草稿/无幽灵（web 11 + store 单测）；401/403 由 store 单测（web 11 另补 401/403 用例，见 §3）；500 回滚（store 单测）；ST-05 未保存确认（web 单测 + Android 19 硬件返回键）；ST-06 键盘态（web 11，**B3-F1 红**）；ST-07 串行/disabled（store 单测）；ST-08 2D fallback（web 11）；ST-09/10 忙碌/401 由单测 + 补测 | B3-F1 待修复转绿 |
 | UX-01~09（9） | 静态守卫 touch-targets/text-tokens/text-token-ancestors/z-index/guard:space-builder 全绿（含反证）；运行时 web 11 实测 360×640/360×800 × 100/115/130% 无横向溢出、overlay 控件 ≥44dp、`.text-body` 14/16/18；既有 09 矩阵（6 层有序切换/重入）+ 09g B8（向导+高级两处 44dp）；Pin/status strip 由既有 09 套件回归 | 360dp coach 遮挡 **B3-F2 红** |
 | SC-01~05（5） | SC-01/02：`layoutSource` 三端枚举一致（静态守卫）+ 前端 `normalizeLayoutSource/layoutSourceLabel` 单测 + B1 IT（V9 迁移/缺省 MANUAL/非法 400/显式 ESTIMATED/SCANNED 回读）；SC-03/04 为 M3/M4 接入时接口（本期仅契约/字段/架构评审确认）；SC-05 静态守卫零 `.glb`、无新增 AR SDK/域名（依赖/配置复核） | SC-03/04 本期不要求全量 UI（架构评审 §5 口径） |
@@ -98,8 +98,8 @@
   - AVD：`Medium_Phone_API_37.0`（`sdk_gphone64_x86_64`，Android 17 / SDK 37，1080×2400，density 420，WebView `com.google.android.webview 145.0.7632.218`）；
   - debug APK：`apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`，size 18,822,864 B，**sha256 `2014d106ed215c5867ae69ba8e3ad0a6e7129c00a6b9de0b72f5c49fbb538156`**；构建时 `android.allowMixedContent=true (debug)`（issue #22），`VITE_API_BASE_URL=http://10.0.2.2:18080/api/v1`、`VITE_E2E_HOOKS=true`；直连宿主机 18080（不使用 8443 反代）。
 - `tests/e2e-android` type-check：0 错误（修复既有 02-auth-a2 的 `waitForViewportSettled` 失效调用）。
-- `19-space-builder.spec.ts`（6 条）：**5 passed + 1 failed（B3-F3 真实红）**（1.1 min）：
-  - PASS：OWNER 空白家主链路（13.9 s；room 470 `主卧` 4.2×3.6，furniture 2271，compartments `20281:默认储物格,20282:常备药`，logcat fatal=0 / chromiumError=0 / androidRuntime=0）；E0-C；示例家（room 473 `示例客厅`、家具 2273/2274、物品 40124/40125）；VIEWER 只读；ST-05 硬件返回 dirty 确认。
+- `19-space-builder.spec.ts`（7 条）：**6 passed + 1 failed（B3-F3 真实红）**（1.1 min + CP 10.4 s）：
+  - PASS：OWNER 空白家主链路（13.9 s；room 470 `主卧` 4.2×3.6，furniture 2271，compartments `20281:默认储物格,20282:常备药`，logcat fatal=0 / chromiumError=0 / androidRuntime=0）；CP-02/03 删格含物品确认与最后一格阻止（10.4 s）；E0-C；示例家（room 473 `示例客厅`、家具 2273/2274、物品 40124/40125）；VIEWER 只读；ST-05 硬件返回 dirty 确认。
   - FAIL（缺陷证据）：`PRD §4.1 新家具自动选中` — 新家具 row `data-selected="false"`、`builder-furniture-actions` 不存在。
   - 主链路中为绕过 B3-F3 临时显式点行（报告/PR 注明，修复后移除该临时路径并靠自动选中通过）。
 - `15-space-edit.spec.ts`（适配经 `builder-advanced-entry` 进高级编辑）：**PASS（36.2 s）**，整链真值一致（房间顺序/尺寸/旋转 90°/抽屉级联删/拖拽吸附 0.05 网格/杀 App 重启一致；logcat fatal=0、contextLost=0；`chromiumError=1` 为既有良性日志/未在断言内）。

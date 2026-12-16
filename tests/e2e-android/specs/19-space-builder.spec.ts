@@ -14,6 +14,7 @@
 import { expect, test, type UiSession } from '../src/fixtures';
 import { QA_PASSWORD_VALUE, uniqueUsername, type SnapshotDto } from '../src/api';
 import { dismissSplash, loginAs, resetToAuthPanel, stabilizeForeground, waitForViewportIdle } from '../src/flows';
+import { createOwnerHousehold } from '../src/qa-data';
 
 interface BlankOwner {
   username: string;
@@ -254,6 +255,75 @@ test.describe('搭空间 Phase B-3（端侧真后端）', () => {
     const errors = device.logcatErrors();
     console.log(`[SPACEBUILDER] logcat fatal=${errors.fatal} chromiumError=${errors.chromiumError} androidRuntime=${errors.androidRuntime}`);
     expect(errors.fatal).toBe(0);
+  });
+
+  test('CP-02/03 收纳格删除：含物品确认层展示件数、取消零删除、确认级联清物品；最后一格阻止删除', async ({
+    api,
+    ui,
+    device
+  }) => {
+    test.setTimeout(300_000);
+    const qa = await createOwnerHousehold(api, 'cp03');
+    const { owner, householdId } = qa;
+    const second = await api.createCompartment(owner.token, householdId, qa.furnitureId, {
+      name: '含物品格',
+      kind: 'drawer'
+    });
+    const createdItem = await api.createItem(owner.token, householdId, {
+      compartmentId: String(second.id),
+      name: 'CP03 待级联物品'
+    });
+
+    await loginOwner(ui, owner.username);
+    stabilizeForeground(ui, device);
+    await waitForViewportIdle(ui);
+    await ui.page.getByTestId('alert-toggle-btn').click();
+    await ui.page.getByTestId('space-edit-entry').click();
+    const overlay = ui.page.locator('[data-overlay-task="spaceEdit"]');
+    await expect(overlay).toHaveAttribute('data-builder-step', '2');
+    await ui.page.getByTestId('builder-step-3').click();
+    await expect(overlay).toHaveAttribute('data-builder-step', '3');
+    await expect(ui.page.getByTestId(`builder-compartment-row-${qa.compartmentId}`)).toBeVisible();
+    await expect(ui.page.getByTestId(`builder-compartment-row-${second.id}`)).toBeVisible();
+
+    // 删除含物品格：确认层展示准确件数（=1）
+    await ui.page.getByTestId(`builder-compartment-delete-${second.id}`).click();
+    const confirm = ui.page.getByTestId('compartment-delete-confirm');
+    await expect(confirm).toBeVisible({ timeout: 10_000 });
+    await expect(confirm).toContainText('1 件物品');
+    expect(await assertMinTouch(ui, '[data-testid="compartment-delete-cancel-btn"]', '取消按钮')).toBe(1);
+    expect(await assertMinTouch(ui, '[data-testid="compartment-delete-confirm-btn"]', '确认删除按钮')).toBe(1);
+    await ui.screenshot('SPACEBUILDER-10-compartment-delete-confirm');
+
+    // 取消：零删除
+    await ui.page.getByTestId('compartment-delete-cancel-btn').click();
+    await expect(confirm).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const s = await readSnapshot(api, owner.token, householdId);
+        return furnitureOf(s, qa.roomId, qa.furnitureId)!.compartments.length;
+      })
+      .toBe(2);
+
+    // 再删并确认：格与物品一并移除（无孤儿）
+    await ui.page.getByTestId(`builder-compartment-delete-${second.id}`).click();
+    await expect(confirm).toBeVisible();
+    await ui.page.getByTestId('compartment-delete-confirm-btn').click();
+    await expect
+      .poll(async () => {
+        const s = await readSnapshot(api, owner.token, householdId);
+        return furnitureOf(s, qa.roomId, qa.furnitureId)!.compartments.map((c) => c.id).join(',');
+      }, { timeout: 25_000 })
+      .toBe(String(qa.compartmentId));
+    const itemsAfter = await api.listItems(owner.token, householdId);
+    expect(itemsAfter.some((item) => item.id === createdItem.item.id)).toBe(false);
+
+    // 删除最后一格：被阻止（提示 + 快照格数仍为 1）
+    await ui.page.getByTestId(`builder-compartment-delete-${qa.compartmentId}`).click();
+    await expect(ui.page.getByTestId('toast')).toContainText('至少保留一格收纳空间', { timeout: 10_000 });
+    const finalSnap = await readSnapshot(api, owner.token, householdId);
+    expect(furnitureOf(finalSnap, qa.roomId, qa.furnitureId)!.compartments).toHaveLength(1);
+    await expect(confirm).toHaveCount(0);
   });
 
   test('PRD §4.1 新家具自动选中：点模板后 data-selected=true 且操作条自动出现', async ({ api, ui, device }) => {

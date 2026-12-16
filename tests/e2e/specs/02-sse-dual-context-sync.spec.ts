@@ -38,19 +38,20 @@ test.describe('SSE Dual-Context Real-Time Sync & Household Isolation', () => {
       // Switch ctxMom to mom in household 1001
       await sheetMom.tab('family').click();
       await sheetMom.accountSwitch('mom').click();
-      await expect(sheetMom.sheet).toContainText('妈妈');
+      await expect(sheetMom.sheet).toContainText('当前账号：妈妈 (mom)', { timeout: 15_000 });
 
       // Switch ctxDadIsolated to dad in household 1002 (Parents' home)
       await sheetDad.tab('family').click();
       await sheetDad.accountSwitch('dad').click();
       // 等账号切换真正完成（login/快照/SSE 重挂）再切屋企，否则并发的 applyAuthSession 会把
       // activeHouseholdId 写回 dad 默认屋企 1001，导致 dad 误收 1001 SSE/残留旧 DOM（B3 实测）。
-      await expect(sheetDad.sheet).toContainText('爸爸');
+      await expect(sheetDad.sheet).toContainText('当前账号：爸爸 (dad)', { timeout: 15_000 });
       await expect(pageDad.locator('text=实时同步中')).toBeVisible({ timeout: 15_000 });
       await shellDad.householdSwitcher.click();
       await expect(shellDad.householdOption(1002, '父母家')).toBeVisible({ timeout: 10_000 });
       await shellDad.householdOption(1002, '父母家').click();
       await expect(shellDad.householdSwitcher).toContainText('父母家', { timeout: 15_000 });
+      await expect(sheetDad.sheet).toContainText('在本屋企身份', { timeout: 15_000 });
 
       // Ensure mom is focused on medicine drawer in 1001
       await sheetMom.tab('space').click();
