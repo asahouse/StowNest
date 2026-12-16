@@ -31,7 +31,7 @@ export function isGoldenProject(name: string): name is GoldenProjectName {
 }
 
 /**
- * 每个 Golden 视口 9 个 state（5 张核心 + 4 张补充状态）。
+ * 每个 Golden 视口 12 个 state（5 张核心 + 4 张既有补充状态 + 3 张搭空间 Phase B-3 新增状态）。
  * id 就是基线文件名去掉 `.png`，与 `specs/05-visual-golden-screenshots.spec.ts` 的命名一一对应。
  */
 export const GOLDEN_STATE_IDS = [
@@ -43,7 +43,10 @@ export const GOLDEN_STATE_IDS = [
   '06-state-empty-room',
   '07-state-empty-drawer',
   '08-state-offline-banner',
-  '09-state-viewer-readonly'
+  '09-state-viewer-readonly',
+  '10-space-builder-step1',
+  '11-space-builder-step2',
+  '12-space-builder-step3'
 ] as const;
 export type GoldenStateId = (typeof GOLDEN_STATE_IDS)[number];
 export type GoldenState = string;

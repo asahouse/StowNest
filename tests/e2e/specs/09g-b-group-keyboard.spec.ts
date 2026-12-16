@@ -421,15 +421,31 @@ test.describe('B 组：键盘与安全区（issue #41 §1.6 / R4）', () => {
     await resetKeyboard(page);
     await openTaskViaHook(page, 'spaceEdit');
     await expect(page.locator('[data-overlay-task="spaceEdit"]')).toBeVisible();
-    const spaceTargets = await collectSmallTargets(
-      page,
-      [
-        '[data-overlay-task="spaceEdit"] button',
-        '[data-overlay-task="spaceEdit"] input',
-        '[data-overlay-task="spaceEdit"] select'
-      ].join(', ')
+    const spaceSelector = [
+      '[data-overlay-task="spaceEdit"] button',
+      '[data-overlay-task="spaceEdit"] input',
+      '[data-overlay-task="spaceEdit"] select'
+    ].join(', ');
+    // B2 后 spaceEdit 默认渲染 SpaceBuilder 向导（wizard）；先量向导，再进同一任务层内的
+    // 高级编辑二级页（原 SpaceEditSheet 表单）量一遍——两处都不能丢 <44dp 清零覆盖。
+    await expect(page.locator('[data-overlay-task="spaceEdit"]')).toHaveAttribute(
+      'data-builder-mode',
+      'wizard'
     );
-    expect(spaceTargets, `空间编辑面板可点元素 <44dp：${JSON.stringify(spaceTargets)}`).toEqual([]);
+    const spaceTargets = await collectSmallTargets(page, spaceSelector);
+    expect(spaceTargets, `搭空间向导可点元素 <44dp：${JSON.stringify(spaceTargets)}`).toEqual([]);
+
+    await page.getByTestId('builder-advanced-entry').click();
+    await expect(page.getByTestId('space-builder-advanced-panel')).toBeVisible();
+    await expect(page.locator('[data-overlay-task="spaceEdit"]')).toHaveAttribute(
+      'data-builder-mode',
+      'advanced'
+    );
+    const advancedTargets = await collectSmallTargets(page, spaceSelector);
+    expect(
+      advancedTargets,
+      `空间编辑高级面板可点元素 <44dp：${JSON.stringify(advancedTargets)}`
+    ).toEqual([]);
 
     await page.keyboard.press('Escape');
     await seedCleanState(page);

@@ -33,8 +33,9 @@ test.describe('A5 入库（真机输入：adb shell input text）', () => {
     await loginAs(ui, qa.owner.username, QA_PASSWORD_VALUE);
 
     // 聚焦到家具 → 选中第一个抽屉（modal 打开时会带出 selectedCompartmentId）
-    // 注意：pin 只渲染「当前房间」的家具，而端侧默认进入 starter 屋企的主卧，
-    // 因此这里按房间标签切到 QA 新建的「验收房间」，再点该房间的 pin。
+    // 注意：pin 只渲染「当前房间」的家具。B1 后注册只建空白屋企，本用例的 QA 夹具
+    // 已通过现有 API 建好最小房间「验收房间」+ 家具（它是当前唯一房间）；
+    // 这里仍显式点房间标签选中目标房间，再点该房间的 pin，避免依赖隐式激活房间。
     let step = Date.now();
     const marks: string[] = [];
     const mark = (label: string) => marks.push(`${label}=${Date.now() - step}ms`);

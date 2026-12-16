@@ -9,7 +9,8 @@
     "test:visual:update": "playwright test specs/05-visual-golden-screenshots.spec.ts --update-snapshots",
     "test:visual:ci": "playwright test specs/05-visual-golden-screenshots.spec.ts --project=android-golden --project=desktop-preview",
     "assert:golden-report": "node scripts/assert-golden-report.mjs",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "guard:space-builder": "node scripts/guard-space-builder.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

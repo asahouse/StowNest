@@ -44,10 +44,21 @@ async function readSnapshot(api: { snapshotT: (t: string, h: number) => Promise<
 }
 
 async function openSpaceEditor(ui: { page: import('@playwright/test').Page }): Promise<void> {
+  // B2 后顶栏「搭空间」入口默认落在 SpaceBuilder 向导 Step 2；本用例验证的是原 PKG-03
+  // 高级编辑表单（房间排序/家具精确尺寸/收纳格重排），因此经同一任务层内的二级页入口
+  // `builder-advanced-entry` 进入（复用 overlayTask === 'spaceEdit'，不新增第二套入口）。
   await ui.page.getByTestId('alert-toggle-btn').click();
   await expect(ui.page.getByTestId('space-edit-entry')).toBeVisible({ timeout: 15_000 });
   await ui.page.getByTestId('space-edit-entry').click();
   await expect(ui.page.getByTestId('space-edit-sheet')).toBeVisible({ timeout: 15_000 });
+  await expect(ui.page.locator('[data-overlay-task="spaceEdit"]')).toHaveAttribute(
+    'data-builder-mode',
+    'wizard'
+  );
+  await ui.page.getByTestId('builder-advanced-entry').click();
+  await expect(ui.page.locator('[data-builder-mode="advanced"]')).toBeVisible({ timeout: 15_000 });
+  await expect(ui.page.getByTestId('space-builder-advanced-panel')).toBeVisible({ timeout: 15_000 });
+  await expect(ui.page.getByTestId('space-edit-tab-rooms')).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe('PKG-03 空间编辑（房间/家具/抽屉 CRUD + 拖拽吸附 + 90° 旋转 + 重启持久化）', () => {

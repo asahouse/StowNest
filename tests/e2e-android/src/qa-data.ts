@@ -31,8 +31,9 @@ export async function createOwnerHousehold(api: BackendApi, tag: string): Promis
 }> {
   const username = uniqueUsername(`qa2${tag}`);
   const owner = await api.register(username, QA_PASSWORD_VALUE, `QA-${tag}`);
-  // 注册时后端会自动建一个「起始屋企」（含 主卧 + 起始抽屉），端侧登录后默认落在这一间。
-  // 端侧要观测的数据必须写进这间默认屋企，否则 3D 视口里看不到（层 2 首轮踩过）。
+  // B1（SpaceBuilder Q1）后注册只会创建「空白屋企 + OWNER 成员关系」，不再预置主卧/起始抽屉/起始收纳格。
+  // 注册响应仍带 defaultHouseholdId / households[0]；端侧要观测的数据必须写进这间默认屋企
+  // （本函数紧接着经现有 POST /rooms + /furnitures 建最小房间+家具，兼容 B1 前后）。
   const householdId = Number(owner.defaultHouseholdId ?? owner.households[0]?.householdId);
   if (!householdId) {
     throw new Error(`账号 ${username} 注册后没有默认屋企：${JSON.stringify(owner)}`);

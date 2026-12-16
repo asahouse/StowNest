@@ -290,7 +290,7 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     // 跨 project 汇总行只在最后一个 Golden 视口收尾时打印（中途打印会把「还没跑的视口」读成 missing）
     if (isLastGoldenProject) console.log(formatGoldenRunSummary(summarizeGoldenRun()));
 
-    // 防假绿 1：单档视口 9 个 state 必须全部 captured（failed / missing / skipped 都为 0）
+    // 防假绿 1：单档视口全部 state（见 GOLDEN_STATE_IDS）必须全部 captured（failed / missing / skipped 都为 0）
     const problems: string[] = [];
     if (summary.failed.length > 0) {
       problems.push(`失败 state: ${summary.failed.join(',')}（该 state 用例失败）`);
@@ -303,20 +303,20 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     }
     if (summary.captured.length !== GOLDEN_SCREENSHOTS_PER_PROJECT) {
       problems.push(
-        `captured=${summary.captured.length}/${GOLDEN_SCREENSHOTS_PER_PROJECT}（覆盖不降：每档视口 9 个 state 必须全部通过像素比对）`
+        `captured=${summary.captured.length}/${GOLDEN_SCREENSHOTS_PER_PROJECT}（覆盖不降：每档视口 ${GOLDEN_SCREENSHOTS_PER_PROJECT} 个 state 必须全部通过像素比对）`
       );
     }
     if (problems.length > 0) {
       throw new Error(`${formatGoldenProjectHead(summary)} → ${problems.join('；')}`);
     }
 
-    // 防假绿 2：最后一个 Golden 视口收尾时，跨 project 汇总必须恰好 18 张、skipped=0
+    // 防假绿 2：最后一个 Golden 视口收尾时，跨 project 汇总必须恰好 GOLDEN_SCREENSHOTS_TOTAL 张、skipped=0
     if (isLastGoldenProject) {
       const run = summarizeGoldenRun();
       const aggregateProblems: string[] = [];
       if (run.captured !== GOLDEN_SCREENSHOTS_TOTAL) {
         aggregateProblems.push(
-          `captured=${run.captured}/${GOLDEN_SCREENSHOTS_TOTAL}（${GOLDEN_PROJECT_ORDER.join(' + ')} 汇总必须 18 张）`
+          `captured=${run.captured}/${GOLDEN_SCREENSHOTS_TOTAL}（${GOLDEN_PROJECT_ORDER.join(' + ')} 汇总必须 ${GOLDEN_SCREENSHOTS_TOTAL} 张）`
         );
       }
       if (run.skipped !== 0) {
@@ -594,5 +594,162 @@ test.describe('Lane D Visual QA & Golden Screenshots Gate', () => {
     await shell.waitForViewportIdle();
 
     await expectGolden(page, '09-state-viewer-readonly.png');
+  });
+
+  test('Supplementary State 10: SpaceBuilder Step 1 (room sizing)', async ({ page }) => {
+    // 固定 coach 为「已关闭」（localStorage 标记），避免一次性引导卡在不同视口遮挡/漂移基线
+    await page.addInitScript(() => {
+      window.localStorage.setItem('spaceBuilderCoachDismissed', JSON.stringify({ '1001:1': true }));
+    });
+    await setupMockedOnlineSnapshot(page, {
+      householdId: 1001,
+      name: '我的屋企',
+      myRole: 'OWNER',
+      snapshotVersion: 1,
+      members: [{ userId: 1, name: '我', initials: '我', avatarBg: '#BA532E', role: 'OWNER' }],
+      rooms: [],
+      items: [],
+      logs: []
+    });
+
+    const shell = new SpaceShellPage(page);
+    await shell.gotoHome();
+    await shell.dismissSplashIfVisible();
+    await shell.waitForViewportIdle();
+
+    // 一次性 coach 已通过本地标记关闭（不进入本状态基线）
+    await expect(page.getByTestId('space-builder-coach')).toHaveCount(0);
+    await expect(page.getByTestId('empty-household-no-room')).toBeVisible();
+
+    await page.getByTestId('space-builder-start').click();
+    const overlay = page.locator('[data-overlay-task="spaceEdit"]');
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveAttribute('data-builder-step', '1');
+    await expect(page.locator('[data-room-handle="corner"]')).toHaveCount(4);
+    await expect(page.locator('[data-room-handle="edge"]')).toHaveCount(4);
+
+    // 点主卧预设：草稿 4.20×3.60（15.12 ㎡），只改草稿不写库
+    await page.getByTestId('builder-preset-master').click();
+    await expect(page.getByTestId('room-ruler')).toHaveText('4.20 m × 3.60 m · 15.12 ㎡');
+    await expect(page.getByTestId('room-ruler-3d')).toHaveText('4.20 m × 3.60 m · 15.12 ㎡');
+    await shell.waitForViewportIdle();
+    await expectGolden(page, '10-space-builder-step1.png');
+  });
+
+  test('Supplementary State 11: SpaceBuilder Step 2 (furniture tray)', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('spaceBuilderCoachDismissed', JSON.stringify({ '1001:1': true }));
+    });
+    await setupMockedOnlineSnapshot(page, {
+      householdId: 1001,
+      name: '我的屋企',
+      myRole: 'OWNER',
+      snapshotVersion: 1,
+      members: [{ userId: 1, name: '我', initials: '我', avatarBg: '#BA532E', role: 'OWNER' }],
+      rooms: [
+        {
+          id: '101',
+          name: '主卧',
+          areaSqm: 25.92,
+          sortOrder: 0,
+          size: { w: 5.4, d: 4.8 },
+          furnitures: []
+        }
+      ],
+      items: [],
+      logs: []
+    });
+
+    const shell = new SpaceShellPage(page);
+    await shell.gotoHome();
+    await shell.dismissSplashIfVisible();
+    await shell.waitForViewportIdle();
+
+    await expect(page.getByTestId('space-builder-coach')).toHaveCount(0);
+    await expect(page.getByTestId('empty-room-no-furniture')).toBeVisible();
+
+    await page.getByTestId('space-builder-start').click();
+    const overlay = page.locator('[data-overlay-task="spaceEdit"]');
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveAttribute('data-builder-step', '2');
+    await expect(page.getByTestId('builder-furniture-tray')).toBeVisible();
+    await expect(page.locator('[data-testid^="builder-template-"]')).toHaveCount(6);
+    await shell.waitForViewportIdle();
+    await expectGolden(page, '11-space-builder-step2.png');
+  });
+
+  test('Supplementary State 12: SpaceBuilder Step 3 (compartments)', async ({ page }) => {
+    await setupMockedOnlineSnapshot(page, {
+      householdId: 1001,
+      name: '我的屋企',
+      myRole: 'OWNER',
+      snapshotVersion: 1,
+      members: [{ userId: 1, name: '我', initials: '我', avatarBg: '#BA532E', role: 'OWNER' }],
+      rooms: [
+        {
+          id: '101',
+          name: '主卧',
+          areaSqm: 25.92,
+          sortOrder: 0,
+          size: { w: 5.4, d: 4.8 },
+          furnitures: [
+            {
+              id: '1002',
+              roomId: '101',
+              name: '多层抽屉柜',
+              shortName: '抽屉柜',
+              subtitle: '搭空间收纳格金基线',
+              templateType: 'drawer_unit',
+              pos: [-0.3, 0.65, -1.75],
+              size: [1.45, 1.3, 0.72],
+              rotationY: 0,
+              sharedMemberIds: [1],
+              compartments: [
+                {
+                  id: '10003',
+                  furnitureId: '1002',
+                  parentId: null,
+                  name: '常备药',
+                  kind: 'drawer',
+                  localOffset: [0, 0.28, 0.02],
+                  size: [1.22, 0.4, 0.6],
+                  slideDir: [0, 0, 0.52]
+                },
+                {
+                  id: '10004',
+                  furnitureId: '1002',
+                  parentId: null,
+                  name: '常用工具',
+                  kind: 'drawer',
+                  localOffset: [0, -0.22, 0.02],
+                  size: [1.22, 0.4, 0.6],
+                  slideDir: [0, 0, 0.52]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      items: [],
+      logs: []
+    });
+
+    const shell = new SpaceShellPage(page);
+    await shell.gotoHome();
+    await shell.dismissSplashIfVisible();
+    await shell.waitForViewportIdle();
+
+    await page.getByTestId('alert-toggle-btn').click();
+    await page.getByTestId('space-edit-entry').click();
+    const overlay = page.locator('[data-overlay-task="spaceEdit"]');
+    await expect(overlay).toBeVisible();
+    await expect(overlay).toHaveAttribute('data-builder-step', '2');
+    await page.getByTestId('builder-step-3').click();
+    await expect(overlay).toHaveAttribute('data-builder-step', '3');
+    await expect(page.getByTestId('builder-compartment-row-10003')).toBeVisible();
+    await expect(page.getByTestId('builder-compartment-row-10004')).toBeVisible();
+    await expect(page.locator('[data-highlighted-compartment]')).toHaveCount(1);
+    await shell.waitForViewportIdle();
+    await expectGolden(page, '12-space-builder-step3.png');
   });
 });
