@@ -1,4 +1,5 @@
 import { activeEditSession, requestCloseActiveEditSession } from '@/services/editSession';
+import { requestCloseActiveBuilderSession } from '@/services/builderSession';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 
 /**
@@ -52,6 +53,13 @@ function resolveTopLayer(): TopLayer {
   const session = activeEditSession.value;
   if (session && session.dirty()) return 'unsaved';
   const store = useSpaceStore();
+  // 搭空间向导有未保存草稿/确认层 → 与脏编辑会话同一优先级（返回键先弹确认）
+  if (
+    store.overlayTask === 'spaceEdit' &&
+    (store.spaceBuilderDirty || store.spaceBuilderConfirmOpen)
+  ) {
+    return 'unsaved';
+  }
   if (store.overlayTask !== 'none') return 'task';
   if (store.overlayPopover !== 'none') return 'popover';
   return 'none';
@@ -70,11 +78,15 @@ export function installBackGuard(): void {
     const top = resolveTopLayer();
     if (top === 'unsaved') {
       // 与 Web 端 Escape 同一条路径：脏位 → 弹「放弃修改？」，绝不静默丢弃
+      const store = useSpaceStore();
+      if (store.overlayTask === 'spaceEdit' && requestCloseActiveBuilderSession()) return;
       requestCloseActiveEditSession();
       return;
     }
     if (top === 'task') {
-      useSpaceStore().closeTask();
+      const store = useSpaceStore();
+      if (store.overlayTask === 'spaceEdit' && requestCloseActiveBuilderSession()) return;
+      store.closeTask();
       return;
     }
     if (top === 'popover') {

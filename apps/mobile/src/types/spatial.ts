@@ -16,6 +16,15 @@ export type FurnitureTemplateType =
 
 export type Vec3 = [number, number, number];
 
+/**
+ * 空间几何来源标识（PRD §9.3 / AC-SC-02）：
+ * - `MANUAL`：手动搭建或手动修正（缺省）；
+ * - `ESTIMATED`：M3 拍照估算；
+ * - `SCANNED`：M4 真 3D 扫描。
+ * 只表示「当前几何值的最后写入来源」，加法可选字段；字段缺省一律视作 MANUAL。
+ */
+export type LayoutSource = 'MANUAL' | 'ESTIMATED' | 'SCANNED';
+
 export interface HouseholdMember {
   userId: number;
   name: string;
@@ -47,6 +56,8 @@ export interface Furniture {
   rotationY: 0 | 90 | 180 | 270;
   compartments: Compartment[];
   sharedMemberIds: number[];
+  /** 摆放/尺寸来源（可选，缺省 MANUAL） */
+  layoutSource?: LayoutSource;
 }
 
 export interface Room {
@@ -59,6 +70,8 @@ export interface Room {
     d: number;
   };
   furnitures: Furniture[];
+  /** 房间尺寸来源（可选，缺省 MANUAL） */
+  layoutSource?: LayoutSource;
 }
 
 export interface StorageItem {

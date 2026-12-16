@@ -99,6 +99,10 @@ export interface ViewportCallbacks {
   onFurnitureDragMove?: (furnitureId: string, pos: Vec3) => void;
   /** 松手提交（唯一落库入口） */
   onFurnitureDragEnd?: (furnitureId: string, pos: Vec3) => void;
+  /** 拖拽被中断（第二指按下 / pointercancel / 上下文丢失）：调用方清除 ghost 提示并保持原位置 */
+  onFurnitureDragCancel?: (furnitureId: string) => void;
+  /** 每帧投影更新（房间手柄 DOM 叠加层用它读投影坐标；不作为业务状态真值） */
+  onProjectionFrame?: () => void;
 }
 
 /**
@@ -152,6 +156,8 @@ export class SpaceViewportEngine {
   private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly dragIntersection = new THREE.Vector3();
 
+  /** 房间手柄拖拽期间锁相机（yaw/pitch/zoom 全部不变，AC-RM-02） */
+  private cameraLocked = false;
   private rafId: number | null = null;
   private disposed = false;
   private contextLost = false;
@@ -277,6 +283,66 @@ export class SpaceViewportEngine {
       this.targetPitch = 0.62;
     }
 
+    this.updateMaterials();
+    this.invalidate();
+  }
+
+  /** 拖手柄期间锁相机（按下到松手）；解锁后恢复正常旋转/缩放 */
+  public setCameraLocked(locked: boolean): void {
+    this.cameraLocked = locked;
+    if (locked) {
+      this.isDragging = false;
+      this.wasPinching = false;
+      this.pinchStartDist = null;
+    }
+  }
+
+  public isCameraLocked(): boolean {
+    return this.cameraLocked;
+  }
+
+  /** 世界坐标 → 容器内屏幕像素（房间手柄/标尺定位） */
+  public projectWorldPoint(x: number, y: number, z: number): { x: number; y: number } | null {
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (!w || !h) return null;
+    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
+  }
+
+  /** 屏幕客户端坐标 → 地面（y=0 平面）世界坐标（房间手柄拖拽用） */
+  public clientToFloor(clientX: number, clientY: number): { x: number; z: number } | null {
+    const rect = this.canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    this.pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointerNDC, this.camera);
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hit = new THREE.Vector3();
+    const ok = this.raycaster.ray.intersectPlane(plane, hit);
+    if (!ok) return null;
+    return { x: hit.x, z: hit.z };
+  }
+
+  /**
+   * 清空 3D 房间几何（E0-A/E0-B 无屋企/无房间空态）：只留暖白点阵背景，
+   * 不渲染任何“假房间”（P1 预审修复）。再次 syncState 有真实房间时会完整重建。
+   */
+  public clearRoom(): void {
+    if (this.currentRoomId === null && this.handles.length === 0) return;
+    this.currentRoomId = null;
+    this.currentRoomSignature = null;
+    this.handles = [];
+    this.clearRoomGeometry();
+    this.callbacks.onPinsUpdated([]);
+    this.callbacks.onProjectionFrame?.();
+    this.invalidate();
+  }
+
+  /** 拖拽被拒绝/回弹：按最近一次 store 状态重建家具几何（无幽灵位置） */
+  public forceRebuild(): void {
+    if (this.disposed || this.contextLost || !this.latestState) return;
+    this.buildRoom(this.latestState.room);
     this.updateMaterials();
     this.invalidate();
   }
@@ -455,6 +521,7 @@ export class SpaceViewportEngine {
     this.lastFrameAt = performance.now();
     const frameMs = Math.round((performance.now() - renderStart) * 100) / 100;
     this.emitPins();
+    this.callbacks.onProjectionFrame?.();
 
     const now = performance.now();
     if (this.callbacks.onRenderMetrics && now - this.lastMetricsEmitAt >= 4500) {
@@ -950,7 +1017,7 @@ export class SpaceViewportEngine {
           return;
         }
       }
-      this.isDragging = true;
+      this.isDragging = !this.cameraLocked;
     } else if (this.activePointers.size >= 2) {
       if (this.draggingFurnitureId !== null) {
         this.cancelFurnitureDrag();
@@ -968,7 +1035,7 @@ export class SpaceViewportEngine {
 
     if (this.activePointers.size >= 2) {
       const dist = this.getPinchDistance();
-      if (this.pinchStartDist && this.pinchStartDist > 0 && dist > 0) {
+      if (!this.cameraLocked && this.pinchStartDist && this.pinchStartDist > 0 && dist > 0) {
         this.targetZoom = this.clampZoom(this.pinchStartZoom * (dist / this.pinchStartDist));
         this.invalidate();
       }
@@ -984,6 +1051,7 @@ export class SpaceViewportEngine {
     const dx = e.clientX - this.lastPointer.x;
     const dy = e.clientY - this.lastPointer.y;
     this.lastPointer = { x: e.clientX, y: e.clientY };
+    if (this.cameraLocked) return;
     this.targetYaw -= dx * 0.008;
     this.targetPitch = Math.max(0.35, Math.min(1.05, this.targetPitch + dy * 0.006));
     this.invalidate();
@@ -1120,7 +1188,7 @@ export class SpaceViewportEngine {
     this.dragOriginPos = null;
   }
 
-  /** 取消（pointercancel / 第二指按下）：恢复拖动前位置，不落库。 */
+  /** 取消（pointercancel / 第二指按下 / 上下文丢失）：恢复拖动前位置，不落库，并通知调用方清掉 ghost 提示。 */
   private cancelFurnitureDrag(): void {
     const furnitureId = this.draggingFurnitureId;
     const handle = furnitureId ? this.handles.find((h) => h.furniture.id === furnitureId) : null;
@@ -1128,10 +1196,14 @@ export class SpaceViewportEngine {
       this.applyDragPreview(handle, this.dragOriginPos);
     }
     this.endFurnitureDrag();
+    if (furnitureId) {
+      this.callbacks.onFurnitureDragCancel?.(furnitureId);
+    }
   }
 
   private onWheel = (e: WheelEvent): void => {
     e.preventDefault();
+    if (this.cameraLocked) return;
     const factor = e.deltaY > 0 ? 0.92 : 1.08;
     this.targetZoom = this.clampZoom(this.targetZoom * factor);
     this.invalidate();
@@ -1148,7 +1220,7 @@ export class SpaceViewportEngine {
     this.wasPinching = false;
     this.pinchStartDist = null;
     this.activePointers.clear();
-    this.endFurnitureDrag();
+    this.cancelFurnitureDrag();
     this.callbacks.onWebGlError?.('WEBGL_CONTEXT_LOST', 'WebGL context lost');
   };
 

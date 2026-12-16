@@ -14,6 +14,13 @@ import {
 } from '@/engine/pinLayout';
 import { reportFrontendError, reportRenderMetrics } from '@/services/telemetry';
 import { useSpaceStore } from '@/stores/useSpaceStore';
+import {
+  builderReadOnlyHint,
+  checkFurniturePlacement,
+  placementViolationMessage,
+  snapRoomDimension
+} from '@/engine/spaceBuilder';
+import { dismissBuilderCoach, isBuilderCoachDismissed } from '@/services/builderCoach';
 import type { ProjectedPin } from '@/types/spatial';
 
 const store = useSpaceStore();
@@ -21,6 +28,180 @@ const stageRef = ref<HTMLElement | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const pins = ref<ProjectedPin[]>([]);
 const webglDegraded = ref(false);
+
+// ---------------------------------------------------------------------------
+// 「搭空间」3D 交互叠加层：Step 1 房间手柄 / 实时标尺 / Step 2 拖拽 ghost / Step 3 高亮
+// ---------------------------------------------------------------------------
+const handlePoints = ref<
+  Array<{
+    id: string;
+    kind: 'corner' | 'edge';
+    x: number;
+    y: number;
+    sx: number;
+    sz: number;
+    label: string;
+  }>
+>([]);
+const draggingHandleId = ref<string | null>(null);
+let handleDrag: {
+  id: string;
+  kind: 'corner' | 'edge';
+  sx: number;
+  sz: number;
+  pointerId: number;
+  startW: number;
+  startD: number;
+  startFloor: { x: number; z: number } | null;
+} | null = null;
+const dragGhost = ref<{ legal: boolean; text: string } | null>(null);
+
+const HANDLE_DEFS = [
+  { id: 'corner-nw', kind: 'corner' as const, sx: -1, sz: -1, label: '左上角手柄' },
+  { id: 'corner-ne', kind: 'corner' as const, sx: 1, sz: -1, label: '右上角手柄' },
+  { id: 'corner-sw', kind: 'corner' as const, sx: -1, sz: 1, label: '左下角手柄' },
+  { id: 'corner-se', kind: 'corner' as const, sx: 1, sz: 1, label: '右下角手柄' },
+  { id: 'edge-n', kind: 'edge' as const, sx: 0, sz: -1, label: '北墙边手柄' },
+  { id: 'edge-s', kind: 'edge' as const, sx: 0, sz: 1, label: '南墙边手柄' },
+  { id: 'edge-w', kind: 'edge' as const, sx: -1, sz: 0, label: '西墙边手柄' },
+  { id: 'edge-e', kind: 'edge' as const, sx: 1, sz: 0, label: '东墙边手柄' }
+];
+
+const builderStep1Active = computed(
+  () =>
+    store.overlayTask === 'spaceEdit' &&
+    store.spaceBuilderStep === 1 &&
+    !store.spaceBuilderAdvanced &&
+    store.hasActiveHousehold &&
+    !webglDegraded.value &&
+    !keyboardOpen.value
+);
+
+function updateHandlePoints(): void {
+  if (!engine || !builderStep1Active.value) {
+    if (handlePoints.value.length) handlePoints.value = [];
+    return;
+  }
+  const draft = store.spaceBuilderRoomDraft;
+  const pts: typeof handlePoints.value = [];
+  for (const def of HANDLE_DEFS) {
+    const wx = (def.sx * draft.w) / 2;
+    const wz = (def.sz * draft.d) / 2;
+    const projected = engine.projectWorldPoint(wx, 0.02, wz);
+    if (!projected) continue;
+    pts.push({
+      id: def.id,
+      kind: def.kind,
+      x: projected.x,
+      y: projected.y,
+      sx: def.sx,
+      sz: def.sz,
+      label: def.label
+    });
+  }
+  handlePoints.value = pts;
+}
+
+function detachRoomHandleListeners(): void {
+  window.removeEventListener('pointermove', onRoomHandlePointerMove);
+  window.removeEventListener('pointerup', onRoomHandlePointerUp);
+  window.removeEventListener('pointercancel', onRoomHandlePointerUp);
+}
+
+function onRoomHandlePointerDown(
+  event: PointerEvent,
+  handle: { id: string; kind: 'corner' | 'edge'; sx: number; sz: number }
+): void {
+  if (store.spaceEditBusy || store.spaceBuilderWritesBlocked) return;
+  // 已有手柄在拖拽（第二指）：忽略新指针，保持原手势
+  if (handleDrag) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const floor = engine?.clientToFloor(event.clientX, event.clientY) ?? null;
+  engine?.setCameraLocked(true);
+  const draft = store.spaceBuilderRoomDraft;
+  handleDrag = {
+    id: handle.id,
+    kind: handle.kind,
+    sx: handle.sx,
+    sz: handle.sz,
+    pointerId: event.pointerId,
+    startW: draft.w,
+    startD: draft.d,
+    startFloor: floor
+  };
+  draggingHandleId.value = handle.id;
+  window.addEventListener('pointermove', onRoomHandlePointerMove);
+  window.addEventListener('pointerup', onRoomHandlePointerUp);
+  window.addEventListener('pointercancel', onRoomHandlePointerUp);
+}
+
+function onRoomHandlePointerMove(event: PointerEvent): void {
+  const drag = handleDrag;
+  if (!drag || !engine || !drag.startFloor) return;
+  if (event.pointerId !== drag.pointerId) return;
+  const now = engine.clientToFloor(event.clientX, event.clientY);
+  if (!now) return;
+  const dxWorld = now.x - drag.startFloor.x;
+  const dzWorld = now.z - drag.startFloor.z;
+  const fine = store.spaceBuilderFine;
+  let w = drag.startW;
+  let d = drag.startD;
+  if (drag.sx !== 0) w = snapRoomDimension(drag.startW + dxWorld * drag.sx * 2, fine);
+  if (drag.sz !== 0) d = snapRoomDimension(drag.startD + dzWorld * drag.sz * 2, fine);
+  const current = store.spaceBuilderRoomDraft;
+  if (w === current.w && d === current.d) return;
+  // 阻断非法缩小（家具出界）时保持上一合法草稿；实时标尺同帧派生自草稿
+  store.updateRoomDraft({ w, d }, { source: 'drag' });
+  updateHandlePoints();
+}
+
+function onRoomHandlePointerUp(event?: PointerEvent): void {
+  const activeDrag = handleDrag;
+  if (activeDrag && event && event.pointerId !== activeDrag.pointerId) return;
+  detachRoomHandleListeners();
+  const drag = handleDrag;
+  handleDrag = null;
+  draggingHandleId.value = null;
+  engine?.setCameraLocked(false);
+  updateHandlePoints();
+  if (!drag) return;
+  const draft = store.spaceBuilderRoomDraft;
+  const changed = draft.w !== drag.startW || draft.d !== drag.startD;
+  if (changed && draft.roomId) {
+    // 一次拖拽手势最多 1 次 PATCH（松手提交，AC-RM-08）
+    void store.commitRoomDraft();
+  }
+}
+
+// 一次性 coach（不自动弹任务层）
+const coachTick = ref(0);
+const coachVisible = computed(() => {
+  void coachTick.value;
+  if (store.overlayTask !== 'none') return false;
+  if (!store.canEditSpace) return false;
+  const household = store.activeHousehold;
+  if (!household.householdId) return false;
+  const hasGap =
+    household.rooms.length === 0 || (store.activeRoom?.furnitures.length ?? 0) === 0;
+  if (!hasGap) return false;
+  return !isBuilderCoachDismissed(household.householdId, store.currentUser.userId);
+});
+
+function dismissCoach(): void {
+  dismissBuilderCoach(store.activeHousehold.householdId, store.currentUser.userId);
+  coachTick.value += 1;
+}
+
+const showNoHouseholdCard = computed(
+  () => store.authState !== 'unauthenticated' && store.households.length === 0
+);
+const showNoRoomCard = computed(
+  () =>
+    !showNoHouseholdCard.value &&
+    store.households.length > 0 &&
+    store.activeHousehold.rooms.length === 0
+);
 
 // ---------------------------------------------------------------------------
 // 3D 标签与任务层的互斥（issue #41 §4.4 / A4 / A8 / A9 / D4）
@@ -299,15 +480,28 @@ function exposeViewportProbe(target: SpaceViewportEngine | null): void {
 
 function syncEngine(): void {
   if (!engine) return;
+  // E0-A/E0-B（无屋企/无房间）且不在 Step 1 新房间草稿预览时：不渲染任何假房间，只留点阵背景（P1-2）
+  const roomForEngine =
+    store.spaceBuilderPreviewRoom ??
+    (store.hasActiveHousehold && store.activeHousehold.rooms.length > 0 ? store.activeRoom : null);
+  if (!roomForEngine || !roomForEngine.id) {
+    engine.clearRoom();
+    handlePoints.value = [];
+    dragGhost.value = null;
+    return;
+  }
   engine.syncState({
-    room: store.activeRoom,
+    room: roomForEngine,
     items: store.activeItems,
     focusedMode: store.focusedMode,
     selectedFurnitureId: store.selectedFurnitureId,
     selectedCompartmentId: store.selectedCompartmentId,
     lens: store.lens,
     xray: store.xray,
-    editMode: store.spaceEditOpen,
+    // Step 1 只允许房间手柄拖拽（手柄是 DOM 叠加层），不允许误拖家具；
+    // 高级编辑二级页保持既有可拖拽行为。
+    editMode:
+      store.spaceEditOpen && (store.spaceBuilderAdvanced || store.spaceBuilderStep !== 1),
     emphasisFurnitureId: editingFurnitureId.value ?? expandedTargetFurnitureId.value
   });
 }
@@ -326,8 +520,38 @@ onMounted(() => {
       onFurnitureDragStart: (furnitureId) => {
         store.selectFurnitureForEdit(furnitureId);
       },
+      onFurnitureDragMove: (furnitureId, pos) => {
+        if (store.overlayTask !== 'spaceEdit' || store.spaceBuilderStep !== 2) return;
+        const room = store.activeRoom;
+        const fur = room.furnitures.find((f) => f.id === furnitureId);
+        if (!fur) return;
+        const check = checkFurniturePlacement(
+          { pos, size: fur.size, rotationY: fur.rotationY },
+          { roomSize: room.size, furnitures: room.furnitures, ignoreId: furnitureId }
+        );
+        dragGhost.value = {
+          legal: check.legal,
+          text: check.legal ? '可放置' : placementViolationMessage(check)
+        };
+      },
       onFurnitureDragEnd: (furnitureId, pos) => {
+        if (store.overlayTask === 'spaceEdit' && store.spaceBuilderStep === 2) {
+          void store.builderCommitFurnitureDrag(furnitureId, pos).then((ok) => {
+            dragGhost.value = null;
+            // 非法落点：回弹到上一合法值（重建几何，无幽灵位置）
+            if (!ok) engine?.forceRebuild();
+          });
+          return;
+        }
+        dragGhost.value = null;
         void store.commitFurnitureDrag(furnitureId, pos);
+      },
+      onFurnitureDragCancel: () => {
+        // 第二指 / pointercancel 中断：清掉 ghost 提示条（不留残影）
+        dragGhost.value = null;
+      },
+      onProjectionFrame: () => {
+        updateHandlePoints();
       },
       onPinsUpdated: (nextPins) => {
         pins.value = nextPins;
@@ -396,6 +620,12 @@ watch(
     store.lens,
     store.xray,
     store.spaceEditOpen,
+    store.spaceBuilderStep,
+    store.spaceBuilderAdvanced,
+    store.spaceBuilderRoomDraft.w,
+    store.spaceBuilderRoomDraft.d,
+    store.spaceBuilderRoomDraft.roomId,
+    store.selectedCompartmentId,
     // A8/D4：编辑卡片开合会改变「必须有标签」的那一件（emphasisFurnitureId），
     // 不在这张依赖表里就不会触发 syncEngine，编辑态 Pin 会晚一帧甚至一直不出现。
     store.overlayTask,
@@ -409,6 +639,12 @@ watch(
 );
 
 onUnmounted(() => {
+  detachRoomHandleListeners();
+  if (handleDrag) {
+    handleDrag = null;
+    draggingHandleId.value = null;
+    engine?.setCameraLocked(false);
+  }
   resizeObserver?.disconnect();
   keyboardObserver?.disconnect();
   keyboardObserver = null;
@@ -451,7 +687,7 @@ function resetCamera(): void {
 
     <!-- WebGL 上下文异常或恢复期间的温和降级提示 -->
     <div
-      v-if="webglDegraded"
+      v-if="webglDegraded && store.overlayTask !== 'spaceEdit'"
       class="absolute inset-x-4 top-20 md:top-24 mx-auto max-w-sm z-[var(--z-hint)] pointer-events-auto rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-3.5 flex items-center gap-3"
     >
       <img
@@ -463,6 +699,180 @@ function resetCamera(): void {
         <div class="text-caption font-semibold text-[#2B2825]">3D 视图正在恢复，可在下方清单继续操作</div>
         <div class="text-caption text-[#756F67] mt-0.5">查找、拿走与放回功能依然完整可用</div>
       </div>
+    </div>
+
+
+    <!-- 「搭空间」WebGL 降级：2D 表单单据（Step 1/2/3 仍可在面板里完成并落库） -->
+    <div
+      v-if="webglDegraded && store.overlayTask === 'spaceEdit'"
+      data-testid="space-builder-2d-fallback"
+      role="status"
+      class="absolute inset-x-4 top-20 md:top-24 mx-auto max-w-sm z-[var(--z-hint)] pointer-events-auto rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-3"
+    >
+      <div class="text-caption font-semibold text-[#2B2825]">3D 视图恢复中，已切换为 2D 表单</div>
+      <div class="text-caption text-[#756F67] mt-0.5 leading-relaxed">
+        仍可在下方面板完成房间尺寸、摆家具与收纳格设置；3D 拖拽与房间手柄暂不可用
+      </div>
+    </div>
+
+    <!-- 一次性 coach（不自动弹任务层；关闭写本地标记） -->
+    <div
+      v-if="coachVisible"
+      data-testid="space-builder-coach"
+      class="absolute inset-x-4 top-20 md:top-24 z-[var(--z-hint)] mx-auto max-w-sm rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-3 flex items-start gap-2 pointer-events-auto"
+    >
+      <div class="min-w-0 flex-1">
+        <div class="text-caption font-semibold text-[#2B2825]">用「搭空间」三步搭出你的家</div>
+        <div class="text-micro text-[#756F67] mt-0.5 leading-relaxed">拉房间 → 摆家具 → 增加收纳格</div>
+        <button
+          type="button"
+          data-testid="space-builder-coach-start"
+          class="mt-2 min-h-[44px] px-4 rounded-full bg-[#D46B43] text-white text-caption font-semibold"
+          @click="store.openSpaceEditor()"
+        >
+          开始搭空间
+        </button>
+      </div>
+      <button
+        type="button"
+        data-testid="space-builder-coach-dismiss"
+        class="min-w-[44px] min-h-[44px] rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption flex items-center justify-center shrink-0"
+        aria-label="关闭搭空间引导"
+        @click="dismissCoach"
+      >
+        ×
+      </button>
+    </div>
+
+    <!-- E0-A 无屋企 / E0-B 有屋企无房间：空态引导卡（视口内，不新增 z 层） -->
+    <div
+      v-if="store.overlayTask === 'none' && (showNoHouseholdCard || showNoRoomCard)"
+      class="absolute inset-0 z-[var(--z-hint)] flex items-center justify-center px-4 pointer-events-none"
+    >
+      <div
+        v-if="showNoHouseholdCard"
+        data-testid="empty-household-card"
+        class="w-full max-w-xs rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-4 flex flex-col items-center gap-2 pointer-events-auto text-center"
+      >
+        <h2 class="text-h2 font-semibold text-[#2B2825]">还没有你的屋企</h2>
+        <p class="text-caption text-[#756F67]">先建一个家，再搭出房间与柜子</p>
+        <button
+          type="button"
+          data-testid="space-builder-start"
+          class="mt-1 w-full min-h-[48px] rounded-full bg-[#D46B43] text-white text-body font-semibold disabled:opacity-50"
+          :disabled="store.isNetworkReadOnly"
+          :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
+          @click="store.openSpaceEditor(0)"
+        >
+          新建屋企并开始搭空间
+        </button>
+        <button
+          type="button"
+          data-testid="builder-join-household"
+          class="w-full min-h-[44px] rounded-full bg-white border border-[#E6E1D8] text-caption font-medium text-[#5E5850] disabled:opacity-50"
+          :disabled="store.isNetworkReadOnly"
+          @click="store.showToast('请使用主理人分享的邀请码，在登录页的「加入屋企」入口完成加入')"
+        >
+          输入邀请码加入屋企
+        </button>
+      </div>
+      <div
+        v-else-if="showNoRoomCard"
+        data-testid="empty-household-no-room"
+        class="w-full max-w-xs rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-4 flex flex-col items-center gap-2 pointer-events-auto text-center"
+      >
+        <h2 class="text-h2 font-semibold text-[#2B2825]">这个家还是空的</h2>
+        <p class="text-caption text-[#756F67]">拉出第一个房间大小，放进柜子就能开始收纳</p>
+        <button
+          type="button"
+          data-testid="space-builder-start"
+          class="mt-1 w-full min-h-[48px] rounded-full bg-[#D46B43] text-white text-body font-semibold disabled:opacity-50"
+          :disabled="!store.canEditSpace || store.isNetworkReadOnly"
+          :aria-disabled="!store.canEditSpace || store.isNetworkReadOnly ? 'true' : undefined"
+          @click="store.openSpaceEditor(1)"
+        >
+          开始搭空间
+        </button>
+        <button
+          v-if="store.canEditSpace"
+          type="button"
+          data-testid="builder-load-demo"
+          class="w-full min-h-[44px] rounded-full bg-white border border-[#E6E1D8] text-caption font-medium text-[#5E5850] disabled:opacity-50"
+          :disabled="store.spaceEditBusy || store.isNetworkReadOnly || store.spaceBuilderDemoBusy"
+          @click="store.loadDemoHousehold()"
+        >
+          一键加载示例家
+        </button>
+        <p v-if="!store.canEditSpace" class="text-caption text-[#827B72]">
+          {{ builderReadOnlyHint(store.activeHousehold.myRole) }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Step 1：4 角点 + 4 墙边手柄（命中盒 44×44dp，视觉小），拖拽锁相机 -->
+    <div
+      v-if="builderStep1Active"
+      data-testid="builder-room-handles"
+      class="absolute inset-0 pointer-events-none"
+    >
+      <button
+        v-for="h in handlePoints"
+        :key="h.id"
+        type="button"
+        :data-room-handle="h.kind"
+        :data-room-handle-id="h.id"
+        class="absolute w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center pointer-events-auto touch-none disabled:opacity-40"
+        :style="{ left: `${h.x}px`, top: `${h.y}px`, transform: 'translate(-50%, -50%)' }"
+        :disabled="store.spaceEditBusy || store.spaceBuilderWritesBlocked"
+        :aria-label="h.label"
+        @pointerdown="onRoomHandlePointerDown($event, h)"
+      >
+        <span
+          v-if="h.kind === 'corner'"
+          class="rounded-full border-2 border-white transition-all"
+          :class="draggingHandleId === h.id ? 'w-[22px] h-[22px] bg-[#D46B43]' : 'w-[18px] h-[18px] bg-[#2B2825]'"
+        />
+        <span
+          v-else
+          class="w-[28px] h-[10px] rounded-full transition-colors"
+          :class="draggingHandleId === h.id ? 'bg-[#D46B43]' : 'bg-[#2B2825]'"
+        />
+      </button>
+    </div>
+
+    <!-- Step 1 实时标尺（3D 视口内；与面板标尺同帧派生自草稿） -->
+    <div
+      v-if="store.overlayTask === 'spaceEdit' && store.spaceBuilderStep === 1 && !webglDegraded"
+      data-testid="room-ruler-3d"
+      class="absolute left-1/2 -translate-x-1/2 top-20 md:top-24 z-[var(--z-hint)] rounded-full bg-white/95 border border-[#E6E1D8] px-3 py-1 text-label font-semibold text-[#2B2825] tabular-nums-strict pointer-events-none"
+    >
+      {{ store.spaceBuilderRuler }}
+    </div>
+
+    <!-- Step 2 拖拽 ghost 合法性反馈（合法绿 / 非法红 #C84B31） -->
+    <div
+      v-if="dragGhost"
+      data-testid="builder-ghost-preview"
+      :data-ghost-legal="dragGhost.legal ? 'true' : 'false'"
+      role="status"
+      class="absolute left-1/2 -translate-x-1/2 bottom-20 z-[var(--z-hint)] rounded-full px-3 py-1.5 text-caption font-medium pointer-events-none border"
+      :class="
+        dragGhost.legal
+          ? 'bg-[#EEF5EE] text-[#3F6B42] border-[#3F6B42]/40'
+          : 'bg-[#FDECE8] text-[#C84B31] border-[#C84B31]/50'
+      "
+    >
+      {{ dragGhost.legal ? '可放置' : dragGhost.text }}
+    </div>
+
+    <!-- Step 3 3D 高亮当前收纳格（同一时刻仅 1 个 data-highlighted-compartment） -->
+    <div
+      v-if="store.overlayTask === 'spaceEdit' && store.spaceBuilderStep === 3 && store.selectedCompartmentId && !webglDegraded"
+      :data-highlighted-compartment="store.selectedCompartmentId"
+      data-testid="builder-highlighted-compartment"
+      class="absolute left-1/2 -translate-x-1/2 top-20 md:top-24 z-[var(--z-hint)] rounded-full bg-[#D46B43] text-white px-3 py-1 text-caption font-medium pointer-events-none"
+    >
+      当前收纳格高亮
     </div>
 
     <!-- 复用 Pin 节点，通过 transform 定位避免每帧 innerHTML 重建。

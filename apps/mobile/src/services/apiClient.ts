@@ -84,6 +84,14 @@ export interface HouseholdSummaryDto {
   snapshotVersion: number;
 }
 
+export interface CreateHouseholdResultDto {
+  householdId?: number;
+  id?: number;
+  name?: string;
+  role?: HouseholdRole;
+  snapshotVersion?: number;
+}
+
 export interface AuthResponseDto {
   token: string;
   userId: number;
@@ -172,6 +180,8 @@ export interface CreateFurniturePayloadDto {
   templateType: string;
   pos: [number, number, number];
   size: [number, number, number];
+  /** 可选：模板放置朝向（0/90/180/270，缺省 0） */
+  rotationY?: number;
 }
 
 export interface UpdateFurniturePayloadDto {
@@ -395,6 +405,18 @@ class ApiClient {
 
   listHouseholds(): Promise<HouseholdSummaryDto[]> {
     return this.request('/households');
+  }
+
+  /**
+   * 新建屋企（issue #23 A3 / PRD §2.3 E0-A）：后端契约 `POST /households { name }`。
+   * 兼容服务端可能返回 `{ householdId, name, role, snapshotVersion }` 或 `{ id, name }` 两种形状，
+   * 调用方通过 listHouseholds + getSnapshot 归一化到完整快照。
+   */
+  createHousehold(payload: { name: string }): Promise<CreateHouseholdResultDto> {
+    return this.request('/households', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   }
 
   async getSnapshot(householdId: number): Promise<HouseholdSnapshot> {

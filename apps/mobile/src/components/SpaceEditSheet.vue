@@ -26,6 +26,8 @@ import type { Furniture, FurnitureTemplateType, Vec3 } from '@/types/spatial';
  * - 3D 拖拽由 SpaceViewportEngine 在 `editMode` 下处理，落点吸附后调用
  *   `store.commitFurnitureDrag` 才落库；本面板只做结构化 CRUD。
  */
+const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false });
+
 const store = useSpaceStore();
 
 const pendingDelete = ref<string>('');
@@ -183,17 +185,24 @@ function formatM(value: number): string {
 
 <template>
   <div
-    v-if="store.spaceEditOpen && !store.spaceEditMinimized"
-    data-testid="space-edit-overlay"
-    data-overlay-task="spaceEdit"
-    class="fixed inset-0 z-[var(--z-task)] flex items-end md:items-center justify-center bg-[#2B2825]/30 backdrop-blur-[2px] px-0 md:px-6"
-    @click.self="store.closeSpaceEditor()"
+    v-if="props.embedded ? true : store.spaceEditOpen && !store.spaceEditMinimized"
+    :data-testid="props.embedded ? undefined : 'space-edit-overlay'"
+    :class="
+      props.embedded
+        ? 'flex-1 min-h-0 flex flex-col overflow-hidden'
+        : 'fixed inset-0 z-[var(--z-task)] flex items-end md:items-center justify-center bg-[#2B2825]/30 backdrop-blur-[2px] px-0 md:px-6'
+    "
+    @click.self="props.embedded ? undefined : store.closeSpaceEditor()"
   >
     <section
-      data-testid="space-edit-sheet"
-      class="w-full md:max-w-lg max-h-[78vh] md:max-h-[84vh] bg-white rounded-t-3xl md:rounded-3xl border border-[#EAE5DC] shadow-2xl flex flex-col overflow-hidden"
+      :data-testid="props.embedded ? 'space-builder-advanced-panel' : 'space-edit-sheet'"
+      :class="
+        props.embedded
+          ? 'w-full flex-1 min-h-0 bg-white flex flex-col overflow-hidden'
+          : 'w-full md:max-w-lg max-h-[78vh] md:max-h-[84vh] bg-white rounded-t-3xl md:rounded-3xl border border-[#EAE5DC] shadow-2xl flex flex-col overflow-hidden'
+      "
     >
-      <header class="shrink-0 px-5 pt-4 pb-3 border-b border-[#EAE5DC] flex items-start justify-between gap-3">
+      <header v-if="!props.embedded" class="shrink-0 px-5 pt-4 pb-3 border-b border-[#EAE5DC] flex items-start justify-between gap-3">
         <div>
           <div class="flex items-center gap-2">
             <span class="w-7 h-7 rounded-xl bg-[#FBF0EB] text-[#AE4722] flex items-center justify-center">
@@ -833,7 +842,7 @@ function formatM(value: number): string {
 
   <!-- 收起态：保留 editMode，把 3D 视口让出来做拖拽；只留一条轻量悬浮条。 -->
   <div
-    v-if="store.spaceEditOpen && store.spaceEditMinimized"
+    v-if="!props.embedded && store.spaceEditOpen && store.spaceEditMinimized"
     data-testid="space-edit-minimized-bar"
     class="fixed inset-x-3 bottom-3 z-[var(--z-task)] flex items-center gap-2 rounded-2xl bg-[#2B2825]/95 text-white px-3 py-2.5 shadow-2xl"
   >
