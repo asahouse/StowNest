@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <p>覆盖两条本包改动面：
  * <ul>
  *   <li>Q1：注册只创建空白屋企 + OWNER 成员关系，不再预置默认主卧 / drawer_unit 起始家具 / 起始抽屉；</li>
- *   <li>Q10/Q13：迁移 V10 新增 rooms/furnitures.layout_source（可空、默认 MANUAL、CHECK 枚举约束），
+ *   <li>Q10/Q13：迁移 V9 新增 rooms/furnitures.layout_source（可空、默认 MANUAL、CHECK 枚举约束），
  *       房间/家具写接口接受可选 layoutSource（缺省 MANUAL / 非法值 400 / 显式 ESTIMATED|SCANNED 回读一致），
  *       快照 DTO 回读一致（历史 NULL 归一为 MANUAL），吊柜 wall_cabinet 允许 y=1.75 且缺省坐标悬空 1.75。</li>
  * </ul>
@@ -211,13 +211,13 @@ class SpaceBuilderPhaseB1IT extends AbstractStownestIT {
     // ------------------------------------------------------------------ Q10 迁移
 
     @Test
-    @DisplayName("Q10 迁移 V10：rooms/furnitures 新增可空 layout_source（默认 MANUAL + CHECK 枚举约束），V9 保持空号")
-    void v10MigrationAddsNullableLayoutSourceWithManualDefaultAndEnumCheck() {
-        // 迁移版本：V10 已应用、V9 留给 PKG-06 单柜隐私（本包绝不占用）
+    @DisplayName("Q10 迁移 V9：rooms/furnitures 新增可空 layout_source（默认 MANUAL + CHECK 枚举约束），V10 尚未占用")
+    void v9MigrationAddsNullableLayoutSourceWithManualDefaultAndEnumCheck() {
+        // 迁移版本：V9 已应用（SpaceBuilder layoutSource）；V10 留给 PKG-06 单柜隐私、V11 留给物品别名（本包不占用）
         List<String> versions = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success = true ORDER BY installed_rank",
                 String.class);
-        assertThat(versions).contains("1", "8", "10").doesNotContain("9", "11");
+        assertThat(versions).contains("1", "8", "9").doesNotContain("10", "11");
 
         // 列可空 + 默认 MANUAL（两张表）
         for (String table : List.of("rooms", "furnitures")) {
@@ -250,14 +250,14 @@ class SpaceBuilderPhaseB1IT extends AbstractStownestIT {
 
         // 用一个隔离的临时屋企验证：列默认值 → MANUAL、NULL 允许、非法枚举被 CHECK 约束拒绝
         long probeOwner = 1L;
-        jdbc.update("INSERT INTO households (name, owner_user_id) VALUES ('V10 迁移探针', ?)", probeOwner);
+        jdbc.update("INSERT INTO households (name, owner_user_id) VALUES ('V9 迁移探针', ?)", probeOwner);
         Long probeHouseholdId = jdbc.queryForObject(
-                "SELECT id FROM households WHERE name = 'V10 迁移探针' ORDER BY id DESC LIMIT 1", Long.class);
+                "SELECT id FROM households WHERE name = 'V9 迁移探针' ORDER BY id DESC LIMIT 1", Long.class);
         try {
             jdbc.update("INSERT INTO rooms (household_id, code, name, sort_order) "
-                    + "VALUES (?, 'v10_probe_room', 'V10 探针房间', 0)", probeHouseholdId);
+                    + "VALUES (?, 'v9_probe_room', 'V9 探针房间', 0)", probeHouseholdId);
             Long probeRoomId = jdbc.queryForObject(
-                    "SELECT id FROM rooms WHERE household_id = ? AND code = 'v10_probe_room'",
+                    "SELECT id FROM rooms WHERE household_id = ? AND code = 'v9_probe_room'",
                     Long.class, probeHouseholdId);
             assertThat(roomLayoutSource(probeRoomId)).as("未指定 layout_source 的房间应取列默认 MANUAL")
                     .isEqualTo("MANUAL");
@@ -273,7 +273,7 @@ class SpaceBuilderPhaseB1IT extends AbstractStownestIT {
 
             jdbc.update("INSERT INTO furnitures (household_id, room_id, name, short_name, template_type, "
                             + "pos_json, size_json, rotation_y) "
-                            + "VALUES (?, ?, 'V10 探针柜', '探针柜', 'drawer_unit', '[0,0.65,-1.5]'::jsonb, "
+                            + "VALUES (?, ?, 'V9 探针柜', '探针柜', 'drawer_unit', '[0,0.65,-1.5]'::jsonb, "
                             + "'[1.4,1.3,0.72]'::jsonb, 0)",
                     probeHouseholdId, probeRoomId);
             Long probeFurnitureId = jdbc.queryForObject(
@@ -293,7 +293,7 @@ class SpaceBuilderPhaseB1IT extends AbstractStownestIT {
         MigrateResult second = flyway.migrate();
         assertThat(second.success).isTrue();
         assertThat(second.migrationsExecuted)
-                .as("已应用的 V10 不得重复执行（ADD COLUMN IF NOT EXISTS / 约束存在性判断）")
+                .as("已应用的 V9 不得重复执行（ADD COLUMN IF NOT EXISTS / 约束存在性判断）")
                 .isZero();
     }
 
@@ -461,7 +461,11 @@ class SpaceBuilderPhaseB1IT extends AbstractStownestIT {
                 "shortName", "默认吊柜",
                 "templateType", "wall_cabinet"
         ));
-        assertThat(findFurniture(snapshot(user), fallbackWallId).path("pos").get(1).asDouble()).isEqualTo(1.75);
+        JsonNode fallbackWall = findFurniture(snapshot(user), fallbackWallId);
+        assertThat(fallbackWall.path("pos").get(1).asDouble()).isEqualTo(1.75);
+        assertThat(fallbackWall.path("size").get(0).asDouble()).isEqualTo(2.30);
+        assertThat(fallbackWall.path("size").get(1).asDouble()).isEqualTo(0.88);
+        assertThat(fallbackWall.path("size").get(2).asDouble()).isEqualTo(0.55);
 
         long floorId = createFurniture(user, roomId, Map.of(
                 "name", "抽屉柜 · 默认落地",
@@ -469,5 +473,41 @@ class SpaceBuilderPhaseB1IT extends AbstractStownestIT {
                 "templateType", "drawer_unit"
         ));
         assertThat(findFurniture(snapshot(user), floorId).path("pos").get(1).asDouble()).isEqualTo(0.65);
+    }
+
+    @Test
+    @DisplayName("Q14 rotationY 契约：创建家具不传=0、显式 90 响应与快照回读一致、非法 45→400 且不落库")
+    void createFurnitureRotationYContract() {
+        NewUser user = registerFresh("rot");
+        long roomId = createRoom(user, Map.of("name", "旋转房间", "widthM", 5.0, "depthM", 4.5));
+        String furnituresPath = "/api/v1/households/" + user.householdId()
+                + "/rooms/" + roomId + "/furnitures";
+
+        // 1) 不传 rotationY → 缺省 0，响应/快照一致
+        HttpResponse<String> defaultRes = post(furnituresPath, user.token(), drawerUnitBody());
+        assertThat(defaultRes.statusCode()).as("默认朝向家具响应=%s", defaultRes.body()).isEqualTo(200);
+        assertThat(json(defaultRes).path("data").path("rotationY").asInt()).isZero();
+        long defaultId = json(defaultRes).path("data").path("id").asLong();
+        assertThat(findFurniture(snapshot(user), defaultId).path("rotationY").asInt()).isZero();
+
+        // 2) 显式 rotationY=90 → 响应/快照一致
+        Map<String, Object> rotatedBody = new java.util.HashMap<>(drawerUnitBody());
+        rotatedBody.put("name", "旋转九十度柜");
+        rotatedBody.put("rotationY", 90);
+        HttpResponse<String> rotatedRes = post(furnituresPath, user.token(), rotatedBody);
+        assertThat(rotatedRes.statusCode()).as("90 度家具响应=%s", rotatedRes.body()).isEqualTo(200);
+        assertThat(json(rotatedRes).path("data").path("rotationY").asInt()).isEqualTo(90);
+        long rotatedId = json(rotatedRes).path("data").path("id").asLong();
+        assertThat(findFurniture(snapshot(user), rotatedId).path("rotationY").asInt()).isEqualTo(90);
+
+        // 3) 非法 rotationY=45 → 400 统一错误信封，且不落库
+        Map<String, Object> invalidBody = new java.util.HashMap<>(drawerUnitBody());
+        invalidBody.put("name", "非法角度柜");
+        invalidBody.put("rotationY", 45);
+        HttpResponse<String> invalidRes = post(furnituresPath, user.token(), invalidBody);
+        assertThat(invalidRes.statusCode()).as("非法角度家具响应=%s", invalidRes.body()).isEqualTo(400);
+        assertThat(json(invalidRes).path("code").asText()).isEqualTo("BAD_REQUEST");
+        assertThat(json(invalidRes).path("message").asText()).contains("rotationY");
+        assertThat(furnitureCount(user.householdId())).as("非法角度不得新增家具").isEqualTo(2);
     }
 }

@@ -31,7 +31,7 @@ Household（屋企 / 共享空间根目录）
 
 ### 布局来源 `layoutSource`（SpaceBuilder Phase B-1 / Q10）
 
-- 房间与家具均携带来源标识 `layoutSource ∈ {MANUAL, ESTIMATED, SCANNED}`，缺省 `MANUAL`（迁移 `V10__space_layout_source.sql`，列可空 + `CHECK` 枚举约束）。
+- 房间与家具均携带来源标识 `layoutSource ∈ {MANUAL, ESTIMATED, SCANNED}`，缺省 `MANUAL`（迁移 `V9__space_layout_source.sql`，列可空 + `CHECK` 枚举约束）。
 - 粒度：房间级（尺寸来源，`rooms.layout_source`）与家具级（摆放/尺寸来源，`furnitures.layout_source`），与快照 `RoomDto.layoutSource` / `FurnitureDto.layoutSource` 一一对应；历史 `NULL` 均归一为 `MANUAL`。
 - 表示「当前几何值的最后写入来源」：搭空间内手动新建/修改落 `MANUAL`；扫描/估算导入且未改该实体保留 `ESTIMATED` / `SCANNED`。写入与校验口径见 `docs/04-api-contract.md` §4.1。
 

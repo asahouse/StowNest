@@ -45,7 +45,7 @@ erDiagram
         int sort_order
         numeric width_m
         numeric depth_m
-        varchar layout_source "V10 新增，可空；MANUAL|ESTIMATED|SCANNED，缺省 MANUAL"
+        varchar layout_source "V9 新增，可空；MANUAL|ESTIMATED|SCANNED，缺省 MANUAL"
     }
     furnitures {
         bigint id PK
@@ -56,7 +56,7 @@ erDiagram
         jsonb pos_json
         jsonb size_json
         int rotation_y
-        varchar layout_source "V10 新增，可空；MANUAL|ESTIMATED|SCANNED，缺省 MANUAL"
+        varchar layout_source "V9 新增，可空；MANUAL|ESTIMATED|SCANNED，缺省 MANUAL"
     }
     compartments {
         bigint id PK
@@ -176,13 +176,13 @@ erDiagram
 `v7MigrationIsRepeatableAndSchemaMatchesRetentionContract` 三条用例分别锁定：解散行仍在库且 `household_id IS NULL`、
 按 `household_ref_id` 可倒查且不出现在成员活动流、迁移二次执行不报错且 schema 与契约一致。
 
-### 3.2 空间布局来源 `layout_source`（V10，SpaceBuilder Phase B-1 / Q10）
+### 3.2 空间布局来源 `layout_source`（V9，SpaceBuilder Phase B-1 / Q10）
 
-`V10__space_layout_source.sql` 为 `rooms` 与 `furnitures` 各追加一个可空加法列 `layout_source VARCHAR(16) DEFAULT 'MANUAL'`：
+`V9__space_layout_source.sql` 为 `rooms` 与 `furnitures` 各追加一个可空加法列 `layout_source VARCHAR(16) DEFAULT 'MANUAL'`：
 
 1. 枚举：`MANUAL`（手动搭建/手动修正，缺省）/ `ESTIMATED`（M3 拍照估算）/ `SCANNED`（M4 真 3D 扫描）；
 2. 约束：`CHECK (layout_source IS NULL OR layout_source IN ('MANUAL','ESTIMATED','SCANNED'))`（约束名 `ck_rooms_layout_source` / `ck_furnitures_layout_source`），非法值由数据库兜底拒绝；
 3. 语义：表示「当前几何值的最后写入来源」——房间级（尺寸来源）与家具级（摆放/尺寸来源）；手工写接口未显式传 `layoutSource` 时落 `MANUAL`，扫描/估算导入保留来源须显式传入；
-4. 历史数据：迁移内把 V1~V9 期间写入的行回填为 `MANUAL`，列仍保持可空，读侧（快照 DTO）把 `NULL` 归一为 `MANUAL`，**不动 `items` / `compartments`**；
-5. 迁移号：**不使用 `V9`**（`V9` 已顺延给 PKG-06 单柜隐私，见 `docs/06-privacy-visibility-miniform.md`）；本迁移固定为 `V10__space_layout_source.sql`，物品别名随后顺延 V11；V1、V3~V8 原样未改；
+4. 历史数据：迁移内把 V1~V8 期间写入的行回填为 `MANUAL`，列仍保持可空，读侧（快照 DTO）把 `NULL` 归一为 `MANUAL`，**不动 `items` / `compartments`**；
+5. 迁移号：本迁移固定为 `V9__space_layout_source.sql`（SpaceBuilder `layoutSource`）；**PKG-06 单柜隐私顺延 `V10`、物品别名顺延 `V11`**（见 `docs/06-privacy-visibility-miniform.md`）；V1、V3~V8 原样未改；
 6. 幂等可重入：`ADD COLUMN IF NOT EXISTS` + 约束存在性判断 + 回填 `WHERE layout_source IS NULL`，二次执行零变更。

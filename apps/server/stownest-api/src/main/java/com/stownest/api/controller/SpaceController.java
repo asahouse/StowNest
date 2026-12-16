@@ -60,6 +60,7 @@ public class SpaceController {
             String templateType,
             List<Double> pos,
             List<Double> size,
+            Integer rotationY,
             String layoutSource
     ) {}
     public record UpdateFurnitureRequest(
@@ -173,7 +174,7 @@ public class SpaceController {
             @Valid @RequestBody CreateFurnitureRequest req) {
         var created = spaceDomainService.createFurnitureWithVersion(
                 householdId, roomId, req.name(), req.shortName(), req.templateType(), req.pos(), req.size(),
-                req.layoutSource()
+                req.rotationY(), req.layoutSource()
         );
         FurnitureEntity fur = created.furniture();
         eventBroker.broadcast(householdId, "space-changed", Map.of(

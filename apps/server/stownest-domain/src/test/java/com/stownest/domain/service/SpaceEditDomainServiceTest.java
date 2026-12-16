@@ -209,11 +209,34 @@ class SpaceEditDomainServiceTest {
         FurnitureEntity wallCabinet = service.createFurniture(
                 1001L, 7L, "厨房吊柜", "吊柜", "wall_cabinet", null, null, null);
         assertThat(wallCabinet.getPosJson()).contains("1.75");
+        assertThat(wallCabinet.getSizeJson()).contains("2.3").contains("0.88").contains("0.55");
         assertThat(wallCabinet.getLayoutSource()).isEqualTo("MANUAL");
 
         FurnitureEntity floorCabinet = service.createFurniture(
                 1001L, 7L, "抽屉柜", "抽屉柜", "drawer_unit", null, null, null);
         assertThat(floorCabinet.getPosJson()).contains("0.65");
+    }
+
+    @Test
+    @DisplayName("Q14 rotationY：创建家具不传缺省 0，显式 90 落库，非法 45 返回 400 且不写入（架构评审 B1 must-fix）")
+    void createFurniturePersistsRotationYAndRejectsInvalidAngle() {
+        when(roomMapper.selectById(7L)).thenReturn(room(7L, 1001L));
+        when(householdMapper.incrementAndGetSnapshotVersion(anyLong())).thenReturn(13);
+
+        FurnitureEntity defaultFur = service.createFurniture(
+                1001L, 7L, "默认朝向柜", null, "drawer_unit", null, null, null, null);
+        assertThat(defaultFur.getRotationY()).isZero();
+
+        FurnitureEntity rotatedFur = service.createFurniture(
+                1001L, 7L, "旋转九十度柜", null, "drawer_unit",
+                List.of(0.0, 0.65, -1.5), List.of(1.4, 1.3, 0.72), 90, "MANUAL");
+        assertThat(rotatedFur.getRotationY()).isEqualTo(90);
+
+        assertThatThrownBy(() -> service.createFurniture(
+                1001L, 7L, "非法角度柜", null, "drawer_unit", null, null, 45, null))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
+        verify(furnitureMapper, times(2)).insert(any(FurnitureEntity.class));
     }
 
     @Test

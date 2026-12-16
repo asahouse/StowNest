@@ -294,8 +294,24 @@ public class SpaceDomainService {
             List<Double> size,
             String layoutSource
     ) {
+        return createFurniture(
+                householdId, roomId, name, shortName, templateType, pos, size, null, layoutSource);
+    }
+
+    @Transactional
+    public FurnitureEntity createFurniture(
+            Long householdId,
+            Long roomId,
+            String name,
+            String shortName,
+            String templateType,
+            List<Double> pos,
+            List<Double> size,
+            Integer rotationY,
+            String layoutSource
+    ) {
         return createFurnitureWithVersion(
-                householdId, roomId, name, shortName, templateType, pos, size, layoutSource).furniture();
+                householdId, roomId, name, shortName, templateType, pos, size, rotationY, layoutSource).furniture();
     }
 
     @Transactional
@@ -309,20 +325,41 @@ public class SpaceDomainService {
             List<Double> size,
             String layoutSource
     ) {
-        // 先校验来源枚举：非法值 400 且不落库（缺省/未传按手工写入 MANUAL）。
+        return createFurnitureWithVersion(
+                householdId, roomId, name, shortName, templateType, pos, size, null, layoutSource);
+    }
+
+    @Transactional
+    public FurnitureCreationResult createFurnitureWithVersion(
+            Long householdId,
+            Long roomId,
+            String name,
+            String shortName,
+            String templateType,
+            List<Double> pos,
+            List<Double> size,
+            Integer rotationY,
+            String layoutSource
+    ) {
+        // 先校验来源/旋转枚举：非法值 400 且不落库（缺省/未传按手工写入 MANUAL / 旋转缺省 0）。
         String targetLayoutSource = resolveLayoutSource(layoutSource);
+        int targetRotationY = resolveCreateRotation(rotationY);
         RoomEntity room = roomMapper.selectById(roomId);
         if (room == null || !householdId.equals(room.getHouseholdId())) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "房间不属于当前屋企");
         }
-        // 吊柜（wall_cabinet）悬空默认中心高度 1.75m（对齐 ART-03 / Q13：y ≥ 1.45 且 y - h/2 ≥ 0）；
-        // 落地家具保持既有回退坐标；显式传入的 pos 原样落库（后端校验允许 y = 1.75）。
+        // 吊柜（wall_cabinet）悬空默认中心高度 1.75m/默认尺寸对齐 ART-03（Q13：y ≥ 1.45 且 y - h/2 ≥ 0）；
+        // 落地家具保持既有回退坐标/尺寸；显式传入的 pos/size 原样落库（后端校验允许 y = 1.75）。
         String resolvedTemplate = templateType != null ? templateType : "drawer_unit";
-        List<Double> fallbackPos = "wall_cabinet".equals(resolvedTemplate)
+        boolean wallCabinet = "wall_cabinet".equals(resolvedTemplate);
+        List<Double> fallbackPos = wallCabinet
                 ? List.of(0.0, 1.75, -1.5)
                 : List.of(0.0, 0.65, -1.5);
+        List<Double> fallbackSize = wallCabinet
+                ? List.of(2.30, 0.88, 0.55)
+                : List.of(1.4, 1.3, 0.72);
         List<Double> targetPos = pos != null && pos.size() == 3 ? pos : fallbackPos;
-        List<Double> targetSize = size != null && size.size() == 3 ? size : List.of(1.4, 1.3, 0.72);
+        List<Double> targetSize = size != null && size.size() == 3 ? size : fallbackSize;
 
         FurnitureEntity fur = new FurnitureEntity();
         fur.setHouseholdId(householdId);
@@ -333,7 +370,7 @@ public class SpaceDomainService {
         fur.setTemplateType(resolvedTemplate);
         fur.setPosJson(jsonMapper.writeValueAsString(targetPos));
         fur.setSizeJson(jsonMapper.writeValueAsString(targetSize));
-        fur.setRotationY(0);
+        fur.setRotationY(targetRotationY);
         fur.setLayoutSource(targetLayoutSource);
         furnitureMapper.insert(fur);
 
@@ -706,6 +743,19 @@ public class SpaceDomainService {
         }
         if (!ALLOWED_LAYOUT_SOURCES.contains(raw)) {
             throw new BizException(ErrorCode.BAD_REQUEST, "layoutSource 仅支持 MANUAL / ESTIMATED / SCANNED");
+        }
+        return raw;
+    }
+
+    /**
+     * 创建家具可选入参 rotationY：缺省/未传 → 0；仅接受 0/90/180/270，其余（含 45 等）→ 400 BAD_REQUEST。
+     */
+    static int resolveCreateRotation(Integer raw) {
+        if (raw == null) {
+            return 0;
+        }
+        if (!ALLOWED_ROTATIONS.contains(raw)) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "rotationY 仅支持 0/90/180/270 度");
         }
         return raw;
     }
