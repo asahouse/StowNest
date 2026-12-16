@@ -61,10 +61,16 @@ async function installMocks(
     createFurniture?: (body: Record<string, unknown>) => { status?: number; body?: unknown } | Record<string, unknown>;
     extraRoutes?: (page: Page) => Promise<void>;
   }
-): Promise<{ roomPosts: Array<Record<string, unknown>>; furniturePosts: Array<Record<string, unknown>>; householdPosts: Array<Record<string, unknown>> }> {
+): Promise<{
+  roomPosts: Array<Record<string, unknown>>;
+  furniturePosts: Array<Record<string, unknown>>;
+  householdPosts: Array<Record<string, unknown>>;
+  sseRequests: number[];
+}> {
   const roomPosts: Array<Record<string, unknown>> = [];
   const furniturePosts: Array<Record<string, unknown>> = [];
   const householdPosts: Array<Record<string, unknown>> = [];
+  const sseRequests: number[] = [];
   const households = options.households ?? [
     { householdId: 1001, name: '我的屋企', role: 'OWNER', snapshotVersion: 1 }
   ];
@@ -98,13 +104,23 @@ async function installMocks(
   await page.route('**/api/v1/households/*/snapshot', (route) =>
     route.fulfill(json(options.snapshot))
   );
-  await page.route('**/api/v1/households/*/events', (route) =>
-    route.fulfill({
+  await page.route('**/api/v1/households/*/events', (route) => {
+    const match = route.request().url().match(/\/households\/(-?\d+)\/events/);
+    const hid = match ? Number(match[1]) : Number.NaN;
+    sseRequests.push(hid);
+    if (!Number.isInteger(hid) || hid <= 0) {
+      return route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'HOUSEHOLD_ACCESS_DENIED', message: '无权访问该屋企' })
+      });
+    }
+    return route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
-      body: 'event: connected\ndata: {"householdId":1001,"heartbeatMs":25000}\n\n'
-    })
-  );
+      body: `event: connected\ndata: {"householdId":${hid},"heartbeatMs":25000}\n\nevent: heartbeat\ndata: {"ts":1}\n\n`
+    });
+  });
   await page.route('**/api/v1/households/*/ai/quota', (route) =>
     route.fulfill(json({ dailyLimit: 100, dailyRemaining: 100 }))
   );
@@ -143,7 +159,7 @@ async function installMocks(
     route.fulfill(json({ id: '910', name: '第 1 格' }))
   );
   if (options.extraRoutes) await options.extraRoutes(page);
-  return { roomPosts, furniturePosts, householdPosts };
+  return { roomPosts, furniturePosts, householdPosts, sseRequests };
 }
 
 async function boot(page: Page): Promise<SpaceShellPage> {
@@ -186,11 +202,26 @@ test('AC-ENT-05 E0-A 无屋企：内联新建屋企（非法名禁用零写请�
   });
 
   await boot(page);
+  await page.waitForTimeout(300);
+  expect(mocks.sseRequests, 'E0-A 无屋企态不得请求 /households/0/events').toEqual([]);
+  await expect(page.getByTestId('offline-banner')).toHaveCount(0);
   await expect(page.getByTestId('empty-household-card')).toBeVisible();
-  await expect(page.getByTestId('space-builder-start')).toHaveText(/新建屋企并开始搭空间/);
+  const startCta = page.getByTestId('space-builder-start');
+  await expect(startCta).toHaveText(/新建屋企并开始搭空间/);
+  await expect(startCta).toBeEnabled();
   await expect(page.locator('[data-overlay-task]')).toHaveCount(0);
 
-  await page.getByTestId('space-builder-start').click();
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pageshow'));
+    window.dispatchEvent(new Event('online'));
+  });
+  await page.waitForTimeout(200);
+  expect(mocks.sseRequests).toEqual([]);
+  await expect(page.getByTestId('offline-banner')).toHaveCount(0);
+  await expect(startCta).toBeEnabled();
+
+  await startCta.click();
   const overlay = page.locator('[data-overlay-task="spaceEdit"]');
   await expect(overlay).toBeVisible();
   await expect(overlay).toHaveAttribute('data-builder-step', '0');
@@ -210,6 +241,9 @@ test('AC-ENT-05 E0-A 无屋企：内联新建屋企（非法名禁用零写请�
   expect(mocks.householdPosts).toEqual([{ name: '新家' }]);
   await expect(page.getByTestId('room-ruler')).toBeVisible();
   expect(created).toEqual([{ name: '新家' }]);
+  await expect.poll(() => mocks.sseRequests).toContain(2002);
+  expect(mocks.sseRequests.every((id) => id === 2002)).toBe(true);
+  await expect(page.getByTestId('offline-banner')).toHaveCount(0);
 });
 
 test('AC-ST-03 409 冲突：提示条可见、不产生幽灵家具、保留未保存草稿', async ({ page }) => {

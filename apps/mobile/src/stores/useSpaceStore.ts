@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue';
+import { computed, onScopeDispose, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
 import {
@@ -548,8 +548,19 @@ export const useSpaceStore = defineStore('space', () => {
     }
   }
 
+  /** 有效屋企 ID：必须为正整数（0 / null / undefined / NaN / 负数均为无效 ID，如 E0-A 无屋企态） */
+  function isValidHouseholdId(householdId: unknown): householdId is number {
+    return typeof householdId === 'number' && Number.isInteger(householdId) && householdId > 0;
+  }
+
+  /** 当前是否拥有可建立/恢复 SSE 实时同步的有效活跃屋企 */
+  function hasValidSseHousehold(): boolean {
+    return households.value.length > 0 && isValidHouseholdId(activeHouseholdId.value);
+  }
+
   function attachSse(householdId: number): void {
     detachSse();
+    if (!isValidHouseholdId(householdId)) return;
     if (backendMode.value !== 'online') return;
     unsubscribeSse = apiClient.subscribeHouseholdEvents(householdId, (eventName, payload) => {
       if (eventName === 'item-changed' || eventName === 'space-changed') {
@@ -623,7 +634,7 @@ export const useSpaceStore = defineStore('space', () => {
 
   /** 是否已有可用屋企（E0-A 无屋企时允许通过向导 Step 0 内联建屋企） */
   const hasActiveHousehold = computed<boolean>(
-    () => households.value.length > 0 && activeHousehold.value.householdId > 0
+    () => households.value.length > 0 && isValidHouseholdId(activeHousehold.value.householdId)
   );
 
   /** 写操作是否被环境/权限统一阻断（离线、重连中、403 后本地只读、非可编辑角色） */
@@ -701,9 +712,17 @@ export const useSpaceStore = defineStore('space', () => {
       await apiClient.health();
       consecutiveHealthFailures = 0;
       if (backendMode.value === 'offline') {
-        backendMode.value = 'reconnecting';
-        console.info('[store] backendMode=reconnecting (health recovered) → retry sse now');
-        apiClient.retryHouseholdEventsNow?.(activeHouseholdId.value);
+        if (hasValidSseHousehold()) {
+          backendMode.value = 'reconnecting';
+          console.info('[store] backendMode=reconnecting (health recovered) → retry sse now');
+          apiClient.retryHouseholdEventsNow?.(activeHouseholdId.value);
+        } else {
+          backendMode.value = 'online';
+          console.info('[store] backendMode=online (health recovered, no active household)');
+        }
+      } else if (backendMode.value === 'reconnecting' && !hasValidSseHousehold()) {
+        backendMode.value = 'online';
+        console.info('[store] backendMode=online (cleared stale reconnecting, no active household)');
       }
       return true;
     } catch {
@@ -749,16 +768,22 @@ export const useSpaceStore = defineStore('space', () => {
   async function handleBrowserOnline(): Promise<void> {
     if (backendMode.value === 'mock') return;
     if (devForcedOffline) return;
+    if (!hasValidSseHousehold()) {
+      console.info('[store] navigator online (no active household) → health check');
+      await runHealthCheck();
+      return;
+    }
     console.info('[store] navigator online → health check before reconnect');
     backendMode.value = 'reconnecting';
     const ok = await runHealthCheck();
-    if (!ok) return;
+    if (!ok || !hasValidSseHousehold()) return;
     if (healthPollTimer === null) startHealthMonitor();
     apiClient.retryHouseholdEventsNow?.(activeHouseholdId.value);
   }
 
   /** SSE 链路事件 → 三态机（apiClient 只管连接，store 只管状态与对账） */
   function handleSseLinkEvent(event: SseLinkEvent): void {
+    if (!isValidHouseholdId(event.householdId) || !hasValidSseHousehold()) return;
     if (event.householdId !== activeHouseholdId.value) return;
     if (backendMode.value === 'mock') return;
     if (devForcedOffline) return;
@@ -798,11 +823,14 @@ export const useSpaceStore = defineStore('space', () => {
     if (authState.value !== 'authenticated' || backendMode.value !== 'online') return;
     if (!apiClient.getToken()) return;
     const householdId = activeHouseholdId.value;
+    if (!isValidHouseholdId(householdId)) return;
     await withRefreshGate(async () => {
+      const currentId = activeHouseholdId.value;
+      if (!isValidHouseholdId(currentId)) return;
       const local =
-        households.value.find((h) => h.householdId === householdId)?.snapshotVersion ?? 0;
+        households.value.find((h) => h.householdId === currentId)?.snapshotVersion ?? 0;
       try {
-        const remoteSnapshot = await apiClient.getSnapshot(householdId);
+        const remoteSnapshot = await apiClient.getSnapshot(currentId);
         const remote = remoteSnapshot.snapshotVersion;
         if (remote > local) {
           replaceHouseholdSnapshot(remoteSnapshot);
@@ -811,6 +839,10 @@ export const useSpaceStore = defineStore('space', () => {
           console.info(`[store] snapshotVersion local=${local} remote=${remote} → skip`);
         }
       } catch (err) {
+        if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+          handleHouseholdInaccessible(currentId);
+          return;
+        }
         console.info(`[store] reconnect reconcile failed: ${describeAuthError(err)}`);
       }
     }, 'reconnect-reconcile');
@@ -903,7 +935,11 @@ export const useSpaceStore = defineStore('space', () => {
     }
     if (loaded.length > 0) {
       const switchedDuringLogin = householdEpoch !== epoch;
-      const fallbackId = authData.defaultHouseholdId ?? loaded[0].householdId;
+      const fallbackId =
+        isValidHouseholdId(authData.defaultHouseholdId) &&
+        loaded.some((h) => h.householdId === authData.defaultHouseholdId)
+          ? authData.defaultHouseholdId
+          : loaded[0].householdId;
       households.value = loaded;
       const keepCurrent =
         switchedDuringLogin && loaded.some((h) => h.householdId === activeHouseholdId.value);
@@ -925,8 +961,11 @@ export const useSpaceStore = defineStore('space', () => {
       // 开发/E2E 的强制离线注入是「粘性」的：登录成功也不能把状态拉回在线
       detachSse();
       backendMode.value = 'offline';
-    } else {
+    } else if (hasValidSseHousehold()) {
       attachSse(activeHouseholdId.value);
+    } else {
+      // 无屋企态（E0-A）：绝不调用 attachSse(0)，并清理可能残留的旧 SSE 与定时器
+      detachSse();
     }
   }
 
@@ -1033,13 +1072,57 @@ export const useSpaceStore = defineStore('space', () => {
     authState.value = 'mock';
   }
 
+  /**
+   * 当前屋企已不可访问（解散/退出/被移出，快照返回 403/404）：
+   * 从本地列表移除该屋企；若仍有剩余屋企则切换并重连其 SSE，
+   * 否则进入 E0-A 无屋企态并彻底 detachSse，绝不触发 0 号屋企重连锁死。
+   */
+  function handleHouseholdInaccessible(removedId: number): void {
+    households.value = households.value.filter((h) => h.householdId !== removedId);
+    if (activeHouseholdId.value !== removedId) return;
+    focusedMode.value = false;
+    selectedFurnitureId.value = null;
+    selectedCompartmentId.value = null;
+    spaceBuilderForbidden.value = false;
+    if (households.value.length > 0) {
+      const next = households.value[0];
+      activeHouseholdId.value = next.householdId;
+      activeRoomId.value = next.rooms[0]?.id ?? '';
+      if (!devForcedOffline && backendMode.value !== 'mock') {
+        const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        if (browserOffline) {
+          detachSse();
+          backendMode.value = 'offline';
+        } else {
+          backendMode.value = 'online';
+          attachSse(next.householdId);
+        }
+      }
+      return;
+    }
+    detachSse();
+    activeHouseholdId.value = 0;
+    activeRoomId.value = '';
+    if (!devForcedOffline && backendMode.value !== 'mock') {
+      const browserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      backendMode.value = browserOffline ? 'offline' : 'online';
+    }
+  }
+
   async function refreshActiveSnapshot(): Promise<void> {
-    if (backendMode.value !== 'online') return;
+    if (backendMode.value !== 'online' && backendMode.value !== 'reconnecting') return;
+    if (!isValidHouseholdId(activeHouseholdId.value)) return;
     await withRefreshGate(async () => {
+      const currentId = activeHouseholdId.value;
+      if (!isValidHouseholdId(currentId)) return;
       try {
-        const snap = await apiClient.getSnapshot(activeHouseholdId.value);
+        const snap = await apiClient.getSnapshot(currentId);
         replaceHouseholdSnapshot(snap);
-      } catch {
+      } catch (err) {
+        if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+          handleHouseholdInaccessible(currentId);
+          return;
+        }
         // 瞬时失败不抛：SSE 事件与 409 路径都靠下一次事件/巡检自愈
       }
     }, 'snapshot-refresh');
@@ -1189,7 +1272,11 @@ export const useSpaceStore = defineStore('space', () => {
       focusedMode.value = false;
       selectedFurnitureId.value = null;
       selectedCompartmentId.value = null;
-      attachSse(activeHouseholdId.value);
+      if (hasValidSseHousehold()) {
+        attachSse(activeHouseholdId.value);
+      } else {
+        detachSse();
+      }
       showToast(
         `已切换账号：${authNickname}（${activeHousehold.value.name}: ${formatRoleLabel(activeHousehold.value.myRole)}）`
       );
@@ -1235,6 +1322,7 @@ export const useSpaceStore = defineStore('space', () => {
   }
 
   async function switchHousehold(householdId: number): Promise<void> {
+    if (!isValidHouseholdId(householdId)) return;
     const target = households.value.find((h) => h.householdId === householdId);
     if (!target || target.householdId === activeHouseholdId.value) return;
     // 显式切换优先于「登录收尾时写默认屋企」，避免并发登录把用户拨回默认屋企
@@ -1566,7 +1654,8 @@ export const useSpaceStore = defineStore('space', () => {
   }
 
   /** 读服务端 AI 每日余量（徽章数据源）；离线/失败时不编造数字，置 null 由 UI 隐藏。 */
-  async function refreshAiQuota(): Promise<void> {    if (backendMode.value !== 'online') {
+  async function refreshAiQuota(): Promise<void> {
+    if (backendMode.value !== 'online' || !isValidHouseholdId(activeHouseholdId.value)) {
       aiQuota.value = null;
       return;
     }
@@ -3053,18 +3142,22 @@ export const useSpaceStore = defineStore('space', () => {
       if (backendMode.value === 'online') {
         const created = await apiClient.createHousehold({ name: check.value });
         let newId = Number(created?.householdId ?? created?.id ?? 0);
-        if (!Number.isFinite(newId) || newId <= 0) {
+        if (!isValidHouseholdId(newId)) {
           const list = await apiClient.listHouseholds();
           const hit = list.find((h) => h.name === check.value) ?? list[list.length - 1];
           newId = hit?.householdId ?? 0;
         }
-        if (!newId) throw new Error('未返回新屋企编号');
+        if (!isValidHouseholdId(newId)) throw new Error('未返回新屋企编号');
         const snap = await apiClient.getSnapshot(newId);
         replaceHouseholdSnapshot(snap);
         activeHouseholdId.value = newId;
         activeRoomId.value = snap.rooms[0]?.id ?? '';
-        // 切换屋企后沿用同一 EventSource 管理纪律：先 detach 旧流再订阅新屋企（P1-3）
-        attachSse(newId);
+        spaceBuilderForbidden.value = false;
+        if (!devForcedOffline) {
+          backendMode.value = 'online';
+          // 切换屋企后沿用同一 EventSource 管理纪律：先 detach 旧流再订阅新屋企（P1-3）
+          attachSse(newId);
+        }
         console.info(`[space-builder] household created id=${newId} name=${check.value}`);
       } else {
         const id = Date.now();
@@ -3324,11 +3417,18 @@ export const useSpaceStore = defineStore('space', () => {
 
   // 浏览器网络事件 + SSE 链路事件只在浏览器环境注册（单测里 apiClient 被 mock，不应被这两个监听器影响）
   if (typeof window !== 'undefined') {
-    window.addEventListener('offline', handleBrowserOffline);
-    window.addEventListener('online', () => {
+    const onBrowserOnline = (): void => {
       void handleBrowserOnline();
-    });
-    subscribeSseLinkEvents(handleSseLinkEvent);
+    };
+    window.addEventListener('offline', handleBrowserOffline);
+    window.addEventListener('online', onBrowserOnline);
+    const unsubscribeSseLink = subscribeSseLinkEvents(handleSseLinkEvent);
+    onScopeDispose(() => {
+      window.removeEventListener('offline', handleBrowserOffline);
+      window.removeEventListener('online', onBrowserOnline);
+      unsubscribeSseLink();
+      detachSse();
+    }, true);
   }
 
   return {
