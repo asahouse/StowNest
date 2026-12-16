@@ -45,6 +45,7 @@ erDiagram
         int sort_order
         numeric width_m
         numeric depth_m
+        varchar layout_source "V10 新增，可空；MANUAL|ESTIMATED|SCANNED，缺省 MANUAL"
     }
     furnitures {
         bigint id PK
@@ -55,6 +56,7 @@ erDiagram
         jsonb pos_json
         jsonb size_json
         int rotation_y
+        varchar layout_source "V10 新增，可空；MANUAL|ESTIMATED|SCANNED，缺省 MANUAL"
     }
     compartments {
         bigint id PK
@@ -93,7 +95,7 @@ erDiagram
 完整 DDL 迁移脚本见：[V1__init_schema.sql](../../apps/server/stownest-domain/src/main/resources/db/migration/V1__init_schema.sql)。
 
 ### 关键设计要点
-1. **统一“自己的家”与“加入别人的家”**：新账号注册或首次建柜时自动生成一条 `households` 记录，并在 `household_members` 插入 `role = 'OWNER'`；受邀加入其他账号的屋企仅在 `household_members` 新增一条绑定记录。业务表均不直接挂 `user_id`，统一挂 `household_id`。
+1. **统一“自己的家”与“加入别人的家”**：新账号注册只创建一条空白 `households` 记录，并在 `household_members` 插入 `role = 'OWNER'`（**不预置房间 / 家具 / 抽屉**，SpaceBuilder Phase B-1 Q1；前端登录后直接落入空白家，由「开始搭空间」引导拉起第一个房间）；受邀加入其他账号的屋企仅在 `household_members` 新增一条绑定记录。演示数据仅来自 `db/devdata/V2__seed_demo_data.sql`（已有演示家庭不受注册改动影响）。业务表均不直接挂 `user_id`，统一挂 `household_id`。
 2. **全业务表冗余 `household_id`**：`furnitures`、`compartments`、`items` 均直接持有 `household_id` 并建立 `(household_id, ...)` 复合索引，所有写操作与单资源查询强制附加 `AND household_id = #{householdId}`，从 SQL 层根绝 IDOR 越权。
 3. **语义寻物免双写**：直接在 `items` 表内置 `embedding vector(1024)` 列并启用 `pg_trgm` 与 `pgvector` HNSW 索引，避免拆分外部向量库造成的数据同步延迟或跨家庭泄漏。
 
@@ -173,3 +175,14 @@ erDiagram
 `dissolveAuditIsRetrievableByHouseholdRefAndHiddenFromMemberFeed`、
 `v7MigrationIsRepeatableAndSchemaMatchesRetentionContract` 三条用例分别锁定：解散行仍在库且 `household_id IS NULL`、
 按 `household_ref_id` 可倒查且不出现在成员活动流、迁移二次执行不报错且 schema 与契约一致。
+
+### 3.2 空间布局来源 `layout_source`（V10，SpaceBuilder Phase B-1 / Q10）
+
+`V10__space_layout_source.sql` 为 `rooms` 与 `furnitures` 各追加一个可空加法列 `layout_source VARCHAR(16) DEFAULT 'MANUAL'`：
+
+1. 枚举：`MANUAL`（手动搭建/手动修正，缺省）/ `ESTIMATED`（M3 拍照估算）/ `SCANNED`（M4 真 3D 扫描）；
+2. 约束：`CHECK (layout_source IS NULL OR layout_source IN ('MANUAL','ESTIMATED','SCANNED'))`（约束名 `ck_rooms_layout_source` / `ck_furnitures_layout_source`），非法值由数据库兜底拒绝；
+3. 语义：表示「当前几何值的最后写入来源」——房间级（尺寸来源）与家具级（摆放/尺寸来源）；手工写接口未显式传 `layoutSource` 时落 `MANUAL`，扫描/估算导入保留来源须显式传入；
+4. 历史数据：迁移内把 V1~V9 期间写入的行回填为 `MANUAL`，列仍保持可空，读侧（快照 DTO）把 `NULL` 归一为 `MANUAL`，**不动 `items` / `compartments`**；
+5. 迁移号：**不使用 `V9`**（`V9` 已顺延给 PKG-06 单柜隐私，见 `docs/06-privacy-visibility-miniform.md`）；本迁移固定为 `V10__space_layout_source.sql`，物品别名随后顺延 V11；V1、V3~V8 原样未改；
+6. 幂等可重入：`ADD COLUMN IF NOT EXISTS` + 约束存在性判断 + 回填 `WHERE layout_source IS NULL`，二次执行零变更。

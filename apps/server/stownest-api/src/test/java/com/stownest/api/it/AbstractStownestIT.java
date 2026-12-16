@@ -65,13 +65,21 @@ public abstract class AbstractStownestIT {
 
     @DynamicPropertySource
     static void registerContainerProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        // 与 dev/staging/prod 一致带上 stringtype=unspecified：HTTP 写入路径会把 JSON 字符串绑定到
+        // jsonb 列（furnitures.pos_json/size_json 等），容器默认 URL 缺该参数时 PG 会拒绝 String→jsonb 参数。
+        // 容器 URL 自带 ?loggerLevel=OFF，参数拼接必须用 & 而不是再加一个 ?。
+        registry.add("spring.datasource.url", AbstractStownestIT::jdbcUrlWithStringType);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.data.redis.host", REDIS::getHost);
         registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
         registry.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/devdata");
         registry.add("spring.flyway.clean-disabled", () -> "false");
+    }
+
+    private static String jdbcUrlWithStringType() {
+        String url = POSTGRES.getJdbcUrl();
+        return url + (url.contains("?") ? "&" : "?") + "stringtype=unspecified";
     }
 
     @LocalServerPort

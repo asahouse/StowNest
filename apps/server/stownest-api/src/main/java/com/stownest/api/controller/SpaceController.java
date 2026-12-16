@@ -41,22 +41,34 @@ public class SpaceController {
         this.eventBroker = eventBroker;
     }
 
-    public record CreateRoomRequest(@NotBlank String name, BigDecimal widthM, BigDecimal depthM) {}
-    public record UpdateRoomRequest(String name, BigDecimal widthM, BigDecimal depthM) {}
+    public record CreateRoomRequest(
+            @NotBlank String name,
+            BigDecimal widthM,
+            BigDecimal depthM,
+            String layoutSource
+    ) {}
+    public record UpdateRoomRequest(
+            String name,
+            BigDecimal widthM,
+            BigDecimal depthM,
+            String layoutSource
+    ) {}
     public record ReorderRoomsRequest(@NotEmpty List<Long> roomIds) {}
     public record CreateFurnitureRequest(
             @NotBlank String name,
             String shortName,
             String templateType,
             List<Double> pos,
-            List<Double> size
+            List<Double> size,
+            String layoutSource
     ) {}
     public record UpdateFurnitureRequest(
             String name,
             String shortName,
             List<Double> pos,
             List<Double> size,
-            Integer rotationY
+            Integer rotationY,
+            String layoutSource
     ) {}
     public record CreateCompartmentRequest(
             @NotBlank String name,
@@ -89,7 +101,8 @@ public class SpaceController {
     public ApiResponse<RoomEntity> createRoom(
             @PathVariable Long householdId,
             @Valid @RequestBody CreateRoomRequest req) {
-        var created = spaceDomainService.createRoomWithVersion(householdId, req.name(), req.widthM(), req.depthM());
+        var created = spaceDomainService.createRoomWithVersion(
+                householdId, req.name(), req.widthM(), req.depthM(), req.layoutSource());
         RoomEntity room = created.room();
         eventBroker.broadcast(householdId, "space-changed", Map.of(
                 "householdId", householdId,
@@ -108,7 +121,7 @@ public class SpaceController {
             @PathVariable Long roomId,
             @Valid @RequestBody UpdateRoomRequest req) {
         var updated = spaceDomainService.updateRoom(
-                householdId, roomId, req.name(), req.widthM(), req.depthM());
+                householdId, roomId, req.name(), req.widthM(), req.depthM(), req.layoutSource());
         RoomEntity room = updated.room();
         eventBroker.broadcast(householdId, "space-changed", Map.of(
                 "householdId", householdId,
@@ -159,7 +172,8 @@ public class SpaceController {
             @PathVariable Long roomId,
             @Valid @RequestBody CreateFurnitureRequest req) {
         var created = spaceDomainService.createFurnitureWithVersion(
-                householdId, roomId, req.name(), req.shortName(), req.templateType(), req.pos(), req.size()
+                householdId, roomId, req.name(), req.shortName(), req.templateType(), req.pos(), req.size(),
+                req.layoutSource()
         );
         FurnitureEntity fur = created.furniture();
         eventBroker.broadcast(householdId, "space-changed", Map.of(
@@ -179,7 +193,8 @@ public class SpaceController {
             @PathVariable Long furnitureId,
             @Valid @RequestBody UpdateFurnitureRequest req) {
         var updated = spaceDomainService.updateFurniture(
-                householdId, furnitureId, req.name(), req.shortName(), req.pos(), req.size(), req.rotationY()
+                householdId, furnitureId, req.name(), req.shortName(), req.pos(), req.size(), req.rotationY(),
+                req.layoutSource()
         );
         FurnitureEntity fur = updated.furniture();
         eventBroker.broadcast(householdId, "space-changed", Map.of(

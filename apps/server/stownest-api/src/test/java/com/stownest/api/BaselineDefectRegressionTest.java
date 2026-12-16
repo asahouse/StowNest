@@ -219,14 +219,10 @@ class BaselineDefectRegressionTest {
         UserMapper userMapper = mock(UserMapper.class);
         HouseholdMemberMapper householdMemberMapper = mock(HouseholdMemberMapper.class);
         HouseholdMapper householdMapper = mock(HouseholdMapper.class);
-        RoomMapper roomMapper = mock(RoomMapper.class);
-        FurnitureMapper furnitureMapper = mock(FurnitureMapper.class);
-        CompartmentMapper compartmentMapper = mock(CompartmentMapper.class);
         HouseholdDomainService householdDomainService = mock(HouseholdDomainService.class);
 
         AuthDomainService authService = new AuthDomainService(
-                userMapper, householdMapper, householdMemberMapper,
-                roomMapper, furnitureMapper, compartmentMapper, householdDomainService,
+                userMapper, householdMapper, householdMemberMapper, householdDomainService,
                 mock(com.stownest.domain.mapper.PasswordResetTokenMapper.class),
                 mock(com.stownest.auth.spi.SmsCodePort.class)
         );

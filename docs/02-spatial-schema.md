@@ -27,6 +27,13 @@ Household（屋企 / 共享空间根目录）
 - **网格吸附与旋转（一期空间编辑器规范）**：
   - 水平移动吸附步长：`0.05 m`（精调）或 `0.10 m`（常规摆位）；
   - 绕 `Y` 轴旋转 `rotationY`：一期锁定为 `0 | 90 | 180 | 270`（度）四档，确保紧贴墙面零偏差。
+- **吊柜悬空默认高度（ART-03 / SpaceBuilder Q13）**：`wall_cabinet` 默认悬空中心高度 `pos.y = 1.75 m`（需满足 `y ≥ 1.45 m` 且 `y - h/2 ≥ 0`；默认尺寸 `[2.30, 0.88, 0.55]` 时 `1.75 - 0.44 = 1.31 ≥ 0`）；落地家具默认 `y = size[1] / 2`。后端坐标校验允许 `y = 1.75`，未传 `pos` 时 `wall_cabinet` 回退 `[0.0, 1.75, -1.5]`（其余模板保持 `[0.0, 0.65, -1.5]`）。
+
+### 布局来源 `layoutSource`（SpaceBuilder Phase B-1 / Q10）
+
+- 房间与家具均携带来源标识 `layoutSource ∈ {MANUAL, ESTIMATED, SCANNED}`，缺省 `MANUAL`（迁移 `V10__space_layout_source.sql`，列可空 + `CHECK` 枚举约束）。
+- 粒度：房间级（尺寸来源，`rooms.layout_source`）与家具级（摆放/尺寸来源，`furnitures.layout_source`），与快照 `RoomDto.layoutSource` / `FurnitureDto.layoutSource` 一一对应；历史 `NULL` 均归一为 `MANUAL`。
+- 表示「当前几何值的最后写入来源」：搭空间内手动新建/修改落 `MANUAL`；扫描/估算导入且未改该实体保留 `ESTIMATED` / `SCANNED`。写入与校验口径见 `docs/04-api-contract.md` §4.1。
 
 ---
 
@@ -70,6 +77,7 @@ StowNest 使用轻量 JSON 参数驱动 Three.js 程序化生成，避免 `.glb`
       "areaSqm": 14.5,
       "sortOrder": 0,
       "size": { "w": 5.4, "d": 4.8 },
+      "layoutSource": "MANUAL",
       "furnitures": [
         {
           "id": "fur_medicine",
@@ -81,6 +89,7 @@ StowNest 使用轻量 JSON 参数驱动 Three.js 程序化生成，避免 `.glb`
           "pos": [-0.3, 0.65, -1.75],
           "size": [1.45, 1.30, 0.72],
           "rotationY": 0,
+          "layoutSource": "MANUAL",
           "compartments": [
             {
               "id": "comp_med_top",

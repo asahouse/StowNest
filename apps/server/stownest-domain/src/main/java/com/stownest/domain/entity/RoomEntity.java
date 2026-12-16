@@ -19,6 +19,8 @@ public class RoomEntity {
     private BigDecimal widthM;
     private BigDecimal depthM;
     private Integer sortOrder;
+    /** 房间尺寸来源（V10）：MANUAL / ESTIMATED / SCANNED；NULL 视为 MANUAL。 */
+    private String layoutSource;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -38,6 +40,8 @@ public class RoomEntity {
     public void setDepthM(BigDecimal depthM) { this.depthM = depthM; }
     public Integer getSortOrder() { return sortOrder; }
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
+    public String getLayoutSource() { return layoutSource; }
+    public void setLayoutSource(String layoutSource) { this.layoutSource = layoutSource; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

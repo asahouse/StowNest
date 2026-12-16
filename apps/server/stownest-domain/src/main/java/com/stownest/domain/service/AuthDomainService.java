@@ -7,19 +7,13 @@ import com.stownest.common.exception.BizException;
 import com.stownest.common.exception.ErrorCode;
 import com.stownest.common.security.HouseholdRole;
 import com.stownest.domain.dto.SpaceDtos.HouseholdSummary;
-import com.stownest.domain.entity.CompartmentEntity;
-import com.stownest.domain.entity.FurnitureEntity;
 import com.stownest.domain.entity.HouseholdEntity;
 import com.stownest.domain.entity.HouseholdMemberEntity;
 import com.stownest.domain.entity.PasswordResetTokenEntity;
-import com.stownest.domain.entity.RoomEntity;
 import com.stownest.domain.entity.UserEntity;
-import com.stownest.domain.mapper.CompartmentMapper;
-import com.stownest.domain.mapper.FurnitureMapper;
 import com.stownest.domain.mapper.HouseholdMapper;
 import com.stownest.domain.mapper.HouseholdMemberMapper;
 import com.stownest.domain.mapper.PasswordResetTokenMapper;
-import com.stownest.domain.mapper.RoomMapper;
 import com.stownest.domain.mapper.UserMapper;
 import com.stownest.domain.util.PasswordHashUtil;
 import org.slf4j.Logger;
@@ -27,7 +21,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -54,9 +47,6 @@ public class AuthDomainService {
     private final UserMapper userMapper;
     private final HouseholdMapper householdMapper;
     private final HouseholdMemberMapper householdMemberMapper;
-    private final RoomMapper roomMapper;
-    private final FurnitureMapper furnitureMapper;
-    private final CompartmentMapper compartmentMapper;
     private final HouseholdDomainService householdDomainService;
     private final PasswordResetTokenMapper passwordResetTokenMapper;
     private final SmsCodePort smsCodePort;
@@ -65,9 +55,6 @@ public class AuthDomainService {
             UserMapper userMapper,
             HouseholdMapper householdMapper,
             HouseholdMemberMapper householdMemberMapper,
-            RoomMapper roomMapper,
-            FurnitureMapper furnitureMapper,
-            CompartmentMapper compartmentMapper,
             HouseholdDomainService householdDomainService,
             PasswordResetTokenMapper passwordResetTokenMapper,
             SmsCodePort smsCodePort
@@ -75,9 +62,6 @@ public class AuthDomainService {
         this.userMapper = userMapper;
         this.householdMapper = householdMapper;
         this.householdMemberMapper = householdMemberMapper;
-        this.roomMapper = roomMapper;
-        this.furnitureMapper = furnitureMapper;
-        this.compartmentMapper = compartmentMapper;
         this.householdDomainService = householdDomainService;
         this.passwordResetTokenMapper = passwordResetTokenMapper;
         this.smsCodePort = smsCodePort;
@@ -167,7 +151,9 @@ public class AuthDomainService {
         user.setStatus((short) 1);
         userMapper.insert(user);
 
-        // 冷启动自动建一个默认屋企 + OWNER + 单柜起步模板
+        // SpaceBuilder Phase B-1（Q1）：注册只创建一个空白屋企 + OWNER 成员关系，
+        // 不再预置默认主卧 / drawer_unit 起始家具 / 起始抽屉；新用户登录后直接落入空白家，
+        // 由前端 Step 0「开始搭空间」引导拉起第一个房间（示例家仍由 devdata 演示种子与示例入口提供）。
         HouseholdEntity hh = new HouseholdEntity();
         hh.setName(user.getNickname() + "的屋企");
         hh.setOwnerUserId(user.getId());
@@ -180,39 +166,6 @@ public class AuthDomainService {
         member.setRole(HouseholdRole.OWNER.name());
         member.setDisplayName(user.getNickname());
         householdMemberMapper.insert(member);
-
-        RoomEntity starterRoom = new RoomEntity();
-        starterRoom.setHouseholdId(hh.getId());
-        starterRoom.setCode("starter_room");
-        starterRoom.setName("主卧");
-        starterRoom.setAreaSqm(new BigDecimal("14.50"));
-        starterRoom.setWidthM(new BigDecimal("5.40"));
-        starterRoom.setDepthM(new BigDecimal("4.80"));
-        starterRoom.setSortOrder(0);
-        roomMapper.insert(starterRoom);
-
-        FurnitureEntity starterFur = new FurnitureEntity();
-        starterFur.setHouseholdId(hh.getId());
-        starterFur.setRoomId(starterRoom.getId());
-        starterFur.setName("衣柜 A · 起始收纳抽屉");
-        starterFur.setShortName("起始抽屉");
-        starterFur.setSubtitle("单柜起步模板 · 点击拍照入库");
-        starterFur.setTemplateType("drawer_unit");
-        starterFur.setPosJson("[-0.3, 0.65, -1.75]");
-        starterFur.setSizeJson("[1.45, 1.30, 0.72]");
-        starterFur.setRotationY(0);
-        furnitureMapper.insert(starterFur);
-
-        CompartmentEntity comp = new CompartmentEntity();
-        comp.setHouseholdId(hh.getId());
-        comp.setFurnitureId(starterFur.getId());
-        comp.setName("常备日用抽屉");
-        comp.setKind("drawer");
-        comp.setLocalOffsetJson("[0, 0.15, 0.02]");
-        comp.setSizeJson("[1.22, 0.36, 0.60]");
-        comp.setSlideDirJson("[0, 0, 0.48]");
-        comp.setSortOrder(0);
-        compartmentMapper.insert(comp);
 
         return loadUserSummary(user.getId());
     }
