@@ -161,16 +161,10 @@ test.describe('搭空间 Phase B-3（端侧真后端）', () => {
     expect(fur.rotationY).toBe(0);
     expect(fur.pos[1]).toBeCloseTo(fur.size[1] / 2, 2);
     expect(fur.compartments.length).toBeGreaterThanOrEqual(1);
-    // 已知缺陷（B3-F3，PRD §4.1 新家具自动选中）：真机+真后端下 SSE refresh gate coalesce 会让
-    // selectFurnitureForEdit 找不到新 id，操作条不自动出现。独立用例「新家具自动选中」保留真实红断言；
-    // 本主链路用例在未自动选中时显式点行继续验证 Step 2/3 其余路径（不隐藏缺陷）。
+    // PRD §4.1：新家具自动选中并进入选中家具操作条模式（修复 B3-F3 后不再有临时点行绕过）
     const row = ui.page.getByTestId(`builder-furniture-row-${fur.id}`);
     await expect(row).toBeVisible({ timeout: 20_000 });
-    if ((await row.getAttribute('data-selected')) !== 'true') {
-      console.log(`[SPACEBUILDER][KNOWN-DEFECT B3-F3] 新家具 ${fur.id} 未自动选中，显式点行继续`);
-      await row.click();
-    }
-    await expect(row).toHaveAttribute('data-selected', 'true');
+    await expect(row, '新家具必须自动选中（PRD §4.1）').toHaveAttribute('data-selected', 'true');
     await expect(ui.page.getByTestId('builder-furniture-actions')).toBeVisible({ timeout: 20_000 });
     await assertMinTouch(ui, '[data-testid="builder-furniture-actions"] button', '选中家具操作条按钮');
     console.log(

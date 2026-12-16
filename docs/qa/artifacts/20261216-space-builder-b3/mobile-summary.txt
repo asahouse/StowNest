@@ -1,0 +1,6 @@
+# B3 mobile evidence (Windows Node24 pnpm11)
+type-check: exit 0
+vitest: 27 files / 256 tests passed
+guards: icon-keys / z-index / text-tokens / text-token-ancestors / touch-targets (<44 = 0) / space-builder 全部 OK
+build: dist/assets/index-BG3Arurl.js = 205695 bytes (<= 225280)
+prod-probes: __stowTest 0 / e2eStateOverrides 0 / no dev chunks OK

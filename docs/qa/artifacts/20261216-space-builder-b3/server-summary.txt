@@ -1,0 +1,15 @@
+# B3 server evidence (origin/master ec3c0a1; Windows/JDK25/Docker Testcontainers PG17pgvector+Redis7)
+## unit: ./mvnw -B test
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in com.stownest.api.SseDisconnectHandlingTest
+[INFO] Tests run: 46, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+## IT: ./mvnw -B -pl stownest-api -am verify (2:48)
+2026-12-15 19:40:48.169 [main] INFO  [TID: N/A] c.s.api.it.SpaceBuilderPhaseB1IT - Starting SpaceBuilderPhaseB1IT using Java 25.0.1 with PID 35496 (started by Benjamin in C:\Users\Benjamin\orca\workspaces\StowNest\space-builder-b3\apps\server\stownest-api)
+2026-12-15 19:40:48.169 [main] INFO  [TID: N/A] c.s.api.it.SpaceBuilderPhaseB1IT - No active profile set, falling back to 1 default profile: "dev"
+2026-12-15 19:40:53.810 [main] INFO  [TID: N/A] c.s.api.it.SpaceBuilderPhaseB1IT - Started SpaceBuilderPhaseB1IT in 5.691 seconds (process running for 119.651)
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.71 s -- in com.stownest.api.it.SpaceBuilderPhaseB1IT
+[INFO] BUILD SUCCESS
+## failsafe-summary.xml
+{'completed': '67', 'errors': '0', 'failures': '0', 'skipped': '0', 'flakes': '0', 'failureMessage': None}
+## Surefire XML totals
+suites=22 tests=139 errors=0 skipped=0 failures=0

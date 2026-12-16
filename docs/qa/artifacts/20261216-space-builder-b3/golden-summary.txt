@@ -1,0 +1,5 @@
+# B3 golden evidence
+16 passed; aggregate captured=24/24 failed=0 missing=0 skipped=0
+existing 18 baselines --update-snapshots: sha256 unchanged (0 modified); new 6 baselines: 10/11/12 x 2 viewports
+CI PR #66 e2e-visual-golden pass (3m48s, windows-latest)
+assert-golden-report: expected=16 skipped=0 unexpected=0 flaky=0; OK 16 golden tests / 24 win32 baselines, 0 skipped

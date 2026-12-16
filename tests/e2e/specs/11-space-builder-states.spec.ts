@@ -509,6 +509,10 @@ test('AC-ENT-04/AC-UX-08 360dp：E0-B 空态卡不得遮挡 coach 关闭按钮�
         failures.push(`${viewport.width}×${viewport.height}@${scale}%: 找不到 coach 关闭按钮或空态卡`);
         continue;
       }
+      console.log(
+        `[coach-overlap] ${viewport.width}×${viewport.height}@${scale}% overlap=${probe.overlap.toFixed(1)}px² ` +
+          `hitDismiss=${probe.hitDismiss} dismiss=${probe.dismissSize.w}x${probe.dismissSize.h}`
+      );
       if (!probe.hitDismiss || probe.overlap > 0.5 || probe.dismissSize.w < 43.5 || probe.dismissSize.h < 43.5) {
         failures.push(
           `${viewport.width}×${viewport.height}@${scale}%: hitDismiss=${probe.hitDismiss} overlap=${probe.overlap.toFixed(1)}px² ` +
