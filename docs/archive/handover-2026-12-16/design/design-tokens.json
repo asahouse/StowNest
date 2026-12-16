@@ -1,0 +1,149 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "meta": {
+    "product": "StowNest（屋企 3D 收纳）",
+    "version": "1.0.0",
+    "platform": "Android App (Capacitor 9) -> iOS",
+    "style": "Japanese Warm-Wood Architectural Scale Model",
+    "updatedAt": "2026-12-09"
+  },
+  "color": {
+    "bg": {
+      "studio": { "$type": "color", "$value": "#F3F1EC", "$description": "全局画布暖白底色（保留 style.css --bg-studio）" },
+      "studioDot": { "$type": "color", "$value": "#D9D4C9", "$description": "22px 点阵工作台底纹圆点（.studio-grid）" },
+      "surface": { "$type": "color", "$value": "#FFFFFF", "$description": "Bottom Sheet 与浮层卡片表面（保留 --bg-surface）" },
+      "subtle": { "$type": "color", "$value": "#EAE6DE", "$description": "次级容器、未激活胶囊底色（保留 --bg-subtle）" },
+      "elevated": { "$type": "color", "$value": "#FAF8F4", "$description": "列表悬停微抬升背景" },
+      "mutedPanel": { "$type": "color", "$value": "#F8F6F1", "$description": "统计小卡与成员容器浅底" }
+    },
+    "ink": {
+      "primary": { "$type": "color", "$value": "#2B2825", "$description": "主标题、一级文字与深暖炭控制手柄（保留 --ink-primary，对比度 12.98:1/14.66:1）" },
+      "secondary": { "$type": "color", "$value": "#756F67", "$description": "白底卡片次级文字与位置路径（保留 --ink-secondary，白底 4.97:1 AA）" },
+      "secondaryStrong": { "$type": "color", "$value": "#5E5850", "$description": "暖灰底（#F3F1EC/#EAE6DE）上使用的增强次级文字（6.23:1 AA）" },
+      "muted": { "$type": "color", "$value": "#A49E95", "$description": "仅用于占位符与禁用图标装饰，禁止承载重要可读正文（保留 --ink-muted）" },
+      "mutedAccessible": { "$type": "color", "$value": "#6E685F", "$description": "白底可访问辅助文字（5.51:1 AA，替代低对比 #A49E95 用于重要辅助信息）" }
+    },
+    "wood": {
+      "light": { "$type": "color", "$value": "#E2CCA9", "$description": "3D 浅原木高光与未选中抽屉（保留 --wood-light）" },
+      "mid": { "$type": "color", "$value": "#CFAF82", "$description": "3D 抽屉标准面与木质组件（保留 --wood-mid）" },
+      "primary": { "$type": "color", "$value": "#D4B284", "$description": "3D 家具原木主门板（对齐 SpaceViewportEngine woodMat）" },
+      "handle": { "$type": "color", "$value": "#9C7C55", "$description": "3D 家具拉手与深木描边" },
+      "drawerEmptyInterior": { "$type": "color", "$value": "#C4A478", "$description": "空抽屉内底凹槽暖木阴影色" }
+    },
+    "brand": {
+      "terracotta": { "$type": "color", "$value": "#D46B43", "$description": "品牌主强调色：3D 选中高亮、换季镜头、主 CTA、聚焦 Pin（保留 --terracotta）" },
+      "terracottaHover": { "$type": "color", "$value": "#BE5B35", "$description": "赤陶主按钮按下/悬停深阶（4.43:1，大字号/加粗按钮可用）" },
+      "terracottaInk": { "$type": "color", "$value": "#AE4722", "$description": "浅底/白底上赤陶文字专色（5.04:1 on #FBF0EB，5.64:1 on #FFFFFF，满足 WCAG AA）" },
+      "terracottaSoft": { "$type": "color", "$value": "#FBF0EB", "$description": "换季徽章与选中胶囊浅底（保留 --terracotta-soft）" }
+    },
+    "status": {
+      "amber": { "$type": "color", "$value": "#D99B26", "$description": "30 天内临期预警指示灯、边框与 3D 抽屉高亮（保留 --amber）" },
+      "amberSoft": { "$type": "color", "$value": "#FDF5E6", "$description": "临期卡片与胶囊浅底（保留 --amber-soft）" },
+      "amberInk": { "$type": "color", "$value": "#8E5D09", "$description": "临期标签文字专色（5.21:1 on #FDF5E6，修正原 #B27912 的 3.44:1 低对比）" },
+      "expired": { "$type": "color", "$value": "#C84B31", "$description": "已过期/今日到期（<= 0 天）主警示红（白字对比度 4.66:1 AA）" },
+      "expiredSoft": { "$type": "color", "$value": "#FDECE8", "$description": "已过期正数红标浅底" },
+      "expiredInk": { "$type": "color", "$value": "#B03720", "$description": "已过期标签深红文字（5.37:1 on #FDECE8 AA）" },
+      "online": { "$type": "color", "$value": "#3F6B42", "$description": "实时同步/编辑网格墙面吸附线绿（5.58:1 on #EEF5EE AA）" },
+      "onlineSoft": { "$type": "color", "$value": "#EEF5EE", "$description": "实时同步徽章浅底" },
+      "offline": { "$type": "color", "$value": "#5E5850", "$description": "离线本地缓存文字色（5.96:1 on #EFECE6 AA）" },
+      "offlineSoft": { "$type": "color", "$value": "#EFECE6", "$description": "离线预览横幅浅底" }
+    },
+    "border": {
+      "hairline": { "$type": "color", "$value": "#E6E1D8", "$description": "1px 建筑细线分割与卡片描边（保留 --hairline）" },
+      "dividerSoft": { "$type": "color", "$value": "#F2EFE8", "$description": "列表内部极浅分割线" }
+    },
+    "scrubber": {
+      "returnBg": { "$type": "color", "$value": "#1C1B19", "$description": "单柜聚焦时左侧竖排房间标签反色黑底「返回XX」" }
+    },
+    "viewer": {
+      "disabledBg": { "$type": "color", "$value": "#F3F1EC", "$description": "VIEWER 访客只读置灰按钮底色" },
+      "disabledBorder": { "$type": "color", "$value": "#E6E1D8", "$description": "VIEWER 访客只读置灰边框" },
+      "disabledInk": { "$type": "color", "$value": "#827B72", "$description": "VIEWER 访客只读文字色（提示不可操作）" }
+    },
+    "avatar": {
+      "1": { "$type": "color", "$value": "#BA532E", "$description": "1# 窑红陶土（默认 OWNER 主理人，白字对比度 4.81:1 AA）" },
+      "2": { "$type": "color", "$value": "#5D7759", "$description": "2# 鼠尾草绿（默认 ADMIN 管理员，白字对比度 4.94:1 AA）" },
+      "3": { "$type": "color", "$value": "#556D85", "$description": "3# 石板灰蓝（默认 MEMBER 成员，白字对比度 5.37:1 AA）" },
+      "4": { "$type": "color", "$value": "#966824", "$description": "4# 暖茶赭石（白字对比度 4.88:1 AA）" },
+      "5": { "$type": "color", "$value": "#7D5C7E", "$description": "5# 烟熏梅褐（白字对比度 5.67:1 AA）" },
+      "6": { "$type": "color", "$value": "#3F726B", "$description": "6# 松石青灰（白字对比度 5.48:1 AA）" },
+      "7": { "$type": "color", "$value": "#9B5463", "$description": "7# 枯玫瑰木（白字对比度 5.47:1 AA）" },
+      "8": { "$type": "color", "$value": "#5A524A", "$description": "8# 浓缩深咖（默认 VIEWER 访客，白字对比度 7.66:1 AA）" }
+    },
+    "roleBadge": {
+      "owner": {
+        "label": { "$type": "other", "$value": "主理人" },
+        "bg": { "$type": "color", "$value": "#FBF0EB" },
+        "ink": { "$type": "color", "$value": "#AE4722" }
+      },
+      "admin": {
+        "label": { "$type": "other", "$value": "管理员" },
+        "bg": { "$type": "color", "$value": "#EEF5EE" },
+        "ink": { "$type": "color", "$value": "#3F6B42" }
+      },
+      "member": {
+        "label": { "$type": "other", "$value": "成员" },
+        "bg": { "$type": "color", "$value": "#EEF2F6" },
+        "ink": { "$type": "color", "$value": "#4A6178" }
+      },
+      "viewer": {
+        "label": { "$type": "other", "$value": "访客 · 只读" },
+        "bg": { "$type": "color", "$value": "#EAE6DE" },
+        "ink": { "$type": "color", "$value": "#5E5850" }
+      }
+    },
+    "scene3d": {
+      "wall": { "$type": "color", "$value": "#F0ECE4", "$description": "3D 墙体漫反射色（roughness 0.92）" },
+      "floor": { "$type": "color", "$value": "#E3DDD2", "$description": "3D 地板基础色（roughness 0.90）" },
+      "dimensionLine": { "$type": "color", "$value": "#BDB4A5", "$description": "房间长宽尺寸标线" },
+      "shell": { "$type": "color", "$value": "#F4F0E8", "$description": "家具烤漆壳体（roughness 0.85）" },
+      "dimmedShell": { "$type": "color", "$value": "#F2EFEA", "$description": "滤镜未命中家具壳体退让色" },
+      "dimmedWood": { "$type": "color", "$value": "#E6E2DA", "$description": "滤镜未命中木门退让色" },
+      "dimmedDrawer": { "$type": "color", "$value": "#DED9CF", "$description": "滤镜未命中抽屉退让色" },
+      "editGrid": { "$type": "color", "$value": "#C8C0B2", "$description": "编辑态 0.10m/0.05m 施工网格线（opacity 0.45）" },
+      "ambientLight": { "$type": "color", "$value": "#FFF8EE", "$description": "环境光 intensity 0.52" },
+      "sunLight": { "$type": "color", "$value": "#FFF4E0", "$description": "主太阳光 intensity 0.62" },
+      "fillLight": { "$type": "color", "$value": "#DDD6C8", "$description": "冷灰补光 intensity 0.22" }
+    }
+  },
+  "radius": {
+    "sheet": { "$type": "dimension", "$value": "24px", "$description": "Bottom Sheet 顶部与模态框圆角（rounded-t-3xl）" },
+    "card": { "$type": "dimension", "$value": "16px", "$description": "家具与列表卡片圆角（rounded-2xl）" },
+    "item": { "$type": "dimension", "$value": "12px", "$description": "物品图标徽章与抽屉胶囊圆角（rounded-xl）" },
+    "pill": { "$type": "dimension", "$value": "9999px", "$description": "状态角标、顶部悬浮按钮与阻尼滑块圆角" }
+  },
+  "elevation": {
+    "glassFill": { "$type": "color", "$value": "rgba(255, 255, 255, 0.88)", "$description": "常规玻璃胶囊底色（配合 blur 14px）" },
+    "glassFillLowEnd": { "$type": "color", "$value": "rgba(255, 255, 255, 0.96)", "$description": "低端机关闭 backdrop-filter 时的降级高不透底色" },
+    "glassBlur": { "$type": "dimension", "$value": "14px" },
+    "pillShadow": { "$type": "other", "$value": "0 6px 24px rgba(43, 40, 37, 0.06)" },
+    "sheetShadow": { "$type": "other", "$value": "0 12px 36px rgba(43, 40, 37, 0.08)" }
+  },
+  "typography": {
+    "fontFamilySans": {
+      "$type": "fontFamily",
+      "$value": "\"Inter\", -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif"
+    },
+    "fontVariantNumeric": { "$type": "other", "$value": "tabular-nums", "$description": "面积、倒计时、数量、坐标必须等宽对齐" },
+    "scale": {
+      "titleLg": { "$type": "dimension", "$value": "18px" },
+      "titleMd": { "$type": "dimension", "$value": "16px" },
+      "body": { "$type": "dimension", "$value": "14px", "$description": "适老化底线：物品名称与正文不小于 14px" },
+      "secondary": { "$type": "dimension", "$value": "12px", "$description": "辅助路径与元信息不小于 12px" },
+      "badge": { "$type": "dimension", "$value": "10px", "$description": "仅限状态角标/胶囊标签补充" }
+    }
+  },
+  "spacing": {
+    "touchMin": { "$type": "dimension", "$value": "44px", "$description": "Android/iOS 最小可触控热区（44×44 dp）" },
+    "safeTop": { "$type": "other", "$value": "env(safe-area-inset-top, 0px)", "$description": "Android 刘海/挖孔状态栏安全区" },
+    "safeBottom": { "$type": "other", "$value": "env(safe-area-inset-bottom, 0px)", "$description": "Android 全面屏底部手势导航条安全区" },
+    "safeLeft": { "$type": "other", "$value": "env(safe-area-inset-left, 0px)" },
+    "safeRight": { "$type": "other", "$value": "env(safe-area-inset-right, 0px)" },
+    "navHeight": { "$type": "other", "$value": "calc(64px + env(safe-area-inset-bottom, 0px))", "$description": "底部 5-Tab 导航栏含安全区总高度" }
+  },
+  "motion": {
+    "viewerDisabledOpacity": { "$type": "number", "$value": 0.55 },
+    "sheetSnapsVh": { "$type": "other", "$value": [15, 46, 82] },
+    "scrubberResistance": { "$type": "number", "$value": 0.58 }
+  }
+}

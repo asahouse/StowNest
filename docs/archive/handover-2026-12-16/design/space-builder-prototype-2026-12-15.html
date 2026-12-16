@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>StowNest · 搭空间 (SpaceBuilder) 交互原型</title>
+<style>
+  :root {
+    --bg-studio: #F3F1EC;
+    --bg-dot: #D9D4C9;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #EAE6DE;
+    --ink-primary: #2B2825;
+    --ink-secondary: #756F67;
+    --ink-muted: #6E685F;
+    --wood-light: #E2CCA9;
+    --wood-mid: #CFAF82;
+    --wood-primary: #D4B284;
+    --wood-handle: #9C7C55;
+    --terracotta: #D46B43;
+    --terracotta-hover: #BE5B35;
+    --terracotta-soft: #FBF0EB;
+    --online: #3F6B42;
+    --online-soft: #EEF5EE;
+    --expired: #C84B31;
+    --expired-soft: #FDECE8;
+    --hairline: #E6E1D8;
+    --viewer-bg: #F3F1EC;
+    --viewer-ink: #827B72;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg-studio);
+    background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: var(--ink-primary);
+    overflow: hidden;
+    user-select: none;
+  }
+  .app-shell {
+    display: flex; flex-direction: column;
+    width: 100%; max-width: 480px; height: 100%;
+    margin: 0 auto; position: relative;
+    border-left: 1px solid var(--hairline);
+    border-right: 1px solid var(--hairline);
+    background: transparent;
+  }
+  /* 顶栏：严格 <= 2 胶囊 */
+  .topbar {
+    z-index: 30; display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; gap: 8px; flex-shrink: 0;
+  }
+  .pill {
+    min-height: 44px; padding: 0 14px; border-radius: 9999px;
+    background: rgba(255,255,255,0.92); border: 1px solid var(--hairline);
+    box-shadow: 0 6px 24px rgba(43,40,37,0.06);
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 600; color: var(--ink-primary); cursor: pointer;
+  }
+  .pill-primary { background: var(--terracotta); color: #fff; border-color: var(--terracotta); }
+  .pill:active { transform: scale(0.98); }
+
+  /* 独立文档流 StatusStrip */
+  .status-strip {
+    z-index: 25; margin: 0 12px 8px; padding: 8px 12px; border-radius: 12px;
+    font-size: 13px; line-height: 1.4; display: none; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg-surface); border: 1px solid var(--hairline);
+  }
+  .status-strip.show { display: flex; }
+  .status-strip.error { background: var(--expired-soft); border-color: var(--expired); color: #B03720; }
+  .status-strip.ok { background: var(--online-soft); border-color: var(--online); color: var(--online); }
+
+  /* 步骤指示条 */
+  .stepper {
+    z-index: 25; margin: 0 12px 8px; padding: 6px 10px; border-radius: 14px;
+    background: rgba(255,255,255,0.88); border: 1px solid var(--hairline);
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  }
+  .step-dot {
+    flex: 1; min-height: 36px; border-radius: 10px; border: none; background: transparent;
+    font-size: 12px; font-weight: 600; color: var(--ink-secondary); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .step-dot.active { background: var(--terracotta-soft); color: #AE4722; }
+  .step-dot.done { color: var(--online); }
+
+  /* 主视口 */
+  .viewport {
+    flex: 1; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .canvas-wrap {
+    position: relative; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* 俯视/2.5D 房间地板 */
+  .room-floor {
+    position: relative;
+    background: #E3DDD2;
+    border: 3px solid #BDB4A5;
+    box-shadow: 0 14px 36px rgba(43,40,37,0.10);
+    background-image:
+      linear-gradient(to right, rgba(200,192,178,0.45) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(200,192,178,0.45) 1px, transparent 1px);
+    transition: border-color 0.15s;
+  }
+  .room-floor.invalid { border-color: var(--expired); box-shadow: 0 0 0 3px rgba(200,75,49,0.22); }
+  .room-floor.snap-wall { border-color: var(--online); }
+
+  /* 实时米数标尺 */
+  .dim-badge {
+    position: absolute; top: -34px; left: 50%; transform: translateX(-50%);
+    background: rgba(255,255,255,0.94); border: 1px solid var(--hairline);
+    padding: 4px 10px; border-radius: 9999px; font-size: 13px; font-weight: 600;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(43,40,37,0.08);
+  }
+
+  /* 角点拖拽手柄：视觉 18dp，热区 44x44dp */
+  .corner-handle {
+    position: absolute; width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: nwse-resize; touch-action: none; z-index: 15;
+  }
+  .corner-handle::after {
+    content: ""; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--ink-primary); border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .corner-handle.dragging::after { width: 22px; height: 22px; background: var(--terracotta); }
+  .corner-br { right: -22px; bottom: -22px; }
+
+  /* 家具实体 */
+  .furniture-box {
+    position: absolute; border-radius: 6px;
+    background: var(--wood-primary); border: 2px solid var(--wood-handle);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: grab; touch-action: none; font-size: 11px; font-weight: 600; color: var(--ink-primary);
+    text-align: center; padding: 2px; overflow: hidden;
+    box-shadow: 0 4px 10px rgba(43,40,37,0.12);
+  }
+  .furniture-box.selected {
+    border-color: var(--terracotta);
+    box-shadow: 0 0 0 3px rgba(212,107,67,0.28);
+  }
+  .furniture-box.invalid {
+    border-color: var(--expired); background: rgba(200,75,49,0.25);
+  }
+  .furniture-dir {
+    position: absolute; top: 2px; width: 40%; height: 4px; border-radius: 2px;
+    background: var(--wood-handle);
+  }
+
+  /* Step 0 空态卡片 */
+  .empty-card {
+    z-index: 60; width: calc(100% - 32px); max-width: 340px;
+    background: var(--bg-surface); border: 1px solid var(--hairline);
+    border-radius: 24px; padding: 24px 20px; text-align: center;
+    box-shadow: 0 12px 36px rgba(43,40,37,0.10);
+  }
+  .empty-illus {
+    width: 96px; height: 72px; margin: 0 auto 12px; border-radius: 16px;
+    background: var(--terracotta-soft); border: 1.5px dashed var(--terracotta);
+    display: flex; align-items: center; justify-content: center; font-size: 28px;
+  }
+  .btn-cta {
+    min-height: 48px; width: 100%; border-radius: 9999px; border: none;
+    background: var(--terracotta); color: #fff; font-size: 15px; font-weight: 600;
+    cursor: pointer; padding: 0 20px;
+  }
+  .btn-cta:disabled {
+    background: var(--viewer-bg); color: var(--viewer-ink);
+    border: 1px solid var(--hairline); cursor: not-allowed;
+  }
+  .btn-sec {
+    min-height: 44px; border-radius: 9999px; border: 1px solid var(--hairline);
+    background: var(--bg-surface); color: var(--ink-primary);
+    font-size: 14px; font-weight: 600; cursor: pointer; padding: 0 16px;
+  }
+
+  /* 底部工作台 Bottom Sheet (z-60 单例) */
+  .sheet {
+    z-index: 60; background: var(--bg-surface);
+    border-top: 1px solid var(--hairline);
+    border-radius: 24px 24px 0 0;
+    padding: 12px 16px 16px;
+    box-shadow: 0 -8px 30px rgba(43,40,37,0.08);
+    display: flex; flex-direction: column; gap: 10px;
+    max-height: 44vh; overflow-y: auto; flex-shrink: 0;
+  }
+  .sheet-title { font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .h-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .preset-chip {
+    min-height: 44px; padding: 0 14px; border-radius: 12px; flex-shrink: 0;
+    border: 1px solid var(--hairline); background: var(--bg-subtle);
+    font-size: 13px; font-weight: 600; color: var(--ink-primary); cursor: pointer;
+  }
+  .preset-chip.active { background: var(--terracotta-soft); border-color: var(--terracotta); color: #AE4722; }
+
+  .tpl-card {
+    width: 92px; min-height: 84px; flex-shrink: 0; border-radius: 14px;
+    border: 1px solid var(--hairline); background: #FAF8F4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 8px 4px; cursor: pointer;
+  }
+  .tpl-card:active { border-color: var(--terracotta); background: var(--terracotta-soft); }
+  .tpl-name { font-size: 13px; font-weight: 600; }
+  .tpl-size { font-size: 11px; color: var(--ink-muted); }
+
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .input-box {
+    flex: 1; min-height: 44px; padding: 0 12px; border-radius: 12px;
+    border: 1px solid var(--hairline); font-size: 14px; color: var(--ink-primary);
+  }
+  .drawer-item {
+    min-height: 44px; padding: 6px 12px; border-radius: 12px;
+    border: 1px solid var(--hairline); background: #FAF8F4;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .drawer-item.active { border-color: var(--terracotta); background: var(--terracotta-soft); }
+  .footer-nav { display: flex; gap: 8px; padding-top: 4px; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- 顶栏：严格 <= 2 胶囊 -->
+  <header class="topbar">
+    <button class="pill" id="btnReset" title="重置原型">↺ 重置</button>
+    <button class="pill pill-primary" id="btnRole">主理人 (OWNER)</button>
+  </header>
+
+  <!-- 独立文档流 StatusStrip -->
+  <div class="status-strip" id="statusStrip">
+    <span id="statusText"></span>
+  </div>
+
+  <!-- 步骤指示器 -->
+  <nav class="stepper" id="stepper">
+    <button class="step-dot active" data-step="0">0.起手</button>
+    <button class="step-dot" data-step="1">1.房间</button>
+    <button class="step-dot" data-step="2">2.家具</button>
+    <button class="step-dot" data-step="3">3.抽屉</button>
+    <button class="step-dot" data-step="4">4.完成</button>
+  </nav>
+
+  <!-- 主视口 -->
+  <main class="viewport" id="viewport"></main>
+
+  <!-- 底部工作台 -->
+  <section class="sheet" id="bottomSheet"></main>
+</div>
+
+<script>
+const TEMPLATES = [
+  { type: 'wardrobe_tall', label: '高身立柜', w: 1.4, d: 0.7 },
+  { type: 'drawer_unit', label: '多层抽屉柜', w: 1.45, d: 0.72 },
+  { type: 'bed_storage', label: '储物箱床', w: 1.95, d: 2.15 },
+  { type: 'desk', label: '原木书桌', w: 1.25, d: 0.72 },
+  { type: 'low_console', label: '电视矮柜', w: 2.4, d: 0.65 },
+  { type: 'wall_cabinet', label: '墙面吊柜', w: 2.3, d: 0.55 }
+];
+
+const PRESETS = [
+  { name: '主卧', w: 4.2, d: 3.6 },
+  { name: '次卧', w: 3.4, d: 3.0 },
+  { name: '客厅', w: 5.0, d: 4.5 },
+  { name: '书房', w: 3.0, d: 2.8 },
+  { name: '储物间', w: 2.2, d: 1.8 }
+];
+
+const state = {
+  step: 0, // 0:空态, 1:拉房间, 2:摆家具, 3:抽屉, 4:完成
+  role: 'OWNER', // OWNER | VIEWER
+  emptyType: 'E0-B', // E0-A | E0-B | E0-C
+  room: { name: '主卧', w: 4.2, d: 3.6 },
+  furnitures: [],
+  selectedId: null,
+  selectedDrawerIdx: 0,
+  pxPerM: 52,
+  invalidMsg: ''
+};
+
+function setStatus(msg, type = '') {
+  const el = document.getElementById('statusStrip');
+  const txt = document.getElementById('statusText');
+  if (!msg) { el.className = 'status-strip'; return; }
+  txt.textContent = msg;
+  el.className = 'status-strip show ' + type;
+}
+
+function snap(v, step = 0.05) {
+  return Math.round((v / step)) * step;
+}
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function getEffectiveSize(f) {
+  return (f.rot % 180 !== 0) ? { w: f.d, d: f.w } : { w: f.w, d: f.d };
+}
+
+function checkCollision(target) {
+  const ts = getEffectiveSize(target);
+  const hw = ts.w / 2, hd = ts.d / 2;
+  if (Math.abs(target.x) + hw > state.room.w / 2 + 0.001 || Math.abs(target.z) + hd > state.room.d / 2 + 0.001) {
+    return '超出房间边界';
+  }
+  for (const other of state.furnitures) {
+    if (other.id === target.id) continue;
+    const os = getEffectiveSize(other);
+    if (Math.abs(target.x - other.x) < (hw + os.w / 2 - 0.02) &&
+        Math.abs(target.z - other.z) < (hd + os.d / 2 - 0.02)) {
+      return `与「${other.label}」位置重叠`;
+    }
+  }
+  return '';
+}
+
+function render() {
+  // 更新步骤条
+  document.querySelectorAll('.step-dot').forEach(btn => {
+    const s = Number(btn.dataset.step);
+    btn.classList.toggle('active', s === state.step);
+    btn.classList.toggle('done', s < state.step);
+  });
+  document.getElementById('btnRole').textContent = state.role === 'OWNER' ? '主理人 (OWNER)' : '访客 (VIEWER)';
+
+  const vp = document.getElementById('viewport');
+  const sheet = document.getElementById('bottomSheet');
+  vp.innerHTML = '';
+  sheet.innerHTML = '';
+
+  if (state.step === 0) {
+    setStatus(state.role === 'VIEWER' ? '当前为访客只读视角，无法搭建空间' : '');
+    const titles = {
+      'E0-A': ['🏠', '还没有你的屋企', '先建一个家，再搭出房间与柜子', '新建屋企并开始搭空间'],
+      'E0-B': ['📐', '这个家还是空的', '拉出第一个房间大小，放进柜子就能开始收纳', '开始搭空间'],
+      'E0-C': ['🪑', '房间已就绪，放点家具吧', '从底部托盘拖入柜子或床，快速完成布局', '开始搭空间']
+    }[state.emptyType];
+
+    vp.innerHTML = `
+      <div class="empty-card">
+        <div class="empty-illus">${titles[0]}</div>
+        <h3 style="margin:0 0 6px;font-size:18px;">${titles[1]}</h3>
+        <p style="margin:0 0 16px;font-size:14px;color:var(--ink-secondary);">${
+          state.role === 'VIEWER' ? '当前为成员/访客视角，请联系主理人或管理员搭建空间' : titles[2]
+        }</p>
+        <button class="btn-cta" id="btnStartBuild" ${state.role === 'VIEWER' ? 'disabled' : ''}>${titles[3]}</button>
+      </div>
+    `;
+    document.getElementById('btnStartBuild')?.addEventListener('click', () => {
+      state.step = state.emptyType === 'E0-C' ? 2 : 1;
+      render();
+    });
+
+    sheet.innerHTML = `
+      <div class="sheet-title"><span>Step 0 · 空态演示切换</span></div>
+      <div class="row">
+        <button class="preset-chip ${state.emptyType==='E0-A'?'active':''}" onclick="state.emptyType='E0-A';render()">E0-A 无屋企</button>
+        <button class="preset-chip ${state.emptyType==='E0-B'?'active':''}" onclick="state.emptyType='E0-B';render()">E0-B 无房间</button>
+        <button class="preset-chip ${state.emptyType==='E0-C'?'active':''}" onclick="state.emptyType='E0-C';render()">E0-C 无家具</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.step === 4) {
+    setStatus('空间已保存并就绪', 'ok');
+    vp.innerHTML = `
+      <div class="empty-card">
+        <div class="empty-illus">✨</div>
+        <h3 style="margin:0 0 6px;font-size:18px;">空间已搭好</h3>
+        <p style="margin:0 0 16px;font-size:14px;color:var(--ink-secondary);">
+          「${state.room.name}」${state.room.w.toFixed(2)}×${state.room.d.toFixed(2)}m · 已摆放 ${state.furnitures.length} 件家具
+        </p>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="btn-cta" onclick="alert('已进入：放入第一件物品流程')">去放入第一件物品</button>
+          <button class="btn-sec" onclick="alert('已打开：AI 拍照入库')">拍照入库</button>
+        </div>
+      </div>
+    `;
+    sheet.innerHTML = `
+      <div class="footer-nav">
+        <button class="btn-sec" style="flex:1" onclick="state.step=3;render()">上一步</button>
+        <button class="btn-sec" style="flex:1" onclick="resetAll()">重新体验</button>
+      </div>
+    `;
+    return;
+  }
+
+  // Step 1, 2, 3 共用 2.5D 房间视口
+  const pxW = state.room.w * state.pxPerM;
+  const pxD = state.room.d * state.pxPerM;
+  const gridPx = 0.5 * state.pxPerM;
+
+  const floor = document.createElement('div');
+  floor.className = 'room-floor';
+  floor.style.width = pxW + 'px';
+  floor.style.height = pxD + 'px';
+  floor.style.backgroundSize = `${gridPx}px ${gridPx}px`;
+
+  const badge = document.createElement('div');
+  badge.className = 'dim-badge';
+  badge.textContent = `${state.room.w.toFixed(2)} m × ${state.room.d.toFixed(2)} m · ${(state.room.w * state.room.d).toFixed(2)} ㎡`;
+  floor.appendChild(badge);
+
+  // Step 1 角点拖拽手柄
+  if (state.step === 1) {
+    const handle = document.createElement('div');
+    handle.className = 'corner-handle corner-br';
+    handle.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      handle.classList.add('dragging');
+      const startX = e.clientX, startY = e.clientY;
+      const startW = state.room.w, startD = state.room.d;
+      const onMove = (ev) => {
+        const dw = (ev.clientX - startX) / state.pxPerM * 2;
+        const dd = (ev.clientY - startY) / state.pxPerM * 2;
+        let nw = snap(startW + dw, 0.1);
+        let nd = snap(startD + dd, 0.1);
+        const out = nw < 1.5 || nw > 12 || nd < 1.5 || nd > 12;
+        nw = clamp(nw, 1.5, 12);
+        nd = clamp(nd, 1.5, 12);
+        state.room.w = Number(nw.toFixed(2));
+        state.room.d = Number(nd.toFixed(2));
+        floor.style.width = (state.room.w * state.pxPerM) + 'px';
+        floor.style.height = (state.room.d * state.pxPerM) + 'px';
+        badge.textContent = `${state.room.w.toFixed(2)} m × ${state.room.d.toFixed(2)} m · ${(state.room.w * state.room.d).toFixed(2)} ㎡`;
+        floor.classList.toggle('invalid', out);
+        setStatus(out ? '房间单边尺寸需在 1.50 m ~ 12.00 m 之间' : '', out ? 'error' : '');
+      };
+      const onUp = () => {
+        handle.classList.remove('dragging');
+        floor.classList.remove('invalid');
+        setStatus('');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+    floor.appendChild(handle);
+  }
+
+  // 渲染家具
+  state.furnitures.forEach(f => {
+    const eff = getEffectiveSize(f);
+    const box = document.createElement('div');
+    box.className = 'furniture-box' + (f.id === state.selectedId ? ' selected' : '');
+    box.style.width = (eff.w * state.pxPerM) + 'px';
+    box.style.height = (eff.d * state.pxPerM) + 'px';
+    box.style.left = ((state.room.w / 2 + f.x - eff.w / 2) * state.pxPerM) + 'px';
+    box.style.top = ((state.room.d / 2 + f.z - eff.d / 2) * state.pxPerM) + 'px';
+    box.innerHTML = `<div class="furniture-dir"></div><span>${f.label}</span>`;
+
+    box.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      state.selectedId = f.id;
+      if (state.step === 3) { render(); return; }
+      if (state.step !== 2) return;
+
+      const startX = e.clientX, startY = e.clientY;
+      const origX = f.x, origZ = f.z;
+      const onMove = (ev) => {
+        const dx = (ev.clientX - startX) / state.pxPerM;
+        const dz = (ev.clientY - startY) / state.pxPerM;
+        f.x = snap(origX + dx, 0.05);
+        f.z = snap(origZ + dz, 0.05);
+        // 贴墙吸附
+        const maxX = Math.max(0, state.room.w / 2 - eff.w / 2);
+        const maxZ = Math.max(0, state.room.d / 2 - eff.d / 2);
+        let snappedWall = false;
+        if (Math.abs(maxX - Math.abs(f.x)) <= 0.28) { f.x = Math.sign(f.x || 1) * maxX; snappedWall = true; }
+        if (Math.abs(maxZ - Math.abs(f.z)) <= 0.28) { f.z = Math.sign(f.z || 1) * maxZ; snappedWall = true; }
+        floor.classList.toggle('snap-wall', snappedWall);
+
+        const err = checkCollision(f);
+        box.classList.toggle('invalid', !!err);
+        setStatus(err, err ? 'error' : (snappedWall ? 'ok' : ''));
+        if (snappedWall && !err) setStatus('已贴墙吸附', 'ok');
+
+        box.style.left = ((state.room.w / 2 + f.x - eff.w / 2) * state.pxPerM) + 'px';
+        box.style.top = ((state.room.d / 2 + f.z - eff.d / 2) * state.pxPerM) + 'px';
+      };
+      const onUp = () => {
+        floor.classList.remove('snap-wall');
+        if (checkCollision(f)) { f.x = origX; f.z = origZ; }
+        setStatus('');
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        render();
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+    floor.appendChild(box);
+  });
+
+  vp.appendChild(floor);
+
+  // 渲染底部工作台
+  if (state.step === 1) {
+    sheet.innerHTML = `
+      <div class="sheet-title"><span>Step 1 · 拉出房间大小</span></div>
+      <div class="row">
+        <input class="input-box" id="roomNameInput" value="${state.room.name}" placeholder="房间名称（如：主卧）" />
+      </div>
+      <div class="h-scroll" id="presetRow"></div>
+      <div class="footer-nav">
+        <button class="btn-sec" style="flex:1" onclick="state.step=0;render()">上一步</button>
+        <button class="btn-cta" style="flex:2" onclick="state.step=2;render()">下一步：摆家具</button>
+      </div>
+    `;
+    document.getElementById('roomNameInput').addEventListener('input', (e) => { state.room.name = e.target.value; });
+    const pr = document.getElementById('presetRow');
+    PRESETS.forEach(p => {
+      const b = document.createElement('button');
+      b.className = 'preset-chip' + (state.room.name === p.name ? ' active' : '');
+      b.textContent = `${p.name} ${p.w}×${p.d}m`;
+      b.onclick = () => { state.room = { ...p }; render(); };
+      pr.appendChild(b);
+    });
+  } else if (state.step === 2) {
+    const sel = state.furnitures.find(x => x.id === state.selectedId);
+    sheet.innerHTML = `
+      <div class="sheet-title">
+        <span>Step 2 · ${sel ? '调整：' + sel.label : '点选模板放入家具'}</span>
+        ${sel ? `<button class="btn-sec" style="min-height:36px;padding:0 12px" onclick="state.selectedId=null;render()">取消选中</button>` : ''}
+      </div>
+      ${sel ? `
+        <div class="row">
+          <button class="btn-sec" onclick="rotateSel(90)">↻ 旋转 90°</button>
+          <button class="btn-sec" style="color:var(--expired)" onclick="deleteSel()">删除</button>
+        </div>
+      ` : `<div class="h-scroll" id="tplRow"></div>`}
+      <div class="footer-nav">
+        <button class="btn-sec" style="flex:1" onclick="state.step=1;render()">上一步</button>
+        <button class="btn-cta" style="flex:2" onclick="goStep3()">下一步：设抽屉</button>
+      </div>
+    `;
+    if (!sel) {
+      const tr = document.getElementById('tplRow');
+      TEMPLATES.forEach(t => {
+        const c = document.createElement('button');
+        c.className = 'tpl-card';
+        c.innerHTML = `<div class="tpl-name">${t.label}</div><div class="tpl-size">${t.w}×${t.d}m</div>`;
+        c.onclick = () => addFurniture(t);
+        tr.appendChild(c);
+      });
+    }
+  } else if (state.step === 3) {
+    const sel = state.furnitures.find(x => x.id === state.selectedId) || state.furnitures[0];
+    if (sel) state.selectedId = sel.id;
+    sheet.innerHTML = `
+      <div class="sheet-title">
+        <span>Step 3 · ${sel ? sel.label + ' 收纳空间' : '请先在 Step 2 放入家具'}</span>
+        ${sel ? `<button class="btn-sec" style="min-height:36px;padding:0 12px" onclick="addDrawer()">+ 加抽屉</button>` : ''}
+      </div>
+      ${sel ? `
+        <div style="display:flex;flex-direction:column;gap:6px;" id="drawerList"></div>
+        <div class="h-scroll">
+          ${['常备药','证件','换季衣物','数码线材'].map(tag => `<button class="preset-chip" onclick="renameDrawer('${tag}')">${tag}</button>`).join('')}
+        </div>
+      ` : ''}
+      <div class="footer-nav">
+        <button class="btn-sec" style="flex:1" onclick="state.step=2;render()">上一步</button>
+        <button class="btn-cta" style="flex:2" onclick="state.step=4;render()">完成搭建</button>
+      </div>
+    `;
+    if (sel) {
+      const dl = document.getElementById('drawerList');
+      sel.drawers.forEach((d, idx) => {
+        const row = document.createElement('div');
+        row.className = 'drawer-item' + (idx === state.selectedDrawerIdx ? ' active' : '');
+        row.innerHTML = `<span>${idx + 1}. ${d}</span><button class="btn-sec" style="min-height:36px;padding:0 10px" onclick="removeDrawer(${idx});event.stopPropagation()">删</button>`;
+        row.onclick = () => { state.selectedDrawerIdx = idx; render(); };
+        dl.appendChild(row);
+      });
+    }
+  }
+}
+
+function addFurniture(t) {
+  const f = {
+    id: 'f_' + Date.now() + Math.random(),
+    label: t.label, w: t.w, d: t.d, rot: 0, x: 0, z: 0,
+    drawers: ['第 1 层抽屉', '第 2 层抽屉']
+  };
+  state.furnitures.push(f);
+  state.selectedId = f.id;
+  render();
+}
+function rotateSel(deg) {
+  const f = state.furnitures.find(x => x.id === state.selectedId);
+  if (!f) return;
+  f.rot = (f.rot + deg) % 360;
+  render();
+}
+function deleteSel() {
+  state.furnitures = state.furnitures.filter(x => x.id !== state.selectedId);
+  state.selectedId = null;
+  render();
+}
+function goStep3() {
+  if (state.furnitures.length === 0) {
+    setStatus('请至少放入一件家具再设置抽屉', 'error');
+    return;
+  }
+  state.step = 3;
+  render();
+}
+function addDrawer() {
+  const f = state.furnitures.find(x => x.id === state.selectedId);
+  if (!f) return;
+  f.drawers.push(`第 ${f.drawers.length + 1} 层抽屉`);
+  state.selectedDrawerIdx = f.drawers.length - 1;
+  render();
+}
+function removeDrawer(idx) {
+  const f = state.furnitures.find(x => x.id === state.selectedId);
+  if (!f || f.drawers.length <= 1) return;
+  f.drawers.splice(idx, 1);
+  state.selectedDrawerIdx = Math.max(0, state.selectedDrawerIdx - 1);
+  render();
+}
+function renameDrawer(name) {
+  const f = state.furnitures.find(x => x.id === state.selectedId);
+  if (!f) return;
+  f.drawers[state.selectedDrawerIdx] = name;
+  render();
+}
+function resetAll() {
+  state.step = 0; state.furnitures = []; state.selectedId = null;
+  state.room = { name: '主卧', w: 4.2, d: 3.6 };
+  setStatus('');
+  render();
+}
+
+document.getElementById('btnReset').onclick = resetAll;
+document.getElementById('btnRole').onclick = () => {
+  state.role = state.role === 'OWNER' ? 'VIEWER' : 'OWNER';
+  render();
+};
+document.querySelectorAll('.step-dot').forEach(btn => {
+  btn.onclick = () => { state.step = Number(btn.dataset.step); render(); };
+});
+
+render();
+</script>
+</body>
+</html>
