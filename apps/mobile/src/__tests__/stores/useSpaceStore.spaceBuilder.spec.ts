@@ -1,5 +1,5 @@
-import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, disposePinia, getActivePinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthResponseDto } from '@/services/apiClient';
 import type { HouseholdSnapshot } from '@/types/spatial';
 
@@ -64,6 +64,7 @@ vi.mock('@/services/nativeBridge', () => ({
 
 import { useSpaceStore } from '@/stores/useSpaceStore';
 import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
+import { publishSseLinkEvent } from '@/services/sseWatchdog';
 
 function snapshot(): HouseholdSnapshot {
   return structuredClone(MOCK_HOUSEHOLDS[0]);
@@ -96,9 +97,15 @@ function auth(overrides: Partial<AuthResponseDto> = {}): AuthResponseDto {
   };
 }
 
+function resetPinia(): void {
+  const prev = getActivePinia();
+  if (prev) disposePinia(prev);
+  setActivePinia(createPinia());
+}
+
 describe('useSpaceStore · 搭空间 Phase B-2', () => {
   beforeEach(() => {
-    setActivePinia(createPinia());
+    resetPinia();
     vi.clearAllMocks();
     mockApiClient.getSnapshot.mockResolvedValue(snapshot());
     mockApiClient.login.mockResolvedValue(auth());
@@ -137,6 +144,11 @@ describe('useSpaceStore · 搭空间 Phase B-2', () => {
     mockApiClient.subscribeHouseholdEvents.mockReturnValue(() => undefined);
   });
 
+  afterEach(() => {
+    const active = getActivePinia();
+    if (active) disposePinia(active);
+  });
+
   it('权限口径唯一：MEMBER 只读、ADMIN 可编辑；入口/写操作全部拒绝', async () => {
     const memberSnapshot = snapshot();
     memberSnapshot.myRole = 'MEMBER';
@@ -154,7 +166,7 @@ describe('useSpaceStore · 搭空间 Phase B-2', () => {
     expect(ok).toBe(false);
     expect(mockApiClient.createRoom).not.toHaveBeenCalled();
 
-    setActivePinia(createPinia());
+    resetPinia();
     const adminSnapshot = snapshot();
     adminSnapshot.myRole = 'ADMIN';
     mockApiClient.getSnapshot.mockResolvedValue(adminSnapshot);
@@ -176,7 +188,7 @@ describe('useSpaceStore · 搭空间 Phase B-2', () => {
     expect(store.spaceBuilderStep).toBe(1);
     expect(store.overlayTask).toBe('spaceEdit');
 
-    setActivePinia(createPinia());
+    resetPinia();
     mockApiClient.getSnapshot.mockResolvedValue(snapshot());
     const store2 = useSpaceStore();
     await store2.login({ account: 'demo', password: 'pwd' });
@@ -707,5 +719,224 @@ describe('useSpaceStore · 搭空间 Phase B-2', () => {
     expect(store.selectedFurnitureId).toBe('901');
     expect(store.selectedFurniture?.id).toBe('901');
     expect(store.activeHousehold.snapshotVersion).toBe(13);
+  });
+
+  describe('E0-A 无屋企态 SSE 断路防重连 (B4)', () => {
+    const activeStores: Array<ReturnType<typeof useSpaceStore>> = [];
+
+    function createTrackedStore() {
+      const store = useSpaceStore();
+      activeStores.push(store);
+      return store;
+    }
+
+    afterEach(() => {
+      while (activeStores.length > 0) {
+        activeStores.pop()?.$dispose();
+      }
+    });
+
+    it('无屋企登录不触发 attachSse(0)、不进入 reconnecting/只读，并清理旧会话 SSE', async () => {
+      const unsub1001 = vi.fn();
+      mockApiClient.subscribeHouseholdEvents.mockReturnValueOnce(unsub1001);
+      mockApiClient.login.mockResolvedValueOnce(auth());
+      mockApiClient.getSnapshot.mockResolvedValueOnce(snapshot());
+
+      const store = createTrackedStore();
+      await store.login({ account: 'demo', password: 'pwd' });
+      expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenCalledWith(1001, expect.any(Function));
+
+      mockApiClient.subscribeHouseholdEvents.mockClear();
+      mockApiClient.login.mockResolvedValueOnce(auth({ defaultHouseholdId: null, households: [] }));
+
+      await store.login({ account: 'qa4e0a01588', password: 'pwd' });
+
+      expect(unsub1001).toHaveBeenCalledTimes(1);
+      expect(mockApiClient.subscribeHouseholdEvents).not.toHaveBeenCalled();
+      expect(store.households).toHaveLength(0);
+      expect(store.activeHouseholdId).toBe(0);
+      expect(store.hasActiveHousehold).toBe(false);
+      expect(store.backendMode).toBe('online');
+      expect(store.connectionBanner).toBeNull();
+      expect(store.isNetworkReadOnly).toBe(false);
+
+      store.openSpaceEditor(0);
+      expect(store.overlayTask).toBe('spaceEdit');
+      expect(store.spaceBuilderStep).toBe(0);
+    });
+
+    it('无屋企态下前后台切换与 online/offline 恢复不触发 attachSse(0) 或重连锁死', async () => {
+      mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+      mockApiClient.login.mockResolvedValueOnce(auth({ defaultHouseholdId: null, households: [] }));
+
+      const store = createTrackedStore();
+      await store.login({ account: 'qa4e0a01588', password: 'pwd' });
+      expect(mockApiClient.subscribeHouseholdEvents).not.toHaveBeenCalled();
+
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('pageshow'));
+      publishSseLinkEvent({ type: 'visibility-resume', householdId: 0 });
+      publishSseLinkEvent({ type: 'disconnected', householdId: 0, reason: 'error' });
+
+      expect(store.backendMode).toBe('online');
+      expect(store.isNetworkReadOnly).toBe(false);
+      expect(store.connectionBanner).toBeNull();
+      expect(mockApiClient.subscribeHouseholdEvents).not.toHaveBeenCalled();
+      expect(mockApiClient.retryHouseholdEventsNow).not.toHaveBeenCalled();
+
+      window.dispatchEvent(new Event('online'));
+      await vi.waitFor(() => {
+        expect(mockApiClient.health).toHaveBeenCalledTimes(1);
+      });
+      expect(store.backendMode).toBe('online');
+      expect(store.isNetworkReadOnly).toBe(false);
+      expect(mockApiClient.subscribeHouseholdEvents).not.toHaveBeenCalled();
+      expect(mockApiClient.retryHouseholdEventsNow).not.toHaveBeenCalled();
+
+      // 真实浏览器离线语义不受影响
+      window.dispatchEvent(new Event('offline'));
+      expect(store.backendMode).toBe('offline');
+      expect(store.isNetworkReadOnly).toBe(true);
+      expect(store.connectionBanner?.state).toBe('offline');
+
+      // 恢复在线后直接回到 online（不卡死在 reconnecting），且仍不调用 attachSse(0)
+      window.dispatchEvent(new Event('online'));
+      await vi.waitFor(() => {
+        expect(mockApiClient.health).toHaveBeenCalledTimes(2);
+        expect(store.backendMode).toBe('online');
+      });
+      expect(store.isNetworkReadOnly).toBe(false);
+      expect(store.connectionBanner).toBeNull();
+      expect(mockApiClient.subscribeHouseholdEvents).not.toHaveBeenCalled();
+      expect(mockApiClient.retryHouseholdEventsNow).not.toHaveBeenCalled();
+    });
+
+    it('E0-A 创建首个屋企后正常调用 attachSse(newId) 并恢复实时同步', async () => {
+      mockApiClient.login.mockResolvedValueOnce(auth({ defaultHouseholdId: null, households: [] }));
+      const store = createTrackedStore();
+      await store.login({ account: 'qa4e0a01588', password: 'pwd' });
+      expect(mockApiClient.subscribeHouseholdEvents).not.toHaveBeenCalled();
+
+      store.openSpaceEditor(0);
+      expect(store.spaceBuilderStep).toBe(0);
+
+      mockApiClient.createHousehold.mockResolvedValueOnce({ householdId: 2001, name: '新家', role: 'OWNER' });
+      mockApiClient.getSnapshot.mockResolvedValueOnce({
+        ...emptySnapshot('OWNER'),
+        householdId: 2001,
+        name: '新家'
+      });
+
+      expect(await store.createHousehold('新家')).toBe(true);
+      expect(store.activeHouseholdId).toBe(2001);
+      expect(store.hasActiveHousehold).toBe(true);
+      expect(store.backendMode).toBe('online');
+      expect(store.isNetworkReadOnly).toBe(false);
+      expect(store.connectionBanner).toBeNull();
+      expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenCalledTimes(1);
+      expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenCalledWith(2001, expect.any(Function));
+
+      publishSseLinkEvent({ type: 'disconnected', householdId: 2001, reason: 'error' });
+      expect(store.backendMode).toBe('reconnecting');
+      expect(store.isNetworkReadOnly).toBe(true);
+
+      mockApiClient.getSnapshot.mockResolvedValueOnce({
+        ...emptySnapshot('OWNER'),
+        householdId: 2001,
+        name: '新家',
+        snapshotVersion: 2
+      });
+      publishSseLinkEvent({ type: 'reconnected', householdId: 2001 });
+      expect(store.backendMode).toBe('online');
+      expect(store.isNetworkReadOnly).toBe(false);
+      await vi.waitFor(() => {
+        expect(store.activeHousehold.snapshotVersion).toBe(2);
+      });
+    });
+
+    it('解散或退出最后一个屋企（403/404）清旧 SSE 并安全落入 E0-A；多屋企时切至剩余屋企', async () => {
+      const unsub1001 = vi.fn();
+      mockApiClient.subscribeHouseholdEvents.mockReturnValueOnce(unsub1001);
+      mockApiClient.login.mockResolvedValueOnce(auth());
+      mockApiClient.getSnapshot.mockResolvedValueOnce(snapshot());
+
+      const storeA = createTrackedStore();
+      await storeA.login({ account: 'demo', password: 'pwd' });
+      mockApiClient.subscribeHouseholdEvents.mockClear();
+
+      mockApiClient.getSnapshot.mockRejectedValueOnce(
+        new mockApiError.ApiError('无权访问', 403, 'FORBIDDEN')
+      );
+      await storeA.refreshActiveSnapshot();
+
+      expect(unsub1001).toHaveBeenCalledTimes(1);
+      expect(storeA.households).toHaveLength(0);
+      expect(storeA.activeHouseholdId).toBe(0);
+      expect(storeA.hasActiveHousehold).toBe(false);
+      expect(storeA.backendMode).toBe('online');
+      expect(storeA.isNetworkReadOnly).toBe(false);
+      expect(mockApiClient.subscribeHouseholdEvents).not.toHaveBeenCalled();
+
+      storeA.$dispose();
+
+      resetPinia();
+      vi.clearAllMocks();
+      const snap1001 = snapshot();
+      const snap1002 = { ...emptySnapshot('MEMBER'), householdId: 1002, name: '父母家' };
+      mockApiClient.login.mockResolvedValueOnce(
+        auth({
+          defaultHouseholdId: 1001,
+          households: [
+            { householdId: 1001, name: '我的屋企', role: 'OWNER', snapshotVersion: 12 },
+            { householdId: 1002, name: '父母家', role: 'MEMBER', snapshotVersion: 1 }
+          ]
+        })
+      );
+      mockApiClient.getSnapshot
+        .mockResolvedValueOnce(snap1001)
+        .mockResolvedValueOnce(snap1002);
+
+      const storeB = createTrackedStore();
+      await storeB.login({ account: 'demo', password: 'pwd' });
+      mockApiClient.subscribeHouseholdEvents.mockClear();
+
+      mockApiClient.getSnapshot.mockRejectedValueOnce(
+        new mockApiError.ApiError('屋企已解散', 404, 'NOT_FOUND')
+      );
+      await storeB.refreshActiveSnapshot();
+
+      expect(storeB.households.map((h) => h.householdId)).toEqual([1002]);
+      expect(storeB.activeHouseholdId).toBe(1002);
+      expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenCalledTimes(1);
+      expect(mockApiClient.subscribeHouseholdEvents).toHaveBeenLastCalledWith(
+        1002,
+        expect.any(Function)
+      );
+    });
+
+    it('回归守卫：已有屋企时 offline → online → reconnected 保持既有重连与只读语义', async () => {
+      mockApiClient.health.mockResolvedValue({ service: 'stownest-api', status: 'UP' });
+      mockApiClient.login.mockResolvedValueOnce(auth());
+      mockApiClient.getSnapshot.mockResolvedValue(snapshot());
+
+      const store = createTrackedStore();
+      await store.login({ account: 'demo', password: 'pwd' });
+      expect(store.backendMode).toBe('online');
+
+      window.dispatchEvent(new Event('offline'));
+      expect(store.backendMode).toBe('offline');
+      expect(store.isNetworkReadOnly).toBe(true);
+
+      window.dispatchEvent(new Event('online'));
+      await vi.waitFor(() => {
+        expect(mockApiClient.retryHouseholdEventsNow).toHaveBeenCalledWith(1001);
+      });
+      expect(store.backendMode).toBe('reconnecting');
+      expect(store.isNetworkReadOnly).toBe(true);
+
+      publishSseLinkEvent({ type: 'reconnected', householdId: 1001 });
+      expect(store.backendMode).toBe('online');
+      expect(store.isNetworkReadOnly).toBe(false);
+    });
   });
 });
