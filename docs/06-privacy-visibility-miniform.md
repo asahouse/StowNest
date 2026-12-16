@@ -1,6 +1,6 @@
 # 06. 单柜级隐私可见性最小定型（REQ-16 / PKG-06）
 
-> **状态**：架构与契约最小定型（对应 Issue `#6`，基线 `origin/master`）。本笔仅定型，不落业务源码与迁移实体（隐私迁移定型为 `V10`，见 §3）。
+> **状态**：PKG-06 后端已完成落地（对应 Issue `#6`，迁移文件 `V10__furniture_privacy_and_sharing.sql`）。契约对齐说明：除原定型 `{ furnitureId, visibility, sharedMemberIds }` 外，`GET/PUT /shares` 响应一并返回当前 `snapshotVersion`，`PUT /shares` 支持可选 `expectedSnapshotVersion`（兼容 `expectedVersion`）乐观锁（不匹配返回 `409 CONFLICT`）；`FurnitureDto` 同步返回 `visibility`（`HOUSEHOLD | RESTRICTED`）。
 
 ## 1. 落库方式与单点可见性谓词
 

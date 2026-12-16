@@ -92,7 +92,7 @@
 
 | 方法与路径 | 最低角色 | 说明 |
 | :--- | :--- | :--- |
-| `GET /households/{householdId}/snapshot` | `VIEWER` | 返回前端渲染 3D 所需整屋快照（`rooms + furnitures + compartments + items + members + snapshotVersion`）；`RoomDto.layoutSource` / `FurnitureDto.layoutSource` 同步回读（`NULL` 归一为 `MANUAL`，见 §4.1）；PKG-06 起按 §5.1 单点可见性谓词过滤，无权限者快照完全省略受限家具、其抽屉、物品与关联动态 |
+| `GET /households/{householdId}/snapshot` | `VIEWER` | 返回前端渲染 3D 所需整屋快照（`rooms + furnitures + compartments + items + members + snapshotVersion`）；`RoomDto.layoutSource` / `FurnitureDto.layoutSource` 同步回读（`NULL` 归一为 `MANUAL`，见 §4.1）；PKG-06 起 `FurnitureDto` 新增 `visibility`（`HOUSEHOLD \| RESTRICTED`）且 `sharedMemberIds` 对受限柜仅返回白名单，无权限者快照完全省略受限家具、其抽屉、物品与关联动态 |
 | `POST /households/{householdId}/rooms` | `ADMIN` | 新增房间（支持设置尺寸 `widthM`, `depthM`；`sortOrder` 由服务端按当前房间数追加）；可选 `layoutSource`（缺省 `MANUAL`，见 §4.1） |
 | `PATCH /households/{householdId}/rooms/{roomId}` | `ADMIN` | 更新房间名称 / 宽深（`areaSqm` 由 `widthM × depthM` 重算）；可选 `layoutSource`（未传按 `MANUAL` 落库，见 §4.1） |
 | `DELETE /households/{householdId}/rooms/{roomId}` | `ADMIN` | 删除房间：家具 → 抽屉/隔层 → 物品按 V1 schema 的 `ON DELETE CASCADE` 级联清理，不留孤儿；剩余房间 `sortOrder` 重排 |
@@ -104,8 +104,8 @@
 | `PATCH /households/{householdId}/compartments/{compartmentId}` | `ADMIN` | 更新抽屉名称 / 类型 / 尺寸 / 相对偏移 / 滑出方向 / `sortOrder` |
 | `DELETE /households/{householdId}/compartments/{compartmentId}` | `ADMIN` | 删除抽屉：其下物品由外键级联清理 |
 | `PATCH /households/{householdId}/furnitures/{furnitureId}/compartments/reorder` | `ADMIN` | 重排单件家具的抽屉顺序（body `compartmentIds` 必须是该家具全部抽屉的完整集合） |
-| `GET /households/{householdId}/furnitures/{furnitureId}/shares` | `ADMIN`（或家具创建者） | （PKG-06 定型）查询单柜 `visibility`（`HOUSEHOLD \| RESTRICTED`）与白名单成员 `sharedMemberIds` |
-| `PUT /households/{householdId}/furnitures/{furnitureId}/shares` | `ADMIN`（或家具创建者） | （PKG-06 定型）更新单柜 `visibility` 与白名单成员，校验目标均属当前屋企并递增 `snapshotVersion` |
+| `GET /households/{householdId}/furnitures/{furnitureId}/shares` | `OWNER`/`ADMIN` 或家具创建者 | （PKG-06 落地）查询单柜 `visibility`（`HOUSEHOLD \| RESTRICTED`）、白名单成员 `sharedMemberIds` 与 `snapshotVersion`；非授权者 `403 FORBIDDEN`，不存在/跨屋企 `404` |
+| `PUT /households/{householdId}/furnitures/{furnitureId}/shares` | `OWNER`/`ADMIN` 或家具创建者 | （PKG-06 落地）更新单柜 `visibility` 与白名单成员（支持可选 `expectedSnapshotVersion`/`expectedVersion` 乐观锁，不匹配 `409`）；校验成员全属当前屋企并递增 `snapshotVersion`，同时向受影响用户定向推中性 `space-changed` |
 
 ### 4.1 布局来源 `layoutSource` 与吊柜默认高度（SpaceBuilder Phase B-1 / Q10 / Q13）
 
@@ -144,6 +144,10 @@
 - **唯一注入点原则（Single Injection Point）**：
   - `viewerUserId` 是单柜隐私可见性判定的**唯一外部注入参数**；HTTP 链路严禁从 Query / Body / Header 接受客户端传入的 `viewerUserId`，必须统一由认证切面写入的 `HouseholdContext.requireUserId()` 注入；
   - 全部读/写/快照/活动流/媒体/SSE 入口均须收敛到 [`docs/06-privacy-visibility-miniform.md`](./06-privacy-visibility-miniform.md) 定义的同一单点谓词，**其它入口不得自行展开或拼装第二套可见性判断**。
+- **共享管理契约与快照回读（PKG-06 落地）**：
+  - `GET /households/{householdId}/furnitures/{furnitureId}/shares`（鉴权通过后业务校验 `OWNER`/`ADMIN` 或 `f.created_by == uid`，否则 `403 FORBIDDEN`；家具不存在或跨屋企 `404 RESOURCE_NOT_FOUND`）：返回 `{ furnitureId, visibility, sharedMemberIds, snapshotVersion }`；
+  - `PUT /households/{householdId}/furnitures/{furnitureId}/shares`：请求体 `{ visibility, sharedMemberIds, expectedSnapshotVersion? }`（兼容 `expectedVersion`）；`visibility` 仅接受 `HOUSEHOLD | RESTRICTED`（非法 `400 BAD_REQUEST`）；`sharedMemberIds` 须全属当前屋企成员且非空值（越界/非成员 `400 BAD_REQUEST`）；携带乐观锁且与当前 `snapshotVersion` 不一致时返回 `409 CONFLICT`；写后更新白名单（`HOUSEHOLD` 时清空白名单）并递增 `snapshotVersion`，返回更新后的 `{ furnitureId, visibility, sharedMemberIds, snapshotVersion }` 并仅向变更前后可见集合并集推送中性 `space-changed`；
+  - `GET /households/{householdId}/snapshot` 中的 `FurnitureDto` 新增 `visibility` 字段（`HOUSEHOLD | RESTRICTED`），`sharedMemberIds` 对 `HOUSEHOLD` 仍为全员 ID、对 `RESTRICTED` 仅返回白名单成员 ID。
 
 ---
 

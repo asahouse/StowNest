@@ -4,15 +4,21 @@ import com.stownest.api.sse.HouseholdEventBroker;
 import com.stownest.auth.annotation.RequireHouseholdRole;
 import com.stownest.common.api.ApiResponse;
 import com.stownest.common.context.HouseholdContext;
+import com.stownest.common.exception.BizException;
+import com.stownest.common.exception.ErrorCode;
 import com.stownest.common.security.HouseholdRole;
+import com.stownest.domain.dto.SpaceDtos.FurnitureSharesDto;
 import com.stownest.domain.dto.SpaceDtos.HouseholdSnapshotDto;
 import com.stownest.domain.entity.CompartmentEntity;
 import com.stownest.domain.entity.FurnitureEntity;
 import com.stownest.domain.entity.RoomEntity;
 import com.stownest.domain.service.SpaceDomainService;
+import com.stownest.domain.service.SpaceDomainService.FurnitureAudience;
+import com.stownest.domain.service.SpaceDomainService.FurnitureSharesUpdateResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,6 +26,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -87,13 +94,19 @@ public class SpaceController {
             Integer sortOrder
     ) {}
     public record ReorderCompartmentsRequest(@NotEmpty List<Long> compartmentIds) {}
+    public record UpdateFurnitureSharesRequest(
+            String visibility,
+            List<Long> sharedMemberIds,
+            @Min(1) Integer expectedSnapshotVersion,
+            @Min(1) Integer expectedVersion
+    ) {}
 
     @Operation(summary = "获取指定屋企的整屋 5 层 3D 快照")
     @RequireHouseholdRole(HouseholdRole.VIEWER)
     @GetMapping("/snapshot")
     public ApiResponse<HouseholdSnapshotDto> snapshot(@PathVariable Long householdId) {
         HouseholdContext.Snapshot ctx = HouseholdContext.current().orElseThrow();
-        return ApiResponse.ok(spaceDomainService.getSnapshot(householdId, ctx.role()));
+        return ApiResponse.ok(spaceDomainService.getSnapshot(householdId, ctx.userId(), ctx.role()));
     }
 
     @Operation(summary = "新增房间（需 ADMIN 及以上）")
@@ -174,7 +187,7 @@ public class SpaceController {
             @Valid @RequestBody CreateFurnitureRequest req) {
         var created = spaceDomainService.createFurnitureWithVersion(
                 householdId, roomId, req.name(), req.shortName(), req.templateType(), req.pos(), req.size(),
-                req.rotationY(), req.layoutSource()
+                req.rotationY(), req.layoutSource(), HouseholdContext.requireUserId()
         );
         FurnitureEntity fur = created.furniture();
         eventBroker.broadcast(householdId, "space-changed", Map.of(
@@ -198,7 +211,8 @@ public class SpaceController {
                 req.layoutSource()
         );
         FurnitureEntity fur = updated.furniture();
-        eventBroker.broadcast(householdId, "space-changed", Map.of(
+        FurnitureAudience audience = spaceDomainService.resolveFurnitureAudience(householdId, fur.getId());
+        broadcastSpaceChange(householdId, audience, Map.of(
                 "householdId", householdId,
                 "furnitureId", fur.getId(),
                 "snapshotVersion", updated.snapshotVersion(),
@@ -213,8 +227,9 @@ public class SpaceController {
     public ApiResponse<Map<String, Object>> deleteFurniture(
             @PathVariable Long householdId,
             @PathVariable Long furnitureId) {
+        FurnitureAudience audience = spaceDomainService.resolveFurnitureAudience(householdId, furnitureId);
         int snapshotVersion = spaceDomainService.deleteFurniture(householdId, furnitureId);
-        eventBroker.broadcast(householdId, "space-changed", Map.of(
+        broadcastSpaceChange(householdId, audience, Map.of(
                 "householdId", householdId,
                 "furnitureId", furnitureId,
                 "snapshotVersion", snapshotVersion,
@@ -233,7 +248,8 @@ public class SpaceController {
         CompartmentEntity comp = spaceDomainService.createCompartment(
                 householdId, furnitureId, req.name(), req.kind(), req.localOffset(), req.size(), req.slideDir()
         );
-        eventBroker.broadcast(householdId, "space-changed", Map.of(
+        FurnitureAudience audience = spaceDomainService.resolveFurnitureAudience(householdId, furnitureId);
+        broadcastSpaceChange(householdId, audience, Map.of(
                 "householdId", householdId,
                 "furnitureId", furnitureId,
                 "compartmentId", comp.getId(),
@@ -254,7 +270,8 @@ public class SpaceController {
                 householdId, compartmentId, req.name(), req.kind(), req.localOffset(), req.size(),
                 req.slideDir(), req.sortOrder()
         );
-        eventBroker.broadcast(householdId, "space-changed", Map.of(
+        FurnitureAudience audience = spaceDomainService.resolveFurnitureAudience(householdId, comp.getFurnitureId());
+        broadcastSpaceChange(householdId, audience, Map.of(
                 "householdId", householdId,
                 "furnitureId", comp.getFurnitureId(),
                 "compartmentId", comp.getId(),
@@ -270,8 +287,9 @@ public class SpaceController {
     public ApiResponse<Map<String, Object>> deleteCompartment(
             @PathVariable Long householdId,
             @PathVariable Long compartmentId) {
+        FurnitureAudience audience = spaceDomainService.resolveCompartmentAudience(householdId, compartmentId);
         int snapshotVersion = spaceDomainService.deleteCompartment(householdId, compartmentId);
-        eventBroker.broadcast(householdId, "space-changed", Map.of(
+        broadcastSpaceChange(householdId, audience, Map.of(
                 "householdId", householdId,
                 "compartmentId", compartmentId,
                 "snapshotVersion", snapshotVersion,
@@ -288,12 +306,66 @@ public class SpaceController {
             @PathVariable Long furnitureId,
             @Valid @RequestBody ReorderCompartmentsRequest req) {
         int snapshotVersion = spaceDomainService.reorderCompartments(householdId, furnitureId, req.compartmentIds());
-        eventBroker.broadcast(householdId, "space-changed", Map.of(
+        FurnitureAudience audience = spaceDomainService.resolveFurnitureAudience(householdId, furnitureId);
+        broadcastSpaceChange(householdId, audience, Map.of(
                 "householdId", householdId,
                 "furnitureId", furnitureId,
                 "snapshotVersion", snapshotVersion,
                 "summary", "重排抽屉顺序"
         ));
         return ApiResponse.ok(Map.of("snapshotVersion", snapshotVersion));
+    }
+
+    @Operation(summary = "查询单柜隐私可见性与共享成员白名单（OWNER/ADMIN 或家具创建者）")
+    @RequireHouseholdRole(HouseholdRole.VIEWER)
+    @GetMapping("/furnitures/{furnitureId}/shares")
+    public ApiResponse<FurnitureSharesDto> getFurnitureShares(
+            @PathVariable Long householdId,
+            @PathVariable Long furnitureId) {
+        return ApiResponse.ok(spaceDomainService.getFurnitureShares(
+                householdId, furnitureId, HouseholdContext.requireUserId()));
+    }
+
+    @Operation(summary = "设置单柜隐私可见性与共享成员白名单（OWNER/ADMIN 或家具创建者）")
+    @RequireHouseholdRole(HouseholdRole.VIEWER)
+    @PutMapping("/furnitures/{furnitureId}/shares")
+    public ApiResponse<FurnitureSharesDto> updateFurnitureShares(
+            @PathVariable Long householdId,
+            @PathVariable Long furnitureId,
+            @Valid @RequestBody UpdateFurnitureSharesRequest req) {
+        if (req.expectedSnapshotVersion() != null
+                && req.expectedVersion() != null
+                && !req.expectedSnapshotVersion().equals(req.expectedVersion())) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "expectedSnapshotVersion 与 expectedVersion 不一致");
+        }
+        Integer expectedVer = req.expectedSnapshotVersion() != null
+                ? req.expectedSnapshotVersion()
+                : req.expectedVersion();
+        FurnitureSharesUpdateResult result = spaceDomainService.updateFurnitureShares(
+                householdId,
+                furnitureId,
+                HouseholdContext.requireUserId(),
+                req.visibility(),
+                req.sharedMemberIds(),
+                expectedVer
+        );
+        if (!result.affectedUserIds().isEmpty()) {
+            eventBroker.broadcastToUsers(householdId, result.affectedUserIds(), "space-changed", Map.of(
+                    "householdId", householdId,
+                    "snapshotVersion", result.shares().snapshotVersion(),
+                    "summary", "空间共享设置已更新"
+            ));
+        }
+        return ApiResponse.ok(result.shares());
+    }
+
+    private void broadcastSpaceChange(Long householdId, FurnitureAudience audience, Map<String, Object> payload) {
+        if (audience == null || !audience.restricted()) {
+            eventBroker.broadcast(householdId, "space-changed", payload);
+            return;
+        }
+        if (!audience.visibleUserIds().isEmpty()) {
+            eventBroker.broadcastToUsers(householdId, audience.visibleUserIds(), "space-changed", payload);
+        }
     }
 }

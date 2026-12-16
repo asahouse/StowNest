@@ -20,8 +20,12 @@ public class FurnitureEntity {
     private String posJson;
     private String sizeJson;
     private Integer rotationY;
-    /** 家具摆放/尺寸来源（V10）：MANUAL / ESTIMATED / SCANNED；NULL 视为 MANUAL。 */
+    /** 家具摆放/尺寸来源（V9）：MANUAL / ESTIMATED / SCANNED；NULL 视为 MANUAL。 */
     private String layoutSource;
+    /** 单柜可见性（V10）：HOUSEHOLD（全屋企共享）或 RESTRICTED（仅创建者/白名单/ADMIN+可见）。 */
+    private String visibility;
+    /** 创建者 userId（V10，历史数据为 NULL）。 */
+    private Long createdBy;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -47,6 +51,10 @@ public class FurnitureEntity {
     public void setRotationY(Integer rotationY) { this.rotationY = rotationY; }
     public String getLayoutSource() { return layoutSource; }
     public void setLayoutSource(String layoutSource) { this.layoutSource = layoutSource; }
+    public String getVisibility() { return visibility; }
+    public void setVisibility(String visibility) { this.visibility = visibility; }
+    public Long getCreatedBy() { return createdBy; }
+    public void setCreatedBy(Long createdBy) { this.createdBy = createdBy; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

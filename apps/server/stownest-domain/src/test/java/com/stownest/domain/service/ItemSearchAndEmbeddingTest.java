@@ -49,6 +49,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -67,20 +68,74 @@ class ItemSearchAndEmbeddingTest {
     @Test
     void hybridSearchSqlUsesDualCteRrfIterativeScanAndSingleSqlJoins() throws NoSuchMethodException {
         Method hybridSearch = ItemMapper.class.getMethod(
-                "hybridSearch", Long.class, String.class, String.class, int.class);
+                "hybridSearch", Long.class, String.class, String.class, int.class, Long.class);
         Select selectAnn = hybridSearch.getAnnotation(Select.class);
         assertThat(selectAnn).isNotNull();
         String sql = String.join("\n", selectAnn.value());
 
         assertThat(sql)
-                .contains("WITH kw_hits AS")
+                .contains("WITH visible_furnitures AS")
+                .contains("visible_compartments AS")
+                .contains("ANY(ARRAY(SELECT id FROM visible_compartments))")
+                .contains("kw_hits AS")
                 .contains("vec_hits AS")
                 .contains("1.0 / (60.0 + k.kw_rank)")
                 .contains("1.0 / (60.0 + v.vec_rank)")
                 .contains("embedding <=> CAST(#{vectorLiteral} AS vector)")
                 .contains("INNER JOIN compartments")
                 .contains("INNER JOIN furnitures")
-                .contains("INNER JOIN rooms");
+                .contains("INNER JOIN visible_furnitures")
+                .contains("INNER JOIN rooms")
+                .contains("furniture_shared_members")
+                .contains("f.visibility = 'HOUSEHOLD'");
+
+        Method compatHybridSearch = ItemMapper.class.getMethod(
+                "hybridSearch", Long.class, String.class, String.class, int.class);
+        assertThat(compatHybridSearch.isDefault()).isTrue();
+        assertThat(compatHybridSearch.getAnnotation(Select.class)).isNull();
+
+        ItemMapper mapperProxy = mock(ItemMapper.class);
+        doCallRealMethod().when(mapperProxy).hybridSearch(1001L, "布洛芬", null, 10);
+        mapperProxy.hybridSearch(1001L, "布洛芬", null, 10);
+        verify(mapperProxy).hybridSearch(1001L, "布洛芬", null, 10, null);
+    }
+
+    @Test
+    void searchItemsWithViewerUserIdForwardsToFiveArgHybridSearch() {
+        ItemMapper itemMapper = mock(ItemMapper.class);
+        CompartmentMapper compartmentMapper = mock(CompartmentMapper.class);
+        FurnitureMapper furnitureMapper = mock(FurnitureMapper.class);
+        RoomMapper roomMapper = mock(RoomMapper.class);
+        EmbeddingPort embeddingPort = mock(EmbeddingPort.class);
+        when(embeddingPort.embedText(1001L, "感冒药"))
+                .thenReturn(new EmbeddingResult("mock-embedding", 2, new float[]{0.1f, 0.9f}));
+
+        HybridSearchRow row = new HybridSearchRow();
+        row.setId(1L);
+        row.setCompartmentId(10003L);
+        row.setName("布洛芬缓释胶囊");
+        row.setCategory("药品");
+        row.setSeasonal(false);
+        row.setRoomName("主卧");
+        row.setFurnitureName("药箱抽屉");
+        when(itemMapper.hybridSearch(1001L, "感冒药", "[0.1,0.9]", 20, 3L)).thenReturn(List.of(row));
+
+        ItemDomainService service = new ItemDomainService(
+                itemMapper,
+                compartmentMapper,
+                furnitureMapper,
+                roomMapper,
+                mock(HouseholdMemberMapper.class),
+                mock(ActivityLogMapper.class),
+                mock(SpaceDomainService.class),
+                embeddingPort
+        );
+
+        List<ItemDomainService.SearchHitDto> hits = service.searchItems(1001L, " 感冒药 ", 3L);
+        assertThat(hits).hasSize(1);
+        verify(itemMapper).enableHnswIterativeScan();
+        verify(itemMapper).hybridSearch(1001L, "感冒药", "[0.1,0.9]", 20, 3L);
+        verifyNoInteractions(compartmentMapper, furnitureMapper, roomMapper);
     }
 
     @Test

@@ -53,7 +53,16 @@ public final class SpaceDtos {
             int rotationY,
             List<CompartmentDto> compartments,
             List<Long> sharedMemberIds,
-            String layoutSource
+            String layoutSource,
+            String visibility
+    ) {
+    }
+
+    public record FurnitureSharesDto(
+            Long furnitureId,
+            String visibility,
+            List<Long> sharedMemberIds,
+            Integer snapshotVersion
     ) {
     }
 

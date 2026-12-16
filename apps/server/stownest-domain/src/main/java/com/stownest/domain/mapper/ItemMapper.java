@@ -48,14 +48,69 @@ public interface ItemMapper extends BaseMapper<ItemEntity> {
     void enableHnswIterativeScan();
 
     /**
-     * 双路 CTE + RRF 融合 + 单次空间层级 JOIN 混合检索：
-     * - kw_hits 走 idx_items_name_trgm / idx_items_category_trgm；
-     * - vec_hits 纯条件走 idx_items_embedding_hnsw；
+     * 双路 CTE + RRF 融合 + 单次空间层级 JOIN 混合检索（4 参兼容委托）：
+     * {@code viewerUserId == null} 时在 SQL 内强制 fail-closed，仅匹配 {@code visibility = 'HOUSEHOLD'} 柜。
+     */
+    default List<HybridSearchRow> hybridSearch(
+            Long householdId,
+            String query,
+            String vectorLiteral,
+            int limit
+    ) {
+        return hybridSearch(householdId, query, vectorLiteral, limit, null);
+    }
+
+    /**
+     * 双路 CTE + RRF 融合 + 单次空间层级 JOIN 混合检索（5 参标准签名）：
+     * - 顶部 visible_furnitures / visible_compartments 单点注入隐私谓词；
+     * - kw_hits（LIMIT 30 前）与 idx_items_name_trgm / idx_items_category_trgm；
+     * - vec_hits（LIMIT 30 前）走 idx_items_embedding_hnsw；
+     * - 外层 JOIN 再次约束 visible_furnitures 防家具/房间名称泄漏；
      * - RRF: 1.0 / (60.0 + kw_rank) + 1.0 / (60.0 + vec_rank)。
      */
     @Select("""
             <script>
-            WITH kw_hits AS (
+            WITH visible_furnitures AS (
+                SELECT f.id
+                FROM furnitures f
+                WHERE f.household_id = #{householdId}
+                  AND (
+                    <choose>
+                        <when test="viewerUserId != null">
+                        <![CDATA[
+                        EXISTS (
+                            SELECT 1
+                            FROM household_members hm
+                            WHERE hm.household_id = f.household_id
+                              AND hm.user_id = #{viewerUserId}
+                              AND (
+                                  f.visibility = 'HOUSEHOLD'
+                                  OR hm.role IN ('OWNER', 'ADMIN')
+                                  OR f.created_by = #{viewerUserId}
+                                  OR EXISTS (
+                                      SELECT 1
+                                      FROM furniture_shared_members fsm
+                                      WHERE fsm.household_id = f.household_id
+                                        AND fsm.furniture_id = f.id
+                                        AND fsm.user_id = #{viewerUserId}
+                                  )
+                              )
+                        )
+                        ]]>
+                        </when>
+                        <otherwise>
+                            f.visibility = 'HOUSEHOLD'
+                        </otherwise>
+                    </choose>
+                  )
+            ),
+            visible_compartments AS (
+                SELECT c.id
+                FROM compartments c
+                INNER JOIN visible_furnitures vf ON vf.id = c.furniture_id
+                WHERE c.household_id = #{householdId}
+            ),
+            kw_hits AS (
             <![CDATA[
                 SELECT i.id,
                        ROW_NUMBER() OVER (
@@ -70,6 +125,7 @@ public interface ItemMapper extends BaseMapper<ItemEntity> {
                        ) AS kw_rank
                 FROM items i
                 WHERE i.household_id = #{householdId}
+                  AND i.compartment_id IN (SELECT id FROM visible_compartments)
                   AND (
                     i.name ILIKE CONCAT('%', CAST(#{query} AS text), '%')
                     OR i.category ILIKE CONCAT('%', CAST(#{query} AS text), '%')
@@ -91,6 +147,7 @@ public interface ItemMapper extends BaseMapper<ItemEntity> {
                             FROM items i
                             WHERE i.household_id = #{householdId}
                               AND i.embedding IS NOT NULL
+                              AND i.compartment_id = ANY(ARRAY(SELECT id FROM visible_compartments))
                             ORDER BY i.embedding <=> CAST(#{vectorLiteral} AS vector)
                             LIMIT 30
                         ) v
@@ -120,6 +177,7 @@ public interface ItemMapper extends BaseMapper<ItemEntity> {
             INNER JOIN items i ON i.id = rrf.item_id AND i.household_id = #{householdId}
             INNER JOIN compartments c ON c.id = i.compartment_id AND c.household_id = #{householdId}
             INNER JOIN furnitures f ON f.id = c.furniture_id AND f.household_id = #{householdId}
+            INNER JOIN visible_furnitures vf ON vf.id = f.id
             INNER JOIN rooms r ON r.id = f.room_id AND r.household_id = #{householdId}
             ORDER BY rrf.rrf_score DESC, i.id DESC
             LIMIT #{limit}
@@ -129,7 +187,8 @@ public interface ItemMapper extends BaseMapper<ItemEntity> {
             @Param("householdId") Long householdId,
             @Param("query") String query,
             @Param("vectorLiteral") String vectorLiteral,
-            @Param("limit") int limit
+            @Param("limit") int limit,
+            @Param("viewerUserId") Long viewerUserId
     );
 
     @Update("""

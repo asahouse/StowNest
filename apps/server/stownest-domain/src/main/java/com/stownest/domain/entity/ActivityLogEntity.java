@@ -15,6 +15,8 @@ public class ActivityLogEntity {
     private Long householdId;
     /** 审计发生时的屋企 id（V7 起写入，不随解散失效），用于解散后倒查。 */
     private Long householdRefId;
+    /** 关联家具 id（V10 起写入，用于受限柜动态流过滤；删除家具时置空）。 */
+    private Long furnitureId;
     private Long actorUserId;
     private String actorName;
     private String actionType;
@@ -28,6 +30,8 @@ public class ActivityLogEntity {
     public void setHouseholdId(Long householdId) { this.householdId = householdId; }
     public Long getHouseholdRefId() { return householdRefId; }
     public void setHouseholdRefId(Long householdRefId) { this.householdRefId = householdRefId; }
+    public Long getFurnitureId() { return furnitureId; }
+    public void setFurnitureId(Long furnitureId) { this.furnitureId = furnitureId; }
     public Long getActorUserId() { return actorUserId; }
     public void setActorUserId(Long actorUserId) { this.actorUserId = actorUserId; }
     public String getActorName() { return actorName; }
