@@ -454,6 +454,9 @@ export const useSpaceStore = defineStore('space', () => {
    */
   let refreshing = false;
   let refreshQueued = false;
+  /** 在途 refresh gate promise：coalesce 调用需可 await 到补跑完成（缺陷 3：避免选不中新家具） */
+  let refreshInFlight: Promise<void> | null = null;
+  let refreshWaiters: Array<() => void> = [];
 
   function clearAiScanError(): void {
     lastAiScanError.value = null;
@@ -813,24 +816,42 @@ export const useSpaceStore = defineStore('space', () => {
     }, 'reconnect-reconcile');
   }
 
-  /** 串行化整快照写回：忙时只登记一次补跑（合并突发事件），不排队堆积 */
+  /**
+   * 串行化整快照写回：忙时只登记一次补跑（合并突发事件），不排队堆积。
+   *
+   * 并发合并语义保留（补跑仍只跑一次同一 task），但 coalesce 调用必须 **await 到补跑完成**：
+   * 否则「SSE 先触发刷新（gate busy）→ 写接口内的 refreshActiveSnapshot 立即返回 → 用响应 id 选中新家具
+   * 时快照里还没有这件家具」会 early-return（缺陷 3，PRD §4.1 新家具自动选中）。
+   */
   async function withRefreshGate(task: () => Promise<void>, label: string): Promise<void> {
-    if (refreshing) {
+    if (refreshing && refreshInFlight) {
       refreshQueued = true;
       console.info(`[store] refresh gate busy → coalesce (${label})`);
+      await new Promise<void>((resolve) => {
+        refreshWaiters.push(resolve);
+      });
       return;
     }
     refreshing = true;
-    try {
-      await task();
-    } finally {
-      refreshing = false;
-      if (refreshQueued) {
+    const drain = (async () => {
+      try {
+        await task();
+        while (refreshQueued) {
+          refreshQueued = false;
+          console.info(`[store] refresh gate drained (${label})`);
+          await task();
+        }
+      } finally {
+        refreshing = false;
+        refreshInFlight = null;
         refreshQueued = false;
-        console.info(`[store] refresh gate drained (${label})`);
-        void withRefreshGate(task, label);
+        const waiters = refreshWaiters;
+        refreshWaiters = [];
+        for (const resolve of waiters) resolve();
       }
-    }
+    })();
+    refreshInFlight = drain;
+    await drain;
   }
 
   /**

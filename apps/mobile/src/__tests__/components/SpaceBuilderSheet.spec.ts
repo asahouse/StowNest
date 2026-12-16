@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import SpaceBuilderSheet from '@/components/SpaceBuilderSheet.vue';
 import { useSpaceStore } from '@/stores/useSpaceStore';
+import { setKeyboardInsetForTest, resetKeyboardInset } from '@/services/keyboardInset';
 
 function mountSheet() {
   const store = useSpaceStore();
@@ -153,6 +154,87 @@ describe('SpaceBuilderSheet（搭空间向导）', () => {
     expect(store.spaceBuilderConfirmOpen).toBe(false);
     expect(store.spaceBuilderStep).toBe(3);
     expect(store.spaceBuilderDirty).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('键盘态：挂载 48dp KeyboardBar，聚焦房间名显示「保存房间名」，pointerdown 不提前清会话，保存后落草稿并收起（AC-ST-06）', async () => {
+    const store = useSpaceStore();
+    store.enterDemoMode();
+    store.openSpaceEditor(1);
+    const { wrapper } = mountSheet();
+    await flushPromises();
+
+    setKeyboardInsetForTest(280);
+    const input = wrapper.get('[data-testid="builder-room-name"]');
+    (input.element as HTMLInputElement).focus();
+    await input.trigger('focus');
+    await flushPromises();
+
+    expect(wrapper.find('[data-kb-bar]').exists()).toBe(true);
+    expect(wrapper.get('[data-kb-bar-label]').text()).toBe('保存房间名');
+    const cancel = wrapper.get('[data-kb-cancel]');
+    const save = wrapper.get('[data-kb-save]');
+    expect(cancel.text()).toContain('取消');
+    expect(save.text()).toContain('保存');
+    const cancelBox = cancel.element as HTMLElement;
+    const saveBox = save.element as HTMLElement;
+    expect(cancelBox.className).toContain('min-h-[44px]');
+    expect(saveBox.className).toContain('min-h-[44px]');
+
+    const el = input.element as HTMLInputElement;
+    el.value = '主卧改';
+    await input.trigger('input');
+    await flushPromises();
+    // 点击保存条按钮的 pointerdown 不得把编辑会话清掉（否则 click 前 bar 消失）
+    await save.trigger('pointerdown');
+    await flushPromises();
+    expect(wrapper.find('[data-kb-bar]').exists()).toBe(true);
+
+    await save.trigger('click');
+    await flushPromises();
+    expect(store.spaceBuilderRoomDraft.name).toBe('主卧改');
+    expect(wrapper.find('[data-kb-bar]').exists()).toBe(false);
+    resetKeyboardInset();
+    wrapper.unmount();
+  });
+
+  it('键盘态：房间尺寸/收纳格名/家具尺寸输入都有具体字段文案，取消恢复原值并收起（AC-ST-06）', async () => {
+    const store = useSpaceStore();
+    store.enterDemoMode();
+    store.openSpaceEditor(3);
+    const { wrapper } = mountSheet();
+    await flushPromises();
+    setKeyboardInsetForTest(280);
+
+    const fur = store.selectedFurniture!;
+    const comp = fur.compartments[0];
+    const compInput = wrapper.get(`[data-testid="builder-compartment-name-${comp.id}"]`);
+    (compInput.element as HTMLInputElement).focus();
+    await compInput.trigger('focus');
+    await flushPromises();
+    expect(wrapper.get('[data-kb-bar-label]').text()).toBe('保存收纳格名称');
+    const cel = compInput.element as HTMLInputElement;
+    cel.value = '临时改名';
+    await compInput.trigger('input');
+    await flushPromises();
+    expect(store.spaceBuilderDirty).toBe(true);
+
+    const cancel = wrapper.get('[data-kb-cancel]');
+    await cancel.trigger('pointerdown');
+    await cancel.trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-kb-bar]').exists()).toBe(false);
+    expect(wrapper.find(`[data-testid="builder-compartment-name-${comp.id}"]`).element as HTMLInputElement).toBeTruthy();
+    expect(cel.value).toBe(comp.name);
+
+    store.setBuilderStep(1);
+    await flushPromises();
+    const wInput = wrapper.get('[data-testid="builder-room-w-input"]');
+    (wInput.element as HTMLInputElement).focus();
+    await wInput.trigger('focus');
+    await flushPromises();
+    expect(wrapper.get('[data-kb-bar-label]').text()).toBe('保存房间尺寸');
+    resetKeyboardInset();
     wrapper.unmount();
   });
 });
