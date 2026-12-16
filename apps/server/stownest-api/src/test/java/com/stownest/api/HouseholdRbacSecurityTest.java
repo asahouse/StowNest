@@ -242,7 +242,7 @@ class HouseholdRbacSecurityTest {
         foreignRoom.setId(201L);
         foreignRoom.setHouseholdId(1002L);
         when(roomMapper.selectById(201L)).thenReturn(foreignRoom);
-        assertThatThrownBy(() -> spaceService.createFurniture(1001L, 201L, "柜子", null, null, null, null))
+        assertThatThrownBy(() -> spaceService.createFurniture(1001L, 201L, "柜子", null, null, null, null, null))
                 .isInstanceOf(BizException.class)
                 .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
 

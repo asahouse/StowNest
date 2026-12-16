@@ -19,6 +19,7 @@ import com.stownest.domain.mapper.UserMapper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -107,7 +108,7 @@ class SpaceEditDomainServiceTest {
         when(roomMapper.selectById(7L)).thenReturn(room(7L, 1001L));
 
         var result = service.updateRoom(
-                1001L, 7L, " 主卧套间 ", new BigDecimal("6.0"), new BigDecimal("5.0"));
+                1001L, 7L, " 主卧套间 ", new BigDecimal("6.0"), new BigDecimal("5.0"), null);
 
         assertThat(result.room().getName()).isEqualTo("主卧套间");
         assertThat(result.room().getWidthM()).isEqualByComparingTo("6.0");
@@ -120,14 +121,153 @@ class SpaceEditDomainServiceTest {
     @Test
     void updateRoomRejectsBlankNameAndCrossHouseholdRoom() {
         when(roomMapper.selectById(7L)).thenReturn(room(7L, 1001L));
-        assertThatThrownBy(() -> service.updateRoom(1001L, 7L, "   ", null, null))
+        assertThatThrownBy(() -> service.updateRoom(1001L, 7L, "   ", null, null, null))
                 .isInstanceOf(BizException.class)
                 .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
 
         when(roomMapper.selectById(8L)).thenReturn(room(8L, 2002L));
-        assertThatThrownBy(() -> service.updateRoom(1001L, 8L, "别人家", null, null))
+        assertThatThrownBy(() -> service.updateRoom(1001L, 8L, "别人家", null, null, null))
                 .isInstanceOf(BizException.class)
                 .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("Q10 layoutSource：新建房间未传默认 MANUAL，显式 ESTIMATED/SCANNED 落库，非法值 400 且不写入")
+    void createRoomPersistsLayoutSourceAndRejectsInvalidEnum() {
+        when(householdMapper.incrementAndGetSnapshotVersion(anyLong())).thenReturn(13);
+
+        RoomEntity defaultRoom = service.createRoom(1001L, "主卧", null, null, null);
+        assertThat(defaultRoom.getLayoutSource()).isEqualTo("MANUAL");
+        verify(roomMapper).insert(defaultRoom);
+
+        RoomEntity estimatedRoom = service.createRoom(1001L, "估算房间", new BigDecimal("4.2"), new BigDecimal("3.6"), "ESTIMATED");
+        assertThat(estimatedRoom.getLayoutSource()).isEqualTo("ESTIMATED");
+
+        RoomEntity scannedRoom = service.createRoom(1001L, "扫描房间", null, null, "SCANNED");
+        assertThat(scannedRoom.getLayoutSource()).isEqualTo("SCANNED");
+
+        assertThatThrownBy(() -> service.createRoom(1001L, "非法来源", null, null, "AUTO"))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
+        assertThatThrownBy(() -> service.createRoom(1001L, "空白来源", null, null, "  "))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
+        // 非法枚举不得落库：只发生过上面 3 次 insert（最后一次断言已调 2 次失败，共 3 次成功）
+        verify(roomMapper, times(3)).insert(any(RoomEntity.class));
+    }
+
+    @Test
+    @DisplayName("Q10 layoutSource：手工 PATCH 房间不传时回到 MANUAL，显式传入则保留对应枚举")
+    void updateRoomWritesManualWhenLayoutSourceOmittedAndKeepsExplicitValue() {
+        RoomEntity existing = room(7L, 1001L);
+        existing.setLayoutSource("SCANNED");
+        when(roomMapper.selectById(7L)).thenReturn(existing);
+
+        // 手工修改几何但不传 layoutSource：来源表示最后写入来源，必须重新落 MANUAL
+        var manualResult = service.updateRoom(
+                1001L, 7L, null, new BigDecimal("6.0"), null, null);
+        assertThat(manualResult.room().getLayoutSource()).isEqualTo("MANUAL");
+
+        // 显式传入 ESTIMATED：保留导入来源
+        var estimatedResult = service.updateRoom(
+                1001L, 7L, null, null, null, "ESTIMATED");
+        assertThat(estimatedResult.room().getLayoutSource()).isEqualTo("ESTIMATED");
+
+        assertThatThrownBy(() -> service.updateRoom(1001L, 7L, null, null, null, "BOGUS"))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
+    }
+
+    @Test
+    @DisplayName("Q10 layoutSource：新建家具默认 MANUAL / 显式 SCANNED 落库 / 非法值 400")
+    void createFurniturePersistsLayoutSourceAndRejectsInvalidEnum() {
+        when(roomMapper.selectById(7L)).thenReturn(room(7L, 1001L));
+        when(householdMapper.incrementAndGetSnapshotVersion(anyLong())).thenReturn(13);
+
+        FurnitureEntity defaultFur = service.createFurniture(
+                1001L, 7L, "衣柜", null, "wardrobe_tall", null, null, null);
+        assertThat(defaultFur.getLayoutSource()).isEqualTo("MANUAL");
+
+        FurnitureEntity scannedFur = service.createFurniture(
+                1001L, 7L, "扫描柜", null, "drawer_unit",
+                List.of(0.0, 0.65, -1.5), List.of(1.4, 1.3, 0.72), "SCANNED");
+        assertThat(scannedFur.getLayoutSource()).isEqualTo("SCANNED");
+
+        assertThatThrownBy(() -> service.createFurniture(
+                1001L, 7L, "非法柜", null, "drawer_unit", null, null, "UNKNOWN"))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
+        verify(furnitureMapper, times(2)).insert(any(FurnitureEntity.class));
+    }
+
+    @Test
+    @DisplayName("Q13 吊柜 wall_cabinet 缺省坐标悬空 y=1.75（h=0.88 时 y-h/2≥0），落地家具默认坐标不变")
+    void createFurnitureUsesWallMountedDefaultYForWallCabinet() {
+        when(roomMapper.selectById(7L)).thenReturn(room(7L, 1001L));
+        when(householdMapper.incrementAndGetSnapshotVersion(anyLong())).thenReturn(13);
+
+        FurnitureEntity wallCabinet = service.createFurniture(
+                1001L, 7L, "厨房吊柜", "吊柜", "wall_cabinet", null, null, null);
+        assertThat(wallCabinet.getPosJson()).contains("1.75");
+        assertThat(wallCabinet.getSizeJson()).contains("2.3").contains("0.88").contains("0.55");
+        assertThat(wallCabinet.getLayoutSource()).isEqualTo("MANUAL");
+
+        FurnitureEntity floorCabinet = service.createFurniture(
+                1001L, 7L, "抽屉柜", "抽屉柜", "drawer_unit", null, null, null);
+        assertThat(floorCabinet.getPosJson()).contains("0.65");
+    }
+
+    @Test
+    @DisplayName("Q14 rotationY：创建家具不传缺省 0，显式 90 落库，非法 45 返回 400 且不写入（架构评审 B1 must-fix）")
+    void createFurniturePersistsRotationYAndRejectsInvalidAngle() {
+        when(roomMapper.selectById(7L)).thenReturn(room(7L, 1001L));
+        when(householdMapper.incrementAndGetSnapshotVersion(anyLong())).thenReturn(13);
+
+        FurnitureEntity defaultFur = service.createFurniture(
+                1001L, 7L, "默认朝向柜", null, "drawer_unit", null, null, null, null);
+        assertThat(defaultFur.getRotationY()).isZero();
+
+        FurnitureEntity rotatedFur = service.createFurniture(
+                1001L, 7L, "旋转九十度柜", null, "drawer_unit",
+                List.of(0.0, 0.65, -1.5), List.of(1.4, 1.3, 0.72), 90, "MANUAL");
+        assertThat(rotatedFur.getRotationY()).isEqualTo(90);
+
+        assertThatThrownBy(() -> service.createFurniture(
+                1001L, 7L, "非法角度柜", null, "drawer_unit", null, null, 45, null))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
+        verify(furnitureMapper, times(2)).insert(any(FurnitureEntity.class));
+    }
+
+    @Test
+    @DisplayName("Q10 layoutSource：手工 PATCH 家具不传时回到 MANUAL，显式传入则保留，非法值 400")
+    void updateFurnitureWritesManualWhenLayoutSourceOmittedAndKeepsExplicitValue() {
+        FurnitureEntity existing = furniture(21L, 1001L, 7L);
+        existing.setLayoutSource("ESTIMATED");
+        when(furnitureMapper.selectById(21L)).thenReturn(existing);
+        when(householdMapper.incrementAndGetSnapshotVersion(anyLong())).thenReturn(13);
+
+        var manualResult = service.updateFurniture(
+                1001L, 21L, null, null, List.of(0.5, 0.65, -1.5), null, null, null);
+        assertThat(manualResult.furniture().getLayoutSource()).isEqualTo("MANUAL");
+
+        var explicitResult = service.updateFurniture(
+                1001L, 21L, "扫描柜", null, null, null, null, "SCANNED");
+        assertThat(explicitResult.furniture().getLayoutSource()).isEqualTo("SCANNED");
+
+        assertThatThrownBy(() -> service.updateFurniture(
+                1001L, 21L, null, null, null, null, null, "manual"))
+                .isInstanceOf(BizException.class)
+                .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
+    }
+
+    @Test
+    @DisplayName("Q10 layoutSource：快照回读把 NULL 归一为 MANUAL（历史数据不出现 null 来源）")
+    void readLayoutSourceNormalizesNullToManual() {
+        assertThat(SpaceDomainService.readLayoutSource(null)).isEqualTo("MANUAL");
+        assertThat(SpaceDomainService.readLayoutSource("MANUAL")).isEqualTo("MANUAL");
+        assertThat(SpaceDomainService.readLayoutSource("ESTIMATED")).isEqualTo("ESTIMATED");
+        assertThat(SpaceDomainService.readLayoutSource("SCANNED")).isEqualTo("SCANNED");
     }
 
     @Test
@@ -136,12 +276,12 @@ class SpaceEditDomainServiceTest {
         when(furnitureMapper.selectById(21L)).thenReturn(furniture);
 
         var rotated = service.updateFurniture(
-                1001L, 21L, null, null, null, null, 90);
+                1001L, 21L, null, null, null, null, 90, null);
         assertThat(rotated.furniture().getRotationY()).isEqualTo(90);
         verify(furnitureMapper).updateById(furniture);
 
         assertThatThrownBy(() -> service.updateFurniture(
-                1001L, 21L, null, null, null, null, 45))
+                1001L, 21L, null, null, null, null, 45, null))
                 .isInstanceOf(BizException.class)
                 .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
     }
@@ -155,6 +295,7 @@ class SpaceEditDomainServiceTest {
                 1001L, 21L, null, null,
                 List.of(1.25, 0.65, -1.72),
                 List.of(1.5, 1.4, 0.8),
+                null,
                 null);
 
         assertThat(result.furniture().getPosJson()).contains("1.25").contains("-1.72");

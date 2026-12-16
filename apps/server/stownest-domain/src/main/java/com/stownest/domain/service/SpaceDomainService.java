@@ -50,6 +50,13 @@ public class SpaceDomainService {
 
     private static final TypeReference<List<Double>> DOUBLE_LIST_TYPE = new TypeReference<>() {};
 
+    /** 空间布局来源枚举（SpaceBuilder Phase B-1 / Q10，落库列 rooms.layout_source、furnitures.layout_source）。 */
+    public static final String LAYOUT_SOURCE_MANUAL = "MANUAL";
+    public static final String LAYOUT_SOURCE_ESTIMATED = "ESTIMATED";
+    public static final String LAYOUT_SOURCE_SCANNED = "SCANNED";
+    public static final Set<String> ALLOWED_LAYOUT_SOURCES =
+            Set.of(LAYOUT_SOURCE_MANUAL, LAYOUT_SOURCE_ESTIMATED, LAYOUT_SOURCE_SCANNED);
+
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private final HouseholdMapper householdMapper;
     private final HouseholdMemberMapper householdMemberMapper;
@@ -158,7 +165,8 @@ public class SpaceDomainService {
                                 parseVec3(f.getSizeJson(), List.of(1.4, 1.3, 0.7)),
                                 f.getRotationY() == null ? 0 : f.getRotationY(),
                                 compByFur.getOrDefault(f.getId(), List.of()),
-                                allMemberIds
+                                allMemberIds,
+                                readLayoutSource(f.getLayoutSource())
                         ), Collectors.toList())
                 ));
 
@@ -168,7 +176,8 @@ public class SpaceDomainService {
                 r.getAreaSqm(),
                 r.getSortOrder(),
                 new RoomSizeDto(r.getWidthM(), r.getDepthM()),
-                furByRoom.getOrDefault(r.getId(), List.of())
+                furByRoom.getOrDefault(r.getId(), List.of()),
+                readLayoutSource(r.getLayoutSource())
         )).toList();
 
         List<ItemEntity> itemEntities = itemMapper.selectList(
@@ -246,12 +255,15 @@ public class SpaceDomainService {
     }
 
     @Transactional
-    public RoomEntity createRoom(Long householdId, String name, BigDecimal widthM, BigDecimal depthM) {
-        return createRoomWithVersion(householdId, name, widthM, depthM).room();
+    public RoomEntity createRoom(Long householdId, String name, BigDecimal widthM, BigDecimal depthM, String layoutSource) {
+        return createRoomWithVersion(householdId, name, widthM, depthM, layoutSource).room();
     }
 
     @Transactional
-    public RoomCreationResult createRoomWithVersion(Long householdId, String name, BigDecimal widthM, BigDecimal depthM) {
+    public RoomCreationResult createRoomWithVersion(
+            Long householdId, String name, BigDecimal widthM, BigDecimal depthM, String layoutSource) {
+        // 先校验来源枚举：非法值 400 且不落库（缺省/未传按手工写入 MANUAL）。
+        String targetLayoutSource = resolveLayoutSource(layoutSource);
         Long count = roomMapper.selectCount(
                 new LambdaQueryWrapper<RoomEntity>().eq(RoomEntity::getHouseholdId, householdId)
         );
@@ -265,6 +277,7 @@ public class SpaceDomainService {
         room.setDepthM(d);
         room.setAreaSqm(w.multiply(d));
         room.setSortOrder(count != null ? count.intValue() : 0);
+        room.setLayoutSource(targetLayoutSource);
         roomMapper.insert(room);
         int snapshotVersion = bumpSnapshotVersion(householdId);
         return new RoomCreationResult(room, snapshotVersion);
@@ -278,9 +291,27 @@ public class SpaceDomainService {
             String shortName,
             String templateType,
             List<Double> pos,
-            List<Double> size
+            List<Double> size,
+            String layoutSource
     ) {
-        return createFurnitureWithVersion(householdId, roomId, name, shortName, templateType, pos, size).furniture();
+        return createFurniture(
+                householdId, roomId, name, shortName, templateType, pos, size, null, layoutSource);
+    }
+
+    @Transactional
+    public FurnitureEntity createFurniture(
+            Long householdId,
+            Long roomId,
+            String name,
+            String shortName,
+            String templateType,
+            List<Double> pos,
+            List<Double> size,
+            Integer rotationY,
+            String layoutSource
+    ) {
+        return createFurnitureWithVersion(
+                householdId, roomId, name, shortName, templateType, pos, size, rotationY, layoutSource).furniture();
     }
 
     @Transactional
@@ -291,14 +322,44 @@ public class SpaceDomainService {
             String shortName,
             String templateType,
             List<Double> pos,
-            List<Double> size
+            List<Double> size,
+            String layoutSource
     ) {
+        return createFurnitureWithVersion(
+                householdId, roomId, name, shortName, templateType, pos, size, null, layoutSource);
+    }
+
+    @Transactional
+    public FurnitureCreationResult createFurnitureWithVersion(
+            Long householdId,
+            Long roomId,
+            String name,
+            String shortName,
+            String templateType,
+            List<Double> pos,
+            List<Double> size,
+            Integer rotationY,
+            String layoutSource
+    ) {
+        // 先校验来源/旋转枚举：非法值 400 且不落库（缺省/未传按手工写入 MANUAL / 旋转缺省 0）。
+        String targetLayoutSource = resolveLayoutSource(layoutSource);
+        int targetRotationY = resolveCreateRotation(rotationY);
         RoomEntity room = roomMapper.selectById(roomId);
         if (room == null || !householdId.equals(room.getHouseholdId())) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "房间不属于当前屋企");
         }
-        List<Double> targetPos = pos != null && pos.size() == 3 ? pos : List.of(0.0, 0.65, -1.5);
-        List<Double> targetSize = size != null && size.size() == 3 ? size : List.of(1.4, 1.3, 0.72);
+        // 吊柜（wall_cabinet）悬空默认中心高度 1.75m/默认尺寸对齐 ART-03（Q13：y ≥ 1.45 且 y - h/2 ≥ 0）；
+        // 落地家具保持既有回退坐标/尺寸；显式传入的 pos/size 原样落库（后端校验允许 y = 1.75）。
+        String resolvedTemplate = templateType != null ? templateType : "drawer_unit";
+        boolean wallCabinet = "wall_cabinet".equals(resolvedTemplate);
+        List<Double> fallbackPos = wallCabinet
+                ? List.of(0.0, 1.75, -1.5)
+                : List.of(0.0, 0.65, -1.5);
+        List<Double> fallbackSize = wallCabinet
+                ? List.of(2.30, 0.88, 0.55)
+                : List.of(1.4, 1.3, 0.72);
+        List<Double> targetPos = pos != null && pos.size() == 3 ? pos : fallbackPos;
+        List<Double> targetSize = size != null && size.size() == 3 ? size : fallbackSize;
 
         FurnitureEntity fur = new FurnitureEntity();
         fur.setHouseholdId(householdId);
@@ -306,10 +367,11 @@ public class SpaceDomainService {
         fur.setName(name.trim());
         fur.setShortName(shortName != null && !shortName.isBlank() ? shortName.trim() : name.trim());
         fur.setSubtitle("自定义储物柜体");
-        fur.setTemplateType(templateType != null ? templateType : "drawer_unit");
+        fur.setTemplateType(resolvedTemplate);
         fur.setPosJson(jsonMapper.writeValueAsString(targetPos));
         fur.setSizeJson(jsonMapper.writeValueAsString(targetSize));
-        fur.setRotationY(0);
+        fur.setRotationY(targetRotationY);
+        fur.setLayoutSource(targetLayoutSource);
         furnitureMapper.insert(fur);
 
         CompartmentEntity defaultComp = new CompartmentEntity();
@@ -335,9 +397,12 @@ public class SpaceDomainService {
             Long roomId,
             String name,
             BigDecimal widthM,
-            BigDecimal depthM
+            BigDecimal depthM,
+            String layoutSource
     ) {
         RoomEntity room = requireHouseholdRoom(householdId, roomId);
+        // 来源表示「当前几何值的最后写入来源」：手工 PATCH 未显式传来源时按 MANUAL 落库。
+        String targetLayoutSource = resolveLayoutSource(layoutSource);
         if (name != null) {
             String trimmed = name.trim();
             if (trimmed.isEmpty()) {
@@ -353,6 +418,7 @@ public class SpaceDomainService {
         room.setWidthM(w);
         room.setDepthM(d);
         room.setAreaSqm(w.multiply(d).setScale(2, java.math.RoundingMode.HALF_UP));
+        room.setLayoutSource(targetLayoutSource);
         roomMapper.updateById(room);
         // 房间变小后，家具不能留在墙外：按旋转后的有效占位重新做 0.05m 网格 + 贴墙吸附。
         List<FurnitureEntity> roomFurnitures = furnitureMapper.selectList(
@@ -423,9 +489,12 @@ public class SpaceDomainService {
             String shortName,
             List<Double> pos,
             List<Double> size,
-            Integer rotationY
+            Integer rotationY,
+            String layoutSource
     ) {
         FurnitureEntity furniture = requireHouseholdFurniture(householdId, furnitureId);
+        // 来源表示「当前几何值的最后写入来源」：手工 PATCH 未显式传来源时按 MANUAL 落库。
+        String targetLayoutSource = resolveLayoutSource(layoutSource);
         if (name != null) {
             String trimmed = name.trim();
             if (trimmed.isEmpty()) {
@@ -483,6 +552,7 @@ public class SpaceDomainService {
             }
             furniture.setRotationY(rotationY);
         }
+        furniture.setLayoutSource(targetLayoutSource);
         furnitureMapper.updateById(furniture);
         int snapshotVersion = bumpSnapshotVersion(householdId);
         return new FurnitureCreationResult(furniture, snapshotVersion);
@@ -662,6 +732,37 @@ public class SpaceDomainService {
             throw new BizException(ErrorCode.BAD_REQUEST, label + "必须在 0 到 50 米之间");
         }
         return value;
+    }
+
+    /**
+     * 写接口可选入参 layoutSource：null/未传 → MANUAL；非枚举值（含空白）→ 400 BAD_REQUEST，走统一错误信封。
+     */
+    static String resolveLayoutSource(String raw) {
+        if (raw == null) {
+            return LAYOUT_SOURCE_MANUAL;
+        }
+        if (!ALLOWED_LAYOUT_SOURCES.contains(raw)) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "layoutSource 仅支持 MANUAL / ESTIMATED / SCANNED");
+        }
+        return raw;
+    }
+
+    /**
+     * 创建家具可选入参 rotationY：缺省/未传 → 0；仅接受 0/90/180/270，其余（含 45 等）→ 400 BAD_REQUEST。
+     */
+    static int resolveCreateRotation(Integer raw) {
+        if (raw == null) {
+            return 0;
+        }
+        if (!ALLOWED_ROTATIONS.contains(raw)) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "rotationY 仅支持 0/90/180/270 度");
+        }
+        return raw;
+    }
+
+    /** 快照回读归一：历史数据 layout_source 为 NULL 时一律按 MANUAL 下发，保证回读一致。 */
+    static String readLayoutSource(String stored) {
+        return stored == null ? LAYOUT_SOURCE_MANUAL : stored;
     }
 
     /** pos 允许负数（房间中心为原点）；size 必须为正数；两者都不接受 NaN / Infinity。 */

@@ -45,6 +45,7 @@
 | 方法与路径 | 说明 | 核心请求体 / 响应 |
 | :--- | :--- | :--- |
 | `POST /auth/login` | 账号登录（支持跨端设备类型 `ANDROID` / `IOS` / `WEB`） | Req: `{ username, password, deviceType }` → Resp: `{ token, userId, nickname, defaultHouseholdId }` |
+| `POST /auth/register` | 注册新账号（SpaceBuilder Phase B-1 Q1） | Req: `{ username, password, nickname?, phone?, deviceType? }` → Resp: 同登录响应；**仅创建空白屋企 + `OWNER` 成员关系（0 房间 / 0 家具 / 0 抽屉）**，不再预置默认主卧与 `drawer_unit` 起始家具；登录后由前端 Step 0「开始搭空间」引导调用既有 `POST /rooms` 建第一个房间 |
 | `POST /auth/logout` | 退出当前设备登录 | 仅注销当前设备 Token |
 | `GET /auth/me` | 获取当前账号资料及所属屋企摘要列表 | Resp: `{ user, households: [{ householdId, name, role }] }` |
 
@@ -91,13 +92,13 @@
 
 | 方法与路径 | 最低角色 | 说明 |
 | :--- | :--- | :--- |
-| `GET /households/{householdId}/snapshot` | `VIEWER` | 返回前端渲染 3D 所需整屋快照（`rooms + furnitures + compartments + items + members + snapshotVersion`）；PKG-06 起按 §5.1 单点可见性谓词过滤，无权限者快照完全省略受限家具、其抽屉、物品与关联动态 |
-| `POST /households/{householdId}/rooms` | `ADMIN` | 新增房间（支持设置尺寸 `widthM`, `depthM`；`sortOrder` 由服务端按当前房间数追加） |
-| `PATCH /households/{householdId}/rooms/{roomId}` | `ADMIN` | 更新房间名称 / 宽深（`areaSqm` 由 `widthM × depthM` 重算） |
+| `GET /households/{householdId}/snapshot` | `VIEWER` | 返回前端渲染 3D 所需整屋快照（`rooms + furnitures + compartments + items + members + snapshotVersion`）；`RoomDto.layoutSource` / `FurnitureDto.layoutSource` 同步回读（`NULL` 归一为 `MANUAL`，见 §4.1）；PKG-06 起按 §5.1 单点可见性谓词过滤，无权限者快照完全省略受限家具、其抽屉、物品与关联动态 |
+| `POST /households/{householdId}/rooms` | `ADMIN` | 新增房间（支持设置尺寸 `widthM`, `depthM`；`sortOrder` 由服务端按当前房间数追加）；可选 `layoutSource`（缺省 `MANUAL`，见 §4.1） |
+| `PATCH /households/{householdId}/rooms/{roomId}` | `ADMIN` | 更新房间名称 / 宽深（`areaSqm` 由 `widthM × depthM` 重算）；可选 `layoutSource`（未传按 `MANUAL` 落库，见 §4.1） |
 | `DELETE /households/{householdId}/rooms/{roomId}` | `ADMIN` | 删除房间：家具 → 抽屉/隔层 → 物品按 V1 schema 的 `ON DELETE CASCADE` 级联清理，不留孤儿；剩余房间 `sortOrder` 重排 |
 | `PATCH /households/{householdId}/rooms/reorder` | `ADMIN` | 批量更新房间顺序（body `roomIds` 必须是当前屋企全部房间的完整集合），同步左侧竖向阻尼滑块顺序 |
-| `POST /households/{householdId}/rooms/{roomId}/furnitures` | `ADMIN` | 根据家具模板放置家具（自动生成默认抽屉 `Compartment`） |
-| `PATCH /households/{householdId}/furnitures/{furnitureId}` | `ADMIN` | 更新名称 / 简称 / 坐标 `pos` / 尺寸 `size` / 旋转角 `rotationY`（仅接受 `0/90/180/270`，网格吸附结果落库） |
+| `POST /households/{householdId}/rooms/{roomId}/furnitures` | `ADMIN` | 根据家具模板放置家具（自动生成默认抽屉 `Compartment`）；可选 `rotationY`（仅接受 `0/90/180/270`，缺省 `0`，非法 400，见 §4.1）与可选 `layoutSource`（缺省 `MANUAL`）；`wall_cabinet` 缺省坐标悬空 `y=1.75`、缺省尺寸 `[2.30,0.88,0.55]`（见 §4.1） |
+| `PATCH /households/{householdId}/furnitures/{furnitureId}` | `ADMIN` | 更新名称 / 简称 / 坐标 `pos` / 尺寸 `size` / 旋转角 `rotationY`（仅接受 `0/90/180/270`，网格吸附结果落库）；可选 `layoutSource`（未传按 `MANUAL` 落库，见 §4.1） |
 | `DELETE /households/{householdId}/furnitures/{furnitureId}` | `ADMIN` | 删除家具：其抽屉/隔层与物品由外键级联清理 |
 | `POST /households/{householdId}/furnitures/{furnitureId}/compartments` | `ADMIN` | 新增抽屉/隔层（`name` 必填，`kind` 缺省 `drawer`，尺寸/偏移/滑出方向有安全缺省） |
 | `PATCH /households/{householdId}/compartments/{compartmentId}` | `ADMIN` | 更新抽屉名称 / 类型 / 尺寸 / 相对偏移 / 滑出方向 / `sortOrder` |
@@ -105,6 +106,18 @@
 | `PATCH /households/{householdId}/furnitures/{furnitureId}/compartments/reorder` | `ADMIN` | 重排单件家具的抽屉顺序（body `compartmentIds` 必须是该家具全部抽屉的完整集合） |
 | `GET /households/{householdId}/furnitures/{furnitureId}/shares` | `ADMIN`（或家具创建者） | （PKG-06 定型）查询单柜 `visibility`（`HOUSEHOLD \| RESTRICTED`）与白名单成员 `sharedMemberIds` |
 | `PUT /households/{householdId}/furnitures/{furnitureId}/shares` | `ADMIN`（或家具创建者） | （PKG-06 定型）更新单柜 `visibility` 与白名单成员，校验目标均属当前屋企并递增 `snapshotVersion` |
+
+### 4.1 布局来源 `layoutSource` 与吊柜默认高度（SpaceBuilder Phase B-1 / Q10 / Q13）
+
+- **字段与枚举**：`rooms` / `furnitures` 同步落库 `layout_source`（迁移 `V9__space_layout_source.sql`，可空，`DEFAULT 'MANUAL'`，枚举 `MANUAL \| ESTIMATED \| SCANNED`）；表示「当前几何值的最后写入来源」（房间=尺寸来源，家具=摆放/尺寸来源）。
+- **写接口可选入参**：`POST /rooms`、`PATCH /rooms/{roomId}`、`POST /rooms/{roomId}/furnitures`、`PATCH /furnitures/{furnitureId}` 均接受可选 `layoutSource`：
+  - 缺省/未传 → 按 `MANUAL` 落库（手工搭建/手工修正即最后写入来源为手动；扫描/估算导入若未改该实体，需显式传入 `ESTIMATED` / `SCANNED` 以保留来源）；
+  - 非法值（不在三枚举内，含空字符串/大小写不符）→ **400 `BAD_REQUEST`**，走统一错误信封 `{ code, message, data: null, timestamp }`（`message` 形如 `layoutSource 仅支持 MANUAL / ESTIMATED / SCANNED`），不落库、不半写入；
+  - 手工创建/修改未传时写 `MANUAL`；`PATCH` 未传 `layoutSource` 会把该实体来源重置为 `MANUAL`（表达「本次写入为手工」）。
+- **回读一致**：`POST`/`PATCH` 响应（`RoomEntity` / `FurnitureEntity`）带 `layoutSource`；`GET /snapshot` 的 `RoomDto.layoutSource` / `FurnitureDto.layoutSource` 同步回读，历史 `NULL` 一律归一为 `MANUAL`（不出现 `null` 来源）。
+- **迁移号**：固定 `V9__space_layout_source.sql`（SpaceBuilder `layoutSource`）；**PKG-06 单柜隐私顺延 `V10`、物品别名顺延 `V11`**；不修改 V1、V3~V8 迁移文件；不动 `items` / `compartments`。
+- **Q14 创建家具旋转角 `rotationY`**：`POST /rooms/{roomId}/furnitures` 接受可选 `rotationY`（`Integer`）：缺省/未传 → `0`；仅接受 `{0, 90, 180, 270}`；非法值（如 `45`）→ **400 `BAD_REQUEST`**（统一错误信封，`message` 形如 `rotationY 仅支持 0/90/180/270 度`），不落库、不半写入；响应 `FurnitureEntity.rotationY` 与快照 `FurnitureDto.rotationY` 回读一致；向后兼容旧调用（不传仍为 0）。
+- **Q13 吊柜高度**：`wall_cabinet` 默认悬空中心高度 `pos.y = 1.75`（满足 ART-03 `y ≥ 1.45` 且 `y - h/2 ≥ 0`；默认尺寸 `[2.30, 0.88, 0.55]` 时 `1.75 - 0.44 = 1.31`）。后端通用坐标校验（`|分量| ≤ 12m`）**允许 `y=1.75`**（无模板级硬拒绝）；`POST /rooms/{roomId}/furnitures` 未传 `pos` 时，后端对 `wall_cabinet` 回退悬空坐标 `[0.0, 1.75, -1.5]`（未传 `size` 时缺省尺寸 `[2.30, 0.88, 0.55]`），其余模板保持既有回退坐标 `[0.0, 0.65, -1.5]` / 尺寸 `[1.4, 1.3, 0.72]`；前端 `defaultFurniturePlacement` 负责常规放置的默认高度。
 
 ---
 

@@ -7,14 +7,13 @@ import com.stownest.common.exception.BizException;
 import com.stownest.common.exception.ErrorCode;
 import com.stownest.common.security.HouseholdRole;
 import com.stownest.domain.dto.SpaceDtos.HouseholdSummary;
+import com.stownest.domain.entity.HouseholdEntity;
+import com.stownest.domain.entity.HouseholdMemberEntity;
 import com.stownest.domain.entity.PasswordResetTokenEntity;
 import com.stownest.domain.entity.UserEntity;
-import com.stownest.domain.mapper.CompartmentMapper;
-import com.stownest.domain.mapper.FurnitureMapper;
 import com.stownest.domain.mapper.HouseholdMapper;
 import com.stownest.domain.mapper.HouseholdMemberMapper;
 import com.stownest.domain.mapper.PasswordResetTokenMapper;
-import com.stownest.domain.mapper.RoomMapper;
 import com.stownest.domain.mapper.UserMapper;
 import com.stownest.domain.util.PasswordHashUtil;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -43,6 +42,8 @@ import static org.mockito.Mockito.when;
 class AuthDomainServiceTest {
 
     private UserMapper userMapper;
+    private HouseholdMapper householdMapper;
+    private HouseholdMemberMapper householdMemberMapper;
     private HouseholdDomainService householdDomainService;
     private PasswordResetTokenMapper passwordResetTokenMapper;
     private SmsCodePort smsCodePort;
@@ -56,16 +57,15 @@ class AuthDomainServiceTest {
     @BeforeEach
     void setUp() {
         userMapper = mock(UserMapper.class);
+        householdMapper = mock(HouseholdMapper.class);
+        householdMemberMapper = mock(HouseholdMemberMapper.class);
         householdDomainService = mock(HouseholdDomainService.class);
         passwordResetTokenMapper = mock(PasswordResetTokenMapper.class);
         smsCodePort = mock(SmsCodePort.class);
         authDomainService = new AuthDomainService(
                 userMapper,
-                mock(HouseholdMapper.class),
-                mock(HouseholdMemberMapper.class),
-                mock(RoomMapper.class),
-                mock(FurnitureMapper.class),
-                mock(CompartmentMapper.class),
+                householdMapper,
+                householdMemberMapper,
                 householdDomainService,
                 passwordResetTokenMapper,
                 smsCodePort
@@ -138,6 +138,67 @@ class AuthDomainServiceTest {
         assertThatThrownBy(() -> authDomainService.register("newuser", "Stownest123", "新用户", "13900001111"))
                 .isInstanceOf(BizException.class)
                 .satisfies(ex -> assertThat(((BizException) ex).getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
+    }
+
+    @Test
+    @DisplayName("SpaceBuilder Q1 注册：只创建空白屋企 + OWNER 成员关系，不预置房间/家具/抽屉")
+    void registerCreatesEmptyHouseholdWithOwnerMembershipOnly() {
+        when(userMapper.selectCount(any())).thenReturn(0L);
+        // 模拟自增主键回填（MyBatis-Plus insert 后实体带 id），供后续 userId/householdId 关联
+        doAnswer(inv -> {
+            UserEntity inserted = inv.getArgument(0);
+            inserted.setId(9001L);
+            inserted.setStatus((short) 1);
+            inserted.setAvatarBg("#D46B43");
+            return 1;
+        }).when(userMapper).insert(any(UserEntity.class));
+        ArgumentCaptor<HouseholdEntity> householdCaptor = ArgumentCaptor.forClass(HouseholdEntity.class);
+        doAnswer(inv -> {
+            HouseholdEntity inserted = inv.getArgument(0);
+            inserted.setId(5001L);
+            return 1;
+        }).when(householdMapper).insert(householdCaptor.capture());
+        ArgumentCaptor<HouseholdMemberEntity> memberCaptor = ArgumentCaptor.forClass(HouseholdMemberEntity.class);
+        doAnswer(inv -> 1).when(householdMemberMapper).insert(memberCaptor.capture());
+
+        UserEntity persisted = new UserEntity();
+        persisted.setId(9001L);
+        persisted.setUsername("newcomer");
+        persisted.setNickname("新用户");
+        persisted.setAvatarBg("#D46B43");
+        persisted.setStatus((short) 1);
+        when(userMapper.selectById(9001L)).thenReturn(persisted);
+        when(householdDomainService.listUserHouseholds(9001L)).thenReturn(List.of(
+                new HouseholdSummary(5001L, "新用户的屋企", HouseholdRole.OWNER, 1)
+        ));
+
+        AuthDomainService.AuthenticatedUser result =
+                authDomainService.register("newcomer", "Stownest123", "新用户", null);
+
+        // 响应/会话口径不变：仍然返回默认屋企与 OWNER 成员关系
+        assertThat(result.userId()).isEqualTo(9001L);
+        assertThat(result.defaultHouseholdId()).isEqualTo(5001L);
+        assertThat(result.households()).hasSize(1);
+        assertThat(result.households().getFirst().role()).isEqualTo(HouseholdRole.OWNER);
+
+        // 屋企：空白屋企（无预置结构），名称和归属与既有口径一致
+        HouseholdEntity createdHousehold = householdCaptor.getValue();
+        assertThat(createdHousehold.getName()).isEqualTo("新用户的屋企");
+        assertThat(createdHousehold.getOwnerUserId()).isEqualTo(9001L);
+        assertThat(createdHousehold.getSnapshotVersion()).isEqualTo(1);
+
+        // 成员关系：唯一一条 OWNER，且挂在刚创建的屋企上
+        HouseholdMemberEntity createdMember = memberCaptor.getValue();
+        assertThat(createdMember.getHouseholdId()).isEqualTo(5001L);
+        assertThat(createdMember.getUserId()).isEqualTo(9001L);
+        assertThat(createdMember.getRole()).isEqualTo(HouseholdRole.OWNER.name());
+        assertThat(createdMember.getDisplayName()).isEqualTo("新用户");
+
+        // Q1 结构自证：AuthDomainService 构造器已不再依赖 Room/Furniture/Compartment Mapper，
+        // 注册路径物理上无法写入房间/家具/抽屉；实际落库计数由 SpaceBuilderPhaseB1IT 对真库断言。
+        verify(userMapper, org.mockito.Mockito.times(1)).insert(any(UserEntity.class));
+        verify(householdMapper, org.mockito.Mockito.times(1)).insert(any(HouseholdEntity.class));
+        verify(householdMemberMapper, org.mockito.Mockito.times(1)).insert(any(HouseholdMemberEntity.class));
     }
 
     // ---------------------------------------------------------------- PKG-01 改密

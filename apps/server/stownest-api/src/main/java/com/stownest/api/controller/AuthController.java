@@ -122,7 +122,7 @@ public class AuthController {
         ));
     }
 
-    @Operation(summary = "注册新账号（自动创建默认屋企与单柜起步模板）")
+    @Operation(summary = "注册新账号（仅创建空白屋企 + OWNER 成员关系；不预置房间/家具）")
     @PostMapping("/register")
     public ApiResponse<AuthResponse> register(@Valid @RequestBody RegisterRequest req) {
         AuthenticatedUser user = authDomainService.register(

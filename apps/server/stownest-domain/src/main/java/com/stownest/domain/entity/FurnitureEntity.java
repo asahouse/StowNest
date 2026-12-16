@@ -20,6 +20,8 @@ public class FurnitureEntity {
     private String posJson;
     private String sizeJson;
     private Integer rotationY;
+    /** 家具摆放/尺寸来源（V10）：MANUAL / ESTIMATED / SCANNED；NULL 视为 MANUAL。 */
+    private String layoutSource;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -43,6 +45,8 @@ public class FurnitureEntity {
     public void setSizeJson(String sizeJson) { this.sizeJson = sizeJson; }
     public Integer getRotationY() { return rotationY; }
     public void setRotationY(Integer rotationY) { this.rotationY = rotationY; }
+    public String getLayoutSource() { return layoutSource; }
+    public void setLayoutSource(String layoutSource) { this.layoutSource = layoutSource; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

@@ -52,7 +52,8 @@ public final class SpaceDtos {
             List<Double> size,
             int rotationY,
             List<CompartmentDto> compartments,
-            List<Long> sharedMemberIds
+            List<Long> sharedMemberIds,
+            String layoutSource
     ) {
     }
 
@@ -68,7 +69,8 @@ public final class SpaceDtos {
             BigDecimal areaSqm,
             int sortOrder,
             RoomSizeDto size,
-            List<FurnitureDto> furnitures
+            List<FurnitureDto> furnitures,
+            String layoutSource
     ) {
     }
 

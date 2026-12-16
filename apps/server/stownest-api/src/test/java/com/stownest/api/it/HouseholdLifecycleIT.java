@@ -139,9 +139,8 @@ class HouseholdLifecycleIT extends AbstractStownestIT {
     /**
      * 用固定数据直接落一间房 + 家具 + 默认储物格，返回该储物格 id（写物品需要 compartmentId）。
      *
-     * <p>刻意不走 POST /rooms / POST /rooms/{id}/furnitures：Testcontainers 的 datasource URL 没有
-     * `stringtype=unspecified`（dev/prod 有），String 参数写 jsonb 列会被 PG 拒绝；本用例验证的是
-     * 家庭生命周期，不需要绕道空间编辑接口，因此用 SQL 夹具避免引入与本任务无关的环境差异。
+     * <p>本用例验证的是家庭生命周期，不需要绕道空间编辑接口，因此直接使用 SQL 夹具（datasource 已与
+     * dev/prod 对齐 `stringtype=unspecified`，这里保留夹具做法以免引入与本任务无关的依赖）。
      */
     private long createRoomAndCompartment(Session operator, long householdId) {
         jdbc.update("INSERT INTO rooms (household_id, code, name, sort_order) VALUES (?, 'it-room', '测试房间', 0)",
