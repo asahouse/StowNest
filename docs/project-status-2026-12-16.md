@@ -32,7 +32,7 @@
 2. **单柜隐私 V10（后端，未完成）**
    - 分支 `asahouse/privacy-v10-backend`（由资深软件开发工程师 Son 开发，基于 `f39ce68`）。
    - 进度：已完成大部分后端实现但未提交冻结——含 `V10__furniture_privacy_and_sharing.sql`、`FurnitureSharedMemberEntity/Mapper`、`FurnitureVisibilityService`、`ItemMapper.hybridSearch` 5 参 viewer 注入、`Item/Media/Space Controller` 与 `HouseholdDomainService` 谓词、SSE 定向推送、相关单测/IT（`FurniturePrivacyV10IT`、`PrivacySseAndControllerUnitTest`、`FurniturePrivacyUnitTest`）及 `docs/03·04·06` 更新；最后一步在跑定向 Testcontainers 集成测试。
-   - 状态：WIP 已提交并 push 到远端分支（见收尾盘点 PR），**未开 PR / 未验证 / 未合入**；隐私前端 UI 尚未开始。
+   - 状态：WIP 已提交并 push 到远端分支，已开 Draft PR #71（head `6174531`），**未验证 / 未合入**；隐私前端 UI 尚未开始。
    - 定型约束见架构师清单：`V10` 迁移 LF/幂等、严禁改 `V1~V9`；`created_by` 与 `activity_logs.furniture_id` 不回填历史行；`hybridSearch` 保留 4 参 default 委托；全链路统一可见性谓词；管理 API `GET/PUT /furnitures/{fid}/shares` 仅 OWNER/ADMIN 或 `created_by` 可调；写后递增 `snapshotVersion` 并推中性 `space-changed`。
 3. **二期 16 枚物品图标（美术资产，已产出待归档）**
    - 美术设计师已按 `02-item-icons-36-spec.md` 产出二期 16 枚 SVG（`icons-v1` 目录共 36 枚，含一期 20 枚 + 二期 16 枚），资产在设计师工作目录，需归档进仓库后再由前端接入。
@@ -62,4 +62,5 @@
 
 - 已停止全部在跑 worker（含两个待自动续跑的 Antigravity worker：`ctx_0ed99f77b4dd`、`ctx_bfb071f96773`），无活跃任务。
 - 已移除 PO 侧全部 automation / 定时提醒；PM 协同移除其余角色自动化。
-- 分支 / PR 保留在 GitHub：`master @ c0ea12b`、PR #70（OPEN，全绿待定）、`asahouse/privacy-v10-backend`（WIP）、归档分支（图标/文档，由 PM 收尾提交）。
+- 分支 / PR 保留在 GitHub：`master @ c0ea12b`、PR #70（OPEN，全绿待定）、`asahouse/privacy-v10-backend`（WIP）、归档分支（图标/文档，由 PM 收尾提交）；
+- 状态文档：PR #72（`docs/project-status-2026-12-16.md`）。
