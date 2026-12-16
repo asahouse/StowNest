@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432" fill="none">
+  <defs>
+    <radialGradient id="bgWarm" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(216 188) rotate(90) scale(240)">
+      <stop stop-color="#FAF7F2"/>
+      <stop offset="0.65" stop-color="#F3F1EC"/>
+      <stop offset="1" stop-color="#E8E2D6"/>
+    </radialGradient>
+    <pattern id="dotGrid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <circle cx="18" cy="18" r="2" fill="#D9D4C9" fill-opacity="0.55"/>
+    </pattern>
+  </defs>
+  <rect width="432" height="432" fill="url(#bgWarm)"/>
+  <rect width="432" height="432" fill="url(#dotGrid)"/>
+</svg>
