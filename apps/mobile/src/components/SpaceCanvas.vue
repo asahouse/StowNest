@@ -202,6 +202,16 @@ const showNoRoomCard = computed(
     store.households.length > 0 &&
     store.activeHousehold.rooms.length === 0
 );
+/** E0-A / E0-B 空态引导卡是否显示（任务层关闭时） */
+const showEmptyStateCard = computed(
+  () => store.overlayTask === 'none' && (showNoHouseholdCard.value || showNoRoomCard.value)
+);
+/**
+ * 360dp 短屏避让（AC-ENT-04 / AC-UX-08）：coach 与 E0-A/E0-B 空态卡同时出现时走同列堆叠
+ * （coach 在上、卡片在下，文档流排布 + 紧凑内距），关闭按钮与空态卡矩形恒不相交；
+ * 空态卡单独出现时保持原居中位置，E0-C（仅 coach）位置/尺寸完全不变（不影响 golden 06）。
+ */
+const stackCoachWithCard = computed(() => coachVisible.value && showEmptyStateCard.value);
 
 // ---------------------------------------------------------------------------
 // 3D 标签与任务层的互斥（issue #41 §4.4 / A4 / A8 / A9 / D4）
@@ -715,97 +725,128 @@ function resetCamera(): void {
       </div>
     </div>
 
-    <!-- 一次性 coach（不自动弹任务层；关闭写本地标记） -->
+    <!-- 一次性 coach（不自动弹任务层；关闭写本地标记）+ E0-A/E0-B 空态引导卡（同列堆叠避让） -->
     <div
-      v-if="coachVisible"
-      data-testid="space-builder-coach"
-      class="absolute inset-x-4 top-20 md:top-24 z-[var(--z-hint)] mx-auto max-w-sm rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-3 flex items-start gap-2 pointer-events-auto"
+      v-if="coachVisible || showEmptyStateCard"
+      data-testid="builder-top-stack"
+      class="absolute inset-0 z-[var(--z-hint)] px-4 flex flex-col items-center pointer-events-none"
+      :class="stackCoachWithCard && store.statusRows.length === 0 ? 'pt-[70px]' : ''"
     >
-      <div class="min-w-0 flex-1">
-        <div class="text-caption font-semibold text-[#2B2825]">用「搭空间」三步搭出你的家</div>
-        <div class="text-micro text-[#756F67] mt-0.5 leading-relaxed">拉房间 → 摆家具 → 增加收纳格</div>
+      <!-- 一次性 coach：单独出现时保持原位置（top-20/md:top-24）；与空态卡同时出现时上移并紧凑化 -->
+      <div
+        v-if="coachVisible"
+        data-testid="space-builder-coach"
+        class="relative w-full max-w-sm rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg flex items-start gap-2 pointer-events-auto"
+        :class="
+          stackCoachWithCard
+            ? 'p-2 gap-1.5'
+            : 'mt-20 md:mt-24 mx-auto p-3'
+        "
+      >
+        <div class="min-w-0 flex-1">
+          <div class="text-caption font-semibold text-[#2B2825]">用「搭空间」三步搭出你的家</div>
+          <div class="text-micro text-[#756F67] mt-0.5 leading-relaxed">拉房间 → 摆家具 → 增加收纳格</div>
+          <button
+            type="button"
+            data-testid="space-builder-coach-start"
+            class="px-4 rounded-full bg-[#D46B43] text-white text-caption font-semibold"
+            :class="stackCoachWithCard ? 'mt-1.5 min-h-[44px]' : 'mt-2 min-h-[44px]'"
+            @click="store.openSpaceEditor()"
+          >
+            开始搭空间
+          </button>
+        </div>
         <button
           type="button"
-          data-testid="space-builder-coach-start"
-          class="mt-2 min-h-[44px] px-4 rounded-full bg-[#D46B43] text-white text-caption font-semibold"
-          @click="store.openSpaceEditor()"
+          data-testid="space-builder-coach-dismiss"
+          class="min-w-[44px] min-h-[44px] rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption flex items-center justify-center shrink-0"
+          aria-label="关闭搭空间引导"
+          @click="dismissCoach"
         >
-          开始搭空间
+          ×
         </button>
       </div>
-      <button
-        type="button"
-        data-testid="space-builder-coach-dismiss"
-        class="min-w-[44px] min-h-[44px] rounded-xl bg-[#F3F1EC] text-[#5E5850] text-caption flex items-center justify-center shrink-0"
-        aria-label="关闭搭空间引导"
-        @click="dismissCoach"
-      >
-        ×
-      </button>
-    </div>
 
-    <!-- E0-A 无屋企 / E0-B 有屋企无房间：空态引导卡（视口内，不新增 z 层） -->
-    <div
-      v-if="store.overlayTask === 'none' && (showNoHouseholdCard || showNoRoomCard)"
-      class="absolute inset-0 z-[var(--z-hint)] flex items-center justify-center px-4 pointer-events-none"
-    >
+      <!-- E0-A 无屋企 / E0-B 有屋企无房间：空态引导卡（不新增 z 层；单独出现时垂直居中，与 coach 同现时卡片紧随其下） -->
       <div
-        v-if="showNoHouseholdCard"
-        data-testid="empty-household-card"
-        class="w-full max-w-xs rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-4 flex flex-col items-center gap-2 pointer-events-auto text-center"
+        v-if="showEmptyStateCard"
+        class="w-full max-w-xs pointer-events-auto"
+        :class="stackCoachWithCard ? 'mt-2' : 'my-auto'"
       >
-        <h2 class="text-h2 font-semibold text-[#2B2825]">还没有你的屋企</h2>
-        <p class="text-caption text-[#756F67]">先建一个家，再搭出房间与柜子</p>
-        <button
-          type="button"
-          data-testid="space-builder-start"
-          class="mt-1 w-full min-h-[48px] rounded-full bg-[#D46B43] text-white text-body font-semibold disabled:opacity-50"
-          :disabled="store.isNetworkReadOnly"
-          :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
-          @click="store.openSpaceEditor(0)"
+        <div
+          v-if="showNoHouseholdCard"
+          data-testid="empty-household-card"
+          class="w-full rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg flex flex-col items-center pointer-events-auto text-center"
+          :class="stackCoachWithCard ? 'p-2.5 gap-1' : 'p-4 gap-2'"
         >
-          新建屋企并开始搭空间
-        </button>
-        <button
-          type="button"
-          data-testid="builder-join-household"
-          class="w-full min-h-[44px] rounded-full bg-white border border-[#E6E1D8] text-caption font-medium text-[#5E5850] disabled:opacity-50"
-          :disabled="store.isNetworkReadOnly"
-          @click="store.showToast('请使用主理人分享的邀请码，在登录页的「加入屋企」入口完成加入')"
+          <h2 class="text-h2 font-semibold text-[#2B2825]">还没有你的屋企</h2>
+          <p class="text-caption text-[#756F67]">先建一个家，再搭出房间与柜子</p>
+          <div
+            class="w-full"
+            :class="stackCoachWithCard ? 'flex items-stretch gap-1.5' : 'flex flex-col gap-2'"
+          >
+            <button
+              type="button"
+              data-testid="space-builder-start"
+              class="rounded-full bg-[#D46B43] text-white text-body font-semibold disabled:opacity-50"
+              :class="stackCoachWithCard ? 'flex-1 min-h-[48px] px-1.5' : 'mt-1 w-full min-h-[48px]'"
+              :disabled="store.isNetworkReadOnly"
+              :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
+              @click="store.openSpaceEditor(0)"
+            >
+              新建屋企并开始搭空间
+            </button>
+            <button
+              type="button"
+              data-testid="builder-join-household"
+              class="min-h-[44px] rounded-full bg-white border border-[#E6E1D8] text-caption font-medium text-[#5E5850] disabled:opacity-50"
+              :class="stackCoachWithCard ? 'flex-1 px-1.5' : 'w-full'"
+              :disabled="store.isNetworkReadOnly"
+              @click="store.showToast('请使用主理人分享的邀请码，在登录页的「加入屋企」入口完成加入')"
+            >
+              输入邀请码加入屋企
+            </button>
+          </div>
+        </div>
+        <div
+          v-else-if="showNoRoomCard"
+          data-testid="empty-household-no-room"
+          class="w-full rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg flex flex-col items-center pointer-events-auto text-center"
+          :class="stackCoachWithCard ? 'p-2.5 gap-1' : 'p-4 gap-2'"
         >
-          输入邀请码加入屋企
-        </button>
-      </div>
-      <div
-        v-else-if="showNoRoomCard"
-        data-testid="empty-household-no-room"
-        class="w-full max-w-xs rounded-2xl bg-white/95 border border-[#E6E1D8] shadow-lg p-4 flex flex-col items-center gap-2 pointer-events-auto text-center"
-      >
-        <h2 class="text-h2 font-semibold text-[#2B2825]">这个家还是空的</h2>
-        <p class="text-caption text-[#756F67]">拉出第一个房间大小，放进柜子就能开始收纳</p>
-        <button
-          type="button"
-          data-testid="space-builder-start"
-          class="mt-1 w-full min-h-[48px] rounded-full bg-[#D46B43] text-white text-body font-semibold disabled:opacity-50"
-          :disabled="!store.canEditSpace || store.isNetworkReadOnly"
-          :aria-disabled="!store.canEditSpace || store.isNetworkReadOnly ? 'true' : undefined"
-          @click="store.openSpaceEditor(1)"
-        >
-          开始搭空间
-        </button>
-        <button
-          v-if="store.canEditSpace"
-          type="button"
-          data-testid="builder-load-demo"
-          class="w-full min-h-[44px] rounded-full bg-white border border-[#E6E1D8] text-caption font-medium text-[#5E5850] disabled:opacity-50"
-          :disabled="store.spaceEditBusy || store.isNetworkReadOnly || store.spaceBuilderDemoBusy"
-          @click="store.loadDemoHousehold()"
-        >
-          一键加载示例家
-        </button>
-        <p v-if="!store.canEditSpace" class="text-caption text-[#827B72]">
-          {{ builderReadOnlyHint(store.activeHousehold.myRole) }}
-        </p>
+          <h2 class="text-h2 font-semibold text-[#2B2825]">这个家还是空的</h2>
+          <p class="text-caption text-[#756F67]">拉出第一个房间大小，放进柜子就能开始收纳</p>
+          <div
+            class="w-full"
+            :class="stackCoachWithCard ? 'flex items-stretch gap-1.5' : 'flex flex-col gap-2'"
+          >
+            <button
+              type="button"
+              data-testid="space-builder-start"
+              class="rounded-full bg-[#D46B43] text-white text-body font-semibold disabled:opacity-50"
+              :class="stackCoachWithCard ? 'flex-1 min-h-[48px] px-1.5' : 'mt-1 w-full min-h-[48px]'"
+              :disabled="!store.canEditSpace || store.isNetworkReadOnly"
+              :aria-disabled="!store.canEditSpace || store.isNetworkReadOnly ? 'true' : undefined"
+              @click="store.openSpaceEditor(1)"
+            >
+              开始搭空间
+            </button>
+            <button
+              v-if="store.canEditSpace"
+              type="button"
+              data-testid="builder-load-demo"
+              class="min-h-[44px] rounded-full bg-white border border-[#E6E1D8] text-caption font-medium text-[#5E5850] disabled:opacity-50"
+              :class="stackCoachWithCard ? 'flex-1 px-1.5' : 'w-full'"
+              :disabled="store.spaceEditBusy || store.isNetworkReadOnly || store.spaceBuilderDemoBusy"
+              @click="store.loadDemoHousehold()"
+            >
+              一键加载示例家
+            </button>
+          </div>
+          <p v-if="!store.canEditSpace" class="text-caption text-[#827B72]">
+            {{ builderReadOnlyHint(store.activeHousehold.myRole) }}
+          </p>
+        </div>
       </div>
     </div>
 
