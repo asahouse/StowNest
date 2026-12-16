@@ -193,6 +193,19 @@ export class BackendApi {
     });
   }
 
+  createCompartment(
+    token: string,
+    householdId: number,
+    furnitureId: string,
+    payload: { name: string; kind?: string; localOffset?: number[]; size?: number[]; slideDir?: number[] }
+  ): Promise<{ id: string; name: string }> {
+    return this.call('POST', `/households/${householdId}/furnitures/${furnitureId}/compartments`, {
+      token,
+      householdId,
+      data: payload
+    });
+  }
+
   createItem(
     token: string,
     householdId: number,

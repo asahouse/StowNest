@@ -6,7 +6,7 @@
  */
 import { expect, test } from '../src/fixtures';
 import { QA_PASSWORD_VALUE } from '../src/api';
-import { loginAs, resetToAuthPanel, restoreSession, webglContextAlive } from '../src/flows';
+import { loginAs, resetToAuthPanel, restoreSession, waitForViewportIdle, webglContextAlive } from '../src/flows';
 import { createOwnerHousehold } from '../src/qa-data';
 
 const QA_PASSWORD = QA_PASSWORD_VALUE;
@@ -40,7 +40,7 @@ test.describe('A2 登录 / 错误密码（端侧真后端）', () => {
     await expect(ui.shell.authPanel).toBeHidden({ timeout: 30_000 });
     await expect(ui.shell.householdSwitcher).toBeVisible({ timeout: 30_000 });
     await expect(ui.shell.canvas).toBeVisible({ timeout: 30_000 });
-    await ui.shell.waitForViewportSettled(600);
+    await waitForViewportIdle(ui);
     const gl = await webglContextAlive(ui);
     console.log(`[A2] 主界面 WebGL canvases=${gl.canvases} alive=${gl.alive} lost=${gl.lost}`);
     expect(gl.canvases).toBeGreaterThan(0);
@@ -60,7 +60,7 @@ test.describe('A2 登录 / 错误密码（端侧真后端）', () => {
     await resetToAuthPanel(ui);
     await loginAs(ui, DEMO_ACCOUNT, DEMO_PASSWORD);
     await expect(ui.shell.canvas).toBeVisible({ timeout: 30_000 });
-    await ui.shell.waitForViewportSettled(600);
+    await waitForViewportIdle(ui);
     console.log(`[A2] demo 账号登录成功：${DEMO_ACCOUNT}`);
     await ui.screenshot('A2-03-demo-account');
   });

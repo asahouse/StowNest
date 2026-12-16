@@ -1,0 +1,6 @@
+# B3 mobile evidence (final after merge cad3149; Windows Node24 pnpm11)
+type-check: exit 0
+vitest: 27 files / 259 tests passed
+guards: icon-keys / z-index / text-tokens / text-token-ancestors / touch-targets (<44 = 0) / guard:space-builder 全部 OK
+build: dist/assets/index-BBBVFsER.js = 206536 bytes (<= 225280)
+prod-probes: __stowTest 0 / e2eStateOverrides 0 / no dev chunks OK

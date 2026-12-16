@@ -139,18 +139,18 @@ STOWNEST_E2E_URL=http://localhost:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:18
 - 类型检查：`npx tsc --noEmit`
 - 全量 E2E 回归：`pnpm test`
 - 视觉 Golden Screenshots（`390x844` & `1440x900`）：`pnpm test:visual`
-- 视觉 Golden Screenshots · 与 CI 同口径（两档 Golden 视口、18 张基线）：`pnpm test:visual:ci`
+- 视觉 Golden Screenshots · 与 CI 同口径（两档 Golden 视口、24 张基线）：`pnpm test:visual:ci`
 - 校验 Golden 的 JSON 报告（10 用例 / 0 skipped）：`pnpm assert:golden-report test-results/golden-report.json`
 - 首轮或视觉变更后刷新基准图：`pnpm test:visual:update`
 
 ## Golden Screenshots 基线平台与 CI 分工（PR #1 方案 A）
-- **基线平台 = `win32`**：仓库内 18 张基线全部是 `*-win32.png`（9 张截图 × 2 档 Golden 视口：`android-golden` 390x844 与 `desktop-preview` 1440x900）。
-  这 18 张是 PO 审签后冻结的契约图，**不允许**通过 `ignoreSnapshots`、skip、删步骤或放宽 `maxDiffPixelRatio: 0.015` 来换绿。
+- **基线平台 = `win32`**：仓库内 24 张基线全部是 `*-win32.png`（12 张截图 × 2 档 Golden 视口：`android-golden` 390x844 与 `desktop-preview` 1440x900）。
+  这 24 张是 PO 审签后冻结的契约图（B-3 新增 10/11/12 三个搭空间状态），**不允许**通过 `ignoreSnapshots`、skip、删步骤或放宽 `maxDiffPixelRatio: 0.015` 来换绿。
 - **CI 分工**（`.github/workflows/ci-e2e-security.yml`）：
   - `e2e` job（`ubuntu-latest`）：跑其余全部 E2E 剧本，用 `--grep-invert "Lane D Visual QA"` 排除 Golden 剧本；
     Linux runner 的字体/栅格化与 win32 基线必然不同，用 Linux 跑 Golden 只会得到平台差异导致的假红。
   - `e2e-visual-golden` job（`windows-latest`）：只跑 `specs/05-visual-golden-screenshots.spec.ts`，
-    且显式指定 `--project=android-golden --project=desktop-preview`（5 剧本 × 2 视口 = 10 用例、18 张截图）。
+    且显式指定 `--project=android-golden --project=desktop-preview`（8 剧本 × 2 视口 = 16 用例、24 张截图）。
     该 job 只需要 Vite dev server：剧本的 `/health`、`/auth/login`、`/snapshot`、`/events` 全部由 spec 内 `page.route` 拦截，
     或者走开发态「进入演示模式」的本地 Mock（windows-latest 的 Docker 只能跑 Windows 容器，起不了 postgres/redis 的 Linux 镜像）。
 - **本地非 Windows 的 skip 语义**：`specs/05-visual-golden-screenshots.spec.ts` 顶部有一条平台门控：
@@ -166,9 +166,9 @@ STOWNEST_E2E_URL=http://localhost:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:18
   1. spec 内每拍一张就向 `test-results/golden-counts/<project>.jsonl` 追加一行（见下节），并打印
      `[golden] captured <name> (project=<p> captured=n/9 this run, source=test-results/golden-counts/)`；
   2. `test.afterAll` 读取落盘 jsonl 汇总后硬断言：单档视口 `captured=9 / failed=0 / missing=0 / skipped=0`，
-     并在最后一个 Golden 视口收尾时断言跨视口汇总 `captured === 18` 且 `skipped === 0`（本地与 CI 都生效）；
+     并在最后一个 Golden 视口收尾时断言跨视口汇总 `captured === 24` 且 `skipped === 0`（本地与 CI 都生效）；
   3. CI 用 `--reporter=list,json` 落盘，再由 `scripts/assert-golden-report.mjs` 断言 `expected=10 / skipped=0 / unexpected=0 / flaky=0`，
-     防止有人把 `--project` 过滤器改成只跑单档视口（那样 spec 内的「汇总 18 张」断言不会触发）。
+     防止有人把 `--project` 过滤器改成只跑单档视口（那样 spec 内的「汇总 24 张」断言不会触发）。
   任一张基线缺失时 Playwright 自身会写出 actual 图并失败，上述封装不会吞掉该失败。
   两个断言分工不重叠：spec 内守「**实际做了几次像素比对**」，`assert-golden-report.mjs` 守「**报告与用例状态**」。
 - **Golden 截图计数为什么落盘（独立缺陷修复，非 #18 遗留）**：
@@ -201,7 +201,7 @@ STOWNEST_E2E_URL=http://localhost:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:18
   却容易被误读为「视觉回归失败」。调用前还会前置断言 `tests/e2e/node_modules/@playwright/test/cli.js` 存在，不存在即按基础设施失败退出。
 - **判定口径：零用例执行 = 基础设施失败**：`scripts/assert-golden-report.mjs` 在「报告文件不存在」或「报告里 `stats.expected === 0`」时，
   一律打印含 `no tests executed / infrastructure failure` 的错误并以 `exit 1` 结束，明确标注 **不是视觉回归**；
-  只有真正跑起来的用例才按 `expected=10 / skipped=0 / unexpected=0 / flaky=0 / 18 张截图` 做等值断言。
+  只有真正跑起来的用例才按 `expected=16 / skipped=0 / unexpected=0 / flaky=0 / 24 张截图` 做等值断言。
 - **容器化基线（M3 事项，本次不做）**：后续计划用 `mcr.microsoft.com/playwright` 镜像统一渲染环境（Linux 容器内锁定字体与 GPU 软件光栅），
   届时基线可重新在容器内冻结，Golden 剧本即可回到与其它 E2E 同一个 job 执行，不再依赖 `windows-latest`。
 
@@ -256,7 +256,7 @@ STOWNEST_E2E_URL=http://localhost:5173 STOWNEST_E2E_API_BASE=http://127.0.0.1:18
    `.splash-progress-indeterminate`）都不要挂 `data-testid`，要定位就用类名。
 2. **确实需要 `data-testid`**：先改 `waitForViewportIdle()` 的**采样范围**，例如跳过带 `data-animated`
    的节点（当前代码**没有**这个机制，需要新增），或对该节点的几何做动画无关化处理；改完再挂 testid。
-   两件事必须同一次做，并且**带反证**：`e2e-visual-golden` job 仍 `captured=18 / failed=0 / missing=0`，
+   两件事必须同一次做，并且**带反证**：`e2e-visual-golden` job 仍 `captured=24 / failed=0 / missing=0`，
    且用例里 idle 判定是**真的通过**（不是把 `frameDiff` 判据放宽或删掉）。
 
 ### 结论

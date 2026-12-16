@@ -1,0 +1,9 @@
+# B3 server evidence (final verify on cad3149; Windows/JDK25/Docker Testcontainers PG17pgvector+Redis7)
+## ./mvnw -B test (earlier on ec3c0a1, server code unchanged by cad3149/B3): surefire 22 suites / 139 tests / 0 errors / 0 skipped / 0 failures
+## ./mvnw -B -pl stownest-api -am verify (final, includes unit + Testcontainers IT):
+2026-12-15 21:22:59.617 [main] INFO  [TID: N/A] c.s.api.it.SpaceBuilderPhaseB1IT - Started SpaceBuilderPhaseB1IT in 1.093 seconds (process running for 41.037)
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.506 s -- in com.stownest.api.it.SpaceBuilderPhaseB1IT
+[INFO] Tests run: 67, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+## failsafe-summary.xml
+{'completed': '67', 'errors': '0', 'failures': '0', 'skipped': '0', 'flakes': '0', 'failureMessage': None}

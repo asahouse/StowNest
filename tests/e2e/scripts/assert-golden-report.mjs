@@ -7,8 +7,9 @@
 //      「最后一个 project 收尾汇总 18 张」的断言不会触发；
 //   2. 剧本被 skip / only / 提前失败吞掉时，日志里的 passed 数仍然可能是绿的。
 //
-// 期望值全部来自源码约定（5 个剧本 × 2 档 win32 Golden 视口 = 10 个用例，0 skip）：
-//   - tests/e2e/specs/05-visual-golden-screenshots.spec.ts 中 5 个 test(...)
+// 期望值全部来自源码约定（8 个剧本 × 2 档 win32 Golden 视口 = 16 个用例，0 skip）：
+//   - tests/e2e/specs/05-visual-golden-screenshots.spec.ts 中 8 个 test(...)
+//     （Core 5 共 1 个 + 11 个补充状态各 1 个 = 12 张/视口；B-3 新增 10/11/12 三个搭空间状态）
 //   - playwright.config.ts 中 android-golden / desktop-preview 两档视口
 // 任一项不满足即 exit 1，并打印期望 / 实际。
 //
@@ -21,8 +22,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 const GOLDEN_PROJECTS = ['android-golden', 'desktop-preview'];
-const GOLDEN_TESTS_PER_PROJECT = 5;
-const GOLDEN_SNAPSHOTS_PER_PROJECT = 9;
+const GOLDEN_TESTS_PER_PROJECT = 8;
+const GOLDEN_SNAPSHOTS_PER_PROJECT = 12;
 const EXPECTED_TESTS = GOLDEN_TESTS_PER_PROJECT * GOLDEN_PROJECTS.length;
 const EXPECTED_SNAPSHOTS = GOLDEN_SNAPSHOTS_PER_PROJECT * GOLDEN_PROJECTS.length;
 
@@ -100,7 +101,7 @@ if (expected === 0) {
 if (expected !== EXPECTED_TESTS) {
   die(
     'Golden test count mismatch',
-    `expected=${expected}, want ${EXPECTED_TESTS} (5 specs × ${GOLDEN_PROJECTS.length} win32 golden viewports) — refusing fake green.`
+    `expected=${expected}, want ${EXPECTED_TESTS} (${GOLDEN_TESTS_PER_PROJECT} specs × ${GOLDEN_PROJECTS.length} win32 golden viewports) — refusing fake green.`
   );
 }
 if (skipped !== 0) {
