@@ -378,4 +378,65 @@ test.describe('搭空间 · Phase B-2', () => {
     expect(state.roomPosts).toHaveLength(0);
     expect(state.furniturePosts).toHaveLength(0);
   });
+
+  test('360dp：coach 关闭按钮与 E0-B 空态卡 6 组合避让（不相交 + 命中自身 + ≥44dp）', async ({ page }) => {
+    const state: BackendState = {
+      snapshot: {
+        householdId: 1001,
+        name: '我的屋企',
+        myRole: 'OWNER',
+        snapshotVersion: 1,
+        members: baseMember('OWNER'),
+        rooms: [],
+        items: [],
+        logs: []
+      },
+      roomPosts: [],
+      furniturePosts: []
+    };
+    await installBuilderBackend(page, state);
+    const shell = new SpaceShellPage(page);
+    await page.goto('/');
+    await shell.dismissSplashIfVisible();
+    await expect(shell.canvas).toBeVisible({ timeout: 20_000 });
+
+    const dismiss = page.locator('[data-testid="space-builder-coach-dismiss"]');
+    const card = page.locator('[data-testid="empty-household-no-room"]');
+    await expect(card).toBeVisible();
+    await expect(dismiss).toBeVisible();
+
+    for (const vp of [
+      { width: 360, height: 640 },
+      { width: 360, height: 800 }
+    ]) {
+      for (const fs of [100, 115, 130]) {
+        await page.setViewportSize(vp);
+        await page.evaluate((scale) => {
+          document.documentElement.dataset.fsScale = String(scale);
+          window.dispatchEvent(new Event('resize'));
+        }, fs);
+        await page.waitForTimeout(120);
+        const db = await dismiss.boundingBox();
+        const cb = await card.boundingBox();
+        expect(db, 'dismiss 必须有可见盒').not.toBeNull();
+        expect(cb, '空态卡必须有可见盒').not.toBeNull();
+        const ix = Math.max(0, Math.min(db!.x + db!.width, cb!.x + cb!.width) - Math.max(db!.x, cb!.x));
+        const iy = Math.max(0, Math.min(db!.y + db!.height, cb!.y + cb!.height) - Math.max(db!.y, cb!.y));
+        expect(Math.round(ix * iy), `${vp.width}x${vp.height}@${fs}% dismiss 与空态卡相交面积`).toBe(0);
+        expect(db!.width).toBeGreaterThanOrEqual(43.5);
+        expect(db!.height).toBeGreaterThanOrEqual(43.5);
+        const hitsSelf = await page.evaluate(
+          ({ x, y }) => {
+            const el = document.elementFromPoint(x, y);
+            return Boolean(el && el.closest('[data-testid="space-builder-coach-dismiss"]'));
+          },
+          { x: db!.x + db!.width / 2, y: db!.y + db!.height / 2 }
+        );
+        expect(hitsSelf, `${vp.width}x${vp.height}@${fs}% dismiss 中心必须命中自身`).toBe(true);
+        const sheetBox = await page.locator('[data-testid="bottom-sheet"]').boundingBox();
+        expect(sheetBox).not.toBeNull();
+        expect(cb!.y + cb!.height).toBeLessThanOrEqual(sheetBox!.y + 0.5);
+      }
+    }
+  });
 });

@@ -640,4 +640,72 @@ describe('useSpaceStore · 搭空间 Phase B-2', () => {
     expect(again).toBe(false);
     expect(mockApiClient.createRoom).not.toHaveBeenCalled();
   });
+
+  it('缺陷 3 / PRD §4.1：SSE 先占住 refresh gate 时，createFurniture 等待补跑完成并自动选中新家具', async () => {
+    const base = emptySnapshot('OWNER');
+    base.snapshotVersion = 12;
+    base.rooms = [
+      {
+        id: '101',
+        name: '主卧',
+        areaSqm: 22.5,
+        sortOrder: 0,
+        size: { w: 5.0, d: 4.5 },
+        furnitures: []
+      }
+    ];
+    mockApiClient.getSnapshot.mockResolvedValueOnce(base);
+    mockApiClient.login.mockResolvedValue(auth());
+    mockApiClient.createFurniture.mockResolvedValue({ id: '901', name: '多层抽屉柜' });
+
+    const store = useSpaceStore();
+    await store.login({ account: 'demo', password: 'pwd' });
+    expect(store.activeRoom.id).toBe('101');
+
+    // 第一次快照（SSE 先触发，返回创建前的旧版本）挂在 deferred 上
+    let resolveStale: (value: HouseholdSnapshot) => void = () => undefined;
+    const stalePromise = new Promise<HouseholdSnapshot>((resolve) => {
+      resolveStale = resolve;
+    });
+    const fresh = structuredClone(base);
+    fresh.snapshotVersion = 13;
+    fresh.rooms[0].furnitures = [
+      {
+        id: '901',
+        roomId: '101',
+        name: '多层抽屉柜',
+        shortName: '多层抽屉柜',
+        subtitle: '自定义储物柜体',
+        templateType: 'drawer_unit',
+        pos: [0, 0.65, -1.5],
+        size: [1.45, 1.3, 0.72],
+        rotationY: 0,
+        compartments: [],
+        sharedMemberIds: [1]
+      }
+    ];
+    mockApiClient.getSnapshot
+      .mockImplementationOnce(() => stalePromise)
+      .mockResolvedValueOnce(fresh);
+
+    // SSE 路径先进入 gate（在途，尚未返回）
+    const sseRefresh = store.refreshActiveSnapshot();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // 写路径：POST 返回后调用 refreshActiveSnapshot 命中 gate busy → 必须等补跑完成
+    const createdPromise = store.createFurniture('101', 'drawer_unit');
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // 旧快照返回：若 gate 只立即 return，选择时找不到 901；修复后继续补跑新快照再选中
+    resolveStale(base);
+    const [createdId] = await Promise.all([createdPromise, sseRefresh]);
+    expect(createdId).toBe('901');
+    expect(store.activeRoom.furnitures.some((f) => f.id === '901')).toBe(true);
+    expect(store.selectedFurnitureId).toBe('901');
+    expect(store.selectedFurniture?.id).toBe('901');
+    expect(store.activeHousehold.snapshotVersion).toBe(13);
+  });
 });

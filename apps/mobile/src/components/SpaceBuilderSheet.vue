@@ -15,6 +15,7 @@ import {
   X
 } from 'lucide-vue-next';
 import SpaceEditSheet from '@/components/SpaceEditSheet.vue';
+import KeyboardBar from '@/components/KeyboardBar.vue';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 import {
   clearBuilderExitHandler,
@@ -607,27 +608,44 @@ function lookAround(): void {
 // ---------------------------------------------------------------------------
 // 键盘态（KeyboardBar / --kb-h 契约）：聚焦输入时登记编辑会话
 // ---------------------------------------------------------------------------
-type FieldKind = 'roomName' | 'roomSize' | 'compartmentName';
+type FieldKind =
+  | 'roomName'
+  | 'roomSize'
+  | 'compartmentName'
+  | 'furnitureSize'
+  | 'householdName';
+
+function builderFieldLabel(kind: FieldKind): string {
+  switch (kind) {
+    case 'roomName':
+      return '保存房间名';
+    case 'roomSize':
+      return '保存房间尺寸';
+    case 'compartmentName':
+      return '保存收纳格名称';
+    case 'furnitureSize':
+      return '保存家具名称与尺寸';
+    case 'householdName':
+      return '保存屋企名称';
+  }
+}
 
 function beginFieldSession(kind: FieldKind, compId?: string): void {
   fieldCompId.value = compId ?? null;
   registerEditSession({
     id: 'space-builder',
-    label: () =>
-      kind === 'roomName'
-        ? '保存房间名'
-        : kind === 'roomSize'
-          ? '保存房间尺寸'
-          : '保存收纳格名称',
+    label: () => builderFieldLabel(kind),
     mode: () => '搭空间编辑',
     dirty: () => store.spaceBuilderDirty,
     busy: () => store.spaceEditBusy,
     save: async () => {
       await commitFocusedField(kind, compId);
+      endFieldSession();
       blurActive();
     },
     requestClose: () => {
       cancelFocusedField(kind, compId);
+      endFieldSession();
       blurActive();
     }
   });
@@ -659,6 +677,24 @@ async function commitFocusedField(kind: FieldKind, compId?: string): Promise<voi
   } else if (kind === 'compartmentName' && compId) {
     const comp = activeFurniture.value?.compartments.find((c) => c.id === compId);
     if (comp) await commitCompName(comp);
+  } else if (kind === 'furnitureSize') {
+    const fur = activeFurniture.value;
+    if (!fur) return;
+    const axes: Array<'w' | 'h' | 'd'> = ['w', 'h', 'd'];
+    for (const axis of axes) {
+      const raw = axis === 'w' ? sizeWInput.value : axis === 'h' ? sizeHInput.value : sizeDInput.value;
+      const parsed = validateFurnitureSizeRaw(raw);
+      if (parsed === null) {
+        furnitureError.value = FURNITURE_SIZE_ERROR;
+        furnitureInputInvalid.value = true;
+        return;
+      }
+    }
+    for (const axis of axes) {
+      await commitFurnitureSizeInput(axis);
+    }
+  } else if (kind === 'householdName') {
+    await submitCreateHousehold();
   }
 }
 
@@ -673,6 +709,13 @@ function cancelFocusedField(kind: FieldKind, compId?: string): void {
     const comp = activeFurniture.value?.compartments.find((c) => c.id === compId);
     if (comp) compNameDrafts[comp.id] = comp.name;
     compNameErrors[compId] = '';
+  } else if (kind === 'furnitureSize') {
+    syncFurnitureSizeInputs();
+    furnitureError.value = '';
+    furnitureInputInvalid.value = false;
+  } else if (kind === 'householdName') {
+    householdName.value = '';
+    householdTouched.value = false;
   }
 }
 
@@ -705,6 +748,8 @@ onUnmounted(() => {
 function onPointerDownOutsideInput(event: PointerEvent): void {
   const target = event.target as HTMLElement | null;
   if (!target) return;
+  // 键盘保存条按钮在 pointerdown 阶段会先触发 blur/捕获监听：必须先放行，否则 click 前会话被清掉、按钮消失
+  if (target.closest('[data-kb-bar]')) return;
   const isField = target.closest('input, textarea, select');
   if (!isField) endFieldSession();
 }
@@ -923,6 +968,7 @@ function setStepFromBar(target: number): void {
                   maxlength="32"
                   placeholder="例如：我的屋企"
                   class="mt-1 w-full min-h-[44px] px-3 rounded-xl border border-[#E6E1D8] bg-white text-body text-[#2B2825]"
+                  @focus="beginFieldSession('householdName')"
                   @blur="householdTouched = true"
                   @keyup.enter="submitCreateHousehold"
                 />
@@ -1317,7 +1363,7 @@ function setStepFromBar(target: number): void {
                     class="flex-1 min-w-0 min-h-[44px] px-2 rounded-xl border border-[#E6E1D8] bg-white text-body text-[#2B2825] text-center tabular-nums-strict"
                     :aria-label="`家具${axis === 'w' ? '宽' : axis === 'h' ? '高' : '深'}（米）`"
                     :disabled="writesBlocked"
-                    @focus="activeSizeAxis = axis"
+                    @focus="beginFieldSession('furnitureSize'); activeSizeAxis = axis"
                     @blur="activeSizeAxis = null; syncFurnitureSizeInputs()"
                     @input="onFurnitureSizeInput(axis, $event)"
                     @change="commitFurnitureSizeInput(axis)"
@@ -1706,4 +1752,7 @@ function setStepFromBar(target: number): void {
       @click="onCloseClick"
     >完成</button>
   </div>
+
+  <!-- 键盘上方 48dp sticky 保存条（AC-ST-06 / issue #41 R4）：会话由聚焦输入登记（beginFieldSession） -->
+  <KeyboardBar v-if="store.overlayTask === 'spaceEdit'" />
 </template>
