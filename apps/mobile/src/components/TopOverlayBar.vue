@@ -464,9 +464,9 @@ function openSpaceEditor(): void {
             >
               <span class="flex items-center gap-2">
                 <Pencil class="w-3.5 h-3.5 text-[#D46B43]" />
-                编辑空间布局
+                搭空间
               </span>
-              <span class="text-micro text-[#756F67]">房间 · 家具 · 抽屉</span>
+              <span class="text-micro text-[#756F67]">房间 · 家具 · 收纳格</span>
             </button>
           </div>
 

@@ -125,15 +125,28 @@ export function recenterFloorY(pos: Vec3, oldSize: Vec3, newSize: Vec3): Vec3 {
   return [pos[0], isFloorFurniture ? roundM(newSize[1] / 2) : pos[1], pos[2]];
 }
 
+/** 墙面吊柜（ART-03 / PRD Q13）：默认悬空中心高度 1.75 m，且必须满足 y - h/2 >= 0 与 y >= 1.45 m。 */
+export const WALL_CABINET_DEFAULT_Y = 1.75;
+export const WALL_CABINET_MIN_Y = 1.45;
+
+/** 家具默认中心高度：吊柜悬空 1.75 m（修复 ART-03），落地家具 y = h/2。 */
+export function defaultFurnitureY(templateType: FurnitureTemplateType | undefined, size: Vec3): number {
+  if (templateType === 'wall_cabinet') {
+    return roundM(Math.max(WALL_CABINET_DEFAULT_Y, WALL_CABINET_MIN_Y, size[1] / 2));
+  }
+  return roundM(size[1] / 2);
+}
+
 /** 新家具默认摆在房间后墙中央（贴墙吸附后落库）。 */
 export function defaultFurniturePlacement(
   size: Vec3,
-  roomSize: RoomFootprint
+  roomSize: RoomFootprint,
+  templateType?: FurnitureTemplateType
 ): { pos: Vec3; rotationY: 0 } {
   const footprint = footprintForRotation(size, 0);
   const z = -roomSize.d / 2 + footprint.d / 2;
   const pos = snapFurniturePosition({
-    pos: [0, size[1] / 2, z],
+    pos: [0, defaultFurnitureY(templateType, size), z],
     size,
     rotationY: 0,
     roomSize

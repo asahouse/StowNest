@@ -17,11 +17,33 @@ import {
   FURNITURE_TEMPLATES,
   defaultCompartmentSize,
   defaultFurniturePlacement,
+  defaultFurnitureY,
   normalizedRotationY,
   recenterFloorY,
   sanitizeFurnitureSize,
   snapFurniturePosition
 } from '@/engine/spaceLayout';
+import {
+  ROOM_MAX_M,
+  ROOM_MIN_M,
+  canEditSpaceForRole,
+  builderReadOnlyHint,
+  checkFurniturePlacement,
+  equalizeCompartmentLayout,
+  findFurnitureOutOfBounds,
+  findPlacementForTemplate,
+  isRoomDimensionMultiple,
+  maxCompartmentCount,
+  placementViolationMessage,
+  resolveBuilderEntryStep,
+  resolveFurnitureCandidate,
+  roomAreaSqm,
+  validateCompartmentName,
+  validateHouseholdName,
+  validateRoomName,
+  validateRoomSize,
+  type BuilderStep
+} from '@/engine/spaceBuilder';
 import {
   formatRoleLabel,
   futureIsoDate,
@@ -240,6 +262,82 @@ export const useSpaceStore = defineStore('space', () => {
   const spaceEditTab = ref<'rooms' | 'furniture' | 'compartments'>('rooms');
   /** 空间编辑写入中（防重复点击；失败时 toast 并保留面板） */
   const spaceEditBusy = ref<boolean>(false);
+
+  // ---------------------------------------------------------------------------
+  // 「搭空间」向导（SpaceBuilder，Phase B-2）：全部是 overlayTask === 'spaceEdit'
+  // 的内部子状态，**不是**新的浮层真值（AC-UX-05 / AC-ENT-01）。
+  // ---------------------------------------------------------------------------
+  /** 向导当前步骤 0/1/2/3 */
+  const spaceBuilderStep = ref<BuilderStep>(1);
+  /** 同一面板内二级页（原 SpaceEditSheet 高级表单）：push + 返回箭头，不新增 z 层 */
+  const spaceBuilderAdvanced = ref<boolean>(false);
+  /** Step 1 精调（0.05m）开关；默认拖拽 0.10m */
+  const spaceBuilderFine = ref<boolean>(false);
+  /** 存在未提交草稿（返回/Escape 时弹 [data-unsaved-confirm]） */
+  const spaceBuilderDirty = ref<boolean>(false);
+  const spaceBuilderConfirmOpen = ref<boolean>(false);
+  /** Step 3 完成引导卡 */
+  const spaceBuilderComplete = ref<boolean>(false);
+  /** 409 冲突提示条 / 403·401 提示条 */
+  const spaceBuilderConflict = ref<string>('');
+  /** 写接口 403 后本地收敛为只读（不再发写请求） */
+  const spaceBuilderForbidden = ref<boolean>(false);
+  /** 示例家加载幂等锁 */
+  const spaceBuilderDemoBusy = ref<boolean>(false);
+  /** Step 1 房间草稿（名称/宽/深；roomId=null 表示尚未 POST 的新房间） */
+  const spaceBuilderRoomDraft = ref<{
+    roomId: string | null;
+    name: string;
+    w: number;
+    d: number;
+  }>({ roomId: null, name: '房间 1', w: 5.0, d: 4.5 });
+  /** Step 1 校验错误（role=alert 文案；空串 = 合法） */
+  const spaceBuilderRoomError = ref<string>('');
+  /** Step 1 最近一次已提交（或载入）的草稿基线：字段级 dirty 判定，未变更不发 PATCH（P1-4） */
+  const spaceBuilderRoomBaseline = ref<{
+    roomId: string | null;
+    name: string;
+    w: number;
+    d: number;
+  }>({ roomId: null, name: '房间 1', w: 5.0, d: 4.5 });
+  /** 面板内字段级草稿（收纳格改名 / 家具尺寸输入）未提交标记，由 SpaceBuilderSheet 同步 */
+  const spaceBuilderFieldDirty = ref<boolean>(false);
+
+  function syncBuilderDraftDirty(): void {
+    const draft = spaceBuilderRoomDraft.value;
+    const base = spaceBuilderRoomBaseline.value;
+    const dirty =
+      draft.roomId !== base.roomId ||
+      draft.name.trim() !== base.name.trim() ||
+      Math.abs(draft.w - base.w) > 1e-9 ||
+      Math.abs(draft.d - base.d) > 1e-9 ||
+      spaceBuilderFieldDirty.value;
+    spaceBuilderDirty.value = dirty;
+  }
+
+  function setBuilderFieldDirty(value: boolean): void {
+    if (spaceBuilderFieldDirty.value === value) return;
+    spaceBuilderFieldDirty.value = value;
+    syncBuilderDraftDirty();
+  }
+
+  function snapshotRoomBaseline(draft: {
+    roomId: string | null;
+    name: string;
+    w: number;
+    d: number;
+  }): void {
+    spaceBuilderRoomBaseline.value = {
+      roomId: draft.roomId,
+      name: draft.name.trim(),
+      w: draft.w,
+      d: draft.d
+    };
+  }
+  /** Step 3 默认目标格（最后操作/选中的收纳格）；完成引导卡据此切换任务层 */
+  const spaceBuilderLastCompartmentId = ref<string | null>(null);
+  /** 丢弃草稿时递增：通知 GUI 清空组件内局部草稿（输入框候选/确认层等） */
+  const spaceBuilderDiscardSeq = ref<number>(0);
   let toastTimer: number | null = null;
   let unsubscribeSse: (() => void) | null = null;
   /** 开发/E2E 的强制离线注入（`?state=offline`）：一旦置位，巡检与重连不再把状态拉回在线 */
@@ -258,7 +356,17 @@ export const useSpaceStore = defineStore('space', () => {
   /** 离开某一层时归还它自己持有的附属状态（目标物 id / 收起态），避免残留影响到下一层 */
   function exitTaskOwnState(kind: TaskLayer): void {
     if (kind === 'itemEdit') itemLifecycleTargetId.value = null;
-    if (kind === 'spaceEdit') spaceEditMinimized.value = false;
+    if (kind === 'spaceEdit') {
+      spaceEditMinimized.value = false;
+      spaceBuilderAdvanced.value = false;
+      spaceBuilderConfirmOpen.value = false;
+      spaceBuilderComplete.value = false;
+      spaceBuilderFieldDirty.value = false;
+      spaceBuilderDirty.value = false;
+      spaceBuilderConflict.value = '';
+      spaceBuilderForbidden.value = false;
+      spaceBuilderRoomError.value = '';
+    }
   }
 
   /**
@@ -278,6 +386,7 @@ export const useSpaceStore = defineStore('space', () => {
     } else {
       exitTaskOwnState(overlayTask.value);
     }
+    if (kind === 'spaceEdit') prepareSpaceBuilderEntry();
     overlayTask.value = kind;
     // 面板 snap：物品编辑保留 half（作为上下文锚点），其余收起给任务层腾高度（§3.3）。
     sheetSnap.value = kind === 'itemEdit' ? 'half' : 'collapsed';
@@ -377,9 +486,20 @@ export const useSpaceStore = defineStore('space', () => {
     [...activeHousehold.value.rooms].sort((a, b) => a.sortOrder - b.sortOrder)
   );
 
+  const EMPTY_ROOM: Room = {
+    id: '',
+    name: '',
+    areaSqm: 0,
+    sortOrder: 0,
+    size: { w: 5.0, d: 4.5 },
+    furnitures: []
+  };
+
   const activeRoom = computed<Room>(() => {
     return (
-      sortedRooms.value.find((r) => r.id === activeRoomId.value) ?? sortedRooms.value[0]
+      sortedRooms.value.find((r) => r.id === activeRoomId.value) ??
+      sortedRooms.value[0] ??
+      EMPTY_ROOM
     );
   });
 
@@ -491,8 +611,57 @@ export const useSpaceStore = defineStore('space', () => {
     return rows.slice(0, STATUS_ROW_LIMIT);
   });
 
-  /** 空间编辑权限（PKG-03）：访客只读，其余角色可编辑；编辑入口按此隐藏/禁用。 */
-  const canEditSpace = computed<boolean>(() => activeHousehold.value.myRole !== 'VIEWER');
+  /**
+   * 空间编辑权限口径唯一（AC-ENT-06 / 项目负责人终审口径 1）：
+   * `canEditSpace === (role === 'OWNER' || role === 'ADMIN')`。
+   * MEMBER / VIEWER 只读：入口不渲染或原生 disabled + aria-disabled，点击零写请求。
+   */
+  const canEditSpace = computed<boolean>(() => canEditSpaceForRole(activeHousehold.value.myRole));
+
+  /** 是否已有可用屋企（E0-A 无屋企时允许通过向导 Step 0 内联建屋企） */
+  const hasActiveHousehold = computed<boolean>(
+    () => households.value.length > 0 && activeHousehold.value.householdId > 0
+  );
+
+  /** 写操作是否被环境/权限统一阻断（离线、重连中、403 后本地只读、非可编辑角色） */
+  const spaceBuilderWritesBlocked = computed<boolean>(
+    () =>
+      !canEditSpace.value ||
+      isNetworkReadOnly.value ||
+      spaceBuilderForbidden.value
+  );
+
+  /** Step 1 实时标尺（与草稿同帧派生） */
+  const spaceBuilderRuler = computed<string>(() => formatRulerForDraft());
+
+  function formatRulerForDraft(): string {
+    const draft = spaceBuilderRoomDraft.value;
+    const w = Math.round((draft.w + Number.EPSILON) * 100) / 100;
+    const d = Math.round((draft.d + Number.EPSILON) * 100) / 100;
+    const area = Math.round((w * d + Number.EPSILON) * 100) / 100;
+    return `${w.toFixed(2)} m × ${d.toFixed(2)} m · ${area.toFixed(2)} ㎡`;
+  }
+
+  /**
+   * Step 1 的 3D 预览房间：把草稿尺寸临时投影成 Room 传给引擎，拖手柄时 3D 实时缩放，
+   * 但未点「下一步」/松手提交前不写库（AC-RM-07）。
+   */
+  const spaceBuilderPreviewRoom = computed<Room | null>(() => {
+    if (overlayTask.value !== 'spaceEdit' || spaceBuilderStep.value !== 1) return null;
+    const draft = spaceBuilderRoomDraft.value;
+    const base = draft.roomId
+      ? activeHousehold.value.rooms.find((r) => r.id === draft.roomId) ?? null
+      : null;
+    return {
+      id: base?.id ?? '__builder_draft_room__',
+      name: draft.name || base?.name || '新房间',
+      areaSqm: Math.round((draft.w * draft.d + Number.EPSILON) * 100) / 100,
+      sortOrder: base?.sortOrder ?? 0,
+      size: { w: draft.w, d: draft.d },
+      furnitures: base?.furnitures ?? [],
+      layoutSource: base?.layoutSource
+    };
+  });
 
   /** 横幅期间写操作直接拒绝并提示（不做离线队列：PKG-10 范围） */
   function rejectWhileDisconnected(): boolean {
@@ -721,7 +890,12 @@ export const useSpaceStore = defineStore('space', () => {
         activeHouseholdId.value = fallbackId;
       }
       const target = loaded.find((h) => h.householdId === activeHouseholdId.value) ?? loaded[0];
-      activeRoomId.value = target.rooms[0]?.id ?? activeRoomId.value;
+      activeRoomId.value = target.rooms[0]?.id ?? '';
+    } else {
+      // 真实登录拿到 0 个屋企（被移出/解散）：必须清空本地 mock 初始数据（E0-A 起手）
+      households.value = [];
+      activeHouseholdId.value = 0;
+      activeRoomId.value = '';
     }
 
     backendMode.value = 'online';
@@ -1540,7 +1714,15 @@ export const useSpaceStore = defineStore('space', () => {
 
   function guardSpaceWrite(): boolean {
     if (!canEditSpace.value) {
-      showToast('当前为访客只读身份，无法编辑空间');
+      showToast(
+        activeHousehold.value.myRole === 'VIEWER'
+          ? '当前为访客只读身份，无法编辑空间'
+          : '当前为成员只读视角，请联系主理人或管理员搭建空间'
+      );
+      return false;
+    }
+    if (spaceBuilderForbidden.value) {
+      showToast('当前账号无权修改空间，请联系主理人或管理员');
       return false;
     }
     if (rejectWhileDisconnected()) return false;
@@ -1550,6 +1732,8 @@ export const useSpaceStore = defineStore('space', () => {
   function spaceErrorText(err: unknown): string {
     if (err instanceof ApiError) {
       if (err.status === 409) return '空间刚被家人更新，已为你刷新最新布局';
+      if (err.status === 403) return '当前账号无权修改空间';
+      if (err.status === 401) return '登录状态已过期，请重新登录';
       return err.message;
     }
     return err instanceof Error ? err.message : '网络异常';
@@ -1562,6 +1746,33 @@ export const useSpaceStore = defineStore('space', () => {
     try {
       return await action();
     } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 409) {
+          // 409：拉最新快照追平 snapshotVersion，保留本地草稿，不静默覆盖（AC-ST-03）
+          const msg = '空间刚被家人更新，已为你刷新最新布局，请确认后重试';
+          spaceBuilderConflict.value = msg;
+          showToast(msg);
+          await refreshActiveSnapshot();
+          return null;
+        }
+        if (err.status === 403) {
+          // 403：本地收敛为只读，零后续写请求（AC-ST-02）
+          spaceBuilderForbidden.value = true;
+          const msg = '当前账号无权修改空间，请联系主理人或管理员';
+          spaceBuilderConflict.value = msg;
+          showToast(msg);
+          await refreshActiveSnapshot();
+          return null;
+        }
+        if (err.status === 401) {
+          // 401：提示登录过期 → 清 token/会话并渲染登录页（不写库、不留可点任务层，AC-ST-10）
+          const msg = '登录状态已过期，请重新登录';
+          showToast(msg);
+          requireLogin();
+          return null;
+        }
+      }
+      // 5xx / 网络：回滚到最近服务端快照，无幽灵节点（AC-ST-04）
       showToast(`${label}失败：${spaceErrorText(err)}`);
       await refreshActiveSnapshot();
       return null;
@@ -1571,14 +1782,129 @@ export const useSpaceStore = defineStore('space', () => {
     }
   }
 
-  function openSpaceEditor(): void {
-    if (!canEditSpace.value) {
-      showToast('访客 · 只读身份：无法编辑空间布局');
-      return;
+  // ---------------------------------------------------------------------------
+  // 「搭空间」向导入口步 / 房间草稿（Step 1）
+  // ---------------------------------------------------------------------------
+
+  function loadRoomDraftFromActive(): void {
+    const room = activeRoom.value;
+    if (room && room.id) {
+      spaceBuilderRoomDraft.value = {
+        roomId: room.id,
+        name: room.name,
+        w: room.size.w,
+        d: room.size.d
+      };
+    } else {
+      const nextIndex = activeHousehold.value.rooms.length + 1;
+      spaceBuilderRoomDraft.value = {
+        roomId: null,
+        name: nextIndex <= 1 ? '房间 1' : `房间 ${nextIndex}`,
+        w: 5.0,
+        d: 4.5
+      };
+    }
+    spaceBuilderRoomError.value = '';
+    snapshotRoomBaseline(spaceBuilderRoomDraft.value);
+    syncBuilderDraftDirty();
+  }
+
+  /** 打开向导前的入口步计算（AC-ENT-02）：空态 CTA 与顶栏入口共用。 */
+  function prepareSpaceBuilderEntry(entryStep?: BuilderStep): void {
+    spaceBuilderAdvanced.value = false;
+    spaceBuilderConfirmOpen.value = false;
+    spaceBuilderComplete.value = false;
+    spaceBuilderConflict.value = '';
+    spaceBuilderForbidden.value = false;
+    spaceBuilderFieldDirty.value = false;
+    spaceBuilderDirty.value = false;
+    spaceBuilderFine.value = false;
+    spaceBuilderRoomError.value = '';
+    const resolved =
+      entryStep ??
+      resolveBuilderEntryStep({
+        householdCount: households.value.length,
+        roomCount: activeHousehold.value.rooms.length,
+        activeFurnitureCount: activeRoom.value?.furnitures.length ?? 0
+      });
+    spaceBuilderStep.value = resolved;
+    spaceBuilderLastCompartmentId.value = selectedCompartmentId.value;
+    if (resolved === 1) loadRoomDraftFromActive();
+    else syncBuilderDraftDirty();
+    if (resolved === 3) {
+      ensureBuilderFurnitureSelected();
+    }
+  }
+
+  function ensureBuilderFurnitureSelected(): void {
+    const room = activeRoom.value;
+    const selected = selectedFurniture.value;
+    if (!selected || (room && selected.roomId !== room.id)) {
+      const first = room?.furnitures[0];
+      if (first) {
+        selectFurnitureForEdit(first.id);
+      } else {
+        selectedFurnitureId.value = null;
+        selectedCompartmentId.value = null;
+      }
+    } else if (
+      !selectedCompartmentId.value ||
+      !selected.compartments.some((c) => c.id === selectedCompartmentId.value)
+    ) {
+      selectedCompartmentId.value = selected.compartments[0]?.id ?? null;
+    }
+    if (selectedCompartmentId.value) {
+      spaceBuilderLastCompartmentId.value = selectedCompartmentId.value;
+    }
+  }
+
+  /**
+   * 空间编辑入口（顶栏「搭空间」与空态 CTA 唯一入口，AC-ENT-01/02）。
+   * `entryStep` 由调用方按数据缺口传入；缺省时用 resolveBuilderEntryStep 计算。
+   */
+  function openSpaceEditor(entryStep?: BuilderStep): void {
+    const explicitStep = typeof entryStep === 'number' ? entryStep : undefined;
+    const noHousehold = households.value.length === 0;
+    const authenticated = authState.value === 'authenticated' || authState.value === 'mock';
+    if (noHousehold) {
+      if (!authenticated) return;
+      if (isNetworkReadOnly.value) {
+        showToast('当前离线，暂时不能修改空间');
+        return;
+      }
+    } else {
+      if (!canEditSpace.value) {
+        showToast(
+          activeHousehold.value.myRole === 'VIEWER'
+            ? '当前为访客只读身份，无法编辑空间'
+            : builderReadOnlyHint(activeHousehold.value.myRole)
+        );
+        return;
+      }
+      if (isNetworkReadOnly.value) {
+        showToast('当前离线，暂时不能修改空间');
+        return;
+      }
+      if (spaceBuilderForbidden.value) {
+        showToast('当前账号无权修改空间，请联系主理人或管理员');
+        return;
+      }
     }
     alertPopoverOpen.value = false;
+    const wasOpen = overlayTask.value === 'spaceEdit';
     spaceEditOpen.value = true;
     spaceEditMinimized.value = false;
+    if (wasOpen) {
+      if (explicitStep !== undefined) {
+        spaceBuilderStep.value = explicitStep;
+        if (explicitStep === 1) loadRoomDraftFromActive();
+        if (explicitStep === 3) ensureBuilderFurnitureSelected();
+      }
+    } else if (explicitStep !== undefined) {
+      spaceBuilderStep.value = explicitStep;
+      if (explicitStep === 1) loadRoomDraftFromActive();
+      if (explicitStep === 3) ensureBuilderFurnitureSelected();
+    }
     if (!activeRoom.value) return;
     if (!activeRoom.value.furnitures.some((f) => f.id === selectedFurnitureId.value)) {
       selectedFurnitureId.value = activeRoom.value.furnitures[0]?.id ?? null;
@@ -1836,7 +2162,12 @@ export const useSpaceStore = defineStore('space', () => {
     const template = FURNITURE_TEMPLATES[templateType];
     if (!room || !template) return null;
     const size = [...template.size] as Vec3;
-    const placement = defaultFurniturePlacement(size, room.size);
+    // 任一篇向都放不下 → 不创建、无幽灵节点（AC-FR-02 / FR-02 模板放不下）
+    const placement = findPlacementForTemplate(templateType, size, room.size, room.furnitures);
+    if (!placement) {
+      showToast('房间放不下这件家具，可以先把房间拉大');
+      return null;
+    }
 
     if (backendMode.value === 'online') {
       const created = await withSpaceWrite('添加家具', async () => {
@@ -1845,7 +2176,8 @@ export const useSpaceStore = defineStore('space', () => {
           shortName: template.label,
           templateType,
           pos: placement.pos,
-          size
+          size,
+          rotationY: placement.rotationY
         });
         await refreshActiveSnapshot();
         return res;
@@ -1869,7 +2201,7 @@ export const useSpaceStore = defineStore('space', () => {
       templateType,
       pos: placement.pos,
       size,
-      rotationY: 0,
+      rotationY: placement.rotationY,
       sharedMemberIds: activeHousehold.value.members.map((m) => m.userId),
       compartments: [
         {
@@ -1994,8 +2326,9 @@ export const useSpaceStore = defineStore('space', () => {
     const path = findFurniturePath(furnitureId);
     const trimmed = name.trim();
     if (!path) return null;
-    if (!trimmed) {
-      showToast('抽屉名称不能为空');
+    const nameCheck = validateCompartmentName(name);
+    if (!nameCheck.ok) {
+      showToast(nameCheck.error);
       return null;
     }
     const size = defaultCompartmentSize(path.furniture.size);
@@ -2045,12 +2378,12 @@ export const useSpaceStore = defineStore('space', () => {
     const path = findCompartmentPath(compartmentId);
     if (!path) return false;
     if (payload.name !== undefined) {
-      const trimmed = payload.name.trim();
-      if (!trimmed) {
-        showToast('抽屉名称不能为空');
+      const nameCheck = validateCompartmentName(payload.name);
+      if (!nameCheck.ok) {
+        showToast(nameCheck.error);
         return false;
       }
-      path.compartment.name = trimmed;
+      path.compartment.name = nameCheck.value;
     }
     if (payload.size) path.compartment.size = sanitizeFurnitureSize(payload.size);
     if (payload.localOffset) path.compartment.localOffset = [...payload.localOffset] as Vec3;
@@ -2075,6 +2408,11 @@ export const useSpaceStore = defineStore('space', () => {
     if (!guardSpaceWrite()) return false;
     const path = findCompartmentPath(compartmentId);
     if (!path) return false;
+    // 至少保留一格收纳空间（AC-CP-02）：发 DELETE = 0 + 提示
+    if (path.furniture.compartments.length <= 1) {
+      showToast('至少保留一格收纳空间');
+      return false;
+    }
     if (backendMode.value === 'online') {
       const ok = await withSpaceWrite('删除抽屉', async () => {
         await apiClient.deleteCompartment(activeHouseholdId.value, compartmentId);
@@ -2121,6 +2459,832 @@ export const useSpaceStore = defineStore('space', () => {
     console.info(`[space-edit] compartment order saved: ${ordered.map((c) => c.id).join(',')}`);
     showToast('已保存新的抽屉顺序');
     return true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 「搭空间」向导动作（Phase B-2）：Step 0/1/2/3 与完成引导
+  // ---------------------------------------------------------------------------
+
+  function setBuilderStep(step: BuilderStep): void {
+    if (step === spaceBuilderStep.value) return;
+    spaceBuilderComplete.value = false;
+    spaceBuilderConflict.value = '';
+    if (spaceBuilderAdvanced.value) spaceBuilderAdvanced.value = false;
+    spaceBuilderStep.value = step;
+    if (step === 1 && !spaceBuilderDirty.value) loadRoomDraftFromActive();
+    if (step === 3) ensureBuilderFurnitureSelected();
+  }
+
+  function openBuilderAdvanced(): void {
+    spaceBuilderComplete.value = false;
+    spaceBuilderAdvanced.value = true;
+  }
+
+  function closeBuilderAdvanced(): void {
+    spaceBuilderAdvanced.value = false;
+  }
+
+  function setBuilderFine(value: boolean): void {
+    spaceBuilderFine.value = value;
+  }
+
+  /**
+   * Step 1 草稿更新（不写库直到 commit 或拖拽松手）：
+   * - 非法尺寸不静默夹紧；
+   * - 缩小导致已有家具出界 → 阻断 + 提示，不改草稿（AC-RM-06）。
+   */
+  function updateRoomDraft(
+    patch: { name?: string; w?: number; d?: number },
+    opts: { commit?: boolean; source?: 'drag' | 'stepper' | 'input' | 'preset' } = {}
+  ): boolean {
+    if (!canEditSpace.value) return false;
+    const draft = spaceBuilderRoomDraft.value;
+    const next = { ...draft };
+    if (patch.name !== undefined) next.name = patch.name;
+    if (patch.w !== undefined) next.w = patch.w;
+    if (patch.d !== undefined) next.d = patch.d;
+    const sizeCheck = validateRoomSize(next.w, next.d);
+    if (!sizeCheck.ok) {
+      spaceBuilderRoomError.value = sizeCheck.error;
+      return false;
+    }
+    const sizeChanged = next.w !== draft.w || next.d !== draft.d;
+    const targetRoom = draft.roomId
+      ? activeHousehold.value.rooms.find((r) => r.id === draft.roomId) ?? null
+      : null;
+    if (sizeChanged && targetRoom && targetRoom.furnitures.length > 0) {
+      const offenders = findFurnitureOutOfBounds(targetRoom.furnitures, {
+        w: next.w,
+        d: next.d
+      });
+      if (offenders.length > 0) {
+        const msg = '有家具超出新边界，请先移入房间内';
+        spaceBuilderRoomError.value = msg;
+        if (opts.source === 'drag') showToast(msg);
+        return false;
+      }
+    }
+    const changed = next.name !== draft.name || sizeChanged;
+    if (!changed) {
+      spaceBuilderRoomError.value = '';
+      syncBuilderDraftDirty();
+      return true;
+    }
+    spaceBuilderRoomDraft.value = next;
+    spaceBuilderRoomError.value = '';
+    syncBuilderDraftDirty();
+    if (opts.commit) void commitRoomDraft();
+    return true;
+  }
+
+  /**
+   * 提交房间草稿：
+   * - 已有房间：PATCH（拖拽松手/步进/下一步）；
+   * - 新房间：默认不写库，只有 `allowCreate = true`（点「下一步」）才 POST。
+   */
+  async function commitRoomDraft(allowCreate = false): Promise<boolean> {
+    if (!canEditSpace.value) {
+      showToast(builderReadOnlyHint(activeHousehold.value.myRole));
+      return false;
+    }
+    if (spaceBuilderForbidden.value) {
+      showToast('当前账号无权修改空间，请联系主理人或管理员');
+      return false;
+    }
+    if (rejectWhileDisconnected()) return false;
+    const draft = spaceBuilderRoomDraft.value;
+    const nameCheck = validateRoomName(draft.name);
+    if (!nameCheck.ok) {
+      spaceBuilderRoomError.value = nameCheck.error;
+      return false;
+    }
+    const sizeCheck = validateRoomSize(draft.w, draft.d);
+    if (!sizeCheck.ok) {
+      spaceBuilderRoomError.value = sizeCheck.error;
+      return false;
+    }
+    const existing = draft.roomId
+      ? activeHousehold.value.rooms.find((r) => r.id === draft.roomId) ?? null
+      : null;
+    if (!existing && !allowCreate) return true;
+    if (spaceEditBusy.value) return false;
+    let ok = false;
+    if (existing) {
+      // 字段级 dirty：只提交真正发生变化的字段；无变更时零写请求（P1-4，避免 layoutSource 被洗成 MANUAL）
+      const payload: { name?: string; widthM?: number; depthM?: number } = {};
+      if (nameCheck.value !== existing.name.trim()) payload.name = nameCheck.value;
+      const widthChanged = Math.abs(draft.w - existing.size.w) > 1e-9;
+      const depthChanged = Math.abs(draft.d - existing.size.d) > 1e-9;
+      if (widthChanged) payload.widthM = draft.w;
+      if (depthChanged) payload.depthM = draft.d;
+      if (!payload.name && payload.widthM === undefined && payload.depthM === undefined) {
+        spaceBuilderRoomDraft.value = {
+          roomId: existing.id,
+          name: existing.name,
+          w: existing.size.w,
+          d: existing.size.d
+        };
+        snapshotRoomBaseline(spaceBuilderRoomDraft.value);
+        syncBuilderDraftDirty();
+        spaceBuilderRoomError.value = '';
+        spaceBuilderConflict.value = '';
+        return true;
+      }
+      ok = await updateRoom(existing.id, payload);
+      if (ok) {
+        spaceBuilderRoomDraft.value = {
+          roomId: existing.id,
+          name: nameCheck.value,
+          w: draft.w,
+          d: draft.d
+        };
+      }
+    } else {
+      ok = await createRoom({ name: nameCheck.value, widthM: draft.w, depthM: draft.d });
+      if (ok) {
+        spaceBuilderRoomDraft.value = {
+          ...spaceBuilderRoomDraft.value,
+          roomId: activeRoomId.value,
+          name: nameCheck.value
+        };
+      }
+    }
+    if (ok) {
+      snapshotRoomBaseline(spaceBuilderRoomDraft.value);
+      syncBuilderDraftDirty();
+      spaceBuilderRoomError.value = '';
+      spaceBuilderConflict.value = '';
+    }
+    return ok;
+  }
+
+  /** 下一步：Step 1 先校验/落库房间；Step 2 进入收纳格 */
+  async function builderGoNext(): Promise<boolean> {
+    if (spaceBuilderStep.value === 1) {
+      const nameCheck = validateRoomName(spaceBuilderRoomDraft.value.name);
+      if (!nameCheck.ok) {
+        spaceBuilderRoomError.value = nameCheck.error;
+        return false;
+      }
+      const ok = await commitRoomDraft(true);
+      if (!ok) return false;
+      syncBuilderDraftDirty();
+      setBuilderStep(2);
+      return true;
+    }
+    if (spaceBuilderStep.value === 2) {
+      setBuilderStep(3);
+      return true;
+    }
+    return true;
+  }
+
+  /** Step 3 完成引导（AC-CP-06） */
+  function completeSpaceBuilder(): void {
+    const target =
+      spaceBuilderLastCompartmentId.value ??
+      selectedCompartmentId.value ??
+      selectedFurniture.value?.compartments[0]?.id ??
+      null;
+    if (target) selectedCompartmentId.value = target;
+    spaceBuilderFieldDirty.value = false;
+    spaceBuilderDirty.value = false;
+    spaceBuilderComplete.value = true;
+  }
+
+  /** 完成引导 CTA：同帧切换任务层，默认目标格通过 selectedCompartmentId 传递 */
+  function builderGoPutItem(kind: 'manual' | 'scan'): void {
+    const target =
+      spaceBuilderLastCompartmentId.value ??
+      selectedCompartmentId.value ??
+      selectedFurniture.value?.compartments[0]?.id ??
+      null;
+    if (target) selectedCompartmentId.value = target;
+    if (kind === 'scan') openTask('scan');
+    else openTask('bulkImport');
+  }
+
+  /** 返回/Escape 的层级退（向导内部）：确认层 → 未保存确认 → 二级页 → 完成卡 → 步骤回退 → 关任务层 */
+  function requestBuilderExit(): boolean {
+    if (spaceBuilderConfirmOpen.value) {
+      spaceBuilderConfirmOpen.value = false;
+      return true;
+    }
+    if (spaceBuilderDirty.value) {
+      spaceBuilderConfirmOpen.value = true;
+      return true;
+    }
+    if (spaceBuilderAdvanced.value) {
+      spaceBuilderAdvanced.value = false;
+      return true;
+    }
+    if (spaceBuilderComplete.value) {
+      spaceBuilderComplete.value = false;
+      return true;
+    }
+    if (spaceBuilderStep.value > 0) {
+      const prev = (spaceBuilderStep.value - 1) as BuilderStep;
+      if (prev === 0 && activeHousehold.value.rooms.length > 0) {
+        closeSpaceEditor();
+        return true;
+      }
+      setBuilderStep(prev);
+      return true;
+    }
+    closeSpaceEditor();
+    return true;
+  }
+
+  function cancelBuilderDiscard(): void {
+    spaceBuilderConfirmOpen.value = false;
+  }
+
+  /** 放弃未保存草稿：发写请求 = 0，回到上一合法状态并关闭任务层 */
+  function discardBuilderDraft(): void {
+    spaceBuilderConfirmOpen.value = false;
+    spaceBuilderFieldDirty.value = false;
+    spaceBuilderDirty.value = false;
+    spaceBuilderDiscardSeq.value += 1;
+    loadRoomDraftFromActive();
+    spaceBuilderConflict.value = '';
+    closeSpaceEditor();
+  }
+
+  function clearBuilderConflict(): void {
+    spaceBuilderConflict.value = '';
+  }
+
+  // ---- Step 2 家具 ----
+
+  async function builderAddFurniture(templateType: FurnitureTemplateType): Promise<string | null> {
+    const room = activeRoom.value;
+    if (!room || !room.id) return null;
+    return createFurniture(room.id, templateType);
+  }
+
+  async function builderRotateFurniture(furnitureId: string, delta: 90 | -90): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findFurniturePath(furnitureId);
+    if (!path) return false;
+    const next = normalizedRotationY(path.furniture.rotationY, delta);
+    const { check } = resolveFurnitureCandidate(
+      path.furniture,
+      { rotationY: next },
+      {
+        roomSize: path.room.size,
+        furnitures: path.room.furnitures,
+        ignoreId: furnitureId,
+        templateType: path.furniture.templateType
+      }
+    );
+    if (!check.legal) {
+      showToast(placementViolationMessage(check));
+      return false;
+    }
+    const ok = await updateFurniture(furnitureId, { rotationY: next });
+    if (ok) showToast(`已旋转至 ${next}°`);
+    return ok;
+  }
+
+  async function builderResizeFurniture(furnitureId: string, size: Vec3): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findFurniturePath(furnitureId);
+    if (!path) return false;
+    const prevSize = path.furniture.size;
+    if (size.some((v) => !Number.isFinite(v) || v < 0.1 || v > 12)) {
+      showToast('尺寸需在 0.10 m ~ 12.00 m 之间');
+      return false;
+    }
+    // 仅对被修改的轴强制 0.05 m 整数倍（既有模板尺寸如 0.72 m 深度不因改宽度被连带拒绝）
+    if (
+      size.some(
+        (v, idx) => Math.abs(v - prevSize[idx]) > 1e-9 && !isRoomDimensionMultiple(v)
+      )
+    ) {
+      showToast('调整后的尺寸需为 0.05 m 的整数倍');
+      return false;
+    }
+    const { check } = resolveFurnitureCandidate(
+      path.furniture,
+      { size },
+      {
+        roomSize: path.room.size,
+        furnitures: path.room.furnitures,
+        ignoreId: furnitureId,
+        templateType: path.furniture.templateType
+      }
+    );
+    if (!check.legal) {
+      showToast(placementViolationMessage(check));
+      return false;
+    }
+    return updateFurniture(furnitureId, { size });
+  }
+
+  async function builderCommitFurnitureDrag(furnitureId: string, pos: Vec3): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findFurniturePath(furnitureId);
+    if (!path) return false;
+    const { candidate, check } = resolveFurnitureCandidate(
+      path.furniture,
+      { pos },
+      {
+        roomSize: path.room.size,
+        furnitures: path.room.furnitures,
+        ignoreId: furnitureId,
+        templateType: path.furniture.templateType
+      }
+    );
+    if (!check.legal) {
+      showToast(placementViolationMessage(check));
+      return false;
+    }
+    const ok = await updateFurniture(furnitureId, { pos: candidate.pos });
+    if (ok) showToast(`已吸附到 (${candidate.pos[0].toFixed(2)}, ${candidate.pos[2].toFixed(2)}) 并保存`);
+    return ok;
+  }
+
+  function selectBuilderFurniture(furnitureId: string): void {
+    selectFurnitureForEdit(furnitureId);
+    spaceBuilderLastCompartmentId.value = selectedCompartmentId.value;
+  }
+
+  function selectBuilderCompartment(compartmentId: string): void {
+    selectedCompartmentId.value = compartmentId;
+    spaceBuilderLastCompartmentId.value = compartmentId;
+  }
+
+  // ---- Step 3 收纳格 ----
+
+  function applyCompartmentLayout(
+    furniture: Furniture,
+    ordered: Compartment[],
+    layout: Array<{ localOffset: Vec3; size: Vec3 }>
+  ): void {
+    ordered.forEach((comp, idx) => {
+      const slot = layout[Math.min(idx, layout.length - 1)];
+      if (!slot) return;
+      comp.localOffset = [...slot.localOffset] as Vec3;
+      comp.size = [...slot.size] as Vec3;
+    });
+    void furniture;
+  }
+
+  function sameCompartmentGeometry(
+    comp: Compartment,
+    slot: { localOffset: Vec3; size: Vec3 }
+  ): boolean {
+    return (
+      Math.abs(comp.localOffset[0] - slot.localOffset[0]) < 1e-6 &&
+      Math.abs(comp.localOffset[1] - slot.localOffset[1]) < 1e-6 &&
+      Math.abs(comp.localOffset[2] - slot.localOffset[2]) < 1e-6 &&
+      Math.abs(comp.size[0] - slot.size[0]) < 1e-6 &&
+      Math.abs(comp.size[1] - slot.size[1]) < 1e-6 &&
+      Math.abs(comp.size[2] - slot.size[2]) < 1e-6
+    );
+  }
+
+  async function builderAddCompartmentSlot(furnitureId: string): Promise<string | null> {
+    if (!guardSpaceWrite()) return null;
+    const path = findFurniturePath(furnitureId);
+    if (!path) return null;
+    const fur = path.furniture;
+    const max = maxCompartmentCount(fur.size[1]);
+    if (fur.compartments.length >= max) {
+      showToast(`这件家具最多放 ${max} 格`);
+      return null;
+    }
+    const ordered = [...fur.compartments].sort((a, b) => a.localOffset[1] - b.localOffset[1]);
+    const nextCount = fur.compartments.length + 1;
+    const layout = equalizeCompartmentLayout(fur.size, nextCount);
+    const newSlot = layout[nextCount - 1];
+    const newName = `第 ${nextCount} 格`;
+    const slideDir: Vec3 =
+      fur.templateType === 'bed_storage' ? [1, 0, 0] : [0, 0, 0.45];
+    if (backendMode.value === 'online') {
+      const created = await withSpaceWrite('新增收纳格', async () => {
+        const res = await apiClient.createCompartment(activeHouseholdId.value, furnitureId, {
+          name: newName,
+          kind: 'drawer',
+          localOffset: newSlot.localOffset,
+          size: newSlot.size,
+          slideDir
+        });
+        for (let i = 0; i < ordered.length; i += 1) {
+          const comp = ordered[i];
+          const slot = layout[i];
+          if (!slot || sameCompartmentGeometry(comp, slot)) continue;
+          await apiClient.updateCompartment(activeHouseholdId.value, comp.id, {
+            localOffset: slot.localOffset,
+            size: slot.size
+          });
+        }
+        await refreshActiveSnapshot();
+        return res;
+      });
+      if (!created) return null;
+      const newId = String(created.id);
+      selectedFurnitureId.value = furnitureId;
+      selectedCompartmentId.value = newId;
+      spaceBuilderLastCompartmentId.value = newId;
+      console.info(`[space-builder] compartment slot added id=${newId} furniture=${furnitureId}`);
+      showToast(`已新增「${newName}」`);
+      return newId;
+    }
+    const newId = mockId('comp');
+    const newCompartment: Compartment = {
+      id: newId,
+      furnitureId,
+      parentId: null,
+      name: newName,
+      kind: 'drawer',
+      localOffset: [...newSlot.localOffset] as Vec3,
+      size: [...newSlot.size] as Vec3,
+      slideDir
+    };
+    fur.compartments = [...ordered, newCompartment];
+    applyCompartmentLayout(fur, [...ordered, newCompartment], layout);
+    selectedFurnitureId.value = furnitureId;
+    selectedCompartmentId.value = newId;
+    spaceBuilderLastCompartmentId.value = newId;
+    showToast(`已新增「${newName}」（离线预览）`);
+    return newId;
+  }
+
+  /**
+   * 收纳格上移/下移（P0 预审修复）：`direction` 采用**列表显示顺序**（上→下 = y 降序），
+   * 与 SpaceBuilderSheet 的渲染顺序一致：-1 = 上移（更高层），+1 = 下移（更低层）。
+   * 交换两格的几何槽位后，按显示顺序（y 降序）落库 reorder。
+   */
+  async function builderMoveCompartment(compartmentId: string, direction: -1 | 1): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findCompartmentPath(compartmentId);
+    if (!path) return false;
+    const fur = path.furniture;
+    const displayOrdered = [...fur.compartments].sort((a, b) => b.localOffset[1] - a.localOffset[1]);
+    const idx = displayOrdered.findIndex((c) => c.id === compartmentId);
+    const target = idx + direction;
+    if (idx < 0 || target < 0 || target >= displayOrdered.length) return false;
+    const a = displayOrdered[idx];
+    const b = displayOrdered[target];
+    const aOffset = [...a.localOffset] as Vec3;
+    const aSize = [...a.size] as Vec3;
+    const bOffset = [...b.localOffset] as Vec3;
+    const bSize = [...b.size] as Vec3;
+    // 交换两格的槽位：a 移动到目标层的 y/尺寸，b 落到 a 原来的槽位
+    a.localOffset = [...bOffset] as Vec3;
+    a.size = [...bSize] as Vec3;
+    b.localOffset = [...aOffset] as Vec3;
+    b.size = [...aSize] as Vec3;
+    const nextOrder = [...displayOrdered].sort((x, y) => y.localOffset[1] - x.localOffset[1]);
+    if (backendMode.value === 'online') {
+      const ok = await withSpaceWrite('调整收纳格顺序', async () => {
+        await apiClient.updateCompartment(activeHouseholdId.value, a.id, {
+          localOffset: a.localOffset,
+          size: a.size
+        });
+        await apiClient.updateCompartment(activeHouseholdId.value, b.id, {
+          localOffset: b.localOffset,
+          size: b.size
+        });
+        await apiClient.reorderCompartments(
+          activeHouseholdId.value,
+          fur.id,
+          nextOrder.map((c) => c.id)
+        );
+        await refreshActiveSnapshot();
+        return true;
+      });
+      if (!ok) return false;
+    } else {
+      fur.compartments = nextOrder;
+    }
+    showToast('已调整收纳格顺序');
+    return true;
+  }
+
+  async function builderEqualizeCompartments(furnitureId: string): Promise<boolean> {
+    if (!guardSpaceWrite()) return false;
+    const path = findFurniturePath(furnitureId);
+    if (!path) return false;
+    const fur = path.furniture;
+    if (fur.compartments.length === 0) {
+      showToast('这件家具还没有收纳格');
+      return false;
+    }
+    const ordered = [...fur.compartments].sort((a, b) => a.localOffset[1] - b.localOffset[1]);
+    const layout = equalizeCompartmentLayout(fur.size, ordered.length);
+    if (backendMode.value === 'online') {
+      const ok = await withSpaceWrite('一键均分', async () => {
+        for (let i = 0; i < ordered.length; i += 1) {
+          const comp = ordered[i];
+          const slot = layout[i];
+          if (!slot || sameCompartmentGeometry(comp, slot)) continue;
+          await apiClient.updateCompartment(activeHouseholdId.value, comp.id, {
+            localOffset: slot.localOffset,
+            size: slot.size
+          });
+        }
+        await refreshActiveSnapshot();
+        return true;
+      });
+      if (!ok) return false;
+    } else {
+      applyCompartmentLayout(fur, ordered, layout);
+    }
+    console.info(`[space-builder] compartments equalized furniture=${furnitureId} n=${ordered.length}`);
+    showToast(`已把 ${ordered.length} 格均匀切分`);
+    return true;
+  }
+
+  async function builderRenameCompartment(
+    compartmentId: string,
+    rawName: string
+  ): Promise<{ ok: boolean; error: string }> {
+    const check = validateCompartmentName(rawName);
+    if (!check.ok) {
+      showToast(check.error);
+      return { ok: false, error: check.error };
+    }
+    const ok = await updateCompartment(compartmentId, { name: check.value });
+    if (ok) {
+      spaceBuilderLastCompartmentId.value = compartmentId;
+      return { ok: true, error: '' };
+    }
+    return { ok: false, error: '保存失败，请重试' };
+  }
+
+  // ---- Step 0 / 示例家 ----
+
+  async function createHousehold(rawName: string): Promise<boolean> {
+    const check = validateHouseholdName(rawName);
+    if (!check.ok) {
+      showToast(check.error);
+      return false;
+    }
+    if (isNetworkReadOnly.value) {
+      showToast('当前离线，恢复网络后再试');
+      return false;
+    }
+    if (spaceEditBusy.value) return false;
+    spaceEditBusy.value = true;
+    try {
+      if (backendMode.value === 'online') {
+        const created = await apiClient.createHousehold({ name: check.value });
+        let newId = Number(created?.householdId ?? created?.id ?? 0);
+        if (!Number.isFinite(newId) || newId <= 0) {
+          const list = await apiClient.listHouseholds();
+          const hit = list.find((h) => h.name === check.value) ?? list[list.length - 1];
+          newId = hit?.householdId ?? 0;
+        }
+        if (!newId) throw new Error('未返回新屋企编号');
+        const snap = await apiClient.getSnapshot(newId);
+        replaceHouseholdSnapshot(snap);
+        activeHouseholdId.value = newId;
+        activeRoomId.value = snap.rooms[0]?.id ?? '';
+        // 切换屋企后沿用同一 EventSource 管理纪律：先 detach 旧流再订阅新屋企（P1-3）
+        attachSse(newId);
+        console.info(`[space-builder] household created id=${newId} name=${check.value}`);
+      } else {
+        const id = Date.now();
+        const snap: HouseholdSnapshot = {
+          householdId: id,
+          name: check.value,
+          myRole: 'OWNER',
+          snapshotVersion: 1,
+          members: [
+            {
+              userId: currentUser.value.userId || 1,
+              name: currentUser.value.nickname || '我',
+              initials: (currentUser.value.nickname || '我').slice(0, 1),
+              avatarBg: '#D46B43',
+              role: 'OWNER'
+            }
+          ],
+          rooms: [],
+          items: [],
+          logs: []
+        };
+        households.value.push(snap);
+        activeHouseholdId.value = id;
+        activeRoomId.value = '';
+      }
+      spaceBuilderStep.value = 1;
+      spaceBuilderFieldDirty.value = false;
+      spaceBuilderDirty.value = false;
+      loadRoomDraftFromActive();
+      showToast(`已创建屋企「${check.value}」，开始搭空间吧`);
+      return true;
+    } catch (err) {
+      showToast(`新建屋企失败：${err instanceof Error ? err.message : '网络异常'}`);
+      return false;
+    } finally {
+      spaceEditBusy.value = false;
+    }
+  }
+
+  /**
+   * 一键加载示例家（空白屋企 rooms=0 才可用；幂等保护；仅 OWNER/ADMIN）。
+   * 在线写请求恰好 ≤6 次：POST room(1) + POST furniture×2(20) + GET snapshot(1) + POST item×2(2)。
+   */
+  async function loadDemoHousehold(): Promise<boolean> {
+    if (!canEditSpace.value) {
+      showToast(builderReadOnlyHint(activeHousehold.value.myRole));
+      return false;
+    }
+    if (spaceBuilderForbidden.value || isNetworkReadOnly.value) {
+      guardSpaceWrite();
+      return false;
+    }
+    const household = activeHousehold.value;
+    if (!household.householdId) return false;
+    if (household.rooms.length > 0) {
+      showToast('示例家仅适用于空白屋企');
+      return false;
+    }
+    if (spaceBuilderDemoBusy.value) return false;
+    spaceBuilderDemoBusy.value = true;
+    // 失败回滚锚点：一旦 POST 房间成功，后续任一步失败都 best-effort 删掉这间示例房，
+    // 保证返回空白屋企（rooms.length === 0）可重试，不留半套示例数据。
+    let createdDemoRoomId: string | null = null;
+    let demoHouseholdId: number | null = null;
+    try {
+      const roomSize = { w: 5.0, d: 4.5 };
+      const drawerSize = [...FURNITURE_TEMPLATES.drawer_unit.size] as Vec3;
+      const wardrobeSize = [...FURNITURE_TEMPLATES.wardrobe_tall.size] as Vec3;
+      const drawerPlace = defaultFurniturePlacement(drawerSize, roomSize, 'drawer_unit');
+      const wardrobePlace =
+        findPlacementForTemplate('wardrobe_tall', wardrobeSize, roomSize, [
+          {
+            name: FURNITURE_TEMPLATES.drawer_unit.label,
+            pos: drawerPlace.pos,
+            size: drawerSize,
+            rotationY: drawerPlace.rotationY
+          }
+        ]) ?? defaultFurniturePlacement(wardrobeSize, roomSize, 'wardrobe_tall');
+      if (backendMode.value === 'online') {
+        const hid = activeHouseholdId.value;
+        demoHouseholdId = hid;
+        const roomRes = await apiClient.createRoom(hid, {
+          name: '示例客厅',
+          widthM: roomSize.w,
+          depthM: roomSize.d
+        });
+        const roomId = String(roomRes.id);
+        createdDemoRoomId = roomId;
+        await apiClient.createFurniture(hid, roomId, {
+          name: FURNITURE_TEMPLATES.drawer_unit.label,
+          shortName: FURNITURE_TEMPLATES.drawer_unit.label,
+          templateType: 'drawer_unit',
+          pos: drawerPlace.pos,
+          size: drawerSize,
+          rotationY: drawerPlace.rotationY
+        });
+        await apiClient.createFurniture(hid, roomId, {
+          name: FURNITURE_TEMPLATES.wardrobe_tall.label,
+          shortName: FURNITURE_TEMPLATES.wardrobe_tall.label,
+          templateType: 'wardrobe_tall',
+          pos: wardrobePlace.pos,
+          size: wardrobeSize,
+          rotationY: wardrobePlace.rotationY
+        });
+        const snap = await apiClient.getSnapshot(hid);
+        replaceHouseholdSnapshot(snap);
+        activeHouseholdId.value = hid;
+        activeRoomId.value =
+          snap.rooms.find((r) => r.id === roomId)?.id ?? snap.rooms[snap.rooms.length - 1]?.id ?? '';
+        const demoRoom = snap.rooms.find((r) => r.id === activeRoomId.value);
+        const comps = demoRoom?.furnitures.flatMap((f) => f.compartments) ?? [];
+        const compA = comps[0];
+        const compB = comps[1] ?? comps[0];
+        if (compA && Number.isFinite(Number(compA.id))) {
+          const r1 = await apiClient.createItem(hid, {
+            compartmentId: Number(compA.id),
+            name: '常备药盒',
+            category: '药品',
+            expireDays: 30,
+            seasonal: false
+          });
+          if (r1?.item) activeHousehold.value.items.unshift(r1.item);
+        }
+        if (compB && Number.isFinite(Number(compB.id))) {
+          const r2 = await apiClient.createItem(hid, {
+            compartmentId: Number(compB.id),
+            name: '备用充电线',
+            category: '数码',
+            expireDays: null,
+            seasonal: false
+          });
+          if (r2?.item) activeHousehold.value.items.unshift(r2.item);
+        }
+        console.info(`[space-builder] demo household loaded room=${roomId}`);
+      } else {
+        const roomId = mockId('room');
+        const makeDemoFurniture = (
+          id: string,
+          templateType: FurnitureTemplateType,
+          label: string,
+          pos: Vec3,
+          size: Vec3,
+          rotationY: 0 | 90 | 180 | 270
+        ): Furniture => ({
+          id,
+          roomId,
+          name: label,
+          shortName: label,
+          subtitle: '示例家具',
+          templateType,
+          pos,
+          size,
+          rotationY,
+          sharedMemberIds: household.members.map((m) => m.userId),
+          compartments: [
+            {
+              id: mockId('comp'),
+              furnitureId: id,
+              parentId: null,
+              name: '第 1 格',
+              kind: 'drawer',
+              localOffset: equalizeCompartmentLayout(size, 1)[0].localOffset,
+              size: equalizeCompartmentLayout(size, 1)[0].size,
+              slideDir: [0, 0, 0.45] as Vec3
+            }
+          ]
+        });
+        const demoRoom: Room = {
+          id: roomId,
+          name: '示例客厅',
+          areaSqm: roomAreaSqm(roomSize.w, roomSize.d),
+          sortOrder: household.rooms.length,
+          size: roomSize,
+          furnitures: [
+            makeDemoFurniture(
+              mockId('fur'),
+              'drawer_unit',
+              FURNITURE_TEMPLATES.drawer_unit.label,
+              drawerPlace.pos,
+              drawerSize,
+              drawerPlace.rotationY
+            ),
+            makeDemoFurniture(
+              mockId('fur'),
+              'wardrobe_tall',
+              FURNITURE_TEMPLATES.wardrobe_tall.label,
+              wardrobePlace.pos,
+              wardrobeSize,
+              wardrobePlace.rotationY
+            )
+          ]
+        };
+        household.rooms.push(demoRoom);
+        activeRoomId.value = roomId;
+        const compA = demoRoom.furnitures[0].compartments[0];
+        const compB = demoRoom.furnitures[1].compartments[0];
+        household.items.unshift(
+          {
+            id: mockId('item'),
+            householdId: household.householdId,
+            compartmentId: compA.id,
+            name: '常备药盒',
+            category: '药品',
+            icon: 'pill',
+            quantity: 1,
+            expireAt: futureIsoDate(30),
+            seasonal: false,
+            takenByName: null,
+            updatedByName: currentUser.value.nickname,
+            version: 1
+          },
+          {
+            id: mockId('item'),
+            householdId: household.householdId,
+            compartmentId: compB.id,
+            name: '备用充电线',
+            category: '数码',
+            icon: 'package',
+            quantity: 1,
+            expireAt: null,
+            seasonal: false,
+            takenByName: null,
+            updatedByName: currentUser.value.nickname,
+            version: 1
+          }
+        );
+      }
+      spaceBuilderFieldDirty.value = false;
+      spaceBuilderDirty.value = false;
+      showToast('已加载示例家，可继续调整布局');
+      return true;
+    } catch (err) {
+      if (backendMode.value === 'online' && demoHouseholdId && createdDemoRoomId) {
+        await apiClient.deleteRoom(demoHouseholdId, createdDemoRoomId).catch(() => undefined);
+      }
+      showToast(`加载示例家失败：${spaceErrorText(err)}`);
+      await refreshActiveSnapshot().catch(() => undefined);
+      return false;
+    } finally {
+      spaceBuilderDemoBusy.value = false;
+    }
   }
 
   async function createInviteCode(): Promise<void> {
@@ -2175,6 +3339,50 @@ export const useSpaceStore = defineStore('space', () => {
     spaceEditMinimized,
     spaceEditTab,
     spaceEditBusy,
+    // 「搭空间」向导（Phase B-2）
+    spaceBuilderStep,
+    spaceBuilderAdvanced,
+    spaceBuilderFine,
+    spaceBuilderDirty,
+    spaceBuilderConfirmOpen,
+    spaceBuilderComplete,
+    spaceBuilderConflict,
+    spaceBuilderForbidden,
+    spaceBuilderDemoBusy,
+    spaceBuilderRoomDraft,
+    spaceBuilderRoomError,
+    spaceBuilderLastCompartmentId,
+    spaceBuilderDiscardSeq,
+    spaceBuilderRuler,
+    spaceBuilderPreviewRoom,
+    spaceBuilderWritesBlocked,
+    hasActiveHousehold,
+    setBuilderStep,
+    openBuilderAdvanced,
+    closeBuilderAdvanced,
+    setBuilderFine,
+    setBuilderFieldDirty,
+    updateRoomDraft,
+    commitRoomDraft,
+    builderGoNext,
+    completeSpaceBuilder,
+    builderGoPutItem,
+    requestBuilderExit,
+    cancelBuilderDiscard,
+    discardBuilderDraft,
+    clearBuilderConflict,
+    builderAddFurniture,
+    builderRotateFurniture,
+    builderResizeFurniture,
+    builderCommitFurnitureDrag,
+    selectBuilderFurniture,
+    selectBuilderCompartment,
+    builderAddCompartmentSlot,
+    builderEqualizeCompartments,
+    builderMoveCompartment,
+    builderRenameCompartment,
+    createHousehold,
+    loadDemoHousehold,
     openSpaceEditor,
     closeSpaceEditor,
     setSpaceEditorMinimized,

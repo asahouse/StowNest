@@ -416,6 +416,32 @@ describe('SpaceViewportEngine', () => {
     expect(threeMockState.boxGeoDisposed).toBe(threeMockState.boxGeoCreated);
   });
 
+  it('触发 onFurnitureDragCancel 当家具拖拽被 pointercancel / 第二指中断（must-fix 1）', () => {
+    const onFurnitureDragCancel = vi.fn();
+    const { engine } = createEngine({ onFurnitureDragCancel });
+    engine.syncState({
+      room: MOCK_HOUSEHOLDS[0].rooms[0],
+      items: MOCK_HOUSEHOLDS[0].items,
+      focusedMode: false,
+      selectedFurnitureId: null,
+      selectedCompartmentId: null,
+      lens: 'normal',
+      xray: false,
+      editMode: true
+    });
+    const internal = engine as unknown as {
+      draggingFurnitureId: string | null;
+      dragOriginPos: [number, number, number] | null;
+      cancelFurnitureDrag: () => void;
+    };
+    internal.draggingFurnitureId = 'bed_medicine_drawer';
+    internal.dragOriginPos = [-0.3, 0.65, -1.75];
+    internal.cancelFurnitureDrag();
+    expect(onFurnitureDragCancel).toHaveBeenCalledWith('bed_medicine_drawer');
+    expect(internal.draggingFurnitureId).toBeNull();
+    engine.dispose();
+  });
+
   it('[Lane-D ToneMapping Freeze] locks SRGBColorSpace, NoToneMapping, and toneMappingExposure=1.0', () => {
     const { engine } = createEngine();
     const renderer = threeMockState.lastRenderer!;

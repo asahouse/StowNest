@@ -11,7 +11,9 @@ import BottomSheetPanel from '@/components/BottomSheetPanel.vue';
 // C 组主包拆分（docs/eng/bundle-split-plan-2026-12-11.md §2.1）：房间/家具/抽屉编辑器
 // 只在顶栏「编辑空间」里按需打开，静态 import 时它独占 20 kB 常驻主 chunk。
 // 与 ItemLifecycleSheet/BatchIngestSheet 同一写法，首次打开才拉 chunk。
-const SpaceEditSheet = defineAsyncComponent(() => import('@/components/SpaceEditSheet.vue'));
+// Phase B-2：「搭空间」向导（SpaceBuilder）占 spaceEdit 槽位；仍按需异步加载，
+// 主 chunk 不因新增向导逻辑而膨胀（预算门禁 225,280 B）。
+const SpaceBuilderSheet = defineAsyncComponent(() => import('@/components/SpaceBuilderSheet.vue'));
 // C 组主包拆分 §2.2：家庭管理面板是低频入口（顶栏菜单 → 家庭），邀请/推送逻辑在 store 里，
 // 不在组件内，拆成异步 chunk 不影响推送处理。
 const HouseholdManageSheet = defineAsyncComponent(() => import('@/components/HouseholdManageSheet.vue'));
@@ -29,6 +31,7 @@ const ItemLifecycleSheet = defineAsyncComponent(() => import('@/components/ItemL
 const BatchIngestSheet = defineAsyncComponent(() => import('@/components/BatchIngestSheet.vue'));
 import { useSpaceStore } from '@/stores/useSpaceStore';
 import { requestCloseActiveEditSession } from '@/services/editSession';
+import { requestCloseActiveBuilderSession } from '@/services/builderSession';
 
 const store = useSpaceStore();
 
@@ -54,6 +57,7 @@ function onWindowKeydown(event: KeyboardEvent): void {
   // 键盘态编辑卡片优先：它可能要先弹「放弃修改？」二次确认（R4），
   // 不能像以前那样直接 closeTask，否则未保存内容会被静默丢弃。
   if (requestCloseActiveEditSession()) return;
+  if (store.overlayTask === 'spaceEdit' && requestCloseActiveBuilderSession()) return;
   if (store.overlayTask === 'none') return;
   store.closeTask();
 }
@@ -150,7 +154,7 @@ function handleViewportBackgroundClick(): void {
       <PhotoScanModal />
       <ItemLifecycleSheet />
       <BatchIngestSheet />
-      <SpaceEditSheet />
+      <SpaceBuilderSheet />
 
       <!-- 任务型浮层：搜索面板（z-task 60，全局单例之一） -->
       <SearchPanel />

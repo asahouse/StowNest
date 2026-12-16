@@ -24,6 +24,7 @@ import illuHealthyClear from '@/assets/illustrations/illu-healthy-clear.svg';
 import { resolveItemBadgeVisual } from '@/constants/itemIconRegistry';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 import { keyboardInset } from '@/services/keyboardInset';
+import { builderReadOnlyHint } from '@/engine/spaceBuilder';
 import {
   formatExpiryBadge,
   formatRoleLabel,
@@ -492,6 +493,23 @@ function selectTab(tab: NavTab | 'add'): void {
 
         <!-- 房间大视野概览 -->
         <template v-else>
+          <!-- E0-B 有屋企无房间：说明文案（主 CTA 在 3D 视口空态卡，避免重复入口） -->
+          <div
+            v-if="store.activeHousehold.rooms.length === 0"
+            class="py-8 text-center flex flex-col items-center gap-2"
+          >
+            <img
+              :src="illuEmptyRoom"
+              alt="这个家还是空的"
+              class="w-28 h-[84px] mx-auto object-contain"
+            />
+            <div class="text-h2 font-semibold text-[#2B2825]">这个家还是空的</div>
+            <div class="text-caption text-[#6E685F]">在上方 3D 视口点「开始搭空间」，拉出第一个房间</div>
+            <p v-if="!store.canEditSpace" class="text-caption text-[#827B72]">
+              {{ builderReadOnlyHint(store.activeHousehold.myRole) }}
+            </p>
+          </div>
+          <template v-else>
           <div class="pb-4 border-b border-[#EAE5DC]">
             <div class="flex items-center justify-between">
               <div>
@@ -521,16 +539,31 @@ function selectTab(tab: NavTab | 'add'): void {
             </div>
           </div>
 
-          <div v-if="store.activeRoom.furnitures.length === 0" class="py-8 text-center">
+          <div
+            v-if="store.activeRoom.furnitures.length === 0"
+            data-testid="empty-room-no-furniture"
+            class="py-6 text-center flex flex-col items-center gap-2"
+          >
             <img
               :src="illuEmptyRoom"
-              alt="这间屋企还空着"
-              class="w-28 h-[84px] mx-auto mb-2.5 object-contain"
+              alt="房间已就绪，放点家具吧"
+              class="w-28 h-[84px] mx-auto object-contain"
             />
-            <div class="text-caption font-medium text-[#2B2825]">这间屋企还空着</div>
-            <div class="text-caption text-[#6E685F] mt-1">
-              {{ isViewer ? '请联系主理人布置家具后再来查看' : '可在上方切换其他房间或等待布置家具' }}
-            </div>
+            <div class="text-h2 font-semibold text-[#2B2825]">房间已就绪，放点家具吧</div>
+            <div class="text-caption text-[#6E685F]">点一下就能把柜子放进房间，再拖着摆好</div>
+            <button
+              type="button"
+              data-testid="space-builder-start"
+              class="mt-1 w-full min-h-[48px] rounded-full bg-[#D46B43] text-white text-body font-semibold disabled:opacity-50"
+              :disabled="!store.canEditSpace || store.isNetworkReadOnly"
+              :aria-disabled="!store.canEditSpace || store.isNetworkReadOnly ? 'true' : undefined"
+              @click="store.openSpaceEditor(2)"
+            >
+              开始搭空间
+            </button>
+            <p v-if="!store.canEditSpace" class="text-caption text-[#827B72]">
+              {{ builderReadOnlyHint(store.activeHousehold.myRole) }}
+            </p>
           </div>
           <div v-else class="mt-4">
             <div class="text-caption font-medium text-[#756F67] mb-2.5">
@@ -565,6 +598,7 @@ function selectTab(tab: NavTab | 'add'): void {
               </button>
             </div>
           </div>
+          </template>
         </template>
       </template>
 
