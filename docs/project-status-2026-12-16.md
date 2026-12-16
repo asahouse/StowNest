@@ -36,7 +36,7 @@
    - 定型约束见架构师清单：`V10` 迁移 LF/幂等、严禁改 `V1~V9`；`created_by` 与 `activity_logs.furniture_id` 不回填历史行；`hybridSearch` 保留 4 参 default 委托；全链路统一可见性谓词；管理 API `GET/PUT /furnitures/{fid}/shares` 仅 OWNER/ADMIN 或 `created_by` 可调；写后递增 `snapshotVersion` 并推中性 `space-changed`。
 3. **二期 16 枚物品图标（美术资产，已产出待归档）**
    - 美术设计师已按 `02-item-icons-36-spec.md` 产出二期 16 枚 SVG（`icons-v1` 目录共 36 枚，含一期 20 枚 + 二期 16 枚），资产在设计师工作目录，需归档进仓库后再由前端接入。
-   - 状态：资产已完成，**未接入前端**、未合入。
+   - 状态：资产已完成并已归档于 PR #73（`docs/archive/handover-2026-12-16/design/design-assets/`），**未接入前端**（registry 仍 20 键）、未合入。
 4. **Batch 3（`versionCode 4` / `v0.2.0-m2.3` 打包发版）**：尚未开始。
 
 ## 3. 计划任务（恢复推进时按此顺序）
@@ -54,13 +54,21 @@
 
 ## 4. 后续目标与遗留事项
 
+- **PRD 未完成项**：REQ-14 物品别名（迁移 `V11`）/ REQ-15 语音 / REQ-17 三模板 / REQ-18 离线持久化 / REQ-19 未放回提醒与条码 / REQ-20 二维码贴纸 / REQ-21 二期 AI 收纳管家 / REQ-22 iOS。
+
 - **产品方向**：以「搭空间」→「扫空间」成对演进，完成从空白家建模到真实扫描建模的闭环；随后推进二期「屋企 AI 收纳管家 Agent」（AgentScope Java，多步盘点与人机确认执行）。
 - **技术债与遗留**（详见 GitHub Issues 与 `docs/qa/`）：低优先级可用性缺陷（如 VIEWER 按钮未原生 `disabled`、App 无独立新建屋企入口）、SSE 无事件回放（issue #24，靠 `snapshotVersion` 对账兜底）、CI 缓存与性能/包体优化等。
 - **协作与质量红线**（恢复推进时继续遵守）：PR CI 必须全绿且按 head SHA 合入；不许放宽断言/容差、不许删测试迁就实现；端侧验收必跑 Android 模拟器并归档 APK 与证据；每阶段收口必须发 Release。
 
 ## 5. 收缩处置记录（2026-12-16）
 
-- 已停止全部在跑 worker（含两个待自动续跑的 Antigravity worker：`ctx_0ed99f77b4dd`、`ctx_bfb071f96773`），无活跃任务。
-- 已移除 PO 侧全部 automation / 定时提醒；PM 协同移除其余角色自动化。
-- 分支 / PR 保留在 GitHub：`master @ c0ea12b`、PR #70（OPEN，全绿待定）、`asahouse/privacy-v10-backend`（WIP）、归档分支（图标/文档，由 PM 收尾提交）；
-- 状态文档：PR #72（`docs/project-status-2026-12-16.md`）。
+- **停机**：全部角色任务已停止，无活跃 worker；已 worker-stop 两个待自动续跑的 Antigravity worker（`ctx_0ed99f77b4dd`、`ctx_bfb071f96773`）；PO/PM 侧 automation 已清空；各角色 bot 已收到停机令并确认（资深架构师因 usage limit 排队未读，但无活跃动作）。各在途分支与 worktree 已冻结且工作区 clean。
+- **GitHub 归档状态**：
+  - `master @ c0ea12bb0dbeb264319eac89f687936db05f992b`（含 v0.2.0-m2.2 基线与 QA 归档 PR #69）；
+  - PR #70（`asahouse/offline-readonly-polish`，head `c5b9558`）：OPEN、4/4 checks 全绿、冻结待决，已有状态留言；
+  - PR #71（`asahouse/privacy-v10-backend`，head `6174531`）：Draft/WIP，27 文件已提交并 push，未验证；
+  - PR #73（`asahouse/archive-m2.3-handover`，head `5951235`）：docs-only 归档，102 文件全部 `docs/archive/handover-2026-12-16/**`（含各角色 PRD/设计/架构/QA/开发/PM 文档、36 枚图标 SVG 等资产及交接总览 `README.md`）；
+  - PR #72（`asahouse/po-status-2026-12-16`）：本文档。
+- **未入库/已知遗留**：本地 `artifacts/b4-release` 与 bot home 进度日志未入库；`tests/e2e-android` tsc 报错（Item 57）、golden 时序残留 issue #35、issue #10/#24 等旧遗留；旧基线 `a85997f` 的 m2.2 证据已作废。
+
+> 各角色交付文档总览详见归档目录 `docs/archive/handover-2026-12-16/README.md`。
