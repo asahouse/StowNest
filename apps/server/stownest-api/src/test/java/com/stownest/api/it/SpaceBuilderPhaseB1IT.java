@@ -211,13 +211,13 @@ class SpaceBuilderPhaseB1IT extends AbstractStownestIT {
     // ------------------------------------------------------------------ Q10 迁移
 
     @Test
-    @DisplayName("Q10 迁移 V9：rooms/furnitures 新增可空 layout_source（默认 MANUAL + CHECK 枚举约束），V10 尚未占用")
+    @DisplayName("Q10 迁移 V9：rooms/furnitures 新增可空 layout_source（默认 MANUAL + CHECK 枚举约束），V10 已落地且 V11 尚未占用")
     void v9MigrationAddsNullableLayoutSourceWithManualDefaultAndEnumCheck() {
-        // 迁移版本：V9 已应用（SpaceBuilder layoutSource）；V10 留给 PKG-06 单柜隐私、V11 留给物品别名（本包不占用）
+        // 迁移版本：V9 已应用（SpaceBuilder layoutSource）；V10 已落地（PKG-06 单柜隐私）；V11 留给物品别名（尚未占用）
         List<String> versions = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success = true ORDER BY installed_rank",
                 String.class);
-        assertThat(versions).contains("1", "8", "9").doesNotContain("10", "11");
+        assertThat(versions).contains("1", "8", "9", "10").doesNotContain("11");
 
         // 列可空 + 默认 MANUAL（两张表）
         for (String table : List.of("rooms", "furnitures")) {

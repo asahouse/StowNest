@@ -36,9 +36,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -65,6 +67,7 @@ public class ItemDomainService {
     /** 批量入库用的写事务模板：每行一个独立事务，单行失败只回滚该行，不拖垮整批。 */
     private final TransactionTemplate writeTxTemplate;
     private final MediaAssetDomainService mediaAssetDomainService;
+    private final FurnitureVisibilityService furnitureVisibilityService;
 
     public ItemDomainService(
             ItemMapper itemMapper,
@@ -85,6 +88,7 @@ public class ItemDomainService {
                 activityLogMapper,
                 spaceDomainService,
                 embeddingPort,
+                null,
                 null,
                 null,
                 null
@@ -114,6 +118,36 @@ public class ItemDomainService {
                 embeddingPort,
                 eventPublisher,
                 transactionManager,
+                null,
+                null
+        );
+    }
+
+    public ItemDomainService(
+            ItemMapper itemMapper,
+            CompartmentMapper compartmentMapper,
+            FurnitureMapper furnitureMapper,
+            RoomMapper roomMapper,
+            HouseholdMemberMapper householdMemberMapper,
+            ActivityLogMapper activityLogMapper,
+            SpaceDomainService spaceDomainService,
+            EmbeddingPort embeddingPort,
+            ApplicationEventPublisher eventPublisher,
+            PlatformTransactionManager transactionManager,
+            MediaAssetDomainService mediaAssetDomainService
+    ) {
+        this(
+                itemMapper,
+                compartmentMapper,
+                furnitureMapper,
+                roomMapper,
+                householdMemberMapper,
+                activityLogMapper,
+                spaceDomainService,
+                embeddingPort,
+                eventPublisher,
+                transactionManager,
+                mediaAssetDomainService,
                 null
         );
     }
@@ -130,7 +164,8 @@ public class ItemDomainService {
             EmbeddingPort embeddingPort,
             @Autowired(required = false) ApplicationEventPublisher eventPublisher,
             @Autowired(required = false) PlatformTransactionManager transactionManager,
-            @Autowired(required = false) MediaAssetDomainService mediaAssetDomainService
+            @Autowired(required = false) MediaAssetDomainService mediaAssetDomainService,
+            FurnitureVisibilityService furnitureVisibilityService
     ) {
         this.itemMapper = itemMapper;
         this.compartmentMapper = compartmentMapper;
@@ -142,6 +177,7 @@ public class ItemDomainService {
         this.embeddingPort = embeddingPort;
         this.eventPublisher = eventPublisher;
         this.mediaAssetDomainService = mediaAssetDomainService;
+        this.furnitureVisibilityService = furnitureVisibilityService;
         if (transactionManager != null) {
             TransactionTemplate tpl = new TransactionTemplate(transactionManager);
             tpl.setReadOnly(true);
@@ -220,9 +256,36 @@ public class ItemDomainService {
     ) {
     }
 
+    public record ItemEventAudience(boolean householdWide, Set<Long> fullUsers, Set<Long> neutralUsers) {
+    }
+
     public List<ItemDto> listItems(Long householdId, String filter) {
+        return listItems(householdId, filter, null);
+    }
+
+    public List<ItemDto> listItems(Long householdId, String filter, Long viewerUserId) {
+        Set<Long> visibleCompIds = null;
+        if (furnitureVisibilityService != null) {
+            Set<Long> visibleFurIds = furnitureVisibilityService.resolveVisibleFurnitureIds(householdId, viewerUserId);
+            if (visibleFurIds.isEmpty()) {
+                return List.of();
+            }
+            List<CompartmentEntity> visibleComps = compartmentMapper.selectList(
+                    new LambdaQueryWrapper<CompartmentEntity>()
+                            .eq(CompartmentEntity::getHouseholdId, householdId)
+                            .in(CompartmentEntity::getFurnitureId, visibleFurIds)
+            );
+            if (visibleComps == null || visibleComps.isEmpty()) {
+                return List.of();
+            }
+            visibleCompIds = visibleComps.stream().map(CompartmentEntity::getId).collect(Collectors.toSet());
+        }
+
         LambdaQueryWrapper<ItemEntity> qw = new LambdaQueryWrapper<ItemEntity>()
                 .eq(ItemEntity::getHouseholdId, householdId);
+        if (visibleCompIds != null) {
+            qw.in(ItemEntity::getCompartmentId, visibleCompIds);
+        }
         if ("expiry".equalsIgnoreCase(filter)) {
             qw.isNotNull(ItemEntity::getExpireAt)
                     .le(ItemEntity::getExpireAt, LocalDate.now().plusDays(30))
@@ -240,17 +303,29 @@ public class ItemDomainService {
         return entities.stream().map(e -> toDto(e, memberNames)).toList();
     }
 
+    public ItemDto getItem(Long householdId, Long itemId, Long viewerUserId) {
+        ItemEntity item = requireVisibleItem(householdId, itemId, viewerUserId);
+        return toDto(item, loadMemberNames(householdId));
+    }
+
     @Trace(operationName = "DomainHybridSearch")
     @Tag(key = "householdId", value = "arg[0]")
     public List<SearchHitDto> searchItems(Long householdId, String query) {
+        return searchItems(householdId, query, null);
+    }
+
+    @Trace(operationName = "DomainHybridSearch")
+    @Tag(key = "householdId", value = "arg[0]")
+    public List<SearchHitDto> searchItems(Long householdId, String query, Long viewerUserId) {
         if (query == null || query.isBlank()) {
             return List.of();
         }
         String trimmed = query.trim();
         String vectorLiteral = resolveSearchVectorLiteral(householdId, trimmed);
         List<HybridSearchRow> rows = readOnlyTxTemplate != null
-                ? readOnlyTxTemplate.execute(status -> executeHybridSearch(householdId, trimmed, vectorLiteral))
-                : executeHybridSearch(householdId, trimmed, vectorLiteral);
+                ? readOnlyTxTemplate.execute(
+                        status -> executeHybridSearch(householdId, trimmed, vectorLiteral, viewerUserId))
+                : executeHybridSearch(householdId, trimmed, vectorLiteral, viewerUserId);
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }
@@ -277,9 +352,13 @@ public class ItemDomainService {
         }
     }
 
-    private List<HybridSearchRow> executeHybridSearch(Long householdId, String query, String vectorLiteral) {
+    private List<HybridSearchRow> executeHybridSearch(
+            Long householdId, String query, String vectorLiteral, Long viewerUserId) {
         itemMapper.enableHnswIterativeScan();
-        return itemMapper.hybridSearch(householdId, query, vectorLiteral, 20);
+        if (viewerUserId == null) {
+            return itemMapper.hybridSearch(householdId, query, vectorLiteral, 20);
+        }
+        return itemMapper.hybridSearch(householdId, query, vectorLiteral, 20, viewerUserId);
     }
 
     /**
@@ -375,10 +454,7 @@ public class ItemDomainService {
             String batchId
     ) {
         boolean seasonFlag = Boolean.TRUE.equals(seasonal);
-        CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
-        if (comp == null || !householdId.equals(comp.getHouseholdId())) {
-            throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
-        }
+        CompartmentEntity comp = requireVisibleCompartment(householdId, compartmentId, userId);
 
         LocalDate resolvedExpireAt = expireAt != null
                 ? expireAt
@@ -422,14 +498,14 @@ public class ItemDomainService {
         String locationLabel = resolveLocationLabel(comp);
         String summary = "AI 拍照入库了「" + item.getName() + "」";
 
-        recordLog(householdId, userId, actorName, "ADD", summary, locationLabel);
+        recordLog(householdId, userId, actorName, "ADD", summary, locationLabel, comp.getFurnitureId());
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
     }
 
     @Transactional
     public MutationResult updateItemPhoto(Long householdId, Long itemId, Long userId, String newPhotoObjectKey) {
-        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        ItemEntity item = requireVisibleItem(householdId, itemId, userId);
         String oldPhotoUrl = item.getPhotoUrl();
         String confirmedKey = mediaAssetDomainService != null
                 ? mediaAssetDomainService.confirmAndBindToItem(householdId, itemId, newPhotoObjectKey)
@@ -467,7 +543,8 @@ public class ItemDomainService {
         String actorName = memberNames.getOrDefault(userId, "我");
         CompartmentEntity comp = compartmentMapper.selectById(item.getCompartmentId());
         String summary = "更新了「" + item.getName() + "」照片";
-        recordLog(householdId, userId, actorName, "UPDATE", summary, resolveLocationLabel(comp));
+        recordLog(householdId, userId, actorName, "UPDATE", summary, resolveLocationLabel(comp),
+                comp != null ? comp.getFurnitureId() : null);
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
     }
@@ -481,7 +558,7 @@ public class ItemDomainService {
 
     @Transactional
     public MutationResult deleteItem(Long householdId, Long itemId, Long userId) {
-        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        ItemEntity item = requireVisibleItem(householdId, itemId, userId);
         if (mediaAssetDomainService != null) {
             mediaAssetDomainService.markItemMediaDeleted(householdId, itemId, item.getPhotoUrl());
         }
@@ -498,7 +575,8 @@ public class ItemDomainService {
         String actorName = memberNames.getOrDefault(userId, "我");
         CompartmentEntity comp = compartmentMapper.selectById(item.getCompartmentId());
         String summary = "删除了「" + item.getName() + "」";
-        recordLog(householdId, userId, actorName, "DELETE", summary, resolveLocationLabel(comp));
+        recordLog(householdId, userId, actorName, "DELETE", summary, resolveLocationLabel(comp),
+                comp != null ? comp.getFurnitureId() : null);
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
     }
@@ -551,16 +629,20 @@ public class ItemDomainService {
             Integer quantity,
             Integer expireDays
     ) {
-        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        ItemEntity item = requireVisibleItem(householdId, itemId, userId);
+        Long targetCompId = compartmentId != null ? compartmentId : item.getCompartmentId();
+        CompartmentEntity comp = compartmentId != null
+                ? requireVisibleCompartment(householdId, targetCompId, userId)
+                : null;
         int currentVer = item.getVersion() == null ? 1 : item.getVersion();
         if (expectedVersion != null && !expectedVersion.equals(currentVer)) {
             throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
         }
-
-        Long targetCompId = compartmentId != null ? compartmentId : item.getCompartmentId();
-        CompartmentEntity comp = compartmentMapper.selectById(targetCompId);
-        if (comp == null || !householdId.equals(comp.getHouseholdId())) {
-            throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
+        if (comp == null) {
+            comp = compartmentMapper.selectById(targetCompId);
+            if (comp == null || !householdId.equals(comp.getHouseholdId())) {
+                throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
+            }
         }
 
         String nextName = (name != null && !name.isBlank()) ? name.trim() : item.getName();
@@ -616,7 +698,7 @@ public class ItemDomainService {
         Map<Long, String> memberNames = loadMemberNames(householdId);
         String actorName = memberNames.getOrDefault(userId, "我");
         String summary = "更新了「" + item.getName() + "」";
-        recordLog(householdId, userId, actorName, "UPDATE", summary, resolveLocationLabel(comp));
+        recordLog(householdId, userId, actorName, "UPDATE", summary, resolveLocationLabel(comp), comp.getFurnitureId());
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
     }
@@ -646,14 +728,11 @@ public class ItemDomainService {
         if (targetCompartmentId == null) {
             throw new BizException(ErrorCode.BAD_REQUEST, "目标储物格不能为空");
         }
-        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        ItemEntity item = requireVisibleItem(householdId, itemId, userId);
+        CompartmentEntity target = requireVisibleCompartment(householdId, targetCompartmentId, userId);
         int currentVer = item.getVersion() == null ? 1 : item.getVersion();
         if (expectedVersion != null && !expectedVersion.equals(currentVer)) {
             throw new BizException(ErrorCode.CONFLICT, "物品状态已被家人更新，请刷新后重试");
-        }
-        CompartmentEntity target = compartmentMapper.selectById(targetCompartmentId);
-        if (target == null || !householdId.equals(target.getHouseholdId())) {
-            throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
         }
 
         CompartmentEntity from = compartmentMapper.selectById(item.getCompartmentId());
@@ -682,8 +761,23 @@ public class ItemDomainService {
         String actorName = memberNames.getOrDefault(userId, "我");
         String fromLabel = resolveLocationLabel(from);
         String toLabel = resolveLocationLabel(target);
-        String summary = "把「" + item.getName() + "」从 " + fromLabel + " 移到 " + toLabel;
-        recordLog(householdId, userId, actorName, "MOVE", summary, toLabel);
+        FurnitureEntity fromFur = from != null ? furnitureMapper.selectById(from.getFurnitureId()) : null;
+        FurnitureEntity toFur = furnitureMapper.selectById(target.getFurnitureId());
+        boolean fromRestricted = FurnitureVisibilityService.isRestricted(fromFur);
+        boolean toRestricted = FurnitureVisibilityService.isRestricted(toFur);
+        Long logFurnitureId = toFur != null ? toFur.getId() : target.getFurnitureId();
+        String summary;
+        if (fromRestricted && !toRestricted) {
+            // 源柜受限、目标柜共享时挂到源受限柜，避免向无权成员暴露源柜名称
+            logFurnitureId = fromFur.getId();
+            summary = "把「" + item.getName() + "」从 " + fromLabel + " 移到 " + toLabel;
+        } else if (fromRestricted && toRestricted && fromFur != null && toFur != null
+                && !Objects.equals(fromFur.getId(), toFur.getId())) {
+            summary = "把「" + item.getName() + "」从 其他位置 移到 " + toLabel;
+        } else {
+            summary = "把「" + item.getName() + "」从 " + fromLabel + " 移到 " + toLabel;
+        }
+        recordLog(householdId, userId, actorName, "MOVE", summary, toLabel, logFurnitureId);
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
     }
@@ -716,6 +810,7 @@ public class ItemDomainService {
         }
         String batchId = newBatchId();
         List<BatchRowResult> results = new java.util.ArrayList<>(rows.size());
+        Set<Long> succeededCompartmentIds = new LinkedHashSet<>();
         int succeeded = 0;
         for (int i = 0; i < rows.size(); i++) {
             BatchRowCommand row = rows.get(i);
@@ -742,6 +837,7 @@ public class ItemDomainService {
                         batchId
                 ));
                 succeeded++;
+                succeededCompartmentIds.add(row.compartmentId());
                 results.add(new BatchRowResult(i, true, res.item().id(), rowName, null, null));
             } catch (Exception ex) {
                 String code = ex instanceof BizException biz ? biz.getErrorCode().name() : ErrorCode.INTERNAL_ERROR.name();
@@ -757,7 +853,8 @@ public class ItemDomainService {
         int nextVer;
         if (succeeded > 0) {
             String summary = "批量入库 " + succeeded + " 件（批次 " + batchId + "）";
-            recordLog(householdId, userId, actorName, "BATCH_ADD", summary, "批量入库");
+            Long batchLogFurId = resolveBatchLogFurnitureId(householdId, succeededCompartmentIds);
+            recordLog(householdId, userId, actorName, "BATCH_ADD", summary, "批量入库", batchLogFurId);
             nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         } else {
             nextVer = 0;
@@ -821,7 +918,7 @@ public class ItemDomainService {
 
     @Transactional
     public MutationResult takeItem(Long householdId, Long itemId, Long userId, Integer expectedVersion) {
-        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        ItemEntity item = requireVisibleItem(householdId, itemId, userId);
         if (item.getTakenByUserId() != null) {
             throw new BizException(ErrorCode.CONFLICT, "该物品已被家人拿走，请刷新后查看");
         }
@@ -858,7 +955,8 @@ public class ItemDomainService {
         String actorName = memberNames.getOrDefault(userId, "我");
         CompartmentEntity comp = compartmentMapper.selectById(item.getCompartmentId());
         String summary = "拿走了「" + item.getName() + "」";
-        recordLog(householdId, userId, actorName, "TAKE", summary, resolveLocationLabel(comp));
+        recordLog(householdId, userId, actorName, "TAKE", summary, resolveLocationLabel(comp),
+                comp != null ? comp.getFurnitureId() : null);
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
     }
@@ -870,7 +968,7 @@ public class ItemDomainService {
 
     @Transactional
     public MutationResult returnItem(Long householdId, Long itemId, Long userId, Integer expectedVersion) {
-        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        ItemEntity item = requireVisibleItem(householdId, itemId, userId);
         if (item.getTakenByUserId() == null) {
             throw new BizException(ErrorCode.CONFLICT, "该物品目前在位，无需重复放回");
         }
@@ -908,9 +1006,150 @@ public class ItemDomainService {
         String actorName = memberNames.getOrDefault(userId, "我");
         CompartmentEntity comp = compartmentMapper.selectById(item.getCompartmentId());
         String summary = "放回了「" + item.getName() + "」";
-        recordLog(householdId, userId, actorName, "RETURN", summary, resolveLocationLabel(comp));
+        recordLog(householdId, userId, actorName, "RETURN", summary, resolveLocationLabel(comp),
+                comp != null ? comp.getFurnitureId() : null);
         int nextVer = spaceDomainService.bumpSnapshotVersion(householdId);
         return new MutationResult(toDto(item, memberNames), nextVer, actorName, summary);
+    }
+
+    public Long findItemFurnitureId(Long householdId, Long itemId) {
+        ItemEntity item = itemMapper.selectById(itemId);
+        if (item == null || !householdId.equals(item.getHouseholdId())) {
+            return null;
+        }
+        return findCompartmentFurnitureId(householdId, item.getCompartmentId());
+    }
+
+    public Long findCompartmentFurnitureId(Long householdId, Long compartmentId) {
+        if (compartmentId == null) {
+            return null;
+        }
+        CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
+        if (comp == null || !householdId.equals(comp.getHouseholdId())) {
+            return null;
+        }
+        return comp.getFurnitureId();
+    }
+
+    public ItemEventAudience resolveSingleFurnitureAudience(Long householdId, Long furnitureId) {
+        if (furnitureId == null || furnitureVisibilityService == null) {
+            return new ItemEventAudience(true, Set.of(), Set.of());
+        }
+        FurnitureEntity fur = furnitureMapper.selectById(furnitureId);
+        if (fur == null || !householdId.equals(fur.getHouseholdId())
+                || !FurnitureVisibilityService.isRestricted(fur)) {
+            return new ItemEventAudience(true, Set.of(), Set.of());
+        }
+        Set<Long> visibleUsers = furnitureVisibilityService.resolveVisibleUserIdsForFurniture(householdId, fur);
+        return new ItemEventAudience(false, visibleUsers, Set.of());
+    }
+
+    public ItemEventAudience resolveTransitionAudience(Long householdId, Long fromFurnitureId, Long toFurnitureId) {
+        if (furnitureVisibilityService == null) {
+            return new ItemEventAudience(true, Set.of(), Set.of());
+        }
+        if (Objects.equals(fromFurnitureId, toFurnitureId)) {
+            return resolveSingleFurnitureAudience(householdId, toFurnitureId);
+        }
+        FurnitureEntity fromFur = fromFurnitureId != null ? furnitureMapper.selectById(fromFurnitureId) : null;
+        FurnitureEntity toFur = toFurnitureId != null ? furnitureMapper.selectById(toFurnitureId) : null;
+        boolean fromRestricted = FurnitureVisibilityService.isRestricted(fromFur);
+        boolean toRestricted = FurnitureVisibilityService.isRestricted(toFur);
+        if (!fromRestricted && !toRestricted) {
+            return new ItemEventAudience(true, Set.of(), Set.of());
+        }
+        Set<Long> visibleFrom = fromFur != null
+                ? furnitureVisibilityService.resolveVisibleUserIdsForFurniture(householdId, fromFur)
+                : Set.of();
+        Set<Long> visibleTo = toFur != null
+                ? furnitureVisibilityService.resolveVisibleUserIdsForFurniture(householdId, toFur)
+                : Set.of();
+        Set<Long> fullUsers = new LinkedHashSet<>(visibleFrom);
+        fullUsers.retainAll(visibleTo);
+        Set<Long> neutralUsers = new LinkedHashSet<>(visibleFrom);
+        neutralUsers.addAll(visibleTo);
+        neutralUsers.removeAll(fullUsers);
+        return new ItemEventAudience(false, Set.copyOf(fullUsers), Set.copyOf(neutralUsers));
+    }
+
+    public ItemEventAudience resolveBatchAudience(Long householdId, List<Long> succeededCompartmentIds) {
+        if (furnitureVisibilityService == null || succeededCompartmentIds == null || succeededCompartmentIds.isEmpty()) {
+            return new ItemEventAudience(true, Set.of(), Set.of());
+        }
+        Set<Long> furIds = new LinkedHashSet<>();
+        for (Long compId : succeededCompartmentIds) {
+            Long furId = findCompartmentFurnitureId(householdId, compId);
+            if (furId != null) {
+                furIds.add(furId);
+            }
+        }
+        if (furIds.isEmpty()) {
+            return new ItemEventAudience(true, Set.of(), Set.of());
+        }
+        List<FurnitureEntity> furnitures = furIds.stream()
+                .map(furnitureMapper::selectById)
+                .filter(Objects::nonNull)
+                .toList();
+        boolean anyRestricted = furnitures.stream().anyMatch(FurnitureVisibilityService::isRestricted);
+        if (!anyRestricted) {
+            return new ItemEventAudience(true, Set.of(), Set.of());
+        }
+        Set<Long> union = new LinkedHashSet<>();
+        Set<Long> intersection = null;
+        for (FurnitureEntity fur : furnitures) {
+            Set<Long> visible = furnitureVisibilityService.resolveVisibleUserIdsForFurniture(householdId, fur);
+            union.addAll(visible);
+            if (intersection == null) {
+                intersection = new LinkedHashSet<>(visible);
+            } else {
+                intersection.retainAll(visible);
+            }
+        }
+        Set<Long> fullUsers = intersection != null ? intersection : Set.of();
+        Set<Long> neutralUsers = new LinkedHashSet<>(union);
+        neutralUsers.removeAll(fullUsers);
+        return new ItemEventAudience(false, Set.copyOf(fullUsers), Set.copyOf(neutralUsers));
+    }
+
+    private Long resolveBatchLogFurnitureId(Long householdId, Set<Long> succeededCompartmentIds) {
+        Set<Long> furIds = new LinkedHashSet<>();
+        for (Long compId : succeededCompartmentIds) {
+            Long furId = findCompartmentFurnitureId(householdId, compId);
+            if (furId != null) {
+                furIds.add(furId);
+            }
+        }
+        if (furIds.size() == 1) {
+            Long onlyFurId = furIds.iterator().next();
+            FurnitureEntity fur = furnitureMapper.selectById(onlyFurId);
+            if (FurnitureVisibilityService.isRestricted(fur)) {
+                return onlyFurId;
+            }
+        }
+        return null;
+    }
+
+    private ItemEntity requireVisibleItem(Long householdId, Long itemId, Long viewerUserId) {
+        ItemEntity item = requireHouseholdItem(householdId, itemId);
+        if (furnitureVisibilityService != null) {
+            CompartmentEntity comp = compartmentMapper.selectById(item.getCompartmentId());
+            if (comp == null || !householdId.equals(comp.getHouseholdId())) {
+                throw new BizException(ErrorCode.FORBIDDEN, "无权访问该受限家具物品");
+            }
+            furnitureVisibilityService.requireVisibleFurniture(householdId, comp.getFurnitureId(), viewerUserId);
+        }
+        return item;
+    }
+
+    private CompartmentEntity requireVisibleCompartment(Long householdId, Long compartmentId, Long viewerUserId) {
+        CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
+        if (comp == null || !householdId.equals(comp.getHouseholdId())) {
+            throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
+        }
+        if (furnitureVisibilityService != null) {
+            furnitureVisibilityService.requireVisibleFurniture(householdId, comp.getFurnitureId(), viewerUserId);
+        }
+        return comp;
     }
 
     private ItemEntity requireHouseholdItem(Long householdId, Long itemId) {
@@ -939,11 +1178,20 @@ public class ItemDomainService {
         return (room != null ? room.getName() + " · " : "") + fur.getShortName();
     }
 
-    private void recordLog(Long householdId, Long userId, String actorName, String actionType, String summary, String loc) {
+    private void recordLog(
+            Long householdId,
+            Long userId,
+            String actorName,
+            String actionType,
+            String summary,
+            String loc,
+            Long furnitureId
+    ) {
         ActivityLogEntity log = new ActivityLogEntity();
         log.setHouseholdId(householdId);
         // V7：审计留痕双写，保证所有审计行都能按原屋企 id 倒查。
         log.setHouseholdRefId(householdId);
+        log.setFurnitureId(furnitureId);
         log.setActorUserId(userId);
         log.setActorName(actorName);
         log.setActionType(actionType);

@@ -140,6 +140,66 @@ class FlywayHnswEmbeddingIT extends AbstractStownestIT {
     }
 
     @Test
+    @DisplayName("带 viewerUserId 单点可见性 CTE 的向量 ANN 检索仍命中 HNSW 索引（EXPLAIN 证明不退化为顺序扫描）")
+    void annQueryPlanWithViewerVisibilityUsesHnswIndex() {
+        seedVectorCorpus(320);
+
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        List<String> plan = tx.execute(status -> {
+            jdbc.execute("SET LOCAL enable_seqscan = off");
+            itemMapper.enableHnswIterativeScan();
+            return jdbc.queryForList(
+                    """
+                    EXPLAIN
+                    WITH visible_furnitures AS (
+                        SELECT f.id
+                        FROM furnitures f
+                        WHERE f.household_id = 1001
+                          AND EXISTS (
+                              SELECT 1
+                              FROM household_members hm
+                              WHERE hm.household_id = f.household_id
+                                AND hm.user_id = 3
+                                AND (
+                                    f.visibility = 'HOUSEHOLD'
+                                    OR hm.role IN ('OWNER', 'ADMIN')
+                                    OR f.created_by = 3
+                                    OR EXISTS (
+                                        SELECT 1
+                                        FROM furniture_shared_members fsm
+                                        WHERE fsm.household_id = f.household_id
+                                          AND fsm.furniture_id = f.id
+                                          AND fsm.user_id = 3
+                                    )
+                                )
+                          )
+                    ),
+                    visible_compartments AS (
+                        SELECT c.id
+                        FROM compartments c
+                        INNER JOIN visible_furnitures vf ON vf.id = c.furniture_id
+                        WHERE c.household_id = 1001
+                    )
+                    SELECT v.id,
+                           ROW_NUMBER() OVER (ORDER BY v.dist ASC, v.id DESC) AS vec_rank
+                    FROM (
+                        SELECT i.id,
+                               (i.embedding <=> (SELECT embedding FROM items WHERE id = 1)) AS dist
+                        FROM items i
+                        WHERE i.household_id = 1001
+                          AND i.embedding IS NOT NULL
+                          AND i.compartment_id = ANY(ARRAY(SELECT id FROM visible_compartments))
+                        ORDER BY i.embedding <=> (SELECT embedding FROM items WHERE id = 1)
+                        LIMIT 30
+                    ) v
+                    """,
+                    String.class);
+        });
+        String flattened = String.join("\n", plan);
+        assertThat(flattened).contains("idx_items_embedding_hnsw");
+    }
+
+    @Test
     @DisplayName("Embedding 补偿回填幂等：首次补齐缺失向量，二次运行 0 写入且不产生重复行")
     void embeddingBackfillJobIsIdempotent() {
         jdbc.update("""

@@ -134,6 +134,45 @@ public class HouseholdEventBroker {
         }
     }
 
+    /**
+     * 定向向指定用户集合推送事件（用于受限柜变更，防止向无权限订阅者泄漏受限物品或位置信息）。
+     */
+    public void broadcastToUsers(Long householdId, Set<Long> targetUserIds, String eventName, Object payload) {
+        if (householdId == null || targetUserIds == null || targetUserIds.isEmpty()) {
+            return;
+        }
+        for (Long userId : targetUserIds) {
+            if (userId == null) {
+                continue;
+            }
+            ChannelUserKey userKey = new ChannelUserKey(householdId, userId);
+            Deque<SseEmitter> deque = userStreams.get(userKey);
+            if (deque == null) {
+                continue;
+            }
+            List<SseEmitter> snapshot;
+            synchronized (deque) {
+                if (deque.isEmpty()) {
+                    continue;
+                }
+                snapshot = List.copyOf(deque);
+            }
+            for (SseEmitter emitter : snapshot) {
+                try {
+                    emitter.send(SseEmitter.event().name(eventName).data(payload));
+                } catch (AsyncRequestNotUsableException ex) {
+                    log.debug("SSE targeted stream unusable, detaching silently: householdId={}, userId={}",
+                            householdId, userId);
+                    removeEmitter(householdId, userKey, emitter);
+                } catch (IOException | IllegalStateException ex) {
+                    log.debug("SSE targeted send failed, detaching silently: householdId={}, userId={}, reason={}",
+                            householdId, userId, ex.getMessage());
+                    removeEmitter(householdId, userKey, emitter);
+                }
+            }
+        }
+    }
+
     @Scheduled(fixedRateString = "${stownest.sse.heartbeat-ms:25000}")
     public void sendHeartbeats() {
         for (Map.Entry<Long, Set<SseEmitter>> entry : channels.entrySet()) {

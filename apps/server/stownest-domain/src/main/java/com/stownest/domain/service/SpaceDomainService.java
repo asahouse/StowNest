@@ -1,12 +1,14 @@
 package com.stownest.domain.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.stownest.common.context.HouseholdContext;
 import com.stownest.common.exception.BizException;
 import com.stownest.common.exception.ErrorCode;
 import com.stownest.common.security.HouseholdRole;
 import com.stownest.domain.dto.SpaceDtos.ActivityLogDto;
 import com.stownest.domain.dto.SpaceDtos.CompartmentDto;
 import com.stownest.domain.dto.SpaceDtos.FurnitureDto;
+import com.stownest.domain.dto.SpaceDtos.FurnitureSharesDto;
 import com.stownest.domain.dto.SpaceDtos.HouseholdSnapshotDto;
 import com.stownest.domain.dto.SpaceDtos.ItemDto;
 import com.stownest.domain.dto.SpaceDtos.MemberDto;
@@ -15,6 +17,7 @@ import com.stownest.domain.dto.SpaceDtos.RoomSizeDto;
 import com.stownest.domain.entity.ActivityLogEntity;
 import com.stownest.domain.entity.CompartmentEntity;
 import com.stownest.domain.entity.FurnitureEntity;
+import com.stownest.domain.entity.FurnitureSharedMemberEntity;
 import com.stownest.domain.entity.HouseholdEntity;
 import com.stownest.domain.entity.HouseholdMemberEntity;
 import com.stownest.domain.entity.ItemEntity;
@@ -23,6 +26,7 @@ import com.stownest.domain.entity.UserEntity;
 import com.stownest.domain.mapper.ActivityLogMapper;
 import com.stownest.domain.mapper.CompartmentMapper;
 import com.stownest.domain.mapper.FurnitureMapper;
+import com.stownest.domain.mapper.FurnitureSharedMemberMapper;
 import com.stownest.domain.mapper.HouseholdMapper;
 import com.stownest.domain.mapper.HouseholdMemberMapper;
 import com.stownest.domain.mapper.ItemMapper;
@@ -30,6 +34,7 @@ import com.stownest.domain.mapper.RoomMapper;
 import com.stownest.domain.mapper.UserMapper;
 import org.apache.skywalking.apm.toolkit.trace.Tag;
 import org.apache.skywalking.apm.toolkit.trace.Trace;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
@@ -41,6 +46,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -66,6 +72,8 @@ public class SpaceDomainService {
     private final CompartmentMapper compartmentMapper;
     private final ItemMapper itemMapper;
     private final ActivityLogMapper activityLogMapper;
+    private final FurnitureSharedMemberMapper furnitureSharedMemberMapper;
+    private final FurnitureVisibilityService furnitureVisibilityService;
 
     public SpaceDomainService(
             HouseholdMapper householdMapper,
@@ -77,6 +85,33 @@ public class SpaceDomainService {
             ItemMapper itemMapper,
             ActivityLogMapper activityLogMapper
     ) {
+        this(
+                householdMapper,
+                householdMemberMapper,
+                userMapper,
+                roomMapper,
+                furnitureMapper,
+                compartmentMapper,
+                itemMapper,
+                activityLogMapper,
+                null,
+                null
+        );
+    }
+
+    @Autowired
+    public SpaceDomainService(
+            HouseholdMapper householdMapper,
+            HouseholdMemberMapper householdMemberMapper,
+            UserMapper userMapper,
+            RoomMapper roomMapper,
+            FurnitureMapper furnitureMapper,
+            CompartmentMapper compartmentMapper,
+            ItemMapper itemMapper,
+            ActivityLogMapper activityLogMapper,
+            FurnitureSharedMemberMapper furnitureSharedMemberMapper,
+            FurnitureVisibilityService furnitureVisibilityService
+    ) {
         this.householdMapper = householdMapper;
         this.householdMemberMapper = householdMemberMapper;
         this.userMapper = userMapper;
@@ -85,11 +120,19 @@ public class SpaceDomainService {
         this.compartmentMapper = compartmentMapper;
         this.itemMapper = itemMapper;
         this.activityLogMapper = activityLogMapper;
+        this.furnitureSharedMemberMapper = furnitureSharedMemberMapper;
+        this.furnitureVisibilityService = furnitureVisibilityService;
     }
 
     @Trace(operationName = "LoadHouseholdSnapshot")
     @Tag(key = "householdId", value = "arg[0]")
     public HouseholdSnapshotDto getSnapshot(Long householdId, HouseholdRole viewerRole) {
+        return getSnapshot(householdId, null, viewerRole);
+    }
+
+    @Trace(operationName = "LoadHouseholdSnapshot")
+    @Tag(key = "householdId", value = "arg[0]")
+    public HouseholdSnapshotDto getSnapshot(Long householdId, Long viewerUserId, HouseholdRole viewerRole) {
         HouseholdEntity hh = householdMapper.selectById(householdId);
         if (hh == null) {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "屋企不存在");
@@ -136,7 +179,34 @@ public class SpaceDomainService {
                         .orderByAsc(CompartmentEntity::getSortOrder, CompartmentEntity::getId)
         );
 
-        Map<Long, List<CompartmentDto>> compByFur = compEntities.stream()
+        Map<Long, List<Long>> sharedByFur = Map.of();
+        if (furnitureSharedMemberMapper != null) {
+            List<FurnitureSharedMemberEntity> sharedRows = furnitureSharedMemberMapper.findByHouseholdId(householdId);
+            if (sharedRows != null && !sharedRows.isEmpty()) {
+                sharedByFur = sharedRows.stream().collect(Collectors.groupingBy(
+                        FurnitureSharedMemberEntity::getFurnitureId,
+                        Collectors.mapping(FurnitureSharedMemberEntity::getUserId, Collectors.toList())
+                ));
+            }
+        }
+
+        List<FurnitureEntity> visibleFurnitures = furnitureVisibilityService != null
+                ? furnitureVisibilityService.filterVisibleFurnitures(householdId, viewerUserId, furEntities, sharedByFur)
+                : furEntities.stream()
+                        .filter(f -> !FurnitureVisibilityService.isRestricted(f))
+                        .toList();
+        Set<Long> visibleFurIds = visibleFurnitures.stream()
+                .map(FurnitureEntity::getId)
+                .collect(Collectors.toSet());
+
+        List<CompartmentEntity> visibleComps = compEntities.stream()
+                .filter(c -> visibleFurIds.contains(c.getFurnitureId()))
+                .toList();
+        Set<Long> visibleCompIds = visibleComps.stream()
+                .map(CompartmentEntity::getId)
+                .collect(Collectors.toSet());
+
+        Map<Long, List<CompartmentDto>> compByFur = visibleComps.stream()
                 .collect(Collectors.groupingBy(
                         CompartmentEntity::getFurnitureId,
                         Collectors.mapping(c -> new CompartmentDto(
@@ -151,23 +221,31 @@ public class SpaceDomainService {
                         ), Collectors.toList())
                 ));
 
-        Map<Long, List<FurnitureDto>> furByRoom = furEntities.stream()
+        final Map<Long, List<Long>> finalSharedByFur = sharedByFur;
+        Map<Long, List<FurnitureDto>> furByRoom = visibleFurnitures.stream()
                 .collect(Collectors.groupingBy(
                         FurnitureEntity::getRoomId,
-                        Collectors.mapping(f -> new FurnitureDto(
-                                String.valueOf(f.getId()),
-                                String.valueOf(f.getRoomId()),
-                                f.getName(),
-                                f.getShortName(),
-                                f.getSubtitle() == null ? "" : f.getSubtitle(),
-                                f.getTemplateType(),
-                                parseVec3(f.getPosJson(), List.of(0.0, 0.65, -1.5)),
-                                parseVec3(f.getSizeJson(), List.of(1.4, 1.3, 0.7)),
-                                f.getRotationY() == null ? 0 : f.getRotationY(),
-                                compByFur.getOrDefault(f.getId(), List.of()),
-                                allMemberIds,
-                                readLayoutSource(f.getLayoutSource())
-                        ), Collectors.toList())
+                        Collectors.mapping(f -> {
+                            String visibility = FurnitureVisibilityService.normalizeVisibility(f.getVisibility());
+                            List<Long> sharedIds = FurnitureVisibilityService.VISIBILITY_RESTRICTED.equals(visibility)
+                                    ? finalSharedByFur.getOrDefault(f.getId(), List.of())
+                                    : allMemberIds;
+                            return new FurnitureDto(
+                                    String.valueOf(f.getId()),
+                                    String.valueOf(f.getRoomId()),
+                                    f.getName(),
+                                    f.getShortName(),
+                                    f.getSubtitle() == null ? "" : f.getSubtitle(),
+                                    f.getTemplateType(),
+                                    parseVec3(f.getPosJson(), List.of(0.0, 0.65, -1.5)),
+                                    parseVec3(f.getSizeJson(), List.of(1.4, 1.3, 0.7)),
+                                    f.getRotationY() == null ? 0 : f.getRotationY(),
+                                    compByFur.getOrDefault(f.getId(), List.of()),
+                                    sharedIds,
+                                    readLayoutSource(f.getLayoutSource()),
+                                    visibility
+                            );
+                        }, Collectors.toList())
                 ));
 
         List<RoomDto> rooms = roomEntities.stream().map(r -> new RoomDto(
@@ -180,11 +258,14 @@ public class SpaceDomainService {
                 readLayoutSource(r.getLayoutSource())
         )).toList();
 
-        List<ItemEntity> itemEntities = itemMapper.selectList(
-                new LambdaQueryWrapper<ItemEntity>()
-                        .eq(ItemEntity::getHouseholdId, householdId)
-                        .orderByDesc(ItemEntity::getId)
-        );
+        List<ItemEntity> itemEntities = visibleCompIds.isEmpty()
+                ? List.of()
+                : itemMapper.selectList(
+                        new LambdaQueryWrapper<ItemEntity>()
+                                .eq(ItemEntity::getHouseholdId, householdId)
+                                .in(ItemEntity::getCompartmentId, visibleCompIds)
+                                .orderByDesc(ItemEntity::getId)
+                );
         Map<Long, String> memberNames = members.stream()
                 .collect(Collectors.toMap(MemberDto::userId, MemberDto::name, (a, b) -> a));
 
@@ -204,16 +285,17 @@ public class SpaceDomainService {
                 it.getBatchId()
         )).toList();
 
-        List<ActivityLogEntity> logEntities = activityLogMapper.selectList(
-                new LambdaQueryWrapper<ActivityLogEntity>()
-                        // V7：household_id 已可空（解散后置空）。显式排除空归属行，避免任何人误以为
-                        // "household_id = ?" 会带到已解散屋企的审计行；解散行也不得进入成员活动流。
-                        .isNotNull(ActivityLogEntity::getHouseholdId)
-                        .eq(ActivityLogEntity::getHouseholdId, householdId)
-                        .ne(ActivityLogEntity::getActionType, HouseholdDomainService.AUDIT_HOUSEHOLD_DISSOLVE)
-                        .orderByDesc(ActivityLogEntity::getCreatedAt)
-                        .last("LIMIT 30")
-        );
+        List<ActivityLogEntity> logEntities = furnitureVisibilityService != null
+                ? activityLogMapper.selectVisibleRecentLogs(
+                        householdId, viewerUserId, HouseholdDomainService.AUDIT_HOUSEHOLD_DISSOLVE, 30)
+                : activityLogMapper.selectList(
+                        new LambdaQueryWrapper<ActivityLogEntity>()
+                                .isNotNull(ActivityLogEntity::getHouseholdId)
+                                .eq(ActivityLogEntity::getHouseholdId, householdId)
+                                .ne(ActivityLogEntity::getActionType, HouseholdDomainService.AUDIT_HOUSEHOLD_DISSOLVE)
+                                .orderByDesc(ActivityLogEntity::getCreatedAt)
+                                .last("LIMIT 30")
+                );
         List<ActivityLogDto> logs = logEntities.stream().map(l -> new ActivityLogDto(
                 String.valueOf(l.getId()),
                 formatRelativeTime(l.getCreatedAt()),
@@ -241,12 +323,34 @@ public class SpaceDomainService {
     public record FurnitureCreationResult(FurnitureEntity furniture, int snapshotVersion) {
     }
 
+    public record FurnitureSharesUpdateResult(FurnitureSharesDto shares, Set<Long> affectedUserIds) {
+    }
+
+    public record FurnitureAudience(boolean restricted, Set<Long> visibleUserIds) {
+    }
+
     /** 一期空间编辑器可接受的旋转角（绕 Y 轴 90° 步进）。 */
     private static final Set<Integer> ALLOWED_ROTATIONS = Set.of(0, 90, 180, 270);
     /** 单个尺寸/坐标分量的合理上限（米），挡住明显异常但又允许大件家具。 */
     private static final double MAX_DIMENSION_M = 12.0;
 
     public CompartmentEntity requireHouseholdCompartment(Long householdId, Long compartmentId) {
+        Long viewerUserId = HouseholdContext.current()
+                .filter(s -> householdId.equals(s.householdId()))
+                .map(HouseholdContext.Snapshot::userId)
+                .orElse(null);
+        return requireVisibleCompartment(householdId, compartmentId, viewerUserId);
+    }
+
+    public CompartmentEntity requireVisibleCompartment(Long householdId, Long compartmentId, Long viewerUserId) {
+        CompartmentEntity comp = requireHouseholdCompartmentOnly(householdId, compartmentId);
+        if (furnitureVisibilityService != null) {
+            furnitureVisibilityService.requireVisibleFurniture(householdId, comp.getFurnitureId(), viewerUserId);
+        }
+        return comp;
+    }
+
+    private CompartmentEntity requireHouseholdCompartmentOnly(Long householdId, Long compartmentId) {
         CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
         if (comp == null || !householdId.equals(comp.getHouseholdId())) {
             throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "目标储物格不存在或不属于当前屋企");
@@ -341,6 +445,27 @@ public class SpaceDomainService {
             Integer rotationY,
             String layoutSource
     ) {
+        Long creatorUserId = HouseholdContext.current()
+                .filter(s -> householdId.equals(s.householdId()))
+                .map(HouseholdContext.Snapshot::userId)
+                .orElse(null);
+        return createFurnitureWithVersion(
+                householdId, roomId, name, shortName, templateType, pos, size, rotationY, layoutSource, creatorUserId);
+    }
+
+    @Transactional
+    public FurnitureCreationResult createFurnitureWithVersion(
+            Long householdId,
+            Long roomId,
+            String name,
+            String shortName,
+            String templateType,
+            List<Double> pos,
+            List<Double> size,
+            Integer rotationY,
+            String layoutSource,
+            Long creatorUserId
+    ) {
         // 先校验来源/旋转枚举：非法值 400 且不落库（缺省/未传按手工写入 MANUAL / 旋转缺省 0）。
         String targetLayoutSource = resolveLayoutSource(layoutSource);
         int targetRotationY = resolveCreateRotation(rotationY);
@@ -372,6 +497,8 @@ public class SpaceDomainService {
         fur.setSizeJson(jsonMapper.writeValueAsString(targetSize));
         fur.setRotationY(targetRotationY);
         fur.setLayoutSource(targetLayoutSource);
+        fur.setVisibility(FurnitureVisibilityService.VISIBILITY_HOUSEHOLD);
+        fur.setCreatedBy(creatorUserId);
         furnitureMapper.insert(fur);
 
         CompartmentEntity defaultComp = new CompartmentEntity();
@@ -626,7 +753,7 @@ public class SpaceDomainService {
             List<Double> slideDir,
             Integer sortOrder
     ) {
-        CompartmentEntity comp = requireHouseholdCompartment(householdId, compartmentId);
+        CompartmentEntity comp = requireHouseholdCompartmentOnly(householdId, compartmentId);
         if (name != null) {
             String trimmed = name.trim();
             if (trimmed.isEmpty()) {
@@ -663,7 +790,7 @@ public class SpaceDomainService {
     /** 删除抽屉：该抽屉下物品由外键级联清理（与 schema 语义一致，不留孤儿）。 */
     @Transactional
     public int deleteCompartment(Long householdId, Long compartmentId) {
-        requireHouseholdCompartment(householdId, compartmentId);
+        requireHouseholdCompartmentOnly(householdId, compartmentId);
         compartmentMapper.deleteById(compartmentId);
         return bumpSnapshotVersion(householdId);
     }
@@ -709,6 +836,124 @@ public class SpaceDomainService {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "家具不存在或不属于当前屋企");
         }
         return furniture;
+    }
+
+    public FurnitureSharesDto getFurnitureShares(Long householdId, Long furnitureId, Long operatorUserId) {
+        FurnitureEntity fur = requireHouseholdFurniture(householdId, furnitureId);
+        if (furnitureVisibilityService == null
+                || !furnitureVisibilityService.canManageShares(householdId, fur, operatorUserId)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "仅屋主、管理员或家具创建者可查看共享设置");
+        }
+        String visibility = FurnitureVisibilityService.normalizeVisibility(fur.getVisibility());
+        List<Long> sharedIds = FurnitureVisibilityService.VISIBILITY_RESTRICTED.equals(visibility)
+                && furnitureSharedMemberMapper != null
+                ? Optional.ofNullable(furnitureSharedMemberMapper.findSharedUserIds(householdId, furnitureId))
+                        .orElse(List.of())
+                : List.of();
+        return new FurnitureSharesDto(furnitureId, visibility, sharedIds, getSnapshotVersion(householdId));
+    }
+
+    @Transactional
+    public FurnitureSharesUpdateResult updateFurnitureShares(
+            Long householdId,
+            Long furnitureId,
+            Long operatorUserId,
+            String visibility,
+            List<Long> sharedMemberIds,
+            Integer expectedSnapshotVersion
+    ) {
+        FurnitureEntity fur = requireHouseholdFurniture(householdId, furnitureId);
+        if (furnitureVisibilityService == null
+                || !furnitureVisibilityService.canManageShares(householdId, fur, operatorUserId)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "仅屋主、管理员或家具创建者可调整共享设置");
+        }
+        String targetVisibility = FurnitureVisibilityService.validateVisibility(visibility);
+        List<Long> normalizedMemberIds = normalizeAndValidateSharedMembers(householdId, sharedMemberIds);
+
+        Set<Long> visibleBefore = furnitureVisibilityService.resolveVisibleUserIdsForFurniture(householdId, fur);
+
+        int nextVer;
+        if (expectedSnapshotVersion != null) {
+            Integer bumped = householdMapper.incrementAndGetSnapshotVersionIfMatches(
+                    householdId, expectedSnapshotVersion);
+            if (bumped == null) {
+                throw new BizException(ErrorCode.CONFLICT, "空间版本已更新，请刷新后重试");
+            }
+            nextVer = bumped;
+        } else {
+            nextVer = bumpSnapshotVersion(householdId);
+        }
+
+        fur.setVisibility(targetVisibility);
+        fur.setUpdatedAt(Instant.now());
+        furnitureMapper.updateById(fur);
+
+        if (furnitureSharedMemberMapper != null) {
+            furnitureSharedMemberMapper.deleteByFurniture(householdId, furnitureId);
+            if (FurnitureVisibilityService.VISIBILITY_RESTRICTED.equals(targetVisibility)) {
+                for (Long uid : normalizedMemberIds) {
+                    furnitureSharedMemberMapper.insertIgnore(furnitureId, householdId, uid);
+                }
+            }
+        }
+        List<Long> persistedSharedIds = FurnitureVisibilityService.VISIBILITY_RESTRICTED.equals(targetVisibility)
+                ? normalizedMemberIds
+                : List.of();
+
+        Set<Long> visibleAfter = furnitureVisibilityService.resolveVisibleUserIdsForFurniture(householdId, fur);
+        Set<Long> affectedUserIds = new HashSet<>(visibleBefore);
+        affectedUserIds.addAll(visibleAfter);
+
+        return new FurnitureSharesUpdateResult(
+                new FurnitureSharesDto(furnitureId, targetVisibility, persistedSharedIds, nextVer),
+                Set.copyOf(affectedUserIds)
+        );
+    }
+
+    public FurnitureAudience resolveFurnitureAudience(Long householdId, Long furnitureId) {
+        if (furnitureId == null || furnitureVisibilityService == null) {
+            return new FurnitureAudience(false, Set.of());
+        }
+        FurnitureEntity fur = furnitureMapper.selectById(furnitureId);
+        if (fur == null || !householdId.equals(fur.getHouseholdId())
+                || !FurnitureVisibilityService.isRestricted(fur)) {
+            return new FurnitureAudience(false, Set.of());
+        }
+        return new FurnitureAudience(
+                true, furnitureVisibilityService.resolveVisibleUserIdsForFurniture(householdId, fur));
+    }
+
+    public FurnitureAudience resolveCompartmentAudience(Long householdId, Long compartmentId) {
+        if (compartmentId == null) {
+            return new FurnitureAudience(false, Set.of());
+        }
+        CompartmentEntity comp = compartmentMapper.selectById(compartmentId);
+        if (comp == null || !householdId.equals(comp.getHouseholdId())) {
+            return new FurnitureAudience(false, Set.of());
+        }
+        return resolveFurnitureAudience(householdId, comp.getFurnitureId());
+    }
+
+    private List<Long> normalizeAndValidateSharedMembers(Long householdId, List<Long> sharedMemberIds) {
+        if (sharedMemberIds == null || sharedMemberIds.isEmpty()) {
+            return List.of();
+        }
+        for (Long uid : sharedMemberIds) {
+            if (uid == null) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "共享成员 ID 不能为空");
+            }
+        }
+        List<Long> distinctIds = sharedMemberIds.stream().distinct().sorted().toList();
+        Set<Long> householdUserIds = householdMemberMapper.selectList(
+                new LambdaQueryWrapper<HouseholdMemberEntity>()
+                        .eq(HouseholdMemberEntity::getHouseholdId, householdId)
+        ).stream().map(HouseholdMemberEntity::getUserId).collect(Collectors.toSet());
+        for (Long uid : distinctIds) {
+            if (!householdUserIds.contains(uid)) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "共享成员必须属于当前屋企");
+            }
+        }
+        return distinctIds;
     }
 
     private void reindexRoomSortOrder(Long householdId) {

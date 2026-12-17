@@ -18,12 +18,14 @@ import com.stownest.domain.entity.HouseholdInviteEntity;
 import com.stownest.domain.entity.HouseholdMemberEntity;
 import com.stownest.domain.entity.UserEntity;
 import com.stownest.domain.mapper.ActivityLogMapper;
+import com.stownest.domain.mapper.FurnitureSharedMemberMapper;
 import com.stownest.domain.mapper.HouseholdInviteMapper;
 import com.stownest.domain.mapper.HouseholdMapper;
 import com.stownest.domain.mapper.HouseholdMemberMapper;
 import com.stownest.domain.mapper.UserMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,6 +66,7 @@ public class HouseholdDomainService {
     private final ActivityLogMapper activityLogMapper;
     private final HouseholdRoleCacheService roleCacheService;
     private final SpaceDomainService spaceDomainService;
+    private final FurnitureSharedMemberMapper furnitureSharedMemberMapper;
 
     public HouseholdDomainService(
             HouseholdMapper householdMapper,
@@ -74,6 +77,29 @@ public class HouseholdDomainService {
             HouseholdRoleCacheService roleCacheService,
             SpaceDomainService spaceDomainService
     ) {
+        this(
+                householdMapper,
+                householdMemberMapper,
+                householdInviteMapper,
+                userMapper,
+                activityLogMapper,
+                roleCacheService,
+                spaceDomainService,
+                null
+        );
+    }
+
+    @Autowired
+    public HouseholdDomainService(
+            HouseholdMapper householdMapper,
+            HouseholdMemberMapper householdMemberMapper,
+            HouseholdInviteMapper householdInviteMapper,
+            UserMapper userMapper,
+            ActivityLogMapper activityLogMapper,
+            HouseholdRoleCacheService roleCacheService,
+            SpaceDomainService spaceDomainService,
+            FurnitureSharedMemberMapper furnitureSharedMemberMapper
+    ) {
         this.householdMapper = householdMapper;
         this.householdMemberMapper = householdMemberMapper;
         this.householdInviteMapper = householdInviteMapper;
@@ -81,6 +107,7 @@ public class HouseholdDomainService {
         this.activityLogMapper = activityLogMapper;
         this.roleCacheService = roleCacheService;
         this.spaceDomainService = spaceDomainService;
+        this.furnitureSharedMemberMapper = furnitureSharedMemberMapper;
     }
 
     public List<HouseholdSummary> listUserHouseholds(Long userId) {
@@ -275,6 +302,9 @@ public class HouseholdDomainService {
             throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "屋企屋主不可被移除，请先转让屋企或解散");
         }
         householdMemberMapper.deleteMember(householdId, targetUserId);
+        if (furnitureSharedMemberMapper != null) {
+            furnitureSharedMemberMapper.deleteByHouseholdAndUser(householdId, targetUserId);
+        }
         roleCacheService.evict(householdId, targetUserId);
         int snapshotVersion = spaceDomainService.bumpSnapshotVersion(householdId);
         recordLog(householdId, operatorUserId, AUDIT_MEMBER_REMOVE,
@@ -298,6 +328,9 @@ public class HouseholdDomainService {
             }
         }
         householdMemberMapper.deleteMember(householdId, userId);
+        if (furnitureSharedMemberMapper != null) {
+            furnitureSharedMemberMapper.deleteByHouseholdAndUser(householdId, userId);
+        }
         roleCacheService.evict(householdId, userId);
         int snapshotVersion = spaceDomainService.bumpSnapshotVersion(householdId);
         recordLog(householdId, userId, AUDIT_MEMBER_LEAVE,

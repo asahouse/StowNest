@@ -4,7 +4,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.stownest.common.exception.BizException;
 import com.stownest.common.exception.ErrorCode;
+import com.stownest.domain.entity.CompartmentEntity;
+import com.stownest.domain.entity.ItemEntity;
 import com.stownest.domain.entity.MediaAssetEntity;
+import com.stownest.domain.mapper.CompartmentMapper;
+import com.stownest.domain.mapper.ItemMapper;
 import com.stownest.domain.mapper.MediaAssetMapper;
 import com.stownest.domain.spi.MediaObjectStoragePort;
 import org.slf4j.Logger;
@@ -36,14 +40,30 @@ public class MediaAssetDomainService {
 
     private final MediaAssetMapper mediaAssetMapper;
     private final MediaObjectStoragePort storagePort;
+    private final ItemMapper itemMapper;
+    private final CompartmentMapper compartmentMapper;
+    private final FurnitureVisibilityService furnitureVisibilityService;
+
+    public MediaAssetDomainService(
+            MediaAssetMapper mediaAssetMapper,
+            MediaObjectStoragePort storagePort
+    ) {
+        this(mediaAssetMapper, storagePort, null, null, null);
+    }
 
     @Autowired
     public MediaAssetDomainService(
             MediaAssetMapper mediaAssetMapper,
-            @Autowired(required = false) MediaObjectStoragePort storagePort
+            @Autowired(required = false) MediaObjectStoragePort storagePort,
+            @Autowired(required = false) ItemMapper itemMapper,
+            @Autowired(required = false) CompartmentMapper compartmentMapper,
+            @Autowired(required = false) FurnitureVisibilityService furnitureVisibilityService
     ) {
         this.mediaAssetMapper = mediaAssetMapper;
         this.storagePort = storagePort;
+        this.itemMapper = itemMapper;
+        this.compartmentMapper = compartmentMapper;
+        this.furnitureVisibilityService = furnitureVisibilityService;
     }
 
     public static String normalizeAndVerifyHouseholdKey(Long householdId, String rawObjectKey) {
@@ -75,11 +95,28 @@ public class MediaAssetDomainService {
     }
 
     public String verifyReadable(Long householdId, String rawObjectKey) {
+        return verifyReadable(householdId, rawObjectKey, null);
+    }
+
+    public String verifyReadable(Long householdId, String rawObjectKey, Long viewerUserId) {
         String safeKey = normalizeAndVerifyHouseholdKey(householdId, rawObjectKey);
         MediaAssetEntity existing = mediaAssetMapper.findByObjectKey(safeKey);
         if (existing != null) {
             if (!householdId.equals(existing.getHouseholdId())) {
                 throw new BizException(ErrorCode.HOUSEHOLD_ACCESS_DENIED, "无权访问其他屋企的媒体对象");
+            }
+            if (existing.getRefItemId() != null
+                    && furnitureVisibilityService != null
+                    && itemMapper != null
+                    && compartmentMapper != null) {
+                ItemEntity item = itemMapper.selectById(existing.getRefItemId());
+                if (item != null && householdId.equals(item.getHouseholdId())) {
+                    CompartmentEntity comp = compartmentMapper.selectById(item.getCompartmentId());
+                    if (comp == null || !householdId.equals(comp.getHouseholdId())) {
+                        throw new BizException(ErrorCode.FORBIDDEN, "无权访问该受限家具关联媒体");
+                    }
+                    furnitureVisibilityService.requireVisibleFurniture(householdId, comp.getFurnitureId(), viewerUserId);
+                }
             }
             if (STATUS_DELETED.equals(existing.getStatus())) {
                 throw new BizException(ErrorCode.RESOURCE_NOT_FOUND, "媒体对象已删除");

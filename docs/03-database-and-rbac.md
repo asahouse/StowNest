@@ -1,6 +1,6 @@
 # 03. PostgreSQL (pgvector) 数据库设计与多家庭交叉 RBAC 模型
 
-## 1. 实体关系图（9 张核心表）
+## 1. 实体关系图（核心表）
 
 ```mermaid
 erDiagram
@@ -9,6 +9,8 @@ erDiagram
     households ||--o{ household_invites : "issues"
     households ||--o{ rooms : "contains"
     rooms ||--o{ furnitures : "places"
+    furnitures ||--o{ furniture_shared_members : "shares_with"
+    users ||--o{ furniture_shared_members : "can_view"
     furnitures ||--o{ compartments : "splits_into"
     compartments ||--o{ compartments : "parent_id (nested)"
     compartments ||--o{ items : "stores"
@@ -57,6 +59,14 @@ erDiagram
         jsonb size_json
         int rotation_y
         varchar layout_source "V9 新增，可空；MANUAL|ESTIMATED|SCANNED，缺省 MANUAL"
+        varchar visibility "V10 新增，非空；HOUSEHOLD|RESTRICTED，默认 HOUSEHOLD"
+        bigint created_by FK "V10 新增，可空（不回填历史行）"
+    }
+    furniture_shared_members {
+        bigint furniture_id PK,FK "ON DELETE CASCADE"
+        bigint household_id FK "ON DELETE CASCADE"
+        bigint user_id PK,FK "ON DELETE CASCADE"
+        timestamptz created_at
     }
     compartments {
         bigint id PK
@@ -85,6 +95,7 @@ erDiagram
         bigint id PK
         bigint household_id FK "可空；解散后 ON DELETE SET NULL"
         bigint household_ref_id "V7 新增，无外键；审计发生时的屋企 id"
+        bigint furniture_id FK "V10 新增，可空；删除家具时 ON DELETE SET NULL"
         bigint actor_user_id FK
         varchar action_type
         varchar summary
@@ -186,3 +197,17 @@ erDiagram
 4. 历史数据：迁移内把 V1~V8 期间写入的行回填为 `MANUAL`，列仍保持可空，读侧（快照 DTO）把 `NULL` 归一为 `MANUAL`，**不动 `items` / `compartments`**；
 5. 迁移号：本迁移固定为 `V9__space_layout_source.sql`（SpaceBuilder `layoutSource`）；**PKG-06 单柜隐私顺延 `V10`、物品别名顺延 `V11`**（见 `docs/06-privacy-visibility-miniform.md`）；V1、V3~V8 原样未改；
 6. 幂等可重入：`ADD COLUMN IF NOT EXISTS` + 约束存在性判断 + 回填 `WHERE layout_source IS NULL`，二次执行零变更。
+
+### 3.3 单柜隐私可见性与白名单共享（V10，PKG-06）
+
+`V10__furniture_privacy_and_sharing.sql`（LF 换行、幂等可重入，不改 V1~V9）落地单柜级隐私与成员白名单共享：
+
+1. `furnitures`：
+   - 新增 `visibility VARCHAR(16) NOT NULL DEFAULT 'HOUSEHOLD'` + `CHECK (visibility IN ('HOUSEHOLD','RESTRICTED'))`（`chk_furnitures_visibility`）与索引 `idx_furnitures_hh_visibility(household_id, visibility)`；历史数据依赖列默认值归为 `'HOUSEHOLD'`；
+   - 新增可空列 `created_by BIGINT REFERENCES users(id) ON DELETE SET NULL`（**不回填历史行**；新建家具由 `createFurniture` 写入 `HouseholdContext.requireUserId()`）；
+2. `furniture_shared_members`：
+   - `(furniture_id FK CASCADE, household_id FK CASCADE, user_id FK CASCADE, created_at TIMESTAMPTZ DEFAULT NOW())`，主键 `(furniture_id, user_id)`，索引 `idx_fsm_hh_user(household_id, user_id)`；
+   - 成员被移除（`removeMember`）或主动退出（`leaveHousehold`）时，同事务清理该用户在该屋企的 `furniture_shared_members` 行，防止重新加入后继承历史白名单；
+3. `activity_logs`：
+   - 新增可空列 `furniture_id BIGINT REFERENCES furnitures(id) ON DELETE SET NULL`（**不回填历史行**）与局部索引 `idx_logs_hh_fur_created(household_id, furniture_id, created_at DESC) WHERE household_id IS NOT NULL`；
+   - 活动流读侧在 `LIMIT 30` 之前统一合并 V7 解散排除与单柜可见性谓词（见 `docs/06-privacy-visibility-miniform.md`）。

@@ -4,6 +4,7 @@ import com.stownest.api.config.S3StorageProperties;
 import com.stownest.api.observability.StowNestMetrics;
 import com.stownest.auth.annotation.RequireHouseholdRole;
 import com.stownest.common.api.ApiResponse;
+import com.stownest.common.context.HouseholdContext;
 import com.stownest.common.exception.BizException;
 import com.stownest.common.exception.ErrorCode;
 import com.stownest.common.security.HouseholdRole;
@@ -154,8 +155,12 @@ public class MediaController {
     public ApiResponse<PresignReadResponse> presignRead(
             @PathVariable Long householdId,
             @RequestParam("objectKey") @NotBlank String objectKey) {
+        Long viewerUserId = HouseholdContext.current()
+                .filter(s -> householdId.equals(s.householdId()))
+                .map(HouseholdContext.Snapshot::userId)
+                .orElse(null);
         String verifiedKey = mediaAssetDomainService != null
-                ? mediaAssetDomainService.verifyReadable(householdId, objectKey)
+                ? mediaAssetDomainService.verifyReadable(householdId, objectKey, viewerUserId)
                 : MediaAssetDomainService.normalizeAndVerifyHouseholdKey(householdId, objectKey);
 
         int expireMinutes = Math.max(1, s3Props.getPresignExpireMinutes());

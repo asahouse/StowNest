@@ -10,6 +10,7 @@ import com.stownest.domain.dto.SpaceDtos.ItemDto;
 import com.stownest.domain.service.ItemDomainService;
 import com.stownest.domain.service.ItemDomainService.BatchResult;
 import com.stownest.domain.service.ItemDomainService.BatchRowCommand;
+import com.stownest.domain.service.ItemDomainService.ItemEventAudience;
 import com.stownest.domain.service.ItemDomainService.MutationResult;
 import com.stownest.domain.service.ItemDomainService.SearchHitDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -167,7 +169,7 @@ public class ItemController {
     public ApiResponse<List<ItemDto>> list(
             @PathVariable Long householdId,
             @RequestParam(defaultValue = "all") String filter) {
-        return ApiResponse.ok(itemDomainService.listItems(householdId, filter));
+        return ApiResponse.ok(itemDomainService.listItems(householdId, filter, HouseholdContext.requireUserId()));
     }
 
     @Operation(summary = "关键词模糊 + pgvector 语义混合寻物")
@@ -178,7 +180,16 @@ public class ItemController {
     public ApiResponse<List<SearchHitDto>> search(
             @PathVariable Long householdId,
             @RequestParam String q) {
-        return ApiResponse.ok(itemDomainService.searchItems(householdId, q));
+        return ApiResponse.ok(itemDomainService.searchItems(householdId, q, HouseholdContext.requireUserId()));
+    }
+
+    @Operation(summary = "按 ID 读取单条物品详情（受限柜无权返回 403，不存在或跨屋企返回 404）")
+    @RequireHouseholdRole(HouseholdRole.VIEWER)
+    @GetMapping("/{itemId}")
+    public ApiResponse<ItemDto> getItem(
+            @PathVariable Long householdId,
+            @PathVariable Long itemId) {
+        return ApiResponse.ok(itemDomainService.getItem(householdId, itemId, HouseholdContext.requireUserId()));
     }
 
     @Operation(summary = "入库新物品（MEMBER 及以上角色）")
@@ -201,7 +212,8 @@ public class ItemController {
                 req.quantity()
         );
         metrics.recordItemMutation("add");
-        broadcastItemChange(householdId, res);
+        Long targetFurId = itemDomainService.findCompartmentFurnitureId(householdId, req.compartmentId());
+        broadcastItemChange(householdId, res, itemDomainService.resolveSingleFurnitureAudience(householdId, targetFurId));
         return ApiResponse.ok(res);
     }
 
@@ -216,7 +228,9 @@ public class ItemController {
                 householdId, itemId, HouseholdContext.requireUserId(), req.photoObjectKey()
         );
         metrics.recordItemMutation("update_photo");
-        broadcastItemChange(householdId, res);
+        Long targetFurId = itemDomainService.findCompartmentFurnitureId(
+                householdId, parseIdOrNull(res.item() != null ? res.item().compartmentId() : null));
+        broadcastItemChange(householdId, res, itemDomainService.resolveSingleFurnitureAudience(householdId, targetFurId));
         return ApiResponse.ok(res);
     }
 
@@ -230,7 +244,9 @@ public class ItemController {
                 householdId, itemId, HouseholdContext.requireUserId()
         );
         metrics.recordItemMutation("delete");
-        broadcastItemChange(householdId, res);
+        Long targetFurId = itemDomainService.findCompartmentFurnitureId(
+                householdId, parseIdOrNull(res.item() != null ? res.item().compartmentId() : null));
+        broadcastItemChange(householdId, res, itemDomainService.resolveSingleFurnitureAudience(householdId, targetFurId));
         return ApiResponse.ok(res);
     }
 
@@ -241,6 +257,7 @@ public class ItemController {
             @PathVariable Long householdId,
             @PathVariable Long itemId,
             @Valid @RequestBody UpdateItemRequest req) {
+        Long fromFurId = itemDomainService.findItemFurnitureId(householdId, itemId);
         MutationResult res = itemDomainService.updateItem(
                 householdId,
                 itemId,
@@ -256,7 +273,9 @@ public class ItemController {
                 req.expireDays()
         );
         metrics.recordItemMutation("update");
-        broadcastItemChange(householdId, res);
+        Long toFurId = itemDomainService.findCompartmentFurnitureId(
+                householdId, parseIdOrNull(res.item() != null ? res.item().compartmentId() : null));
+        broadcastItemChange(householdId, res, itemDomainService.resolveTransitionAudience(householdId, fromFurId, toFurId));
         return ApiResponse.ok(res);
     }
 
@@ -267,6 +286,7 @@ public class ItemController {
             @PathVariable Long householdId,
             @PathVariable Long itemId,
             @Valid @RequestBody MoveItemRequest req) {
+        Long fromFurId = itemDomainService.findItemFurnitureId(householdId, itemId);
         MutationResult res = itemDomainService.moveItem(
                 householdId,
                 itemId,
@@ -275,7 +295,8 @@ public class ItemController {
                 req.expectedVersion()
         );
         metrics.recordItemMutation("move");
-        broadcastItemChange(householdId, res);
+        Long toFurId = itemDomainService.findCompartmentFurnitureId(householdId, req.targetCompartmentId());
+        broadcastItemChange(householdId, res, itemDomainService.resolveTransitionAudience(householdId, fromFurId, toFurId));
         return ApiResponse.ok(res);
     }
 
@@ -303,12 +324,16 @@ public class ItemController {
         );
         metrics.recordItemMutation("batch");
         if (res.succeeded() > 0) {
-            eventBroker.broadcast(householdId, "item-changed", Map.of(
-                    "householdId", householdId,
-                    "snapshotVersion", res.snapshotVersion(),
-                    "actorName", res.actorName(),
-                    "summary", res.summary()
-            ));
+            List<Long> succeededCompartmentIds = new ArrayList<>();
+            if (res.rows() != null) {
+                for (var rowRes : res.rows()) {
+                    if (rowRes.success() && rowRes.index() >= 0 && rowRes.index() < rows.size()) {
+                        succeededCompartmentIds.add(rows.get(rowRes.index()).compartmentId());
+                    }
+                }
+            }
+            ItemEventAudience audience = itemDomainService.resolveBatchAudience(householdId, succeededCompartmentIds);
+            broadcastAudiencePayload(householdId, audience, res.snapshotVersion(), res.actorName(), res.summary());
         }
         return ApiResponse.ok(res);
     }
@@ -325,7 +350,9 @@ public class ItemController {
                 householdId, itemId, HouseholdContext.requireUserId(), expectedVersion
         );
         metrics.recordItemMutation("take");
-        broadcastItemChange(householdId, res);
+        Long targetFurId = itemDomainService.findCompartmentFurnitureId(
+                householdId, parseIdOrNull(res.item() != null ? res.item().compartmentId() : null));
+        broadcastItemChange(householdId, res, itemDomainService.resolveSingleFurnitureAudience(householdId, targetFurId));
         return ApiResponse.ok(res);
     }
 
@@ -341,16 +368,58 @@ public class ItemController {
                 householdId, itemId, HouseholdContext.requireUserId(), expectedVersion
         );
         metrics.recordItemMutation("return");
-        broadcastItemChange(householdId, res);
+        Long targetFurId = itemDomainService.findCompartmentFurnitureId(
+                householdId, parseIdOrNull(res.item() != null ? res.item().compartmentId() : null));
+        broadcastItemChange(householdId, res, itemDomainService.resolveSingleFurnitureAudience(householdId, targetFurId));
         return ApiResponse.ok(res);
     }
 
-    private void broadcastItemChange(Long householdId, MutationResult res) {
-        eventBroker.broadcast(householdId, "item-changed", Map.of(
-                "householdId", householdId,
-                "snapshotVersion", res.snapshotVersion(),
-                "actorName", res.actorName(),
-                "summary", res.summary()
-        ));
+    private void broadcastItemChange(Long householdId, MutationResult res, ItemEventAudience audience) {
+        broadcastAudiencePayload(householdId, audience, res.snapshotVersion(), res.actorName(), res.summary());
+    }
+
+    private void broadcastAudiencePayload(
+            Long householdId,
+            ItemEventAudience audience,
+            int snapshotVersion,
+            String actorName,
+            String summary
+    ) {
+        if (audience == null || audience.householdWide()) {
+            eventBroker.broadcast(householdId, "item-changed", Map.of(
+                    "householdId", householdId,
+                    "snapshotVersion", snapshotVersion,
+                    "actorName", actorName,
+                    "summary", summary
+            ));
+            return;
+        }
+        if (!audience.fullUsers().isEmpty()) {
+            eventBroker.broadcastToUsers(householdId, audience.fullUsers(), "item-changed", Map.of(
+                    "householdId", householdId,
+                    "snapshotVersion", snapshotVersion,
+                    "actorName", actorName,
+                    "summary", summary
+            ));
+        }
+        if (!audience.neutralUsers().isEmpty()) {
+            eventBroker.broadcastToUsers(householdId, audience.neutralUsers(), "item-changed", Map.of(
+                    "householdId", householdId,
+                    "snapshotVersion", snapshotVersion,
+                    "actorName", actorName,
+                    "summary", "物品清单已更新"
+            ));
+        }
+    }
+
+    private static Long parseIdOrNull(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Long.parseLong(raw);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 }
