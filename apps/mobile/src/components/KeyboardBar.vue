@@ -34,13 +34,14 @@ const mode = computed(() => {
   return current.dirty() ? `${base} · 未保存` : base;
 });
 const busy = computed(() => session.value?.busy() ?? false);
+const disabled = computed(() => session.value?.disabled?.() ?? false);
 
 function onCancel(): void {
   void session.value?.requestClose();
 }
 
 function onSave(): void {
-  if (busy.value) return;
+  if (busy.value || disabled.value) return;
   void session.value?.save();
 }
 </script>
@@ -74,7 +75,8 @@ function onSave(): void {
     <button
       type="button"
       data-kb-save
-      :disabled="busy"
+      :disabled="busy || disabled"
+      :aria-disabled="busy || disabled ? 'true' : undefined"
       class="min-h-[44px] min-w-[64px] shrink-0 px-3 rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1 disabled:opacity-60 active:scale-95 transition"
       @click="onSave"
     >

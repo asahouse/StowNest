@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { apiClient } from '@/services/apiClient';
 import {
   BoundedSseEventKeySet,
   SSE_DUPLICATE_MAX_ENTRIES,
@@ -7,7 +8,8 @@ import {
   SSE_WATCHDOG_TIMEOUT_MS,
   backoffDelayForAttempt,
   businessEventKey,
-  shouldClose
+  shouldClose,
+  subscribeSseLinkEvents
 } from '@/services/sseWatchdog';
 
 describe('sseWatchdog / shouldClose', () => {
@@ -99,5 +101,48 @@ describe('sseWatchdog / businessEventKey', () => {
 
   it('actorName 缺失时仍可用（空串占位）', () => {
     expect(businessEventKey(1001, { snapshotVersion: 3 })).toBe('1001|3|');
+  });
+});
+
+describe('apiClient / retryHouseholdEventsNow live recovery', () => {
+  it('re-arms awaitingRecovery when stream is still live so the next heartbeat emits reconnected', async () => {
+    const encoder = new TextEncoder();
+    let streamController: ReadableStreamDefaultController<Uint8Array> | null = null;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        streamController = controller;
+        controller.enqueue(encoder.encode('event: connected\ndata: {"householdId":1001,"heartbeatMs":25000}\n\n'));
+      }
+    });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(body, {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream' }
+      })
+    );
+
+    const events: string[] = [];
+    const unsubEvents = subscribeSseLinkEvents((ev) => {
+      events.push(`${ev.type}:${ev.householdId}`);
+    });
+    const stopStream = apiClient.subscribeHouseholdEvents(1001, () => undefined);
+
+    try {
+      await vi.waitFor(() => {
+        expect(events).toContain('config:1001');
+      });
+
+      // 流本身仍然活着（未断开/未 scheduleReconnect），此时调用 retryHouseholdEventsNow 必须重设恢复态
+      apiClient.retryHouseholdEventsNow(1001);
+      streamController!.enqueue(encoder.encode('event: heartbeat\ndata: {"ts":1}\n\n'));
+
+      await vi.waitFor(() => {
+        expect(events).toContain('reconnected:1001');
+      });
+    } finally {
+      stopStream();
+      unsubEvents();
+      fetchSpy.mockRestore();
+    }
   });
 });

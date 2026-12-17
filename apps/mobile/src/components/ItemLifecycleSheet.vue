@@ -31,6 +31,7 @@ const form = reactive({
 const moveTarget = ref<string>('');
 const deleteArmed = ref(false);
 const busy = ref(false);
+const writeDisabled = computed(() => busy.value || store.isNetworkReadOnly);
 
 const target = computed<StorageItem | null>(
   () => store.activeItems.find((it) => it.id === store.itemLifecycleTargetId) ?? null
@@ -80,7 +81,15 @@ watch(
   { immediate: true }
 );
 
+watch(target, (next) => {
+  if (store.itemLifecycleOpen && !busy.value && !next) {
+    store.closeItemLifecycle();
+    store.showToast('该物品已被家人删除');
+  }
+});
+
 async function save(): Promise<void> {
+  if (busy.value || store.rejectWhileDisconnected()) return;
   const it = target.value;
   if (!it) return;
   const name = form.name.trim();
@@ -116,6 +125,7 @@ async function save(): Promise<void> {
 }
 
 async function submitMove(): Promise<void> {
+  if (busy.value || store.rejectWhileDisconnected()) return;
   const it = target.value;
   if (!it || !moveTarget.value) {
     store.showToast('请先选择目标储物格');
@@ -131,6 +141,7 @@ async function submitMove(): Promise<void> {
 }
 
 async function removeItem(): Promise<void> {
+  if (busy.value || store.rejectWhileDisconnected()) return;
   const it = target.value;
   if (!it) return;
   if (!deleteArmed.value) {
@@ -303,6 +314,7 @@ watch(
         mode: () => '编辑模式',
         dirty: () => isDirty.value,
         busy: () => busy.value,
+        disabled: () => store.isNetworkReadOnly,
         save: () => save(),
         requestClose: () => requestClose()
       });
@@ -358,6 +370,14 @@ watch(
         data-kb-scroll
         @focusin="onFieldFocusIn"
       >
+        <div
+          v-if="store.isNetworkReadOnly"
+          role="status"
+          data-testid="item-lifecycle-offline-hint"
+          class="rounded-xl bg-[#EFECE6] border border-[#E6E1D8] px-3 py-2 text-caption text-[#5E5850]"
+        >
+          {{ store.backendMode === 'reconnecting' ? '重连中，暂不可提交修改；已填写的内容会保留' : '当前离线，暂不可提交修改；已填写的内容会保留' }}
+        </div>
         <label class="flex flex-col gap-1">
           <span class="text-caption font-medium text-[#5E5850]">名称</span>
           <input
@@ -446,8 +466,9 @@ watch(
           v-if="!tightKeyboardLayout"
           type="button"
           data-testid="item-edit-save"
-          :disabled="busy"
-          class="w-full min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-body font-semibold disabled:opacity-60 flex items-center justify-center gap-1.5"
+          :disabled="writeDisabled"
+          :aria-disabled="writeDisabled ? 'true' : undefined"
+          class="w-full min-h-[44px] rounded-2xl bg-[#2B2825] text-white text-body font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
           @click="save()"
         >
           <Check class="w-4 h-4" />
@@ -469,8 +490,9 @@ watch(
           <button
             type="button"
             data-testid="item-move-submit"
-            :disabled="busy"
-            class="w-full min-h-[44px] rounded-2xl bg-[#FBF0EB] border border-[#D46B43]/50 text-[#AE4722] text-caption font-semibold disabled:opacity-60 flex items-center justify-center gap-1.5"
+            :disabled="writeDisabled"
+            :aria-disabled="writeDisabled ? 'true' : undefined"
+            class="w-full min-h-[44px] rounded-2xl bg-[#FBF0EB] border border-[#D46B43]/50 text-[#AE4722] text-caption font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
             @click="submitMove()"
           >
             <MoveRight class="w-4 h-4" />
@@ -482,8 +504,9 @@ watch(
           <button
             type="button"
             data-testid="item-delete-btn"
-            :disabled="busy"
-            class="w-full min-h-[44px] rounded-2xl border text-caption font-semibold flex items-center justify-center gap-1.5 transition disabled:opacity-60"
+            :disabled="writeDisabled"
+            :aria-disabled="writeDisabled ? 'true' : undefined"
+            class="w-full min-h-[44px] rounded-2xl border text-caption font-semibold flex items-center justify-center gap-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed"
             :class="
               deleteArmed
                 ? 'bg-[#C84B31] border-[#C84B31] text-white'

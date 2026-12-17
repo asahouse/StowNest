@@ -374,4 +374,64 @@ describe('HouseholdManageSheet (PKG-02)', () => {
     expect(wrapper!.find('[data-testid="hm-error"]').text()).toContain('离线预览模式');
     expect(mockApiClient.listHouseholdMembers).not.toHaveBeenCalled();
   });
+
+  it.each(['offline', 'reconnecting'] as const)(
+    'disables all write controls and makes zero write requests in %s mode, then reconciles and preserves drafts on online',
+    async (mode) => {
+      seedStore('OWNER');
+      await mountSheet();
+
+      const store = useSpaceStore();
+      // 输入未提交草稿：转让目标与解散屋企确认名
+      await wrapper!.find('[data-testid="hm-transfer-target"]').setValue('2');
+      await wrapper!.find('[data-testid="hm-dissolve-input"]').setValue(HOUSEHOLD_NAME);
+
+      store.backendMode = mode;
+      await flushPromises();
+
+      expect(wrapper!.find('[data-testid="hm-error"]').text()).toContain(
+        mode === 'offline' ? '当前离线' : '重连中'
+      );
+
+      // 主页按钮禁用
+      expect(wrapper!.find('[data-testid="hm-remove-btn-3"]').attributes('disabled')).toBeDefined();
+      expect(wrapper!.find('[data-testid="hm-leave-btn"]').attributes('disabled')).toBeDefined();
+      expect(wrapper!.find('[data-testid="hm-transfer-btn"]').attributes('disabled')).toBeDefined();
+      expect(wrapper!.find('[data-testid="hm-dissolve-btn"]').attributes('disabled')).toBeDefined();
+
+      // 二级页（邀请码管理）按钮禁用
+      await openInvitesPage();
+      expect(wrapper!.find('[data-testid="hm-invite-generate-btn"]').attributes('disabled')).toBeDefined();
+      expect(wrapper!.find('[data-testid="hm-invite-revoke-71"]').attributes('disabled')).toBeDefined();
+
+      await wrapper!.find('[data-testid="hm-invite-generate-btn"]').trigger('click');
+      await wrapper!.find('[data-testid="hm-invite-revoke-71"]').trigger('click');
+      await flushPromises();
+      expect(mockApiClient.createInvite).not.toHaveBeenCalled();
+      expect(mockApiClient.revokeHouseholdInvite).not.toHaveBeenCalled();
+      expect(mockApiClient.removeHouseholdMember).not.toHaveBeenCalled();
+      expect(mockApiClient.leaveHousehold).not.toHaveBeenCalled();
+      expect(mockApiClient.transferHouseholdOwner).not.toHaveBeenCalled();
+      expect(mockApiClient.dissolveHousehold).not.toHaveBeenCalled();
+
+      // 返回主页，恢复在线 → 自动清掉离线错误、刷新成员与邀请码、保留未提交草稿并恢复按钮可用
+      await wrapper!.find('[data-testid="hm-invite-page-back"]').trigger('click');
+      mockApiClient.listHouseholdMembers.mockClear();
+      mockApiClient.listHouseholdInvites.mockClear();
+
+      store.backendMode = 'online';
+      await flushPromises();
+      await vi.waitFor(() => {
+        expect(mockApiClient.listHouseholdMembers).toHaveBeenCalledWith(HOUSEHOLD_ID);
+      });
+
+      expect(wrapper!.find('[data-testid="hm-error"]').exists()).toBe(false);
+      expect((wrapper!.find('[data-testid="hm-dissolve-input"]').element as HTMLInputElement).value).toBe(
+        HOUSEHOLD_NAME
+      );
+      expect((wrapper!.find('[data-testid="hm-transfer-target"]').element as HTMLSelectElement).value).toBe('2');
+      expect(wrapper!.find('[data-testid="hm-dissolve-btn"]').attributes('disabled')).toBeUndefined();
+      expect(wrapper!.find('[data-testid="hm-transfer-btn"]').attributes('disabled')).toBeUndefined();
+    }
+  );
 });

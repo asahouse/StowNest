@@ -1,7 +1,9 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import SpaceEditSheet from '@/components/SpaceEditSheet.vue';
+import { MOCK_HOUSEHOLDS } from '@/data/mockHousehold';
+import { apiClient } from '@/services/apiClient';
 import { useSpaceStore } from '@/stores/useSpaceStore';
 
 function mountSheet() {
@@ -15,6 +17,10 @@ function mountSheet() {
 describe('SpaceEditSheet（PKG-03 空间编辑面板）', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('房间 tab：新建房间 → 改名/尺寸 → 删除按钮二次确认', async () => {
@@ -116,4 +122,86 @@ describe('SpaceEditSheet（PKG-03 空间编辑面板）', () => {
     await flushPromises();
     expect(furniture.compartments.map((c) => c.id)).not.toContain(tool.id);
   });
+
+  it.each(['offline', 'reconnecting'] as const)(
+    '离线/重连只读（%s）：展示提示、全部空间写按钮禁用且零请求，重连对账后保留草稿并恢复可写',
+    async (mode) => {
+      const store = useSpaceStore();
+      store.authState = 'authenticated';
+      store.backendMode = 'online';
+      store.households = [structuredClone(MOCK_HOUSEHOLDS[0])];
+      store.activeHouseholdId = 1001;
+      store.activeRoomId = store.activeHousehold.rooms[0].id;
+      store.spaceEditOpen = true;
+
+      const createRoomSpy = vi.spyOn(apiClient, 'createRoom').mockResolvedValue({ id: '900', name: '新书房' });
+      const updateRoomSpy = vi.spyOn(apiClient, 'updateRoom').mockResolvedValue({ id: 'bedroom', name: '主卧' });
+      const createFurSpy = vi.spyOn(apiClient, 'createFurniture').mockResolvedValue({ id: '901', name: '柜' });
+      const rotateFurSpy = vi.spyOn(apiClient, 'updateFurniture').mockResolvedValue({ id: 'fur', name: '柜' });
+      const createCompSpy = vi.spyOn(apiClient, 'createCompartment').mockResolvedValue({ id: '902', name: '格' });
+      vi.spyOn(apiClient, 'getToken').mockReturnValue('tok');
+      const remoteSnap = structuredClone(MOCK_HOUSEHOLDS[0]);
+      remoteSnap.snapshotVersion = 13;
+      vi.spyOn(apiClient, 'getSnapshot').mockResolvedValue(remoteSnap);
+
+      const wrapper = mount(SpaceEditSheet);
+      await flushPromises();
+
+      // 填写新建房间草稿后断网
+      await wrapper.get('[data-testid="room-create-name"]').setValue('断网保留书房');
+      store.backendMode = mode;
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="space-edit-offline-hint"]').exists()).toBe(true);
+      const roomId = store.activeRoom.id;
+      expect(wrapper.get(`[data-testid="room-edit-${roomId}"]`).attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="room-create-submit"]').attributes('disabled')).toBeDefined();
+
+      // 家具 tab 写控件禁用
+      store.spaceEditTab = 'furniture';
+      await flushPromises();
+      const fur = store.activeRoom.furnitures[0];
+      expect(wrapper.get(`[data-testid="furniture-rotate-left-${fur.id}"]`).attributes('disabled')).toBeDefined();
+      expect(wrapper.get(`[data-testid="furniture-rotate-${fur.id}"]`).attributes('disabled')).toBeDefined();
+      expect(wrapper.get(`[data-testid="furniture-edit-${fur.id}"]`).attributes('disabled')).toBeDefined();
+      expect(wrapper.get(`[data-testid="furniture-delete-${fur.id}"]`).attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="furniture-create-submit"]').attributes('disabled')).toBeDefined();
+
+      // 抽屉 tab 写控件禁用
+      store.spaceEditTab = 'compartments';
+      await flushPromises();
+      await wrapper.get('[data-testid="compartment-create-name"]').setValue('断网保留抽屉');
+      const comp = fur.compartments[0];
+      expect(wrapper.get(`[data-testid="compartment-edit-${comp.id}"]`).attributes('disabled')).toBeDefined();
+      expect(wrapper.get(`[data-testid="compartment-delete-${comp.id}"]`).attributes('disabled')).toBeDefined();
+      expect(wrapper.get('[data-testid="compartment-create-submit"]').attributes('disabled')).toBeDefined();
+
+      await wrapper.get('[data-testid="compartment-create-submit"]').trigger('click');
+      await flushPromises();
+      expect(createRoomSpy).not.toHaveBeenCalled();
+      expect(updateRoomSpy).not.toHaveBeenCalled();
+      expect(createFurSpy).not.toHaveBeenCalled();
+      expect(rotateFurSpy).not.toHaveBeenCalled();
+      expect(createCompSpy).not.toHaveBeenCalled();
+
+      // 恢复在线并完成 snapshotVersion 对账 → 草稿仍在，按钮重新可用
+      store.backendMode = 'online';
+      await store.reconcileAfterReconnect();
+      await flushPromises();
+
+      expect(wrapper.find('[data-testid="space-edit-offline-hint"]').exists()).toBe(false);
+      expect((wrapper.get('[data-testid="compartment-create-name"]').element as HTMLInputElement).value).toBe(
+        '断网保留抽屉'
+      );
+      expect(wrapper.get('[data-testid="compartment-create-submit"]').attributes('disabled')).toBeUndefined();
+
+      store.spaceEditTab = 'rooms';
+      await flushPromises();
+      expect((wrapper.get('[data-testid="room-create-name"]').element as HTMLInputElement).value).toBe(
+        '断网保留书房'
+      );
+      expect(wrapper.get('[data-testid="room-create-submit"]').attributes('disabled')).toBeUndefined();
+      wrapper.unmount();
+    }
+  );
 });

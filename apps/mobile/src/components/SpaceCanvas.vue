@@ -511,7 +511,9 @@ function syncEngine(): void {
     // Step 1 只允许房间手柄拖拽（手柄是 DOM 叠加层），不允许误拖家具；
     // 高级编辑二级页保持既有可拖拽行为。
     editMode:
-      store.spaceEditOpen && (store.spaceBuilderAdvanced || store.spaceBuilderStep !== 1),
+      store.spaceEditOpen &&
+      !store.spaceBuilderWritesBlocked &&
+      (store.spaceBuilderAdvanced || store.spaceBuilderStep !== 1),
     emphasisFurnitureId: editingFurnitureId.value ?? expandedTargetFurnitureId.value
   });
 }
@@ -554,7 +556,9 @@ onMounted(() => {
           return;
         }
         dragGhost.value = null;
-        void store.commitFurnitureDrag(furnitureId, pos);
+        void store.commitFurnitureDrag(furnitureId, pos).then((ok) => {
+          if (!ok) engine?.forceRebuild();
+        });
       },
       onFurnitureDragCancel: () => {
         // 第二指 / pointercancel 中断：清掉 ghost 提示条（不留残影）
@@ -630,6 +634,7 @@ watch(
     store.lens,
     store.xray,
     store.spaceEditOpen,
+    store.spaceBuilderWritesBlocked,
     store.spaceBuilderStep,
     store.spaceBuilderAdvanced,
     store.spaceBuilderRoomDraft.w,
@@ -749,8 +754,10 @@ function resetCamera(): void {
           <button
             type="button"
             data-testid="space-builder-coach-start"
-            class="px-4 rounded-full bg-[#D46B43] text-white text-caption font-semibold"
+            class="px-4 rounded-full bg-[#D46B43] text-white text-caption font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             :class="stackCoachWithCard ? 'mt-1.5 min-h-[44px]' : 'mt-2 min-h-[44px]'"
+            :disabled="store.isNetworkReadOnly"
+            :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
             @click="store.openSpaceEditor()"
           >
             开始搭空间

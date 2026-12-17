@@ -195,6 +195,7 @@ function selectTab(tab: NavTab | 'add'): void {
       store.showToast('访客仅可查看，联系主理人升级权限');
       return;
     }
+    if (store.rejectWhileDisconnected()) return;
     store.addModalOpen = true;
     return;
   }
@@ -400,8 +401,11 @@ function selectTab(tab: NavTab | 'add'): void {
             <button
               v-if="!isViewer"
               type="button"
-              class="mt-3 px-3.5 py-1.5 rounded-full border border-[#D46B43]/60 text-[#AE4722] bg-[#FBF0EB]/60 hover:bg-[#FBF0EB] text-caption font-medium transition"
-              @click="store.addModalOpen = true"
+              data-testid="empty-drawer-add-btn"
+              :disabled="store.isNetworkReadOnly"
+              :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
+              class="mt-3 px-3.5 py-1.5 rounded-full border border-[#D46B43]/60 text-[#AE4722] bg-[#FBF0EB]/60 hover:bg-[#FBF0EB] text-caption font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
+              @click="selectTab('add')"
             >
               拍照或手动入库
             </button>
@@ -473,10 +477,11 @@ function selectTab(tab: NavTab | 'add'): void {
                 <button
                   type="button"
                   :data-testid="`item-take-btn-${it.id}`"
-                  :disabled="isViewer"
+                  :disabled="isViewer || store.isNetworkReadOnly"
+                  :aria-disabled="isViewer || store.isNetworkReadOnly ? 'true' : undefined"
                   class="px-2.5 py-1 min-h-[44px] rounded-lg text-caption font-medium border transition"
                   :class="
-                    isViewer
+                    isViewer || store.isNetworkReadOnly
                       ? 'bg-[#F3F1EC] border-[#E6E1D8] text-[#827B72] opacity-55 cursor-not-allowed'
                       : it.takenByName
                         ? 'border-[#D46B43] text-[#AE4722] bg-[#FBF0EB]'
@@ -695,7 +700,9 @@ function selectTab(tab: NavTab | 'add'): void {
             type="button"
             data-testid="batch-ingest-entry"
             data-open-task="bulkImport"
-            class="ml-auto px-3 py-1 rounded-full bg-[#2B2825] text-white text-caption font-semibold min-h-[44px]"
+            :disabled="store.isNetworkReadOnly"
+            :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
+            class="ml-auto px-3 py-1 rounded-full bg-[#2B2825] text-white text-caption font-semibold min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed"
             @click="store.openBatchIngest()"
           >
             批量入库
@@ -810,7 +817,9 @@ function selectTab(tab: NavTab | 'add'): void {
                 type="button"
                 :data-testid="`item-edit-btn-${it.id}`"
                 data-open-task="itemEdit"
-                class="px-2 py-1 rounded-lg text-micro font-medium border border-[#E6E1D8] text-[#756F67] hover:border-[#D46B43] hover:text-[#AE4722] transition"
+                :disabled="store.isNetworkReadOnly"
+                :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
+                class="px-2 py-1 rounded-lg text-micro font-medium border border-[#E6E1D8] text-[#756F67] hover:border-[#D46B43] hover:text-[#AE4722] transition disabled:opacity-50 disabled:cursor-not-allowed"
                 @click.stop="store.openItemLifecycle(it.id)"
               >
                 编辑
@@ -914,7 +923,9 @@ function selectTab(tab: NavTab | 'add'): void {
             v-if="!isViewer"
             type="button"
             data-testid="invite-btn"
-            class="ml-auto px-3 py-2 rounded-xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-caption font-medium text-[#2B2825] flex items-center gap-1.5 transition"
+            :disabled="store.isNetworkReadOnly"
+            :aria-disabled="store.isNetworkReadOnly ? 'true' : undefined"
+            class="ml-auto px-3 py-2 rounded-xl bg-white border border-[#E6E1D8] hover:border-[#D46B43] text-caption font-medium text-[#2B2825] flex items-center gap-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed"
             @click="store.createInviteCode()"
           >
             <UserPlus class="w-3.5 h-3.5 text-[#AE4722]" />
@@ -987,14 +998,15 @@ function selectTab(tab: NavTab | 'add'): void {
         type="button"
         data-testid="tab-add-btn"
         data-open-task="scan"
-        :disabled="false"
+        :disabled="store.isNetworkReadOnly"
+        :aria-disabled="isViewer || store.isNetworkReadOnly ? 'true' : undefined"
         class="flex items-center justify-center w-12 h-11 rounded-2xl transition"
         :class="
-          isViewer
+          isViewer || store.isNetworkReadOnly
             ? 'bg-[#F3F1EC] text-[#827B72] border border-[#E6E1D8] opacity-55 cursor-not-allowed'
             : 'bg-[#D46B43] hover:bg-[#BE5B35] active:scale-95 text-white shadow-md shadow-[#D46B43]/25'
         "
-        :title="isViewer ? '访客仅可查看' : '拍照或手动快速入库'"
+        :title="isViewer ? '访客仅可查看' : store.isNetworkReadOnly ? store.offlineWriteHint : '拍照或手动快速入库'"
         @click="selectTab('add')"
       >
         <Plus class="w-5 h-5 stroke-[2]" />

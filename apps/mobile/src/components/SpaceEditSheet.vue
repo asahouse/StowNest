@@ -29,6 +29,7 @@ import type { Furniture, FurnitureTemplateType, Vec3 } from '@/types/spatial';
 const props = withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false });
 
 const store = useSpaceStore();
+const writesBlocked = computed(() => store.spaceBuilderWritesBlocked || store.spaceEditBusy);
 
 const pendingDelete = ref<string>('');
 let pendingDeleteTimer: number | null = null;
@@ -70,6 +71,10 @@ watch(
 );
 
 function confirmDelete(key: string, action: () => Promise<unknown>): void {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   if (pendingDelete.value !== key) {
     pendingDelete.value = key;
     if (pendingDeleteTimer !== null) window.clearTimeout(pendingDeleteTimer);
@@ -86,6 +91,10 @@ function confirmDelete(key: string, action: () => Promise<unknown>): void {
 }
 
 function startEditRoom(roomId: string): void {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   const room = store.sortedRooms.find((r) => r.id === roomId);
   if (!room) return;
   editingRoomId.value = roomId;
@@ -95,6 +104,10 @@ function startEditRoom(roomId: string): void {
 }
 
 async function saveRoomEdit(): Promise<void> {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   if (!editingRoomId.value) return;
   const ok = await store.updateRoom(editingRoomId.value, {
     name: roomEditForm.name,
@@ -105,6 +118,10 @@ async function saveRoomEdit(): Promise<void> {
 }
 
 async function submitNewRoom(): Promise<void> {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   const ok = await store.createRoom({
     name: roomForm.name,
     widthM: roomForm.widthM,
@@ -130,6 +147,10 @@ function selectFurniture(furniture: Furniture): void {
 }
 
 function startEditFurniture(furniture: Furniture): void {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   editingFurnitureId.value = furniture.id;
   furnitureEditForm.name = furniture.name;
   furnitureEditForm.shortName = furniture.shortName;
@@ -139,6 +160,10 @@ function startEditFurniture(furniture: Furniture): void {
 }
 
 async function saveFurnitureEdit(): Promise<void> {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   if (!editingFurnitureId.value) return;
   const size: Vec3 = [furnitureEditForm.w, furnitureEditForm.h, furnitureEditForm.d];
   const ok = await store.updateFurniture(editingFurnitureId.value, {
@@ -150,16 +175,28 @@ async function saveFurnitureEdit(): Promise<void> {
 }
 
 async function submitNewFurniture(): Promise<void> {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   await store.createFurniture(store.activeRoom.id, furnitureTemplate.value);
 }
 
 async function submitNewCompartment(): Promise<void> {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   if (!activeFurniture.value) return;
   const created = await store.createCompartment(activeFurniture.value.id, compartmentName.value);
   if (created) compartmentName.value = '';
 }
 
 function startEditCompartment(compartmentId: string): void {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   const comp = orderedCompartments.value.find((c) => c.id === compartmentId);
   if (!comp) return;
   editingCompartmentId.value = compartmentId;
@@ -170,6 +207,10 @@ function startEditCompartment(compartmentId: string): void {
 }
 
 async function saveCompartmentEdit(): Promise<void> {
+  if (writesBlocked.value) {
+    store.rejectWhileDisconnected();
+    return;
+  }
   if (!editingCompartmentId.value) return;
   const ok = await store.updateCompartment(editingCompartmentId.value, {
     name: compartmentEditForm.name,
@@ -242,6 +283,15 @@ function formatM(value: number): string {
         </div>
       </header>
 
+      <div
+        v-if="store.isNetworkReadOnly"
+        role="status"
+        data-testid="space-edit-offline-hint"
+        class="mx-4 mt-2 rounded-xl bg-[#EFECE6] border border-[#E6E1D8] px-3 py-2 text-caption text-[#5E5850]"
+      >
+        {{ store.backendMode === 'reconnecting' ? '重连中，暂时不能修改空间；已填写的草稿会保留' : '当前离线，暂时不能修改空间；已填写的草稿会保留' }}
+      </div>
+
       <div class="shrink-0 px-4 pt-3 flex items-center gap-1.5">
         <button
           type="button"
@@ -299,7 +349,8 @@ function formatM(value: number): string {
                   <button
                     type="button"
                     :data-testid="`room-up-${room.id}`"
-                    :disabled="idx === 0 || store.spaceEditBusy"
+                    :disabled="idx === 0 || writesBlocked"
+                    :aria-disabled="idx === 0 || writesBlocked ? 'true' : undefined"
                     class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                     title="上移房间"
                     @click="store.moveRoom(room.id, -1)"
@@ -309,7 +360,8 @@ function formatM(value: number): string {
                   <button
                     type="button"
                     :data-testid="`room-down-${room.id}`"
-                    :disabled="idx === store.sortedRooms.length - 1 || store.spaceEditBusy"
+                    :disabled="idx === store.sortedRooms.length - 1 || writesBlocked"
+                    :aria-disabled="idx === store.sortedRooms.length - 1 || writesBlocked ? 'true' : undefined"
                     class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                     title="下移房间"
                     @click="store.moveRoom(room.id, 1)"
@@ -319,7 +371,9 @@ function formatM(value: number): string {
                   <button
                     type="button"
                     :data-testid="`room-edit-${room.id}`"
-                    class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] flex items-center justify-center"
+                    :disabled="writesBlocked"
+                    :aria-disabled="writesBlocked ? 'true' : undefined"
+                    class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                     title="编辑房间名称与尺寸"
                     @click="startEditRoom(room.id)"
                   >
@@ -328,13 +382,14 @@ function formatM(value: number): string {
                   <button
                     type="button"
                     :data-testid="`room-delete-${room.id}`"
-                    class="h-11 px-2 rounded-lg border flex items-center justify-center text-micro font-medium"
+                    class="h-11 px-2 rounded-lg border flex items-center justify-center text-micro font-medium disabled:opacity-35"
                     :class="
                       pendingDelete === `room:${room.id}`
                         ? 'bg-[#B03720] border-[#B03720] text-white'
                         : 'bg-white border-[#E6E1D8] text-[#8A3A22]'
                     "
-                    :disabled="store.sortedRooms.length <= 1 || store.spaceEditBusy"
+                    :disabled="store.sortedRooms.length <= 1 || writesBlocked"
+                    :aria-disabled="store.sortedRooms.length <= 1 || writesBlocked ? 'true' : undefined"
                     :title="store.sortedRooms.length <= 1 ? '至少保留一个房间' : '删除房间（级联家具与物品）'"
                     @click="confirmDelete(`room:${room.id}`, () => store.deleteRoom(room.id))"
                   >
@@ -385,7 +440,9 @@ function formatM(value: number): string {
                   <button
                     type="button"
                     data-testid="room-edit-save"
-                    class="flex-1 min-h-[44px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
+                    :disabled="writesBlocked"
+                    :aria-disabled="writesBlocked ? 'true' : undefined"
+                    class="flex-1 min-h-[44px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
                     @click="saveRoomEdit"
                   >
                     <Check class="w-3.5 h-3.5" />保存
@@ -445,7 +502,8 @@ function formatM(value: number): string {
               type="button"
               data-testid="room-create-submit"
               class="mt-2 w-full min-h-[44px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
-              :disabled="!roomForm.name.trim() || store.spaceEditBusy"
+              :disabled="!roomForm.name.trim() || writesBlocked"
+              :aria-disabled="!roomForm.name.trim() || writesBlocked ? 'true' : undefined"
               @click="submitNewRoom"
             >
               新建房间
@@ -509,7 +567,9 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-rotate-left-${activeFurniture.id}`"
-                  class="w-11 h-11 rounded-lg bg-[#F3F1EC] text-[#5E5850] flex items-center justify-center"
+                  :disabled="writesBlocked"
+                  :aria-disabled="writesBlocked ? 'true' : undefined"
+                  class="w-11 h-11 rounded-lg bg-[#F3F1EC] text-[#5E5850] disabled:opacity-35 flex items-center justify-center"
                   title="逆时针旋转 90°"
                   @click="store.rotateFurniture(activeFurniture.id, -90)"
                 >
@@ -518,7 +578,9 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-rotate-${activeFurniture.id}`"
-                  class="h-11 px-2.5 rounded-lg bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-micro font-medium flex items-center gap-1"
+                  :disabled="writesBlocked"
+                  :aria-disabled="writesBlocked ? 'true' : undefined"
+                  class="h-11 px-2.5 rounded-lg bg-[#FBF0EB] border border-[#D46B43]/40 text-[#AE4722] text-micro font-medium disabled:opacity-35 flex items-center gap-1"
                   title="顺时针旋转 90°"
                   @click="store.rotateFurniture(activeFurniture.id, 90)"
                 >
@@ -527,7 +589,9 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-edit-${activeFurniture.id}`"
-                  class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] flex items-center justify-center"
+                  :disabled="writesBlocked"
+                  :aria-disabled="writesBlocked ? 'true' : undefined"
+                  class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                   title="编辑家具名称与尺寸"
                   @click="startEditFurniture(activeFurniture)"
                 >
@@ -536,7 +600,9 @@ function formatM(value: number): string {
                 <button
                   type="button"
                   :data-testid="`furniture-delete-${activeFurniture.id}`"
-                  class="h-11 px-2 rounded-lg border text-micro font-medium"
+                  :disabled="writesBlocked"
+                  :aria-disabled="writesBlocked ? 'true' : undefined"
+                  class="h-11 px-2 rounded-lg border text-micro font-medium disabled:opacity-35"
                   :class="
                     pendingDelete === `fur:${activeFurniture.id}`
                       ? 'bg-[#B03720] border-[#B03720] text-white'
@@ -615,7 +681,9 @@ function formatM(value: number): string {
                   <button
                     type="button"
                     data-testid="furniture-edit-save"
-                    class="flex-1 min-h-[44px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
+                    :disabled="writesBlocked"
+                    :aria-disabled="writesBlocked ? 'true' : undefined"
+                    class="flex-1 min-h-[44px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
                     @click="saveFurnitureEdit"
                   >
                     <Check class="w-3.5 h-3.5" />保存尺寸
@@ -647,7 +715,8 @@ function formatM(value: number): string {
               type="button"
               data-testid="furniture-create-submit"
               class="mt-2 w-full min-h-[44px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
-              :disabled="store.spaceEditBusy"
+              :disabled="writesBlocked"
+              :aria-disabled="writesBlocked ? 'true' : undefined"
               @click="submitNewFurniture"
             >
               放置家具
@@ -698,7 +767,8 @@ function formatM(value: number): string {
                     <button
                       type="button"
                       :data-testid="`compartment-up-${comp.id}`"
-                      :disabled="idx === 0 || store.spaceEditBusy"
+                      :disabled="idx === 0 || writesBlocked"
+                      :aria-disabled="idx === 0 || writesBlocked ? 'true' : undefined"
                       class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                       title="上移抽屉"
                       @click="store.moveCompartment(comp.id, -1)"
@@ -708,7 +778,8 @@ function formatM(value: number): string {
                     <button
                       type="button"
                       :data-testid="`compartment-down-${comp.id}`"
-                      :disabled="idx === orderedCompartments.length - 1 || store.spaceEditBusy"
+                      :disabled="idx === orderedCompartments.length - 1 || writesBlocked"
+                      :aria-disabled="idx === orderedCompartments.length - 1 || writesBlocked ? 'true' : undefined"
                       class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                       title="下移抽屉"
                       @click="store.moveCompartment(comp.id, 1)"
@@ -718,7 +789,9 @@ function formatM(value: number): string {
                     <button
                       type="button"
                       :data-testid="`compartment-edit-${comp.id}`"
-                      class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] flex items-center justify-center"
+                      :disabled="writesBlocked"
+                      :aria-disabled="writesBlocked ? 'true' : undefined"
+                      class="w-11 h-11 rounded-lg bg-white border border-[#E6E1D8] text-[#756F67] disabled:opacity-35 flex items-center justify-center"
                       title="编辑抽屉名称与尺寸"
                       @click="startEditCompartment(comp.id)"
                     >
@@ -727,7 +800,9 @@ function formatM(value: number): string {
                     <button
                       type="button"
                       :data-testid="`compartment-delete-${comp.id}`"
-                      class="h-11 px-2 rounded-lg border text-micro font-medium"
+                      :disabled="writesBlocked"
+                      :aria-disabled="writesBlocked ? 'true' : undefined"
+                      class="h-11 px-2 rounded-lg border text-micro font-medium disabled:opacity-35"
                       :class="
                         pendingDelete === `comp:${comp.id}`
                           ? 'bg-[#B03720] border-[#B03720] text-white'
@@ -794,7 +869,9 @@ function formatM(value: number): string {
                     <button
                       type="button"
                       data-testid="compartment-edit-save"
-                      class="flex-1 min-h-[44px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5"
+                      :disabled="writesBlocked"
+                      :aria-disabled="writesBlocked ? 'true' : undefined"
+                      class="flex-1 min-h-[44px] rounded-xl bg-[#D46B43] text-white text-caption font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
                       @click="saveCompartmentEdit"
                     >
                       <Check class="w-3.5 h-3.5" />保存
@@ -828,7 +905,8 @@ function formatM(value: number): string {
                 type="button"
                 data-testid="compartment-create-submit"
                 class="mt-2 w-full min-h-[44px] rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50"
-                :disabled="!compartmentName.trim() || store.spaceEditBusy"
+                :disabled="!compartmentName.trim() || writesBlocked"
+                :aria-disabled="!compartmentName.trim() || writesBlocked ? 'true' : undefined"
                 @click="submitNewCompartment"
               >
                 新建抽屉
@@ -859,7 +937,9 @@ function formatM(value: number): string {
       v-if="activeFurniture"
       type="button"
       data-testid="space-edit-min-rotate"
-      class="h-11 px-2 rounded-lg bg-white/10 text-white text-micro font-medium flex items-center gap-1 shrink-0"
+      :disabled="writesBlocked"
+      :aria-disabled="writesBlocked ? 'true' : undefined"
+      class="h-11 px-2 rounded-lg bg-white/10 text-white text-micro font-medium flex items-center gap-1 shrink-0 disabled:opacity-40"
       @click="store.rotateFurniture(activeFurniture.id, 90)"
     >
       <RotateCw class="w-3.5 h-3.5" />90°

@@ -52,6 +52,20 @@ const dissolveNameMatches = computed(
   () => dissolveName.value.trim().length > 0 && dissolveName.value.trim() === householdName.value
 );
 const activeInvites = computed(() => invites.value.filter((i) => !i.revoked && !i.expired));
+const writeDisabled = computed(() => busy.value || store.backendMode !== 'online');
+
+function guardHouseholdWrite(): boolean {
+  if (store.isNetworkReadOnly) {
+    errorText.value = store.offlineWriteHint;
+    store.rejectWhileDisconnected();
+    return false;
+  }
+  if (store.backendMode !== 'online') {
+    errorText.value = '离线预览模式不支持家庭管理，请连接服务端后再试';
+    return false;
+  }
+  return true;
+}
 
 function roleBadge(role: HouseholdRole | string) {
   return ROLE_BADGE[(role as HouseholdRole) in ROLE_BADGE ? (role as HouseholdRole) : 'VIEWER'];
@@ -90,17 +104,19 @@ async function refresh(): Promise<void> {
   if (store.backendMode !== 'online') {
     // 断网/重连中与本地演示模式要分开说：前者是网络故障，后者是用户显式选的离线预览
     errorText.value = store.isNetworkReadOnly
-      ? '当前离线，操作未提交，请恢复网络后重试'
+      ? store.offlineWriteHint
       : '离线预览模式不支持家庭管理，请连接服务端后再试';
-    members.value = store.activeHousehold.members.map((m) => ({
-      userId: m.userId,
-      displayName: m.name,
-      initials: m.initials,
-      avatarBg: m.avatarBg,
-      role: m.role,
-      joinedAt: null
-    }));
-    invites.value = [];
+    if (members.value.length === 0) {
+      members.value = store.activeHousehold.members.map((m) => ({
+        userId: m.userId,
+        displayName: m.name,
+        initials: m.initials,
+        avatarBg: m.avatarBg,
+        role: m.role,
+        joinedAt: null
+      }));
+      invites.value = [];
+    }
     return;
   }
   loading.value = true;
@@ -141,12 +157,27 @@ watch(
   { immediate: true }
 );
 
+watch(
+  () => store.backendMode,
+  (next, prev) => {
+    if (!props.open) return;
+    if (next === 'offline' || next === 'reconnecting') {
+      errorText.value = store.offlineWriteHint;
+      return;
+    }
+    if (next === 'online' && prev && prev !== 'online') {
+      errorText.value = '';
+      void refresh();
+    }
+  }
+);
+
 function notifyChanged(): void {
   emit('changed');
 }
 
 async function generateInvite(): Promise<void> {
-  if (busy.value || !canManageInvites.value) return;
+  if (busy.value || !canManageInvites.value || !guardHouseholdWrite()) return;
   busy.value = true;
   errorText.value = '';
   try {
@@ -177,7 +208,7 @@ async function copyInvite(code: string): Promise<void> {
 }
 
 async function revokeInvite(invite: HouseholdInviteDto): Promise<void> {
-  if (busy.value || !canManageInvites.value) return;
+  if (busy.value || !canManageInvites.value || !guardHouseholdWrite()) return;
   busy.value = true;
   errorText.value = '';
   try {
@@ -193,7 +224,7 @@ async function revokeInvite(invite: HouseholdInviteDto): Promise<void> {
 
 async function confirmRemove(): Promise<void> {
   const target = pendingRemovalId.value;
-  if (target === null || busy.value) return;
+  if (target === null || busy.value || !guardHouseholdWrite()) return;
   busy.value = true;
   errorText.value = '';
   try {
@@ -210,7 +241,7 @@ async function confirmRemove(): Promise<void> {
 }
 
 async function confirmLeave(): Promise<void> {
-  if (busy.value || soleOwner.value) return;
+  if (busy.value || soleOwner.value || !guardHouseholdWrite()) return;
   busy.value = true;
   errorText.value = '';
   try {
@@ -228,7 +259,7 @@ async function confirmLeave(): Promise<void> {
 
 async function confirmTransfer(): Promise<void> {
   const target = transferTarget.value;
-  if (target === null || busy.value) return;
+  if (target === null || busy.value || !guardHouseholdWrite()) return;
   busy.value = true;
   errorText.value = '';
   try {
@@ -246,7 +277,7 @@ async function confirmTransfer(): Promise<void> {
 }
 
 async function confirmDissolve(): Promise<void> {
-  if (!dissolveNameMatches.value || busy.value) return;
+  if (!dissolveNameMatches.value || busy.value || !guardHouseholdWrite()) return;
   busy.value = true;
   errorText.value = '';
   try {
@@ -343,7 +374,9 @@ async function confirmDissolve(): Promise<void> {
                 v-if="pendingRemovalId !== m.userId"
                 type="button"
                 :data-testid="`hm-remove-btn-${m.userId}`"
-                class="min-h-[44px] px-2.5 rounded-xl text-caption font-medium text-[#B03720] bg-white border border-[#EAE5DC] flex items-center gap-1"
+                :disabled="writeDisabled"
+                :aria-disabled="writeDisabled ? 'true' : undefined"
+                class="min-h-[44px] px-2.5 rounded-xl text-caption font-medium text-[#B03720] bg-white border border-[#EAE5DC] flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="pendingRemovalId = m.userId"
               >
                 <UserMinus class="w-3 h-3" />移除
@@ -352,7 +385,9 @@ async function confirmDissolve(): Promise<void> {
                 v-else
                 type="button"
                 :data-testid="`hm-remove-confirm-${m.userId}`"
-                class="min-h-[44px] px-2.5 rounded-xl text-caption font-semibold text-white bg-[#B03720]"
+                :disabled="writeDisabled"
+                :aria-disabled="writeDisabled ? 'true' : undefined"
+                class="min-h-[44px] px-2.5 rounded-xl text-caption font-semibold text-white bg-[#B03720] disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="confirmRemove"
               >确认移除</button>
             </template>
@@ -409,8 +444,9 @@ async function confirmDissolve(): Promise<void> {
           <button
             type="button"
             data-testid="hm-invite-generate-btn"
-            class="min-h-[44px] px-3.5 rounded-2xl bg-[#2B2825] text-white text-caption font-semibold flex items-center gap-1.5 disabled:opacity-50"
-            :disabled="busy"
+            class="min-h-[44px] px-3.5 rounded-2xl bg-[#2B2825] text-white text-caption font-semibold flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="writeDisabled"
+            :aria-disabled="writeDisabled ? 'true' : undefined"
             @click="generateInvite"
           >
             <UserPlus class="w-3.5 h-3.5" />生成邀请码
@@ -448,7 +484,9 @@ async function confirmDissolve(): Promise<void> {
               <button
                 type="button"
                 :data-testid="`hm-invite-revoke-${inv.inviteId}`"
-                class="min-h-[44px] px-3 rounded-xl bg-white border border-[#E6E1D8] text-caption font-medium text-[#B03720] flex items-center gap-1"
+                :disabled="writeDisabled"
+                :aria-disabled="writeDisabled ? 'true' : undefined"
+                class="min-h-[44px] px-3 rounded-xl bg-white border border-[#E6E1D8] text-caption font-medium text-[#B03720] flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="revokeInvite(inv)"
               >
                 <X class="w-3 h-3" />撤销
@@ -466,8 +504,9 @@ async function confirmDissolve(): Promise<void> {
           <button
             type="button"
             data-testid="hm-leave-btn"
-            class="min-h-[44px] w-full rounded-xl bg-white border border-[#E6E1D8] text-caption font-medium text-[#2B2825] flex items-center justify-center gap-1.5 disabled:opacity-50"
-            :disabled="soleOwner || busy"
+            class="min-h-[44px] w-full rounded-xl bg-white border border-[#E6E1D8] text-caption font-medium text-[#2B2825] flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="soleOwner || writeDisabled"
+            :aria-disabled="soleOwner || writeDisabled ? 'true' : undefined"
             @click="leaveConfirming = true"
           >
             <LogOut class="w-3.5 h-3.5 text-[#AE4722]" />退出屋企
@@ -480,7 +519,9 @@ async function confirmDissolve(): Promise<void> {
             <button
               type="button"
               data-testid="hm-leave-confirm"
-              class="min-h-[44px] px-3 rounded-xl bg-[#B03720] text-white text-caption font-semibold"
+              :disabled="writeDisabled"
+              :aria-disabled="writeDisabled ? 'true' : undefined"
+              class="min-h-[44px] px-3 rounded-xl bg-[#B03720] text-white text-caption font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               @click="confirmLeave"
             >确认退出</button>
           </div>
@@ -500,8 +541,9 @@ async function confirmDissolve(): Promise<void> {
             <button
               type="button"
               data-testid="hm-transfer-btn"
-              class="min-h-[44px] w-full rounded-xl bg-white border border-[#E6E1D8] text-caption font-medium text-[#2B2825] disabled:opacity-50"
-              :disabled="transferTarget === null || busy"
+              class="min-h-[44px] w-full rounded-xl bg-white border border-[#E6E1D8] text-caption font-medium text-[#2B2825] disabled:opacity-50 disabled:cursor-not-allowed"
+              :disabled="transferTarget === null || writeDisabled"
+              :aria-disabled="transferTarget === null || writeDisabled ? 'true' : undefined"
               @click="transferConfirming = true"
             >转让屋主</button>
             <div v-if="transferConfirming && transferTarget !== null" class="flex items-center gap-2">
@@ -509,7 +551,9 @@ async function confirmDissolve(): Promise<void> {
               <button
                 type="button"
                 data-testid="hm-transfer-confirm"
-                class="min-h-[44px] px-3 rounded-xl bg-[#2B2825] text-white text-caption font-semibold"
+                :disabled="writeDisabled"
+                :aria-disabled="writeDisabled ? 'true' : undefined"
+                class="min-h-[44px] px-3 rounded-xl bg-[#2B2825] text-white text-caption font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="confirmTransfer"
               >确认转让</button>
             </div>
@@ -529,8 +573,9 @@ async function confirmDissolve(): Promise<void> {
             <button
               type="button"
               data-testid="hm-dissolve-btn"
-              class="min-h-[44px] w-full rounded-xl bg-[#B03720] text-white text-caption font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40"
-              :disabled="!dissolveNameMatches || busy"
+              class="min-h-[44px] w-full rounded-xl bg-[#B03720] text-white text-caption font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+              :disabled="!dissolveNameMatches || writeDisabled"
+              :aria-disabled="!dissolveNameMatches || writeDisabled ? 'true' : undefined"
               @click="dissolveConfirming = true"
             >
               <Trash2 class="w-3.5 h-3.5" />解散屋企
@@ -540,7 +585,9 @@ async function confirmDissolve(): Promise<void> {
               <button
                 type="button"
                 data-testid="hm-dissolve-confirm"
-                class="min-h-[44px] px-3 rounded-xl bg-[#B03720] text-white text-caption font-semibold flex items-center gap-1"
+                :disabled="writeDisabled"
+                :aria-disabled="writeDisabled ? 'true' : undefined"
+                class="min-h-[44px] px-3 rounded-xl bg-[#B03720] text-white text-caption font-semibold flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="confirmDissolve"
               >
                 <Check class="w-3 h-3" />确认解散

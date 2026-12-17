@@ -49,12 +49,25 @@ function findItem(ctx: ItemActionContext, itemId: string): StorageItem | undefin
   return ctx.household.items.find((it) => it.id === itemId);
 }
 
+function rejectIfDisconnected(ctx: ItemActionContext): boolean {
+  if (ctx.backendMode === 'offline') {
+    ctx.toast('当前离线，操作未提交，请恢复网络后重试');
+    return true;
+  }
+  if (ctx.backendMode === 'reconnecting') {
+    ctx.toast('重连中，操作未提交，请等待连接恢复后重试');
+    return true;
+  }
+  return false;
+}
+
 /** 编辑物品（名称/图标/数量/过期天数/归类）。 */
 export async function runItemEdit(
   ctx: ItemActionContext,
   itemId: string,
   payload: ItemEditPayload
 ): Promise<boolean> {
+  if (rejectIfDisconnected(ctx)) return false;
   const it = findItem(ctx, itemId);
   if (!it) return false;
 
@@ -99,6 +112,7 @@ export async function runItemMove(
   targetLabel: string,
   numericTargetCompartmentId: number | null
 ): Promise<boolean> {
+  if (rejectIfDisconnected(ctx)) return false;
   const it = findItem(ctx, itemId);
   if (!it) return false;
 
@@ -133,6 +147,7 @@ export async function runItemDelete(
   ctx: ItemActionContext,
   itemId: string
 ): Promise<boolean> {
+  if (rejectIfDisconnected(ctx)) return false;
   const it = findItem(ctx, itemId);
   if (!it) return false;
   const name = it.name;
@@ -163,6 +178,7 @@ export async function runBatchAddItems(
   ctx: ItemActionContext,
   rows: BatchItemRowPayloadDto[]
 ): Promise<BatchItemResultDto | null> {
+  if (rejectIfDisconnected(ctx)) return null;
   if (rows.length === 0) {
     ctx.toast('至少填写一行再提交');
     return null;
