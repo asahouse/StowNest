@@ -15,7 +15,7 @@ StowNest（屋企 3D 收纳）是**家庭空间/物品管理应用**：前端 Vu
 | :--- | :--- |
 | 主干 | `origin/master` @ `35c329e`（PR #72 状态快照 + PR #73 归档已合入），业务代码与 `f39ce68` 相同 |
 | 本地基线 | 主 checkout 与 `scan-result-fields` 的 master **均已对齐 `35c329e`**（原先分别落后 8 / 97） |
-| 在途 PR | **#70** 离线只读（OPEN，4/4 checks 全绿，可合）、**#71** 隐私 V10（Draft，integration 与 e2e 红） |
+| 在途 PR | **#70** 离线只读（OPEN，4/4 checks 全绿，可合）、**#71** 隐私 V10（Draft，仅 integration 红；e2e 重跑已转绿） |
 | 开放 issue | 20 个，含 PKG-06(#6) / PKG-05(#5) / #8 OpenAPI→TS / #2 PKG-08 / #17 / #41(P0) |
 | 下个版本 | PO 已定 `v0.2.0-m2.3` = 隐私 V10 + 离线只读 + 二期 16 图标，`versionCode` 从 **4** 起，沿用同一 release keystore |
 | 最大阻断 | PR #71 的 1 个集成测试失败。**非功能缺陷，是查询计划与断言的冲突** —— 根因已定位，修复方案已实测验证（§5） |
@@ -113,7 +113,9 @@ stownest-api (Controller/SSE Broker/OpenAPI/metrics)
 | PR | 分支 | 状态 | CI |
 | :--- | :--- | :--- | :--- |
 | [#70](https://github.com/asahouse/StowNest/pull/70) 离线只读打磨 | `asahouse/offline-readonly-polish` | OPEN，23 文件 +1681/-162 | **e2e / e2e-visual-golden / security / lint-test-build 全 success** |
-| [#71](https://github.com/asahouse/StowNest/pull/71) 隐私 V10 | `asahouse/privacy-v10-backend` | **Draft**，27 文件 +3018/-117（V10 迁移、FurnitureVisibilityService、5 参 hybridSearch、`/shares` API、SSE 定向推送、单测/IT） | unit / golden / security success；**integration FAIL**；**e2e FAIL**（根因是 Maven Central 返回 429，非业务断言） |
+| [#71](https://github.com/asahouse/StowNest/pull/71) 隐私 V10 | `asahouse/privacy-v10-backend` | **Draft**，27 文件 +3018/-117（V10 迁移、FurnitureVisibilityService、5 参 hybridSearch、`/shares` API、SSE 定向推送、单测/IT） | unit / golden / security / **e2e** success；**integration FAIL**（CI 日志实测 74 tests / 1 failure，唯一失败为 `FlywayHnswEmbeddingIT#annQueryPlanWithViewerVisibilityUsesHnswIndex`，其余 13 个 IT 类全绿，含新增 `FurniturePrivacyV10IT` 6/6；此前 e2e 曾因 Maven Central 返回 429 失败，重跑已转绿） |
+
+> 上表 check 结论为 2026-12-16 17:45 的快照（PR #70 已 4/4 绿、PR #71 仅 integration 红），**以 GitHub 实时状态为准**。
 
 **20 个开放 issue**（按接手价值排序）：#6 隐私(PKG-06) · #5 二期图标(PKG-05) · #8 OpenAPI→TS 契约防漂移(REQ-13) · #2 PKG-08 生产编排复验(DEC-05) · #17 PKG-09 复验遗留 · #41 P0 UI 重叠 · #23 VIEWER 按钮 disabled + 新建屋企入口 · #21 离线横幅/自动重连 · #43 e2e 契约断言 · #26 扫描链路测试缺口 · #25/#15 CI 缓存与 Android 构建 · #24 SSE 回放 · #35 golden 时序 · #10/#52。
 
@@ -221,7 +223,7 @@ mvnw -B -pl stownest-api -am verify -Dtest=NoUnitTests -Dsurefire.failIfNoSpecif
 ### P1 解阻 m2.3 后端（1~2 天）
 
 1. **PR #71 integration 红灯**：按 §5.4 扩语料 → 本地跑单 IT → 再跑全量 `mvnw -pl stownest-api -am verify`（14 IT 类 / 74 tests）。
-2. **PR #71 e2e 红灯**：根因是 Maven Central 429（依赖下载抖动），不是断言失败；处理依赖缓存/镜像后重跑（顺带做 issue #25「加 actions/cache + 单次重试」）。
+2. **PR #71 e2e**：重跑已转绿（此前红灯根因是 Maven Central 429，属依赖下载抖动、非业务断言）；依赖缓存/镜像加固仍值得做（issue #25「加 actions/cache + 单次重试」），避免后续再次整条红。
 3. PR #71 从 **Draft 转 Ready**，补架构师对最终 head 的复核。
 4. 隐私前端开工前先固化**前端接入清单**：`GET/PUT /furnitures/{id}/shares` 客户端、柜可见性徽标、受限柜 3D 无网格/Pin、`GET /items/{id}` 的 403/404 区分。`viewerUserId` 绝不来自客户端。
 

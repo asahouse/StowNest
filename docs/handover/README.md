@@ -9,7 +9,7 @@
 | :--- | :--- |
 | `origin/master` | `35c329e`（PR #72 项目状态快照 + PR #73 归档已合入；业务代码与 `f39ce68` 相同） |
 | 最新 Release | `v0.2.0-m2.2`（Pre-release，target `f39ce68`），`versionCode 3` / `0.2.0-m2.2` |
-| 在途 PR | [#70](https://github.com/asahouse/StowNest/pull/70) 离线只读（4/4 checks 绿）；[#71](https://github.com/asahouse/StowNest/pull/71) 隐私 V10（Draft，integration 红） |
+| 在途 PR | [#70](https://github.com/asahouse/StowNest/pull/70) 离线只读（4/4 checks 绿，可合）；[#71](https://github.com/asahouse/StowNest/pull/71) 隐私 V10（Draft，仅 integration 红：唯一失败用例 `FlywayHnswEmbeddingIT#annQueryPlanWithViewerVisibilityUsesHnswIndex`，根因见下方分析文档 §5） |
 | 下一版本 | `v0.2.0-m2.3`，`versionCode` 从 **4** 起，沿用同一 release keystore |
 | 开放 issue | 20 个（PKG-06 / PKG-05 / #8 契约生成 / #2 生产编排 / #17 / #41(P0) 等） |
 
