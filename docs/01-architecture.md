@@ -91,6 +91,9 @@ Spring Boot 4.1.3 默认采用 **Jackson 3 (`tools.jackson.databind.*`)**，而 
 
 | 阶段 | 核心目标 | 后端 AI 模块状态 | 前端客户端状态 |
 | :--- | :--- | :--- | :--- |
-| **阶段 0（当前）** | 设计契约定型 + 双端骨架跑通编译与测试 | `STOWNEST_AI_MODE=mock`，SPI 契约 + AgentScope 隔离边界验证完毕 | 原型能力 Vue 3 模块化落地 + Mock 多家庭/多抽屉交互闭环 |
+| **阶段 0（骨架，已完成）** | 设计契约定型 + 双端骨架跑通编译与测试 | `STOWNEST_AI_MODE=mock`，SPI 契约 + AgentScope 隔离边界验证完毕 | 原型能力 Vue 3 模块化落地 + Mock 多家庭/多抽屉交互闭环 |
+| **阶段三（当前；`v0.2.0-m2.2` 已发布）** | 「搭空间」SpaceBuilder Phase A/B、单柜隐私 V10（PR #71，未合入）、离线只读（PR #70，未合入）、二期 36 图标（未接入前端）；每阶段收口发 Release | AI 仍全 Mock：`STOWNEST_AI_MODE` 未驱动真实 provider | 空间编辑 / 物品生命周期 / 混合寻物 / SSE 同步已上线；隐私前端、二期图标、离线持久化待补 |
 | **一期（MVP）** | 3D 空间编辑 + AI 拍照识物 + 关键词/语义寻物 + 多家庭共享 | 接入真实多模态模型完成 `VisionScanPort` 与 `EmbeddingPort`（写入 `items.embedding`） | 对接真实 API、相机压缩直传 MinIO/OSS、离线缓存与 Android APK 打包 |
 | **二期（管家 Agent）** | 屋企 AI 收纳管家（巡检临期、换季清点、人机确认调仓） | 激活 `StewardAgentPort` 下的 `AgentScope ReActAgent / HarnessAgent`，按 `(householdId, userId)` 隔离会话 | 对话式管家抽屉 + SSE 流式展示规划步骤与一键确认卡片 |
+
+> 分期目标的真实完成度以 `docs/project-status-2026-12-16.md` 与 `docs/handover/` 为准；上表「一期/二期」是**目标描述**，不代表已交付。

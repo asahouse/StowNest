@@ -72,3 +72,14 @@
 - **未入库/已知遗留**：本地 `artifacts/b4-release` 与 bot home 进度日志未入库；`tests/e2e-android` tsc 报错（Item 57）、golden 时序残留 issue #35、issue #10/#24 等旧遗留；旧基线 `a85997f` 的 m2.2 证据已作废。
 
 > 各角色交付文档总览详见归档目录 `docs/archive/handover-2026-12-16/README.md`。
+
+## 6. 接手补充（2026-12-16 17:00）
+
+本节由接手人追加，**不改写上面 1~5 节的历史快照**，只登记基线对齐动作与后续排期入口。
+
+- **基线已拉齐**：主 checkout 与 `scan-result-fields` 的 `master` 均快进到 `origin/master @ 35c329e`（原先分别落后 8 / 97 提交）。两个在途分支 `asahouse/offline-readonly-polish`（PR #70）与 `asahouse/privacy-v10-backend`（PR #71）已 rebase 到 `35c329e`，**逐文件代码差异未变**（PR #70 仍 23 文件 +1681/-162；PR #71 仍 27 文件 +3018/-117）。
+- **重放后复验**：PR #70 移动端 `pnpm test` 29 文件 / 285 用例全绿、`pnpm type-check` 通过；PR #71 后端 `mvnw -B test` 49 tests / 0 failures（BUILD SUCCESS）。PR #71 的 IT 仍红于 `FlywayHnswEmbeddingIT` 1 例，**根因与修复方案见 `docs/handover/2026-12-16-takeover-analysis.md` §5**（查询计划问题，非功能缺陷）。
+- **文档↔实现漂移**已登记于 `docs/handover/README.md` 的现状对照表（`/shares`、`GET /items/{itemId}`、`V10` 等在主干文档有描述但代码尚未落地）。
+- **后续排期**见 `docs/handover/2026-12-16-takeover-analysis.md` §7（P0~P6）。
+
+> 本节之外的现状问题，请以 `docs/handover/` 为准；`docs/archive/handover-2026-12-16/**` 仍只作历史交付索引。
